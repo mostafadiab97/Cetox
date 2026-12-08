@@ -39,3 +39,6 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-019 | 2026-12-08 | Name (Q18 A) | Keep Cetox; displayed as "Cetox PC"; program and repository stay "Cetox". Read-aloud test and an Egyptian trademark search (or a lawyer's view) before any wide public launch | C |
 | D-020 | 2026-12-08 | Repository history (Q19 B) | The owner recreated the repository; it starts with one clean first commit | C |
 | D-021 | 2026-12-08 | Personal data | Owner: never add personal data to the repository. The current files were checked line by line before the first commit of the new repository | C |
+| D-022 | 2026-12-08 | File names in the report (Q20 A) | Names of the biggest files stay in the report; 0.2 adds a "hide file names" tick box on the Report page (P-001) | C |
+| D-023 | 2026-12-08 | Release 0.1.0 (Q21) | Owner approved publishing 0.1.0 in the public repository | C |
+| D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
