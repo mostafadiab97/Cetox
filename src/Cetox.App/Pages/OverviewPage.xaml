@@ -1,0 +1,38 @@
+<UserControl x:Class="Cetox.App.Pages.OverviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="LooksOnly" Style="{StaticResource BodyStyle}" Margin="{StaticResource Gap}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <TextBlock x:Name="WindowsHeading" Style="{StaticResource HeadingStyle}" />
+          <TextBlock x:Name="EditionLine" Style="{StaticResource BodyStyle}" />
+          <TextBlock x:Name="VersionLine" Style="{StaticResource BodyStyle}" />
+          <TextBlock x:Name="BuildLine" Style="{StaticResource BodyStyle}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <TextBlock x:Name="DrivesHeading" Style="{StaticResource HeadingStyle}" />
+          <ItemsControl x:Name="DriveList" Focusable="False" AutomationProperties.AutomationId="DriveList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Margin="0,0,0,12">
+                  <TextBlock Text="{Binding Line}" Style="{StaticResource BodyStyle}" />
+                  <ProgressBar Height="10" Maximum="100" Value="{Binding UsedPercent, Mode=OneWay}" Margin="0,4,0,4"
+                               Background="{StaticResource BarBack}" Foreground="{StaticResource Accent}"
+                               AutomationProperties.Name="{Binding Line}" />
+                  <TextBlock Text="{Binding Warning}" Style="{StaticResource WarnStyle}" Visibility="{Binding WarningVisibility}" />
+                  <Button Content="{Binding ScanLabel}" Tag="{Binding Root}" Click="OnScan" HorizontalAlignment="Left"
+                          Style="{StaticResource ActionButton}" Margin="0,4,0,0" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,50 +1,95 @@
-using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Automation;
+using System.Windows.Controls;
 using Cetox.Core;
 
 namespace Cetox.App;
 
 public partial class MainWindow : Window
 {
+    private bool _bannerAsksFirstRun;
+
     public MainWindow()
     {
         InitializeComponent();
-        Fill();
-    }
-
-    private void Fill()
-    {
         var t = Texts.Current;
-        Title = $"{t.AppTitle} {App.AppVersion}";
-        Heading.Text = t.SmokeHeading;
-        Intro.Text = t.SmokeIntro;
-        WindowsHeading.Text = t.WindowsHeading;
-        DrivesHeading.Text = t.DrivesHeading;
-        CopyButton.Content = t.CopyResults;
-        CloseButton.Content = t.Close;
-        AutomationProperties.SetName(DriveList, t.DrivesHeading);
-
-        var w = WindowsProbe.ReadWindows();
-        EditionLine.Text = $"{t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}";
-        VersionLine.Text = $"{t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}";
-        BuildLine.Text = $"{t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}";
-        DriveList.ItemsSource = WindowsProbe.ReadDrives().Select(d => $"{d.Name} {SmokeReport.DriveLine(t, d)}").ToList();
+        Title = $"{t.AppTitle} {AppState.AppVersion}";
+        TabOverview.Header = t.NavOverview;
+        TabSpace.Header = t.NavSpace;
+        TabStartup.Header = t.NavStartup;
+        TabRunning.Header = t.NavRunning;
+        TabReport.Header = t.NavReport;
+        TabAbout.Header = t.NavAbout;
+        Overview.ScanRequested += drive =>
+        {
+            Nav.SelectedItem = TabSpace;
+            Space.StartScan(drive);
+        };
+        Nav.SelectionChanged += OnTabChanged;
+        Loaded += async (_, _) => await OnLoadedAsync();
     }
 
-    private void OnCopy(object sender, RoutedEventArgs e)
+    private void OnTabChanged(object sender, SelectionChangedEventArgs e)
     {
-        try
-        {
-            Clipboard.SetText(App.BuildReport());
-            Notice.Text = Texts.Current.CopiedNotice;
-        }
-        catch (COMException)
-        {
-            // Another program holds the clipboard; trying again is enough. Say so: never fail silently.
-            Notice.Text = Texts.Current.ClipboardBusy;
-        }
+        if (e.Source != Nav) return;
+        if (Nav.SelectedItem == TabStartup) Startup.LoadOnce();
+        else if (Nav.SelectedItem == TabRunning) Running.LoadOnce();
+        else if (Nav.SelectedItem == TabReport) Report.Refresh();
     }
 
-    private void OnClose(object sender, RoutedEventArgs e) => Close();
+    private async Task OnLoadedAsync()
+    {
+        var settings = App.State.Settings.Load();
+        if (Updater.Repository is null) return;
+        if (settings.CheckForUpdatesAtStart is null)
+        {
+            ShowBanner(Texts.Current.FirstRunQuestion, Texts.Current.Yes, Texts.Current.No, firstRun: true);
+            return;
+        }
+        if (settings.CheckForUpdatesAtStart == true) await CheckForUpdateAsync(quietWhenNone: true);
+    }
+
+    public async Task CheckForUpdateAsync(bool quietWhenNone)
+    {
+        var check = await App.State.Updater.CheckAsync();
+        if (!quietWhenNone || check.State == UpdateState.Available) About.ShowCheckResult(check);
+        if (check.State == UpdateState.Available)
+            ShowBanner(Texts.Current.UpdateAvailable(check.Version!), Texts.Current.UpdateNow, Texts.Current.Later, firstRun: false);
+    }
+
+    private void ShowBanner(string text, string yes, string no, bool firstRun)
+    {
+        _bannerAsksFirstRun = firstRun;
+        BannerText.Text = text;
+        BannerYes.Content = yes;
+        BannerNo.Content = no;
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private async void OnBannerYes(object sender, RoutedEventArgs e)
+    {
+        UpdateBanner.Visibility = Visibility.Collapsed;
+        if (_bannerAsksFirstRun)
+        {
+            SaveChoice(true);
+            await CheckForUpdateAsync(quietWhenNone: true);
+            return;
+        }
+        if (await App.State.Updater.DownloadAndRestartAsync() is { } error)
+            ShowBanner(Texts.Current.UpdateFailed(error), Texts.Current.CheckForUpdates, Texts.Current.Later, firstRun: false);
+    }
+
+    private void OnBannerNo(object sender, RoutedEventArgs e)
+    {
+        UpdateBanner.Visibility = Visibility.Collapsed;
+        if (_bannerAsksFirstRun) SaveChoice(false);
+    }
+
+    private void SaveChoice(bool check)
+    {
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.CheckForUpdatesAtStart = check;
+        if (!store.Save(settings)) // never fail silently
+            ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true);
+    }
 }

@@ -1,12 +1,13 @@
 # One workflow for build, tests and release: one Windows build per push (L-11).
-# Every push to main and every pull request: checks, build, unit tests, publish, end-to-end report run.
-# On main, when the version in Directory.Build.props has no release yet: publish the release with the zip.
+# Every push to main or a version branch (v*) and every pull request: checks, build, unit tests, publish,
+# end-to-end runs of the built exe, installer package.
+# On main, when the version in Directory.Build.props has no suffix and no release yet: publish the release.
 # Docs-only pushes: end the commit message with [skip ci].
 name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'v*']
   pull_request:
   workflow_dispatch:
 
@@ -16,6 +17,11 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  VPK_VERSION: 1.2.161
+  # The update source is the repository this build runs in; it is passed in, never written into a file.
+  BUILD_PROPS: -c Release -p:UpdateRepository=${{ github.repository }}
 
 jobs:
   build:
@@ -37,21 +43,34 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build
-        run: dotnet build Cetox.sln -c Release
+        run: dotnet build Cetox.sln $BUILD_PROPS
 
-      - name: Unit tests
+      - name: Unit and Windows tests
         run: dotnet test Cetox.sln -c Release --no-build --logger "console;verbosity=normal"
 
       - name: Publish (self-contained folder, win-x64)
-        run: dotnet publish src/Cetox.App/Cetox.App.csproj -c Release -o out/Cetox
+        run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
 
-      - name: End-to-end check (the built exe writes its report)
+      - name: End-to-end runs of the built exe (report and self-test)
         run: |
-          timeout 120 ./out/Cetox/Cetox.exe --report report.txt
+          timeout 180 ./out/Cetox/Cetox.exe --report report.txt
           cat report.txt
           grep -q "Edition: Windows" report.txt
           grep -q "C: .* free of " report.txt
+          grep -q "Startup apps:" report.txt
           if grep -qi "$USERNAME" report.txt; then echo "report contains the user name"; exit 1; fi
+          timeout 180 ./out/Cetox/Cetox.exe --selftest selftest.txt
+          cat selftest.txt
+          ! grep -q "failed" selftest.txt
+
+      - name: Installer package (Velopack)
+        run: |
+          ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
+          echo "PACK_VERSION=$ver" >> "$GITHUB_ENV"
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --outputDir releases
+          ls -la releases
 
       - name: Release when the version is new (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -61,7 +80,7 @@ jobs:
           ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           case "$ver" in *-*) echo "development version $ver: no release"; exit 0;; esac
           if gh release view "v$ver" >/dev/null 2>&1; then echo "v$ver already released"; exit 0; fi
-          zip="Cetox-$ver-win-x64.zip"
-          (cd out && 7z a -tzip "../$zip" Cetox >/dev/null)
+          vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish \
+            --releaseName "Cetox $ver" --tag "v$ver" --outputDir releases
           notes=$(awk -v v="## $ver" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md)
-          gh release create "v$ver" "$zip" --title "Cetox $ver" --notes "${notes:-Cetox $ver}" --target "$GITHUB_SHA"
+          gh release edit "v$ver" --notes "${notes:-Cetox $ver}"

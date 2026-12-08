@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Windows app. Talks to Windows (registry, drives); all logic it can leave to Cetox.Core lives there. -->
+  <!-- The window and its pages. Asks Windows nothing itself: Cetox.Windows does that; logic lives in Cetox.Core. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
@@ -7,15 +7,30 @@
     <AssemblyName>Cetox</AssemblyName>
     <RootNamespace>Cetox.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <StartupObject>Cetox.App.Program</StartupObject>
     <!-- Publishing: self-contained folder (no .NET install, no admin), NOT single-file: single-file WPF unpacks
          native libraries to %TEMP% at start, which antivirus heuristics dislike (L-01, T-004). -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>false</PublishSingleFile>
-    <PublishReadyToRun>false</PublishReadyToRun>
     <SatelliteResourceLanguages>en;ar</SatelliteResourceLanguages>
+    <!-- The update source is set by CI from the repository it builds in (never typed here: no account names in files). -->
+    <UpdateRepository Condition="'$(UpdateRepository)' == ''"></UpdateRepository>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Program.Main starts Velopack before WPF, so App.xaml is a plain page, not the generated entry point. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Velopack: installer and updates, MIT licence (checked 2026-12-08). -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Cetox.Core\Cetox.Core.csproj" />
+    <ProjectReference Include="..\Cetox.Windows\Cetox.Windows.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,24 @@
+<UserControl x:Class="Cetox.App.Pages.RunningPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DockPanel Margin="{StaticResource PagePadding}">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,8" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="RefreshButton" Style="{StaticResource ActionButton}" Click="OnRefresh" AutomationProperties.AutomationId="RefreshRunning" />
+        <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </StackPanel>
+    <ListView x:Name="List" AutomationProperties.AutomationId="RunningList">
+      <ListView.View>
+        <GridView>
+          <GridViewColumn x:Name="ColApp" Width="320" DisplayMemberBinding="{Binding App}" />
+          <GridViewColumn x:Name="ColCount" Width="90" DisplayMemberBinding="{Binding Count}" />
+          <GridViewColumn x:Name="ColMemory" Width="110" DisplayMemberBinding="{Binding Memory}" />
+          <GridViewColumn x:Name="ColCpu" Width="100" DisplayMemberBinding="{Binding Cpu}" />
+        </GridView>
+      </ListView.View>
+    </ListView>
+  </DockPanel>
+</UserControl>

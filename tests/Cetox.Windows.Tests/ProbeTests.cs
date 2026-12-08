@@ -1,0 +1,78 @@
+using Cetox.Core.Space;
+using Xunit;
+
+namespace Cetox.Windows.Tests;
+
+public class ProbeTests
+{
+    [Fact]
+    public void Reads_Windows_facts() => Assert.NotNull(WindowsProbe.ReadWindows().Build);
+
+    [Fact]
+    public void Reads_at_least_the_system_drive() =>
+        Assert.Contains(WindowsProbe.ReadDrives(), d => d.TotalBytes > 0 && d.FreeBytes >= 0);
+
+    [Fact]
+    public void Startup_list_reads_without_failing() => Assert.NotNull(StartupProbe.Read());
+
+    [Fact]
+    public async Task Running_apps_are_measured()
+    {
+        var apps = await ProcessProbe.MeasureAsync(TimeSpan.FromMilliseconds(300));
+        Assert.NotEmpty(apps);
+        Assert.All(apps, a => Assert.InRange(a.CpuPercent, 0, 100));
+    }
+
+    [Fact]
+    public void Scanning_a_system_folder_without_admin_goes_on()
+    {
+        var windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var r = SpaceScanner.Scan(Path.Join(windir, "System32", "drivers"));
+        Assert.True(r.Root.Size > 0);
+    }
+}
+
+public sealed class SettingsTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("cetox-settings-").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Fact]
+    public void Saves_and_loads_the_choice()
+    {
+        var store = new SettingsStore(_folder);
+        Assert.Null(store.Load().CheckForUpdatesAtStart);
+        Assert.True(store.Save(new AppSettings { CheckForUpdatesAtStart = true }));
+        Assert.True(store.Load().CheckForUpdatesAtStart);
+        Assert.False(File.Exists(store.FilePath + ".tmp"));
+    }
+
+    [Fact]
+    public void Keeps_keys_it_does_not_know()
+    {
+        var store = new SettingsStore(_folder);
+        File.WriteAllText(store.FilePath, "{\"CheckForUpdatesAtStart\": false, \"FutureOption\": 42}");
+        var s = store.Load();
+        s.CheckForUpdatesAtStart = true;
+        Assert.True(store.Save(s));
+        Assert.Contains("FutureOption", File.ReadAllText(store.FilePath));
+    }
+
+    [Fact]
+    public void A_broken_file_is_set_aside_not_lost()
+    {
+        var store = new SettingsStore(_folder);
+        File.WriteAllText(store.FilePath, "{ not json");
+        Assert.Null(store.Load().CheckForUpdatesAtStart);
+        Assert.Single(Directory.GetFiles(_folder, "settings.json.broken-*"));
+    }
+
+    [Fact]
+    public async Task Self_test_passes_on_this_machine()
+    {
+        var results = await SelfTest.RunAsync(_folder);
+        Assert.All(results, r => Assert.True(r.Passed, $"{r.Name}: {r.Detail}"));
+        Assert.Empty(Directory.GetDirectories(_folder, "selftest-*")); // the test folder is removed again
+    }
+}

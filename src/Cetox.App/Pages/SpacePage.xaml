@@ -1,0 +1,66 @@
+<UserControl x:Class="Cetox.App.Pages.SpacePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Cetox.App.Pages">
+  <DockPanel Margin="{StaticResource PagePadding}">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <ComboBox x:Name="Target" MinWidth="220" Margin="0,0,8,0" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
+        <Button x:Name="ChooseButton" Style="{StaticResource ActionButton}" Click="OnChoose" AutomationProperties.AutomationId="ChooseFolder" />
+        <Button x:Name="ScanButton" Style="{StaticResource ActionButton}" Click="OnScan" IsDefault="True" AutomationProperties.AutomationId="Scan" />
+        <Button x:Name="StopButton" Style="{StaticResource ActionButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
+      </StackPanel>
+      <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
+      <TextBlock x:Name="Notes" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
+    </StackPanel>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="16" />
+        <ColumnDefinition Width="2*" />
+      </Grid.ColumnDefinitions>
+      <DockPanel Grid.Column="0">
+        <TextBlock x:Name="TreeHeading" DockPanel.Dock="Top" Style="{StaticResource HeadingStyle}" />
+        <TreeView x:Name="Tree" AutomationProperties.AutomationId="FolderTree" VirtualizingPanel.IsVirtualizing="True"
+                  TreeViewItem.Expanded="OnExpanded">
+          <TreeView.ItemContainerStyle>
+            <Style TargetType="TreeViewItem">
+              <Setter Property="AutomationProperties.Name" Value="{Binding SpokenText}" />
+            </Style>
+          </TreeView.ItemContainerStyle>
+          <TreeView.ItemTemplate>
+            <HierarchicalDataTemplate DataType="{x:Type local:FolderItem}" ItemsSource="{Binding Children}">
+              <Grid Margin="0,2">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="80" />
+                  <ColumnDefinition Width="90" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ProgressBar Grid.Column="0" Height="8" Maximum="100" Value="{Binding SharePercent, Mode=OneWay}" Margin="0,0,8,0"
+                             Background="{StaticResource BarBack}" Foreground="{StaticResource Accent}" Focusable="False" />
+                <TextBlock Grid.Column="1" Text="{Binding SizeText}" Style="{StaticResource BodyStyle}" TextAlignment="Right" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="2" Text="{Binding Label}" Style="{StaticResource BodyStyle}" TextWrapping="NoWrap" />
+              </Grid>
+            </HierarchicalDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+      </DockPanel>
+      <DockPanel Grid.Column="2">
+        <TextBlock x:Name="FilesHeading" DockPanel.Dock="Top" Style="{StaticResource HeadingStyle}" />
+        <Button x:Name="OpenButton" DockPanel.Dock="Bottom" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"
+                Margin="0,8,0,0" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenFolder" />
+        <ListView x:Name="Files" AutomationProperties.AutomationId="BiggestFiles">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn x:Name="ColSize" Width="90" DisplayMemberBinding="{Binding SizeText}" />
+              <GridViewColumn x:Name="ColFile" Width="220" DisplayMemberBinding="{Binding Name}" />
+              <GridViewColumn x:Name="ColModified" Width="110" DisplayMemberBinding="{Binding ModifiedText}" />
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

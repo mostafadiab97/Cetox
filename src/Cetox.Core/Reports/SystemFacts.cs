@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Cetox.Core;
 
@@ -49,33 +48,4 @@ public static class SizeFormat
         }
         return $"{value.ToString("0.0", CultureInfo.InvariantCulture)} {Units[unit]}";
     }
-}
-
-/// <summary>
-/// The text behind "Copy results". It holds only what it is given: no PC name, user name or path (P-002),
-/// because the owner pastes it into chats and tickets.
-/// </summary>
-public static class SmokeReport
-{
-    public static string Build(TextSet t, string appVersion, DateTimeOffset time, WindowsFacts windows, IReadOnlyList<DriveFacts> drives)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine(t.ReportHeading);
-        sb.AppendLine($"{t.ReportVersion}: {appVersion}");
-        sb.AppendLine($"{t.ReportTime}: {time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
-        sb.AppendLine();
-        sb.AppendLine(t.WindowsHeading);
-        sb.AppendLine($"  {t.EditionLabel}: {WindowsNaming.FriendlyName(windows.ProductName, windows.Build) ?? t.Unknown}");
-        sb.AppendLine($"  {t.VersionLabel}: {windows.DisplayVersion ?? t.Unknown}");
-        sb.AppendLine($"  {t.BuildLabel}: {WindowsNaming.FullBuild(windows.Build, windows.UpdateRevision) ?? t.Unknown}");
-        sb.AppendLine();
-        sb.AppendLine(t.DrivesHeading);
-        foreach (var d in drives) sb.AppendLine($"  {d.Name} {DriveLine(t, d)}");
-        return sb.ToString();
-    }
-
-    public static string DriveLine(TextSet t, DriveFacts d) =>
-        d.Error is not null || d.TotalBytes is null || d.FreeBytes is null || d.PercentFree is null
-            ? t.DriveUnreadable
-            : t.FreeOfTotal(SizeFormat.Bytes(d.FreeBytes.Value), SizeFormat.Bytes(d.TotalBytes.Value), d.PercentFree.Value);
 }

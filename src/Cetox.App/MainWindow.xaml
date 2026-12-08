@@ -1,44 +1,43 @@
 <Window x:Class="Cetox.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="560" SizeToContent="Height" MinHeight="300"
+        xmlns:pages="clr-namespace:Cetox.App.Pages"
+        Width="1100" Height="760" MinWidth="760" MinHeight="520"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Paper}"
         FontFamily="{StaticResource UiFont}">
-  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}">
-      <TextBlock x:Name="Heading" FontSize="{StaticResource TitleSize}" FontWeight="SemiBold"
-                 Foreground="{StaticResource Ink}" Margin="0,0,0,4" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Gap}" />
-
-      <Border Style="{StaticResource CardStyle}">
-        <StackPanel>
-          <TextBlock x:Name="WindowsHeading" Style="{StaticResource HeadingStyle}" />
-          <TextBlock x:Name="EditionLine" Style="{StaticResource BodyStyle}" />
-          <TextBlock x:Name="VersionLine" Style="{StaticResource BodyStyle}" />
-          <TextBlock x:Name="BuildLine" Style="{StaticResource BodyStyle}" />
+  <DockPanel>
+    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}"
+            BorderThickness="0,0,0,1" Padding="16,8" Visibility="Collapsed">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="BannerYes" Style="{StaticResource ActionButton}" Click="OnBannerYes" AutomationProperties.AutomationId="BannerYes" />
+          <Button x:Name="BannerNo" Style="{StaticResource ActionButton}" Click="OnBannerNo" AutomationProperties.AutomationId="BannerNo" />
         </StackPanel>
-      </Border>
-
-      <Border Style="{StaticResource CardStyle}">
-        <StackPanel>
-          <TextBlock x:Name="DrivesHeading" Style="{StaticResource HeadingStyle}" />
-          <ItemsControl x:Name="DriveList" Focusable="False">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <TextBlock Text="{Binding}" Style="{StaticResource BodyStyle}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-
-      <StackPanel Orientation="Horizontal">
-        <Button x:Name="CopyButton" Style="{StaticResource ActionButton}" IsDefault="True" Click="OnCopy" />
-        <Button x:Name="CloseButton" Style="{StaticResource ActionButton}" IsCancel="True" Click="OnClose" />
-      </StackPanel>
-      <TextBlock x:Name="Notice" Style="{StaticResource BodyStyle}" Margin="0,8,0,0"
-                 Foreground="{StaticResource Accent}" AutomationProperties.LiveSetting="Polite" />
-    </StackPanel>
-  </ScrollViewer>
+        <TextBlock x:Name="BannerText" Style="{StaticResource BodyStyle}" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Polite" />
+      </DockPanel>
+    </Border>
+    <TabControl x:Name="Nav" TabStripPlacement="Left" BorderThickness="0" Background="{StaticResource Paper}"
+                AutomationProperties.AutomationId="Nav">
+      <TabItem x:Name="TabOverview" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabOverview">
+        <pages:OverviewPage x:Name="Overview" />
+      </TabItem>
+      <TabItem x:Name="TabSpace" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabSpace">
+        <pages:SpacePage x:Name="Space" />
+      </TabItem>
+      <TabItem x:Name="TabStartup" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabStartup">
+        <pages:StartupPage x:Name="Startup" />
+      </TabItem>
+      <TabItem x:Name="TabRunning" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabRunning">
+        <pages:RunningPage x:Name="Running" />
+      </TabItem>
+      <TabItem x:Name="TabReport" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabReport">
+        <pages:ReportPage x:Name="Report" />
+      </TabItem>
+      <TabItem x:Name="TabAbout" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabAbout">
+        <pages:AboutPage x:Name="About" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
 </Window>

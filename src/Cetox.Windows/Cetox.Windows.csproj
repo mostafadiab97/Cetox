@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything that asks Windows something (registry, drives, processes, startup entries). Read-only in 0.1-0.4.
+       No user interface here, so it can be tested on the Windows build runner. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cetox.Core\Cetox.Core.csproj" />
+  </ItemGroup>
+</Project>

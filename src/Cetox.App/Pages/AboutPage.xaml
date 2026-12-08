@@ -1,0 +1,21 @@
+<UserControl x:Class="Cetox.App.Pages.AboutPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="AboutText" Style="{StaticResource BodyStyle}" Margin="0,0,0,8" />
+      <TextBlock x:Name="Version" Style="{StaticResource BodyStyle}" Margin="{StaticResource Gap}" AutomationProperties.AutomationId="Version" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <TextBlock x:Name="UpdatesHeading" Style="{StaticResource HeadingStyle}" />
+          <CheckBox x:Name="AutoCheck" Margin="0,0,0,8" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="CheckButton" Style="{StaticResource ActionButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
+            <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

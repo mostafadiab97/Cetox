@@ -1,0 +1,23 @@
+<UserControl x:Class="Cetox.App.Pages.StartupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DockPanel Margin="{StaticResource PagePadding}">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" />
+      <TextBlock x:Name="Summary" Style="{StaticResource BodyStyle}" Margin="0,8,0,8" AutomationProperties.AutomationId="StartupSummary" />
+    </StackPanel>
+    <TextBlock x:Name="Gap" DockPanel.Dock="Bottom" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" />
+    <ListView x:Name="List" AutomationProperties.AutomationId="StartupList">
+      <ListView.View>
+        <GridView>
+          <GridViewColumn x:Name="ColName" Width="200" DisplayMemberBinding="{Binding Name}" />
+          <GridViewColumn x:Name="ColPublisher" Width="180" DisplayMemberBinding="{Binding Publisher}" />
+          <GridViewColumn x:Name="ColScope" Width="90" DisplayMemberBinding="{Binding Scope}" />
+          <GridViewColumn x:Name="ColState" Width="70" DisplayMemberBinding="{Binding State}" />
+          <GridViewColumn x:Name="ColProgram" Width="360" DisplayMemberBinding="{Binding Program}" />
+        </GridView>
+      </ListView.View>
+    </ListView>
+  </DockPanel>
+</UserControl>

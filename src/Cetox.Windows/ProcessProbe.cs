@@ -1,0 +1,68 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Cetox.Core.Processes;
+
+namespace Cetox.Windows;
+
+/// <summary>
+/// Measures which programs use the most memory and processor right now: two samples of all processes, one second apart.
+/// Read-only: it never touches another process. Processes that refuse to be read (some system processes without admin)
+/// are counted with what can be read.
+/// </summary>
+public static class ProcessProbe
+{
+    public static async Task<IReadOnlyList<AppUsage>> MeasureAsync(TimeSpan interval, CancellationToken cancel = default)
+    {
+        var descriptions = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        var before = Sample(descriptions);
+        var watch = Stopwatch.StartNew();
+        await Task.Delay(interval, cancel).ConfigureAwait(false);
+        var after = Sample(descriptions);
+        return AppUsageCalculator.Calculate(before, after, watch.Elapsed, Environment.ProcessorCount);
+    }
+
+    private static List<ProcessSample> Sample(Dictionary<string, string?> descriptions)
+    {
+        var list = new List<ProcessSample>();
+        foreach (var p in Process.GetProcesses())
+        {
+            using (p)
+            {
+                try
+                {
+                    var name = p.ProcessName;
+                    if (p.Id is 0 or 4) continue; // "Idle" and "System": not programs the user can act on
+                    TimeSpan? cpu;
+                    try { cpu = p.TotalProcessorTime; }
+                    catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException) { cpu = null; }
+                    if (!descriptions.TryGetValue(name, out var description))
+                    {
+                        description = Describe(p);
+                        descriptions[name] = description;
+                    }
+                    list.Add(new ProcessSample(p.Id, name, p.PrivateMemorySize64, cpu, description));
+                }
+                catch (InvalidOperationException)
+                {
+                    // The process ended while it was read.
+                }
+            }
+        }
+        return list;
+    }
+
+    private static string? Describe(Process p)
+    {
+        try
+        {
+            var file = p.MainModule?.FileName;
+            if (file is null) return null;
+            var d = FileVersionInfo.GetVersionInfo(file).FileDescription;
+            return string.IsNullOrWhiteSpace(d) ? null : d.Trim();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+}

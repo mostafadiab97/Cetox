@@ -1,0 +1,120 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Cetox.Core;
+using Cetox.Core.Space;
+using Cetox.Windows;
+using Microsoft.Win32;
+
+namespace Cetox.App.Pages;
+
+public partial class SpacePage : UserControl
+{
+    private CancellationTokenSource? _cancel;
+
+    public SpacePage()
+    {
+        InitializeComponent();
+        var t = Texts.Current;
+        Heading.Text = t.SpaceHeading;
+        Intro.Text = t.SpaceIntro;
+        ChooseButton.Content = t.ChooseFolder;
+        ScanButton.Content = t.Scan;
+        StopButton.Content = t.Stop;
+        TreeHeading.Text = t.FolderTreeHeading;
+        FilesHeading.Text = t.BiggestFilesHeading;
+        OpenButton.Content = t.OpenFolder;
+        ColSize.Header = t.ColumnSize;
+        ColFile.Header = t.ColumnFile;
+        ColModified.Header = t.ColumnModified;
+        AutomationProperties.SetName(Target, t.ColumnFolder);
+        AutomationProperties.SetName(Tree, t.FolderTreeHeading);
+        AutomationProperties.SetName(Files, t.BiggestFilesHeading);
+        foreach (var d in WindowsProbe.ReadDrives()) Target.Items.Add(d.Name + "\\");
+        if (Target.Items.Count > 0) Target.SelectedIndex = 0;
+    }
+
+    public void StartScan(string root)
+    {
+        if (!Target.Items.Contains(root)) Target.Items.Add(root);
+        Target.SelectedItem = root;
+        _ = ScanAsync(root);
+    }
+
+    private void OnChoose(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Multiselect = false };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true) StartScan(dialog.FolderName);
+    }
+
+    private void OnScan(object sender, RoutedEventArgs e)
+    {
+        if (Target.SelectedItem is string root) _ = ScanAsync(root);
+    }
+
+    private void OnStop(object sender, RoutedEventArgs e) => _cancel?.Cancel();
+
+    private async Task ScanAsync(string root)
+    {
+        var t = Texts.Current;
+        _cancel?.Cancel();
+        _cancel = new CancellationTokenSource();
+        ScanButton.IsEnabled = false;
+        StopButton.IsEnabled = true;
+        Notes.Text = "";
+        Tree.ItemsSource = null;
+        Files.ItemsSource = null;
+        var progress = new Progress<ScanProgress>(p => Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)));
+        try
+        {
+            var result = await SpaceScanner.ScanAsync(root, progress, _cancel.Token);
+            App.State.LastScan = result;
+            Show(result);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Status.Text = t.ScanFailed(ex.Message);
+        }
+        finally
+        {
+            ScanButton.IsEnabled = true;
+            StopButton.IsEnabled = false;
+        }
+    }
+
+    private void Show(SpaceScanResult r)
+    {
+        var t = Texts.Current;
+        Status.Text = r.Cancelled ? t.ScanStopped : t.ScanDone(r.Root.FileCount, r.Root.FolderCount, r.Elapsed.TotalSeconds);
+        var notes = new List<string>();
+        if (r.UnreadableFolders > 0) notes.Add(t.UnreadableNote(r.UnreadableFolders));
+        if (r.Root.CloudOnlySize > 0) notes.Add(t.CloudOnlyNote(SizeFormat.Bytes(r.Root.CloudOnlySize)));
+        notes.Add(t.HardlinkNote);
+        Notes.Text = string.Join(Environment.NewLine, notes);
+
+        var root = new FolderItem(r.Root);
+        root.Describe(t);
+        root.LoadChildren(t);
+        Tree.ItemsSource = new[] { root };
+        Files.ItemsSource = r.BiggestFiles.Select(f => new FileRow(
+            f.Name, f.FolderPath, SizeFormat.Bytes(f.Size),
+            f.LastWriteUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))).ToList();
+    }
+
+    private void OnExpanded(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is TreeViewItem { DataContext: FolderItem item }) item.LoadChildren(Texts.Current);
+    }
+
+    /// <summary>Opens the folder of the selected file or tree row in Explorer (the Shell opens it; Cetox starts no
+    /// command window, L-01).</summary>
+    private void OnOpenFolder(object sender, RoutedEventArgs e)
+    {
+        var folder = Files.SelectedItem is FileRow f ? f.Folder
+            : Tree.SelectedItem is FolderItem { Node: { } n } ? n.FullPath : null;
+        if (folder is null || !Directory.Exists(folder)) return;
+        Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
+    }
+}

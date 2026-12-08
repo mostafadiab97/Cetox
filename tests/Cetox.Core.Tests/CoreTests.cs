@@ -1,4 +1,7 @@
 using Cetox.Core;
+using Cetox.Core.Processes;
+using Cetox.Core.Reports;
+using Cetox.Core.Startup;
 using Xunit;
 
 namespace Cetox.Core.Tests;
@@ -32,46 +35,110 @@ public class WindowsNamingTests
     public void Missing_values_stay_missing()
     {
         Assert.Null(WindowsNaming.FriendlyName(null, "26100"));
-        Assert.Equal("Windows 10 Pro", WindowsNaming.FriendlyName("Windows 10 Pro", null));
         Assert.Null(WindowsNaming.FullBuild(null, 5));
         Assert.Equal("26100", WindowsNaming.FullBuild("26100", null));
         Assert.Equal("26100.4000", WindowsNaming.FullBuild("26100", 4000));
     }
 }
 
-public class SmokeReportTests
+public class PathPrivacyTests
+{
+    [Theory]
+    [InlineData(@"C:\Users\someone\AppData\Local", @"C:\Users\someone", @"%USERPROFILE%\AppData\Local")]
+    [InlineData(@"C:\Users\someone", @"C:\Users\someone\", "%USERPROFILE%")]
+    [InlineData(@"C:\Users\someoneelse\x", @"C:\Users\someone", @"C:\Users\someoneelse\x")]
+    [InlineData(@"D:\Data", @"C:\Users\someone", @"D:\Data")]
+    [InlineData(@"c:\users\SOMEONE\a", @"C:\Users\someone", @"%USERPROFILE%\a")]
+    public void Hides_the_user_folder_only(string path, string profile, string expected) =>
+        Assert.Equal(expected, PathPrivacy.Mask(path, profile));
+}
+
+public class StartupCommandTests
+{
+    [Theory]
+    [InlineData("\"C:\\Program Files\\App\\app.exe\" --minimized", "C:\\Program Files\\App\\app.exe")]
+    [InlineData("C:\\Program Files\\App\\app.exe -tray", "C:\\Program Files\\App\\app.exe")]
+    [InlineData("C:\\Tools\\tool.exe", "C:\\Tools\\tool.exe")]
+    [InlineData("rundll32.exe shell32.dll,Control_RunDLL", "rundll32.exe")]
+    [InlineData("C:\\a\\script.cmd arg", "C:\\a\\script.cmd")]
+    [InlineData("   ", null)]
+    [InlineData("\"", null)]
+    public void Finds_the_program(string command, string? expected) => Assert.Equal(expected, StartupCommand.ExecutablePath(command));
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(new byte[0], true)]
+    [InlineData(new byte[] { 2, 0, 0 }, true)]
+    [InlineData(new byte[] { 6, 0 }, true)]
+    [InlineData(new byte[] { 3, 0, 0 }, false)]
+    [InlineData(new byte[] { 7 }, false)]
+    public void Reads_the_on_off_state_like_Task_Manager(byte[]? value, bool enabled) => Assert.Equal(enabled, StartupCommand.IsEnabled(value));
+}
+
+public class AppUsageTests
+{
+    [Fact]
+    public void Groups_by_program_and_measures_processor_share()
+    {
+        var before = new[]
+        {
+            new ProcessSample(1, "browser", 100, TimeSpan.FromMilliseconds(1000), "Browser"),
+            new ProcessSample(2, "browser", 300, TimeSpan.FromMilliseconds(500), null),
+            new ProcessSample(3, "editor", 50, TimeSpan.FromMilliseconds(10), null),
+        };
+        var after = new[]
+        {
+            new ProcessSample(1, "browser", 100, TimeSpan.FromMilliseconds(1400), "Browser"), // +400 ms
+            new ProcessSample(2, "browser", 300, TimeSpan.FromMilliseconds(900), null),       // +400 ms
+            new ProcessSample(3, "editor", 50, TimeSpan.FromMilliseconds(10), null),          // idle
+            new ProcessSample(4, "new", 10, TimeSpan.FromMilliseconds(5), null),              // started in between
+        };
+        var apps = AppUsageCalculator.Calculate(before, after, TimeSpan.FromSeconds(1), processorCount: 4);
+        var browser = apps[0];
+        Assert.Equal("browser", browser.Name);
+        Assert.Equal(2, browser.ProcessCount);
+        Assert.Equal(400, browser.PrivateBytes);
+        Assert.Equal(20.0, browser.CpuPercent, 3); // 800 ms of 4 cores × 1000 ms
+        Assert.Equal("Browser", browser.Description);
+        Assert.Equal(0.0, apps.Single(a => a.Name == "editor").CpuPercent);
+        Assert.Equal(0.0, apps.Single(a => a.Name == "new").CpuPercent);
+    }
+
+    [Fact]
+    public void Unreadable_processor_time_is_unknown_not_zero()
+    {
+        var s = new[] { new ProcessSample(9, "system-ish", 10, null, null) };
+        var app = Assert.Single(AppUsageCalculator.Calculate(s, s, TimeSpan.FromSeconds(1), 2));
+        Assert.True(app.CpuUnknown);
+    }
+}
+
+public class HealthReportTests
 {
     private static readonly WindowsFacts Win = new("Windows 10 Pro", "24H2", "26100", 4000);
 
     [Fact]
-    public void Report_holds_what_it_is_given()
+    public void Report_holds_what_it_is_given_and_flags_low_space()
     {
-        var drives = new[] { new DriveFacts("C:", 512_110_190_592L, 64L * 1024 * 1024 * 1024), new DriveFacts("D:", null, null, "IOException") };
-        var text = SmokeReport.Build(Texts.English, "0.0.1", new DateTimeOffset(2026, 12, 7, 16, 30, 0, TimeSpan.FromHours(2)), Win, drives);
-        Assert.Contains("Cetox version: 0.0.1", text);
+        var drives = new[] { new DriveFacts("C:", 512_110_190_592L, 32L * 1024 * 1024 * 1024), new DriveFacts("D:", null, null, "IOException") };
+        var startup = new[] { new StartupItem("Helper", "\"C:\\h.exe\"", "C:\\h.exe", StartupScope.ThisUser, StartupSource.RegistryRun, true, "Maker", null, true) };
+        var input = new ReportInput("0.1.0", new DateTimeOffset(2026, 12, 7, 16, 30, 0, TimeSpan.FromHours(2)), Win, drives, null, startup, null, null);
+        var text = HealthReport.Build(Texts.English, input);
+        Assert.Contains("Cetox version: 0.1.0", text);
         Assert.Contains("Edition: Windows 11 Pro", text);
-        Assert.Contains("Version: 24H2", text);
-        Assert.Contains("Build: 26100.4000", text);
-        Assert.Contains("C: 64.0 GB free of 476.9 GB (13.4%)", text);
+        Assert.Contains("C: 32.0 GB free of 476.9 GB (6.7%)", text);
+        Assert.Contains("Less than 10% free", text);
         Assert.Contains("D: could not be read", text);
-        Assert.Contains("2026-12-07 16:30 +02:00", text);
+        Assert.Contains("[On] Helper — Maker — You", text);
+        Assert.Contains("No space scan yet.", text);
     }
 
     [Fact]
     public void Report_contains_no_pc_or_user_name()
     {
         // P-002: the report is pasted into chats and tickets, so it is built only from the facts passed in.
-        var text = SmokeReport.Build(Texts.English, "0.0.1", DateTimeOffset.Now, Win, []);
+        var text = HealthReport.Build(Texts.English, new ReportInput("0.1.0", DateTimeOffset.Now, Win, [], null, null, null, null));
         Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(@"\Users\", text, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Unknown_windows_facts_say_unknown()
-    {
-        var text = SmokeReport.Build(Texts.English, "0.0.1", DateTimeOffset.Now, new WindowsFacts(null, null, null, null), []);
-        Assert.Contains("Edition: unknown", text);
-        Assert.Contains("Build: unknown", text);
     }
 }

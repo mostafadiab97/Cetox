@@ -2,13 +2,13 @@ using System.IO;
 using Cetox.Core;
 using Microsoft.Win32;
 
-namespace Cetox.App;
+namespace Cetox.Windows;
 
 /// <summary>
 /// Reads facts from Windows. Read-only: registry values any standard user may read, and drive sizes.
 /// Every read can fail on its own; a failure becomes "unknown" for that item, never a crash (D-015).
 /// </summary>
-internal static class WindowsProbe
+public static class WindowsProbe
 {
     private const string CurrentVersionKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
 
