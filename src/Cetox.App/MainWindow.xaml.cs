@@ -19,13 +19,15 @@ public partial class MainWindow : Window
         TabRunning.Header = t.NavRunning;
         TabReport.Header = t.NavReport;
         TabAbout.Header = t.NavAbout;
-        Overview.ScanRequested += drive =>
-        {
-            Nav.SelectedItem = TabSpace;
-            Space.StartScan(drive);
-        };
+        Overview.ScanRequested += OpenSpaceAndScan;
         Nav.SelectionChanged += OnTabChanged;
         Loaded += async (_, _) => await OnLoadedAsync();
+    }
+
+    public void OpenSpaceAndScan(string folder)
+    {
+        Nav.SelectedItem = TabSpace;
+        Space.StartScan(folder);
     }
 
     private void OnTabChanged(object sender, SelectionChangedEventArgs e)

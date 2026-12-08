@@ -46,7 +46,10 @@ jobs:
         run: dotnet build Cetox.sln $BUILD_PROPS
 
       - name: Unit and Windows tests
-        run: dotnet test Cetox.sln -c Release --no-build --logger "console;verbosity=normal"
+        run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
+
+      - name: Performance test (alone)
+        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|generated|Passed!|Failed!|error"
 
       - name: Publish (self-contained folder, win-x64)
         run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
@@ -62,6 +65,24 @@ jobs:
           timeout 180 ./out/Cetox/Cetox.exe --selftest selftest.txt
           cat selftest.txt
           ! grep -q "failed" selftest.txt
+
+      - name: Real-drive scan speed (C:\ of the runner)
+        run: |
+          timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
+          grep -E "Space scan of|Done:|could not be read" scan-c.txt
+
+      - name: Pages, screenshots and accessibility (Axe.Windows)
+        env:
+          CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
+          CETOX_SCREENSHOTS: ${{ github.workspace }}\e2e-out
+          CETOX_SCAN_FOLDER: C:\Program Files
+        run: |
+          dotnet test tests/Cetox.UiTests -c Release --no-build --logger "console;verbosity=detailed"
+
+      - name: Screenshots into the log (read from the cloud session, where artifacts cannot be downloaded)
+        if: always()
+        run: |
+          for f in e2e-out/*.png; do [ -f "$f" ] || continue; echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 
       - name: Installer package (Velopack)
         run: |

@@ -13,6 +13,7 @@ public partial class App : Application
     /// Command line, used by CI as end-to-end checks on the Windows runner (each writes only the file it is given):
     /// "Cetox.exe --report &lt;file&gt;" writes the report (with the startup list and running apps);
     /// "Cetox.exe --selftest &lt;file&gt;" runs the self-test and writes its results; exit code 1 if a test failed.
+    /// "--scan &lt;folder&gt;" adds a space scan of that folder: to the report, or, with the window, opens the Space page and scans.
     /// </summary>
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -21,6 +22,7 @@ public partial class App : Application
         var args = e.Args;
         var report = Array.IndexOf(args, "--report");
         var selftest = Array.IndexOf(args, "--selftest");
+        var scan = Array.IndexOf(args, "--scan");
         if (report >= 0 || selftest >= 0)
         {
             var code = 0;
@@ -28,6 +30,7 @@ public partial class App : Application
             {
                 if (report >= 0)
                 {
+                    if (scan >= 0) State.LastScan = await Cetox.Core.Space.SpaceScanner.ScanAsync(Arg(args, scan));
                     State.Startup = StartupProbe.Read();
                     State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
                     File.WriteAllText(Arg(args, report), State.BuildReport());
@@ -46,8 +49,10 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        var main = new MainWindow();
+        MainWindow = main;
+        main.Show();
+        if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
     }
 
     private static string Arg(string[] args, int index) =>
