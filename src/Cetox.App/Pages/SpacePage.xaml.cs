@@ -99,6 +99,9 @@ public partial class SpacePage : UserControl
         root.Describe(t);
         root.LoadChildren(t);
         Tree.ItemsSource = new[] { root };
+        // Open the top folder so its biggest subfolders show at once (the owner should not have to click first).
+        Tree.UpdateLayout();
+        if (Tree.ItemContainerGenerator.ContainerFromIndex(0) is TreeViewItem top) top.IsExpanded = true;
         Files.ItemsSource = r.BiggestFiles.Select(f => new FileRow(
             f.Name, f.FolderPath, SizeFormat.Bytes(f.Size),
             f.LastWriteUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))).ToList();

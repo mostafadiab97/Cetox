@@ -11,6 +11,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Small screens (a laptop at 125 %, the 1024x768 CI runner): never open larger than the free screen area.
+        var area = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, area.Width);
+        MinHeight = Math.Min(MinHeight, area.Height);
+        Width = Math.Min(Width, area.Width);
+        Height = Math.Min(Height, area.Height);
         var t = Texts.Current;
         Title = $"{t.AppTitle} {AppState.AppVersion}";
         TabOverview.Header = t.NavOverview;

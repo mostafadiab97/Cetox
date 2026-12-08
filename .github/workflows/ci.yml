@@ -67,6 +67,8 @@ jobs:
           ! grep -q "failed" selftest.txt
 
       - name: Real-drive scan speed (C:\ of the runner)
+        # About 7 minutes on the runner (1.2 million files), so only on main and by hand, not on every branch push.
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
