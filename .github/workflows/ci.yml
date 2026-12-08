@@ -11,12 +11,14 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default; only the release job (main only) may write (review 0.1, finding 4).
 permissions:
-  contents: write # needed only by the release step
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a run on main: it may be in the middle of publishing a release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   VPK_VERSION: 1.2.161
@@ -27,6 +29,8 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 30
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
     defaults:
       run:
         shell: bash
@@ -61,7 +65,10 @@ jobs:
           grep -q "Edition: Windows" report.txt
           grep -q "C: .* free of " report.txt
           grep -q "Startup apps:" report.txt
-          if grep -qi "$USERNAME" report.txt; then echo "report contains the user name"; exit 1; fi
+          for name in "$USERNAME" "$COMPUTERNAME"; do
+            [ -n "$name" ] || { echo "::error::user or PC name unknown, privacy check impossible"; exit 1; }
+            if grep -qiF "$name" report.txt; then echo "::error::report contains the user or PC name"; exit 1; fi
+          done
           timeout 180 ./out/Cetox/Cetox.exe --selftest selftest.txt
           cat selftest.txt
           ! grep -q "failed" selftest.txt
@@ -87,23 +94,58 @@ jobs:
           for f in e2e-out/*.png; do [ -f "$f" ] || continue; echo "SHOT $(basename "$f") $(base64 -w0 "$f")"; done
 
       - name: Installer package (Velopack)
+        id: pack
         run: |
           ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
-          echo "PACK_VERSION=$ver" >> "$GITHUB_ENV"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --outputDir releases
           ls -la releases
 
-      - name: Release when the version is new (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Keep the installer for the release job (main, release versions only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(steps.pack.outputs.version, '-')
+        uses: actions/upload-artifact@v5
+        with:
+          name: releases
+          path: releases
+          retention-days: 1
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(needs.build.outputs.version, '-')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: releases
+          path: releases
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish the release when the version is new
         env:
           GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.build.outputs.version }}
         run: |
-          ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
-          case "$ver" in *-*) echo "development version $ver: no release"; exit 0;; esac
-          if gh release view "v$ver" >/dev/null 2>&1; then echo "v$ver already released"; exit 0; fi
-          vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish \
-            --releaseName "Cetox $ver" --tag "v$ver" --outputDir releases
-          notes=$(awk -v v="## $ver" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md)
-          gh release edit "v$ver" --notes "${notes:-Cetox $ver}"
+          expected="Cetox-win-Setup.exe Cetox-$VER-full.nupkg Cetox-win-Portable.zip releases.win.json"
+          if ! gh release view "v$VER" >/dev/null 2>&1; then
+            dotnet tool install -g vpk --version "$VPK_VERSION"
+            vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish \
+              --releaseName "Cetox $VER" --tag "v$VER" --outputDir releases
+            notes=$(awk -v v="## $VER" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md)
+            gh release edit "v$VER" --notes "${notes:-Cetox $VER}"
+          else
+            echo "v$VER already released: checking its files"
+          fi
+          # A release with missing files would be a broken update source: fail loudly, never skip quietly.
+          assets=$(gh release view "v$VER" --json assets --jq '.assets[].name')
+          echo "$assets"
+          for a in $expected; do echo "$assets" | grep -qx "$a" || { echo "::error::release v$VER lacks $a"; exit 1; }; done

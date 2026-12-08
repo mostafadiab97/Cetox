@@ -69,6 +69,25 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void A_locked_file_is_not_overwritten_with_empty_choices()
+    {
+        var store = new SettingsStore(_folder);
+        Assert.True(store.Save(new AppSettings { CheckForUpdatesAtStart = true }));
+        using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(store.Load().CheckForUpdatesAtStart);
+            Assert.True(store.ReadFailed);
+            Assert.False(store.Save(new AppSettings { CheckForUpdatesAtStart = false }));
+        }
+        Assert.True(store.Load().CheckForUpdatesAtStart); // the saved choice survived
+        Assert.Empty(Directory.GetFiles(_folder, "*.tmp"));
+    }
+
+    [Fact]
+    public void The_program_file_of_this_process_is_found_with_limited_rights() =>
+        Assert.EndsWith(".exe", FileFacts.ProcessImagePath(Environment.ProcessId), StringComparison.OrdinalIgnoreCase);
+
+    [Fact]
     public async Task Self_test_passes_on_this_machine()
     {
         var results = await SelfTest.RunAsync(_folder);

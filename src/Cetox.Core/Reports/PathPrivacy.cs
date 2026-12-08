@@ -1,14 +1,42 @@
 namespace Cetox.Core.Reports;
 
 /// <summary>
-/// Reports are pasted into chats and tickets, so paths in them hide the user's own folder name:
-/// C:\Users\someone\AppData → %USERPROFILE%\AppData (P-002).
+/// Reports are pasted into chats and tickets, so paths in them hide who the user is and where they work (P-002):
+/// the own user folder becomes %USERPROFILE%, any other folder under \Users\ becomes \Users\(user), and a work
+/// OneDrive folder "OneDrive - Company" becomes "OneDrive (work)".
 /// </summary>
 public static class PathPrivacy
 {
+    public const string OtherUser = "(user)";
+    public const string WorkOneDrive = "OneDrive (work)";
+
     public static string Mask(string path, string? userProfile)
     {
-        if (string.IsNullOrEmpty(userProfile) || string.IsNullOrEmpty(path)) return path;
+        if (string.IsNullOrEmpty(path)) return path;
+        var masked = MaskProfile(path, userProfile);
+        var parts = masked.Split('\\', '/');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].StartsWith("OneDrive - ", StringComparison.OrdinalIgnoreCase)) parts[i] = WorkOneDrive;
+            // C:\Users\<name>\… (another user, a short 8.3 name, a profile on another drive): hide the name.
+            if (i == 2 && parts[0].Length == 2 && parts[0][1] == ':' && parts[1].Equals("Users", StringComparison.OrdinalIgnoreCase)
+                && !parts[2].Equals("Public", StringComparison.OrdinalIgnoreCase) && parts[2].Length > 0)
+                parts[i] = OtherUser;
+        }
+        // Put the pieces back with the separators the path had.
+        var result = new System.Text.StringBuilder(masked.Length);
+        var sep = 0;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (i > 0) { sep = masked.IndexOfAny(['\\', '/'], sep); result.Append(masked[sep]); sep++; }
+            result.Append(parts[i]);
+        }
+        return result.ToString();
+    }
+
+    private static string MaskProfile(string path, string? userProfile)
+    {
+        if (string.IsNullOrEmpty(userProfile)) return path;
         var profile = userProfile.TrimEnd('\\', '/');
         if (path.Equals(profile, StringComparison.OrdinalIgnoreCase)) return "%USERPROFILE%";
         if (path.Length > profile.Length && path.StartsWith(profile, StringComparison.OrdinalIgnoreCase) && path[profile.Length] is '\\' or '/')

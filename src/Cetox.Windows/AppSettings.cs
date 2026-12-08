@@ -27,8 +27,13 @@ public sealed class SettingsStore(string folder)
     public static SettingsStore ForCurrentUser() =>
         new(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox"));
 
+    /// <summary>True when the file exists but could not be read (locked, no access). Saving is then refused, so the
+    /// choices in the unread file are not overwritten with empty ones (review 0.1, finding 8).</summary>
+    public bool ReadFailed { get; private set; }
+
     public AppSettings Load()
     {
+        ReadFailed = false;
         try
         {
             if (!File.Exists(FilePath)) return new AppSettings();
@@ -37,11 +42,12 @@ public sealed class SettingsStore(string folder)
         catch (JsonException)
         {
             try { File.Move(FilePath, FilePath + ".broken-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"), overwrite: true); }
-            catch (IOException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReadFailed = true; }
             return new AppSettings();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            ReadFailed = true;
             return new AppSettings();
         }
     }
@@ -49,11 +55,16 @@ public sealed class SettingsStore(string folder)
     /// <summary>Returns false when the settings could not be written (the caller says so; never silent).</summary>
     public bool Save(AppSettings settings)
     {
-        var temp = FilePath + ".tmp";
+        if (ReadFailed) return false;
+        var temp = FilePath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp"; // two windows never share a temp file
         try
         {
             Directory.CreateDirectory(Folder);
-            File.WriteAllText(temp, JsonSerializer.Serialize(settings, Json));
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+            {
+                JsonSerializer.Serialize(stream, settings, Json);
+                stream.Flush(flushToDisk: true); // on disk before the rename, so a power cut leaves the old or the new file
+            }
             for (var attempt = 0; ; attempt++)
             {
                 try

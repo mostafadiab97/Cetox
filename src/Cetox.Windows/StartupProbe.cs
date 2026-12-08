@@ -79,7 +79,7 @@ public static class StartupProbe
             try
             {
                 exists = File.Exists(exe);
-                if (exists && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                if (exists && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !FileFacts.IsCloudOnly(exe))
                 {
                     var info = FileVersionInfo.GetVersionInfo(exe); // reads the file's version block; runs nothing
                     publisher = Blank(info.CompanyName);

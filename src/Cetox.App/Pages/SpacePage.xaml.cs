@@ -60,28 +60,36 @@ public partial class SpacePage : UserControl
     private async Task ScanAsync(string root)
     {
         var t = Texts.Current;
+        // A new scan replaces a running one. Only the newest scan may touch the screen (review 0.1, finding 6).
         _cancel?.Cancel();
-        _cancel = new CancellationTokenSource();
+        var mine = new CancellationTokenSource();
+        _cancel = mine;
         ScanButton.IsEnabled = false;
         StopButton.IsEnabled = true;
         Notes.Text = "";
         Tree.ItemsSource = null;
         Files.ItemsSource = null;
-        var progress = new Progress<ScanProgress>(p => Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)));
+        var progress = new Progress<ScanProgress>(p => { if (_cancel == mine) Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)); });
         try
         {
-            var result = await SpaceScanner.ScanAsync(root, progress, _cancel.Token);
+            var result = await SpaceScanner.ScanAsync(root, progress, mine.Token);
+            if (_cancel != mine) return;
             App.State.LastScan = result;
             Show(result);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception ex)
         {
-            Status.Text = t.ScanFailed(ex.Message);
+            // Never fail silently: any error (a bad path, a full memory) ends on the status line, not in "Scanning…".
+            if (_cancel == mine) Status.Text = t.ScanFailed(ex.Message);
         }
         finally
         {
-            ScanButton.IsEnabled = true;
-            StopButton.IsEnabled = false;
+            if (_cancel == mine)
+            {
+                ScanButton.IsEnabled = true;
+                StopButton.IsEnabled = false;
+            }
+            mine.Dispose();
         }
     }
 
@@ -119,6 +127,13 @@ public partial class SpacePage : UserControl
         var folder = Files.SelectedItem is FileRow f ? f.Folder
             : Tree.SelectedItem is FolderItem { Node: { } n } ? n.FullPath : null;
         if (folder is null || !Directory.Exists(folder)) return;
-        Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
+        try
+        {
+            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Status.Text = Texts.Current.OpenFolderFailed(ex.Message);
+        }
     }
 }

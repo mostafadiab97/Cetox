@@ -11,7 +11,10 @@ namespace Cetox.Windows;
 /// </summary>
 public static class ProcessProbe
 {
-    public static async Task<IReadOnlyList<AppUsage>> MeasureAsync(TimeSpan interval, CancellationToken cancel = default)
+    public static Task<IReadOnlyList<AppUsage>> MeasureAsync(TimeSpan interval, CancellationToken cancel = default) =>
+        Task.Run(() => Measure(interval, cancel), cancel); // off the window's thread, including the first sample
+
+    private static async Task<IReadOnlyList<AppUsage>> Measure(TimeSpan interval, CancellationToken cancel)
     {
         var descriptions = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         var before = Sample(descriptions);
@@ -55,8 +58,8 @@ public static class ProcessProbe
     {
         try
         {
-            var file = p.MainModule?.FileName;
-            if (file is null) return null;
+            var file = FileFacts.ProcessImagePath(p.Id);
+            if (file is null || FileFacts.IsCloudOnly(file)) return null;
             var d = FileVersionInfo.GetVersionInfo(file).FileDescription;
             return string.IsNullOrWhiteSpace(d) ? null : d.Trim();
         }

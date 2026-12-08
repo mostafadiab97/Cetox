@@ -9,7 +9,7 @@
       <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
         <ComboBox x:Name="Target" MinWidth="220" Margin="0,0,8,0" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
         <Button x:Name="ChooseButton" Style="{StaticResource ActionButton}" Click="OnChoose" AutomationProperties.AutomationId="ChooseFolder" />
-        <Button x:Name="ScanButton" Style="{StaticResource ActionButton}" Click="OnScan" IsDefault="True" AutomationProperties.AutomationId="Scan" />
+        <Button x:Name="ScanButton" Style="{StaticResource ActionButton}" Click="OnScan" AutomationProperties.AutomationId="Scan" />
         <Button x:Name="StopButton" Style="{StaticResource ActionButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
       </StackPanel>
       <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />

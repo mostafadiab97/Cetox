@@ -64,4 +64,7 @@ public sealed class FolderItem
     }
 }
 
-public sealed record FileRow(string Name, string Folder, string SizeText, string ModifiedText);
+public sealed record FileRow(string Name, string Folder, string SizeText, string ModifiedText)
+{
+    public override string ToString() => $"{Name}, {SizeText}, {ModifiedText}"; // spoken by screen readers
+}

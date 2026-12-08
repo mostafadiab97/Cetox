@@ -70,6 +70,23 @@ public sealed class SpaceScannerTests : IDisposable
     }
 
     [Fact]
+    public void Plain_files_and_folders_are_not_links_but_symbolic_links_are()
+    {
+        Make("plain/file.bin", 10);
+        Assert.False(SpaceScanner.IsLink(Path.Join(_root, "plain"), isDirectory: true));
+        Assert.False(SpaceScanner.IsLink(Path.Join(_root, "plain", "file.bin"), isDirectory: false));
+        try
+        {
+            File.CreateSymbolicLink(Path.Join(_root, "filelink"), Path.Join(_root, "plain", "file.bin"));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return;
+        }
+        Assert.True(SpaceScanner.IsLink(Path.Join(_root, "filelink"), isDirectory: false));
+    }
+
+    [Fact]
     public void A_cancelled_scan_says_so_and_marks_the_tree_incomplete()
     {
         Make("a/1.bin", 10);

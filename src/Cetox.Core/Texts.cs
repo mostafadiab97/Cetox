@@ -40,6 +40,9 @@ public sealed record TextSet
     public required Func<long, long, double, string> ScanDone { get; init; }
     public required string ScanStopped { get; init; }
     public required Func<string, string> ScanFailed { get; init; }
+    public required Func<string, string> OpenFolderFailed { get; init; }
+    public required Func<string, string> MeasureFailed { get; init; }
+    public required Func<string, string> UnexpectedError { get; init; }
     public required Func<long, string> UnreadableNote { get; init; }
     public required Func<string, string> CloudOnlyNote { get; init; }
     public required string HardlinkNote { get; init; }
@@ -154,7 +157,10 @@ public static class Texts
         ScanRunning = (files, size) => $"Scanning… {files:N0} files, {size} so far",
         ScanDone = (files, folders, seconds) => $"Done: {files:N0} files in {folders:N0} folders, {seconds:0.0} seconds.",
         ScanStopped = "Stopped. The sizes shown cover only what was scanned.",
-        ScanFailed = reason => $"The scan could not start: {reason}",
+        ScanFailed = reason => $"The scan stopped with an error: {reason}",
+        OpenFolderFailed = reason => $"The folder could not be opened: {reason}",
+        MeasureFailed = reason => $"Measuring failed: {reason}. Press Refresh to try again.",
+        UnexpectedError = reason => $"Something went wrong: {reason}\n\nCetox changed nothing. Please copy this message into your bug report.",
         UnreadableNote = count => $"{count:N0} folders could not be read (often system folders that need admin rights). Their size is not included.",
         CloudOnlyNote = size => $"{size} of cloud files appear here but take no space on this drive (online-only).",
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",

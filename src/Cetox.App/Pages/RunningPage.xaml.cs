@@ -11,7 +11,10 @@ public partial class RunningPage : UserControl
 {
     private bool _loaded;
 
-    public sealed record Row(string App, int Count, string Memory, string Cpu);
+    public sealed record Row(string App, int Count, string Memory, string Cpu)
+    {
+        public override string ToString() => $"{App}, {Memory}, {Cpu}"; // what a screen reader says for the row
+    }
 
     public RunningPage()
     {
@@ -51,6 +54,10 @@ public partial class RunningPage : UserControl
                 SizeFormat.Bytes(a.PrivateBytes),
                 a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture) + "%")).ToList();
             Status.Text = "";
+        }
+        catch (Exception ex)
+        {
+            Status.Text = t.MeasureFailed(ex.Message); // never stay on "Measuring…"
         }
         finally
         {

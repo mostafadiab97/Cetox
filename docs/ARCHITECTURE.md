@@ -23,7 +23,9 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Settings** (`Windows/AppSettings.cs`): `%APPDATA%\Cetox\settings.json`, written atomically (temp file, then rename),
   unknown keys kept, a broken file set aside instead of lost.
 - **Updates** (`App/Updater.cs`): Velopack, from the GitHub releases of the repository CI names at build time. Asks
-  once at first start whether to check at start; never updates without a click.
+  once at first start whether to check at start; never updates without a click. Velopack keeps its own log and
+  packages under `%LOCALAPPDATA%\Cetox`; they stay on the PC and are never part of the report. Updates are not
+  code-signed yet, so their integrity rests on the GitHub account.
 - **Texts** (`Core/Texts.cs`): every word on screen, one `TextSet` per language (English now, Arabic later).
 - **Theme** (`App/Theme.xaml`, `ThemeHighContrast.xaml`): every colour and size; the high-contrast file is used when
   Windows high contrast is on.

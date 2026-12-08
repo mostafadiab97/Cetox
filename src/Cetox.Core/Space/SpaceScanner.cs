@@ -121,8 +121,11 @@ public static class SpaceScanner
                 continue;
             }
 
-            foreach (var e in entries)
+            foreach (var raw in entries)
             {
+                // Only junctions and symbolic links are links. OneDrive placeholders, compressed system files and
+                // deduplicated files are reparse points too, but they hold real data and must be counted.
+                var e = raw.IsLink ? raw with { IsLink = IsLink(Path.Join(node.FullPath, raw.Name), raw.IsDirectory) } : raw;
                 if (e.IsDirectory)
                 {
                     var child = new SpaceNode(e.Name, Path.Join(node.FullPath, e.Name), node) { IsLink = e.IsLink };
@@ -182,6 +185,22 @@ public static class SpaceScanner
                 e.LastWriteTimeUtc.UtcDateTime),
             options);
         return [.. enumerable];
+    }
+
+    /// <summary>True for junctions and symbolic links (they point elsewhere); false for other reparse points.
+    /// Reading the link target does not download a cloud file. When it cannot be read, the entry is treated as a link
+    /// (not followed), which is the safe side.</summary>
+    public static bool IsLink(string fullPath, bool isDirectory)
+    {
+        try
+        {
+            FileSystemInfo info = isDirectory ? new DirectoryInfo(fullPath) : new FileInfo(fullPath);
+            return info.LinkTarget is not null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or NotSupportedException)
+        {
+            return true;
+        }
     }
 
     private static void Keep(PriorityQueue<BigFile, long> heap, BigFile file)

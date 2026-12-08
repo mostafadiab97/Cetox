@@ -46,10 +46,14 @@ public class PathPrivacyTests
     [Theory]
     [InlineData(@"C:\Users\someone\AppData\Local", @"C:\Users\someone", @"%USERPROFILE%\AppData\Local")]
     [InlineData(@"C:\Users\someone", @"C:\Users\someone\", "%USERPROFILE%")]
-    [InlineData(@"C:\Users\someoneelse\x", @"C:\Users\someone", @"C:\Users\someoneelse\x")]
+    [InlineData(@"C:\Users\someoneelse\x", @"C:\Users\someone", @"C:\Users\(user)\x")]
+    [InlineData(@"D:\Users\SOMEON~1\x", @"C:\Users\someone", @"D:\Users\(user)\x")]
+    [InlineData(@"C:\Users\Public\Videos", @"C:\Users\someone", @"C:\Users\Public\Videos")]
     [InlineData(@"D:\Data", @"C:\Users\someone", @"D:\Data")]
     [InlineData(@"c:\users\SOMEONE\a", @"C:\Users\someone", @"%USERPROFILE%\a")]
-    public void Hides_the_user_folder_only(string path, string profile, string expected) =>
+    [InlineData(@"C:\Users\someone\OneDrive - Contoso Ltd\Docs", @"C:\Users\someone", @"%USERPROFILE%\OneDrive (work)\Docs")]
+    [InlineData(@"C:\Users\someone\OneDrive\Docs", @"C:\Users\someone", @"%USERPROFILE%\OneDrive\Docs")]
+    public void Hides_user_names_and_the_work_name(string path, string profile, string expected) =>
         Assert.Equal(expected, PathPrivacy.Mask(path, profile));
 }
 
@@ -140,5 +144,27 @@ public class HealthReportTests
         var text = HealthReport.Build(Texts.English, new ReportInput("0.1.0", DateTimeOffset.Now, Win, [], null, null, null, null));
         Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_report_with_a_real_scan_hides_the_user_folder_and_the_work_name()
+    {
+        var profile = Directory.CreateTempSubdirectory("cetox-profile-").FullName;
+        try
+        {
+            var work = Path.Join(profile, "OneDrive - Contoso Ltd");
+            Directory.CreateDirectory(work);
+            File.WriteAllBytes(Path.Join(work, "big.bin"), new byte[5000]);
+            var scan = Cetox.Core.Space.SpaceScanner.Scan(profile);
+            var text = HealthReport.Build(Texts.English, new ReportInput("0.1.0", DateTimeOffset.Now, Win, [], scan, null, null, profile));
+            Assert.DoesNotContain(profile, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Contoso", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("OneDrive (work)", text);
+            Assert.Contains("big.bin", text);
+        }
+        finally
+        {
+            Directory.Delete(profile, recursive: true);
+        }
     }
 }

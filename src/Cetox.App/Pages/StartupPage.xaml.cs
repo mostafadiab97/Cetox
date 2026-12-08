@@ -10,7 +10,10 @@ public partial class StartupPage : UserControl
 {
     private bool _loaded;
 
-    public sealed record Row(string Name, string Publisher, string Scope, string State, string Program);
+    public sealed record Row(string Name, string Publisher, string Scope, string State, string Program)
+    {
+        public override string ToString() => $"{Name}, {State}, {Publisher}"; // spoken by screen readers
+    }
 
     public StartupPage()
     {

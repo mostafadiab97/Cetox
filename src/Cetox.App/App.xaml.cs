@@ -18,6 +18,14 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Last safety net (review 0.1, finding 2): an unexpected error is shown and the window stays open; it never
+        // closes the program silently. Errors of background tasks nobody waited for are marked as seen.
+        DispatcherUnhandledException += (_, ev) =>
+        {
+            ev.Handled = true;
+            MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+        };
+        TaskScheduler.UnobservedTaskException += (_, ev) => ev.SetObserved();
         ApplyTheme();
         var args = e.Args;
         var report = Array.IndexOf(args, "--report");
@@ -42,9 +50,9 @@ public partial class App : Application
                     if (results.Any(r => !r.Passed)) code = 1;
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            catch (Exception)
             {
-                code = 2;
+                code = 2; // any failure gives exit code 2, so CI and scripts see it
             }
             Shutdown(code);
             return;
