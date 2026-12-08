@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Windows app. Talks to Windows (registry, drives); all logic it can leave to Cetox.Core lives there. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Cetox</AssemblyName>
+    <RootNamespace>Cetox.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Publishing: self-contained folder (no .NET install, no admin), NOT single-file: single-file WPF unpacks
+         native libraries to %TEMP% at start, which antivirus heuristics dislike (L-01, T-004). -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <SatelliteResourceLanguages>en;ar</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cetox.Core\Cetox.Core.csproj" />
+  </ItemGroup>
+</Project>

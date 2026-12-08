@@ -1,0 +1,41 @@
+# Decisions log
+Tags: C = confirmed by the owner, T = technical, O = open.
+
+| ID | Date | Question / decision | Answer / reason | Tag |
+| --- | --- | --- | --- | --- |
+| D-001 | 2026-12-04 | Product space | Windows desktop cleanup tool, like CCleaner and Windows Disk Cleanup | C |
+| D-002 | 2026-12-04 | Order of work | 200-tool product study before any repository or code | C |
+| O-001 | 2026-12-04 | Direction: A honest storage cleaner (rec.) / B full suite / C desktop organizer | | O |
+| O-002 | 2026-12-04 | "Windows desk cleanup" meaning | 2026-12-06: device health and removing unneeded files; no desktop-icon tidying | C |
+| O-003 | 2026-12-04 | Platforms | 2026-12-07: A. Windows 10 and 11 only | C |
+| O-004 | 2026-12-04 | Deleted items | 2026-12-07: user chooses each time: permanent / Recycle Bin / holding area (may be on another drive); see P-001 | C |
+| O-005 | 2026-12-04 | Windows extras (ads, tips, Copilot, diagnostics) | 2026-12-07: A. Official user-level and PC-level switches in a later version, with undo; never rip out Windows parts; settings locked by the organization shown, not touched | C |
+| O-006 | 2026-12-04 | Licence | 2026-12-07: PolyForm Shield 1.0.0 (source-available, noncompete). Dependencies limited to permissive licences (MIT, BSD, Apache-2.0, ISC, MPL-2.0 per-file); no GPL/AGPL | C |
+| O-007 | 2026-12-04 | Interface languages | 2026-12-07: B. English now, Arabic (right-to-left) later; prepared from day one | C |
+| O-008 | 2026-12-04 | Test PC details | 2026-12-07: Tool must work on any Windows 10/11 PC; test-PC details optional (only to size the performance test) | C |
+| T-001 | 2026-12-04 | No registry cleaning, RAM boost, driver updating or health score in any option A version | Microsoft does not support registry cleaners; these features drive most complaints | T |
+| D-003 | 2026-12-06 | Audience | Colleagues and friends first; maybe public later as a tool that is useful, not bloated, not harmful, no scam subscriptions. Market competition is not a concern | C |
+| O-001b | 2026-12-06 | Direction refined | Under discussion: honest PC health tool = diagnose what makes the PC heavy + safe cleanup; real performance helpers kept, fake ones out | O |
+| D-004 | 2026-12-06 | Direction | Honest PC health tool: find what makes the PC heavy, explain it, fix what is safe; first version looks only. Not limited to this: as useful as possible | C |
+| D-005 | 2026-12-06 | Drive space | First-class goal: watch space continuously and act early, not only when it causes problems | C |
+| D-006 | 2026-12-06 | Rights | Many PCs give their users no admin rights. Tool installs per user (no admin) and must be useful without admin; admin-only items shown, not done | C |
+| D-007 | 2026-12-06 | Extra health features | All accepted: space growth history, early space warnings, uptime/pending restart, crash history, battery health, Defender status, honest hardware advice, cloud/app cache sizes | C |
+| D-008 | 2026-12-06 | Work sequence | Scan → report → wait for approval → act. Admin-only actions wait for an admin. Credential handling decided later (T proposal: never store credentials; one Windows elevation prompt per approved batch) | C |
+| D-009 | 2026-12-06 | Testing | Version 0.1 is read-only; reports stay local; no data from any PC in the repository | C |
+| P-001 | 2026-12-07 | Principle: give the user the choice whenever possible | Every choice shows a recommended default, pre-selected, with a "remember my choice" option | C |
+| P-002 | 2026-12-07 | Principle: no PC names, user names, paths or notes from any PC or user ever reach the repository, whatever the licence | Enforced by the privacy check script | C |
+| D-010 | 2026-12-07 | Licence goal | Keep every option open: internal only, source-available (PolyForm Shield) or closed/paid later. Hence only permissive, free dependencies; no paid libraries, no GPL/LGPL/AGPL | C |
+| D-011 | 2026-12-07 | Performance target | Performance test sized for a ~500 GB SSD with about 1 million files | C |
+| T-002 | 2026-12-07 | Stack | C# on .NET 10 (LTS) with WPF; FlaUI for end-to-end tests; Axe.Windows for accessibility checks; all MIT. Reasons in docs/ARCHITECTURE.md | T |
+| D-012 | 2026-12-07 | Roadmap | Owner approved versions 0.1 to 1.0 as in roadmap.md | C |
+| T-003 | 2026-12-07 | Electron/TypeScript (the earlier project's stack) evaluated, not chosen | This tool talks to Windows itself (disk health, startup entries, crash history, elevation); C#/.NET reaches those directly, an Electron app would need native add-ons or shell calls (antivirus risk, L-01). The earlier project's Node tooling is reused beside the C# app | T |
+| D-013 | 2026-12-07 | First build | Q10 A: a smoke-test build first (window with Windows version and free space) on the test PC, before 0.1, plus a presentation of what the tool will and won't do | C |
+| D-014 | 2026-12-07 | Recorded problems and status (Q11 A) | Problems Windows recorded (event logs: TPM/sign-in, disk, unexpected shutdowns, blue screens, crashes, failed updates) in 0.1; "explain this error code" box in 0.3. Owner: add any other useful Windows status; the product may become an IT assistant, not only a cleaner | C |
+| D-015 | 2026-12-07 | Status checks placement (Q12 B) | All status checks (FR-20) and the ticket-ready report (FR-22) go into 0.1, if feasible without release risk. Each check read-only, independent, time-limited; failure shows "could not check", never breaks the app; network checks opt-in | C |
+| D-016 | 2026-12-07 | Name | Cetox (pun: detox for the C drive), working name; slogan "Is your C sick?" kept for later. Read-aloud test and trademark checks before any public use; rename possible | C |
+| D-017 | 2026-12-07 | Roadmap order | Owner: all scan and report features first, then the acting features. Replaces the order of D-012/D-015 (status checks move from 0.1 to 0.2); see roadmap.md | C |
+| D-018 | 2026-12-07 | Repository visibility | The owner created the repository public. Installer and auto-update from its releases in 0.1 (Q16 resolved). Current files cleaned of work-PC details; history left as is | C |
+| T-004 | 2026-12-07 | Packaging | Self-contained .NET publish as a folder in a zip, not a single-file exe: single-file WPF unpacks native libraries to %TEMP% at start, which antivirus heuristics dislike (L-01). Per-user: unzip anywhere in the user's folder | T |
+| D-019 | 2026-12-08 | Name (Q18 A) | Keep Cetox; displayed as "Cetox PC"; program and repository stay "Cetox". Read-aloud test and an Egyptian trademark search (or a lawyer's view) before any wide public launch | C |
+| D-020 | 2026-12-08 | Repository history (Q19 B) | The owner recreated the repository; it starts with one clean first commit | C |
+| D-021 | 2026-12-08 | Personal data | Owner: never add personal data to the repository. The current files were checked line by line before the first commit of the new repository | C |

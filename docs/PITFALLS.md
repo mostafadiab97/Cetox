@@ -1,0 +1,17 @@
+# Pitfalls
+
+Every mistake that cost time, by area, with the fix. Read the area's entries before changing it. Lessons from the
+owner's earlier project: `docs/process/lessons-adopted.md`.
+
+## Build
+
+- **NETSDK1135 "SupportedOSPlatformVersion … cannot be higher than TargetPlatformVersion 7.0"** (0.0.1): with
+  `net10.0-windows` the target platform version defaults to 7.0, so a `SupportedOSPlatformVersion` of Windows 10 fails.
+  Fix: put the Windows version in the target framework, `net10.0-windows10.0.17763.0`.
+- **The cloud container cannot reach NuGet**: WPF and test projects build only on the Windows runner. Check core logic
+  locally with `dotnet build src/Cetox.Core`, and a throwaway console project if needed.
+
+## Windows facts
+
+- **Windows 11 reports "Windows 10 …" as ProductName** in the registry. Build 22000 or later is Windows 11
+  (`WindowsNaming.FriendlyName`, tested).

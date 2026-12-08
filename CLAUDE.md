@@ -1,0 +1,73 @@
+# Cetox — project memory (stable rules only)
+
+Cetox (working name, D-016) is an honest Windows PC health tool. **The repository is public** (D-018): everything
+committed can be read by anyone. Current version and next step: `docs/STATUS.md`.
+Lessons from the owner's earlier project are in `docs/process/lessons-adopted.md` — read before planning a version.
+
+## Roles
+- **Product owner (the owner):** decides *what* is built, tests every release on his Windows PC, final say on
+  everything; his accounts, money and anything public always need his explicit yes.
+- **Project Lead (AI chat):** plans, coordinates, decides technical and creative questions after discussing them;
+  writes code at first, splits work into team chats later (sessions branch, inbox/status files).
+- **Product:** an honest Windows PC health tool: find what makes the PC heavy, explain it, fix what is safe
+  (`docs/design/requirements.md`, `docs/design/roadmap.md`). For colleagues and friends first. The owner prefers short
+  explanations with technical analogies. **Never write personal data into the repository** (P-002, D-021): no names,
+  accounts, e-mails, employer, job, PC details, paths or test-PC facts — only "the owner" and "the test PC".
+
+## Working with the owner
+- Plain language, short; explain any term in one line. Facts, inferences and recommendations kept apart.
+- Product decisions: options, recommended first and marked "(recommended)", cost of each, one numbered question per
+  decision. Technical decisions: decide and explain in one or two sentences.
+- Verify before "done": run the check, read its result, say what was and was not verified. Three failed fixes of one
+  problem: stop and rethink.
+- The owner tests releases, not branches: every change ends in a release with a checklist of at most 5 steps.
+- Exact links for anything to download, install or approve; say when a download expires.
+- Bug report: reproduce in an automatic test, fix, explain the cause in 1-2 sentences, release.
+- Start working in the first reply when a request is clear; show drafts early; never overpromise.
+- After a pause, check what changed before answering.
+
+## Safety rules (never broken)
+- Never change repository visibility, delete releases/tags, rewrite published history or force-push.
+- Never delete a branch before the owner confirmed that exact branch.
+- Never-do guard hook (`.claude/hooks/never-do.mjs`, with tests); the owner switches it on himself.
+- Ask before anything affecting the owner's accounts, money or anything public. Report every external change.
+- No personal data in files ("the owner"); a privacy check fails the build.
+- Only free, open-source dependencies whose licences allow commercial use; no paid services; unlicensed code is
+  reference only.
+- Secrets only in the Git host's secret store. Antivirus-safe helper scripts (written in the project language).
+- **This product deletes files, so user data safety is the first requirement:** scan → report → approval → action;
+  nothing deleted that the user cannot see listed; the user chooses how (permanent / Recycle Bin / holding area,
+  recommended default pre-selected, P-001); never touch user documents without explicit choice,
+  log every deletion, never fail silently.
+
+## Product principles
+- P-001 give the user the choice whenever possible (recommended default, "remember my choice").
+- P-002 no PC names, user names, paths or notes from any PC or user ever reach the repository.
+- Never store or see admin credentials: one Windows elevation prompt per approved batch.
+- No registry cleaning, RAM boost, health score, driver updating, ads, scare messages or unasked background work.
+- Only permissive free dependencies (MIT, BSD, Apache-2.0, ISC); no GPL/LGPL/AGPL, no paid libraries (D-010).
+- Antivirus-safe behaviour (L-01): never copy ourselves, never run from %TEMP%, never start cmd/powershell, documented
+  APIs only; locked files are skipped and reported, never forced (L-03); survive a full disk (L-04).
+
+## Engineering rules (every version)
+Modules with one door; theme in one file; every on-screen word in one text file per language (RTL-ready);
+strict accessibility with automatic check failing the build; unit + end-to-end + performance tests on realistic
+data; CI on Windows for every push to main; `[skip ci]` on docs-only pushes; auto-update and roll-back with
+checked downloads; in-product self-test with "Copy results"; caches versioned; logs without personal data.
+
+## Release loop
+Branch per version → freeze → helper review → bump version (milestone = minor, fix = patch) → update
+`docs/TESTING.md` (≤5 steps), `CHANGELOG.md`, `docs/STATUS.md`, roadmap → run everything → merge → CI green →
+release published → short report to the owner. Public releases only after the owner tested and approved.
+
+## Layout and commands
+- `src/Cetox.Core` (net10.0, no Windows calls: models, formatting, texts), `src/Cetox.App` (WPF, net10.0-windows),
+  `tests/Cetox.Core.Tests` (xUnit). Version in `Directory.Build.props`.
+- `node tools/check-privacy.mjs` and `node tools/check-no-scripts.mjs` run in CI before the build.
+- `dotnet build Cetox.sln -c Release`, `dotnet test`. WPF and NuGet packages build only on the Windows runner (the cloud
+  container cannot reach NuGet); `dotnet build src/Cetox.Core` works locally.
+- Releases: the release step of `.github/workflows/ci.yml` publishes `Cetox-<version>-win-x64.zip` (self-contained, a folder, not a
+  single file that unpacks to %TEMP% — L-01) when the version changes.
+
+## Where everything is
+See `docs/README.md`.

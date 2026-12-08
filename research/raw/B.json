@@ -1,0 +1,1038 @@
+[
+ {
+  "name": "Windows Disk Cleanup (cleanmgr.exe)",
+  "vendor": "Microsoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (legacy built-in; still shipped in Windows 11 2026, no new features)",
+  "price": "free",
+  "licence": "proprietary (part of Windows)",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "WINUPDATE",
+   "CLI",
+   "DRYRUN"
+  ],
+  "other_features": "Clean up system files mode removes old Windows installs, update leftovers, delivery optimization cache; /sageset and /sagerun switches for scripted runs.",
+  "strengths": "Built in, trusted and safe; still the go-to for deep 'clean up system files' that many prefer over the Settings page.",
+  "complaints": "Dated UI and Microsoft hints it may be removed; on 24H2 some users found ~8 GB of update leftovers that neither it nor DISM could remove.",
+  "incidents": "Windows 11 24H2 checkpoint-update leftovers (~8 GB) not removable, reported Oct 2024.",
+  "url": "https://support.microsoft.com/windows",
+  "sources": [
+   "https://www.ghacks.net/2024/10/10/windows-11-24h2-cleanup-is-no-longer-deleting-all-temporary-files/",
+   "https://en.wikipedia.org/wiki/Disk_Cleanup"
+  ]
+ },
+ {
+  "name": "Storage Sense / Settings Cleanup recommendations",
+  "vendor": "Microsoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (Windows 10/11, 2026)",
+  "price": "free",
+  "licence": "proprietary (part of Windows)",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "SCHEDULE",
+   "CLOUD",
+   "LARGEFILES",
+   "FOLDERRULES"
+  ],
+  "other_features": "Auto-empties Recycle Bin and old Downloads after N days; turns unopened OneDrive files online-only; Temporary files page; Cleanup recommendations list large/unused files and apps.",
+  "strengths": "Set-and-forget automatic cleanup that is off by default and fully reversible for cloud files; no extra install.",
+  "complaints": "Only works on the system drive and only when signed in/online; users fear the Downloads rule deleting wanted files; less thorough than legacy Disk Cleanup.",
+  "incidents": "",
+  "url": "https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-966b-e24aded96ad5",
+  "sources": [
+   "https://support.microsoft.com/en-us/windows/manage-drive-space-with-storage-sense-654f6ada-7bfc-45e5-966b-e24aded96ad5"
+  ]
+ },
+ {
+  "name": "Microsoft PC Manager",
+  "vendor": "Microsoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v3.23.x, Dec 2026; MS Store)",
+  "price": "free",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "STARTUP",
+   "LARGEFILES",
+   "RAM",
+   "HEALTHSCORE",
+   "MALWARE",
+   "MONITOR"
+  ],
+  "other_features": "One-click Boost, Health check, storage management tied to Storage Sense, pending Windows Update check, Defender scan shortcut, popup/ad blocking features in some regions.",
+  "strengths": "First-party, no ads or upsell, and safe defaults; a free CCleaner-style one-click experience from Microsoft.",
+  "complaints": "Mostly wraps features Windows already has; speed gains are modest/unmeasured and 'boost' memory clearing is cosmetic; long beta period.",
+  "incidents": "",
+  "url": "https://pcmanager.microsoft.com/",
+  "sources": [
+   "https://www.majorgeeks.com/files/details/microsoft_pc_manager.html",
+   "https://www.pcworld.com/article/2331447/microsofts-free-pc-optimizer-makes-it-easier-to-free-up-storage-space.html"
+  ]
+ },
+ {
+  "name": "DISM component store cleanup (built-in)",
+  "vendor": "Microsoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (built into Windows 10/11)",
+  "price": "free",
+  "licence": "proprietary (part of Windows)",
+  "open_source": false,
+  "features": [
+   "WINUPDATE",
+   "CLI",
+   "DEBLOAT"
+  ],
+  "other_features": "DISM /Online /Cleanup-Image /StartComponentCleanup [/ResetBase] shrinks WinSxS; /Remove-ProvisionedAppxPackage used by most debloat scripts underneath.",
+  "strengths": "Official, supported way to reclaim WinSxS space and remove provisioned apps; the engine most free debloaters call.",
+  "complaints": "Command-line only and cryptic; /ResetBase makes updates impossible to uninstall; cannot clear some 24H2 checkpoint-update data.",
+  "incidents": "",
+  "url": "https://learn.microsoft.com/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder",
+  "sources": [
+   "https://www.ghacks.net/2024/10/10/windows-11-24h2-cleanup-is-no-longer-deleting-all-temporary-files/"
+  ]
+ },
+ {
+  "name": "BleachBit",
+  "vendor": "Andrew Ziem / BleachBit project",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows, Linux",
+  "status": "active (v6.0.0, Apr 2026)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "SHRED",
+   "DRYRUN",
+   "PORTABLE",
+   "CLI",
+   "LOCALIZED",
+   "EXCLUDE"
+  ],
+  "other_features": "~7k GitHub stars; CleanerML lets community add cleaners; free-space wiping; 68+ languages; portable build on PortableApps.",
+  "strengths": "Honest open-source CCleaner alternative with preview, no ads, no upsell and a CLI for scripting.",
+  "complaints": "Plain/dated UI and technical option names; some cleaners (e.g. 'Update uninstallers') caused service errors and a recycle-bin junction bug in 5.0.x.",
+  "incidents": "Became famous in 2016 when Hillary Clinton's staff reportedly used it to wipe an email server.",
+  "url": "https://www.bleachbit.org/",
+  "sources": [
+   "https://github.com/bleachbit/bleachbit",
+   "https://www.bleachbit.org/news/bleachbit-502",
+   "https://alternativeto.net/news/2025/5/cleaning-software-bleachbit-5-0-adds-security-upgrades-cleaner-enhancements-and-more"
+  ]
+ },
+ {
+  "name": "PrivaZer",
+  "vendor": "Goversoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v5.0.1, Nov 2026)",
+  "price": "free",
+  "licence": "proprietary freeware (donation unlocks extras)",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "SHRED",
+   "SCHEDULE",
+   "RESTOREPOINT",
+   "PORTABLE",
+   "REGISTRY",
+   "LOCALIZED"
+  ],
+  "other_features": "Deep trace scan of free space, MFT, USB history, thumbcache, pagefile/hiberfil and index; donors get automatic/scheduled extras.",
+  "strengths": "Very deep privacy-trace cleaning with free-space overwrite and visual trace map; free with no ads.",
+  "complaints": "Long scans and an intimidating, wordy UI; donation nag screens; deep cleaning can remove jump lists/history users wanted.",
+  "incidents": "",
+  "url": "https://privazer.com/",
+  "sources": [
+   "https://www.fosshub.com/PrivaZer.html",
+   "https://www.ghacks.net/2020/05/04/pc-cleaner-and-privacy-tool-privazer-4-0-released/"
+  ]
+ },
+ {
+  "name": "Wise Disk Cleaner",
+  "vendor": "WiseCleaner (Lespeed Technology)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v12.0.1)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "SCHEDULE",
+   "DEFRAG",
+   "EXCLUDE",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "AutoClean on idle/logon/daily; one-click desktop widget; system slimming (old updates, samples); HDD defrag and SSD TRIM.",
+  "strengths": "Light, fast, simple and genuinely free; good scheduler.",
+  "complaints": "Vendor site cross-promotes paid Wise Care 365; installer has historically offered other Wise products.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-disk-cleaner.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-disk-cleaner.html"
+  ]
+ },
+ {
+  "name": "Cleanmgr+",
+  "vendor": "Builtbybel (Belim)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (v1.50.1300, Jan 2022)",
+  "price": "free",
+  "licence": "freeware (source on GitHub)",
+  "open_source": true,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "PORTABLE"
+  ],
+  "other_features": "Wraps classic cleanmgr categories plus extra items and custom script cleaners; made when MS signalled cleanmgr deprecation.",
+  "strengths": "Tiny portable tool that keeps the familiar Disk Cleanup feel while cleaning more.",
+  "complaints": "No longer updated; small user base and few safeguards.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/CleanmgrPlus",
+  "sources": [
+   "https://www.majorgeeks.com/files/details/cleanmgr.html"
+  ]
+ },
+ {
+  "name": "Optimizer (hellzerg)",
+  "vendor": "hellzerg",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "discontinued (v16.7 Aug 2024; repo archived Jan 2026, replaced by OptimizerNXT)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "SERVICES",
+   "STARTUP",
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "NETWORK",
+   "TWEAKS",
+   "PORTABLE",
+   "CLI",
+   "LOCALIZED"
+  ],
+  "other_features": "~18k stars; 24 languages; HOSTS editor, DNS switcher, file-lock finder, template files for silent runs.",
+  "strengths": "All-in-one portable privacy/debloat GUI with templates for repeatable setups.",
+  "complaints": "Often flagged by antivirus as a hack tool; disabling services/updates broke features for some; now archived.",
+  "incidents": "",
+  "url": "https://github.com/hellzerg/optimizer",
+  "sources": [
+   "https://github.com/hellzerg/optimizer"
+  ]
+ },
+ {
+  "name": "Chris Titus Tech WinUtil",
+  "vendor": "Chris Titus Tech (community)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (release 26.08.19, Aug 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS",
+   "SWUPDATE",
+   "WINUPDATE",
+   "SERVICES",
+   "RESTOREPOINT",
+   "UNDO",
+   "JUNK"
+  ],
+  "other_features": "~65k stars; launched via one-line PowerShell (irm|iex); winget/choco app installer, update policy presets, fixes panel, MicroWin ISO builder.",
+  "strengths": "Hugely popular one-stop setup tool: install apps, apply tweaks and fixes from one GUI, with restore point and undo.",
+  "complaints": "Users who ticked tweaks 'blindly' report broken Windows Update/.NET 3.5; PowerShell one-liner trips AV and constrained-language policies; some tweaks break after Windows updates.",
+  "incidents": "",
+  "url": "https://winutil.christitus.com/",
+  "sources": [
+   "https://github.com/ChrisTitusTech/winutil",
+   "https://forum.christitus.com/t/i-m-not-an-expert-so-i-accidentally-broke-my-machine/50",
+   "https://winutil.christitus.com/knownissues/"
+  ]
+ },
+ {
+  "name": "Win11Debloat",
+  "vendor": "Raphire",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2026.08.24, Aug 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS",
+   "AI",
+   "CLI",
+   "UNDO"
+  ],
+  "other_features": "~61k stars; removes Copilot, Recall, Click to Do; disables ads/Bing in Start; audit-mode and other-user support; most apps reinstallable from Store.",
+  "strengths": "Lightweight, transparent PowerShell script with sensible defaults and a strong focus on removing AI and ads.",
+  "complaints": "Some users removed Store or apps they later needed; PowerShell download is flagged by some AV; Windows feature updates can bring apps back.",
+  "incidents": "",
+  "url": "https://github.com/Raphire/Win11Debloat",
+  "sources": [
+   "https://github.com/Raphire/Win11Debloat",
+   "https://github.com/Raphire/Win11Debloat/releases"
+  ]
+ },
+ {
+  "name": "Sophia Script for Windows",
+  "vendor": "farag2 (Dmitry Nefedov) & Inestic",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v8.0.0, Oct 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "TWEAKS",
+   "CONTEXTMENU",
+   "AI",
+   "UNDO",
+   "CLI",
+   "LOCALIZED"
+  ],
+  "other_features": "~10k stars; 150+ documented functions each with a restore-default; installs via Scoop/Choco/WinGet; Arm64 and PS7 support; DoH setup.",
+  "strengths": "Uses only documented methods and offers an undo for every tweak; respected for stability.",
+  "complaints": "Requires editing a long PowerShell preset file, intimidating for non-technical users; GUI sibling SophiApp is less maintained.",
+  "incidents": "",
+  "url": "https://github.com/farag2/Sophia-Script-for-Windows",
+  "sources": [
+   "https://github.com/farag2/Sophia-Script-for-Windows",
+   "https://github.com/farag2/Sophia-Script-for-Windows/releases"
+  ]
+ },
+ {
+  "name": "O&O ShutUp10++",
+  "vendor": "O&O Software",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v3.7.1143, Nov 2026)",
+  "price": "freemium; free core, Premium edition adds monitoring",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "PRIVACY",
+   "RESTOREPOINT",
+   "UNDO",
+   "PORTABLE",
+   "LOCALIZED",
+   "AI"
+  ],
+  "other_features": "Traffic-light recommendations per setting; export/import configs; Premium re-applies settings after Windows updates.",
+  "strengths": "Clear color-coded recommendations and a portable, no-install design; widely trusted for privacy toggles.",
+  "complaints": "Aggressive (red) options can break Store, sync, or updates; settings revert after feature updates unless reapplied; new Premium tier blurs the 'free' message.",
+  "incidents": "",
+  "url": "https://www.oo-software.com/en/shutup10",
+  "sources": [
+   "https://www.oo-software.com/en/shutup10"
+  ]
+ },
+ {
+  "name": "W10Privacy",
+  "vendor": "Bernd Schuster",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (W10Privacy 5.x, Windows 10/11)",
+  "price": "free (donations)",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "SERVICES",
+   "TWEAKS",
+   "EXCLUDE"
+  ],
+  "other_features": "Hundreds of grouped privacy settings with color risk levels; firewall rules; Edge settings; German/English.",
+  "strengths": "Very granular privacy control with explanations and risk colors.",
+  "complaints": "Dense, overwhelming interface; mostly German site; aggressive options can disrupt Windows features.",
+  "incidents": "",
+  "url": "https://www.w10privacy.de/",
+  "sources": [
+   "https://www.w10privacy.de/"
+  ]
+ },
+ {
+  "name": "Winaero Tweaker",
+  "vendor": "Sergey Tkachenko (Winaero)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v1.65)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "TWEAKS",
+   "CONTEXTMENU",
+   "PRIVACY",
+   "WINUPDATE",
+   "PORTABLE"
+  ],
+  "other_features": "Hundreds of UI tweaks (classic Photo Viewer, taskbar seconds, Alt+Tab), disable Defender/Update, elevated shortcuts, import/export settings.",
+  "strengths": "Huge, well-documented tweak catalog with no ads or tracking; each tweak explained.",
+  "complaints": "Disabling Defender/Update is risky for novices; some tweaks stop working after Windows updates.",
+  "incidents": "",
+  "url": "https://winaerotweaker.com/",
+  "sources": [
+   "https://winaerotweaker.com/"
+  ]
+ },
+ {
+  "name": "Tron",
+  "vendor": "bmrf / r/TronScript",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (v12.0.8, Jan 2025)",
+  "price": "free",
+  "licence": "MIT (bundled tools own licences)",
+  "open_source": true,
+  "features": [
+   "JUNK",
+   "DEBLOAT",
+   "MALWARE",
+   "WINUPDATE",
+   "DEFRAG",
+   "CLI",
+   "RESTOREPOINT"
+  ],
+  "other_features": "~6.6k stars; staged batch script bundling third-party cleaners and AV scanners (Kaspersky VRT, Malwarebytes, etc.); runs 3-10 hours.",
+  "strengths": "Tech-favorite unattended 'clean and repair everything' script for infected or neglected PCs.",
+  "complaints": "Extremely long runs; GitHub copy does not work (must download from Reddit mirrors); AV engines flag the bundle; heavy-handed for healthy PCs.",
+  "incidents": "",
+  "url": "https://www.reddit.com/r/TronScript/",
+  "sources": [
+   "https://github.com/bmrf/tron"
+  ]
+ },
+ {
+  "name": "AtlasOS (playbook)",
+  "vendor": "Atlas-OS project",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (Windows 10/11 playbook, 2026)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "SERVICES",
+   "TWEAKS",
+   "GAMEBOOST"
+  ],
+  "other_features": "~22k stars; applied to stock Windows via AME Wizard playbook; optional toggles for Defender, UAC, mitigations, core isolation.",
+  "strengths": "Popular with gamers for a lean, low-latency Windows without redistributing ISOs.",
+  "complaints": "Security trade-offs (Defender/updates/mitigations optional); hard to revert without reinstall; fake 'AtlasOS' ISOs carry malware risk.",
+  "incidents": "2023 press criticism (Vice) over stripped security; early versions removed Defender and System Restore.",
+  "url": "https://atlasos.net/",
+  "sources": [
+   "https://github.com/Atlas-OS/Atlas",
+   "https://blog.gridinsoft.com/atlasos-safety/",
+   "https://www.vice.com/en/article/windows-for-gamers-rolls-dice-with-your-security-atlasos"
+  ]
+ },
+ {
+  "name": "ReviOS (Revision playbook)",
+  "vendor": "Revision (meetrevision)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (Windows 10/11 AMD64 & ARM64 playbook)",
+  "price": "free",
+  "licence": "CC-BY-SA-4.0",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "SERVICES",
+   "TWEAKS",
+   "GAMEBOOST"
+  ],
+  "other_features": "~2.1k stars; AME Wizard playbook plus Revision Tool for post-install toggles.",
+  "strengths": "Positioned as a more stable, less aggressive alternative to Atlas while still lightweight.",
+  "complaints": "Same playbook risks: unsupported builds, broken features after Windows updates, reinstall needed to revert.",
+  "incidents": "",
+  "url": "https://www.revi.cc/",
+  "sources": [
+   "https://github.com/meetrevision/playbook"
+  ]
+ },
+ {
+  "name": "Debloat-Windows-10",
+  "vendor": "W4RH4WK",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "discontinued (archived Sep 2025)",
+  "price": "free",
+  "licence": "Beerware",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "SERVICES",
+   "CLI"
+  ],
+  "other_features": "~6.1k stars; PowerShell scripts incl. hosts-file telemetry blocking.",
+  "strengths": "Classic, simple scripts that inspired many later debloaters.",
+  "complaints": "No undo; README admits it can break user accounts, Start search, Xbox adapters, biometrics, Skype; Windows 11 not supported.",
+  "incidents": "",
+  "url": "https://github.com/W4RH4WK/Debloat-Windows-10",
+  "sources": [
+   "https://github.com/W4RH4WK/Debloat-Windows-10"
+  ]
+ },
+ {
+  "name": "ThisIsWin11",
+  "vendor": "Builtbybel",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "discontinued (archived Dec 2023)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS"
+  ],
+  "other_features": "~5.2k stars; Windows 11 introduction/tour plus tweak and app-removal modules; ideas folded into later Builtbybel tools.",
+  "strengths": "Friendly explainer-style approach to Windows 11 setup.",
+  "complaints": "Abandoned; Builtbybel frequently renames/discontinues apps, confusing users.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/ThisIsWin11",
+  "sources": [
+   "https://github.com/builtbybel/ThisIsWin11"
+  ]
+ },
+ {
+  "name": "Bloatynosy (Origin; formerly Winpilot/BloatyNosy)",
+  "vendor": "Builtbybel",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (Bloatynosy Origin rebuild, 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS",
+   "AI",
+   "UNDO",
+   "BULKUNINSTALL"
+  ],
+  "other_features": "~5.8k stars; rules in WinRules.ini, profiles, results report; optional bring-your-own-API-key 'Explain' AI for each entry.",
+  "strengths": "Clean single-window debloater with restore defaults and an optional AI explainer that runs local by default.",
+  "complaints": "Repeated renames (BloatyNosy -> Winpilot -> Bloatynosy Origin) and legacy code abandonment confuse users.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/Winpilot",
+  "sources": [
+   "https://github.com/builtbybel/Winpilot"
+  ]
+ },
+ {
+  "name": "Privatezilla",
+  "vendor": "Builtbybel",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (Windows 10 1809-2009 only; no updates in years)",
+  "price": "free",
+  "licence": "MIT (unverified)",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "CLI"
+  ],
+  "other_features": "~3.7k stars; checks 60 privacy settings as Configured/Not configured; optional community PowerShell pack (OneDrive removal, firewall/hosts telemetry block).",
+  "strengths": "Audit-style view shows what is already configured before changing anything.",
+  "complaints": "Outdated for Windows 11; community scripts can be more aggressive than the main app.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/privatezilla",
+  "sources": [
+   "https://github.com/builtbybel/privatezilla"
+  ]
+ },
+ {
+  "name": "WPD (Windows Privacy Dashboard)",
+  "vendor": "WPD Team",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (v1.5 RC, ~2022)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "PORTABLE",
+   "CLI",
+   "LOCALIZED"
+  ],
+  "other_features": "Uses Windows API/Group Policy; IP-block lists for telemetry via firewall; app uninstaller for UWP.",
+  "strengths": "Small, portable, ad-free privacy dashboard using official APIs.",
+  "complaints": "Stalled at release candidate; firewall blocklists can break updates or Store.",
+  "incidents": "",
+  "url": "https://wpd.app/",
+  "sources": [
+   "https://wpd.app/"
+  ]
+ },
+ {
+  "name": "Ultimate Windows Tweaker",
+  "vendor": "The Windows Club",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (v5.2 for Windows 11)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "TWEAKS",
+   "PRIVACY",
+   "CONTEXTMENU",
+   "RESTOREPOINT",
+   "PORTABLE"
+  ],
+  "other_features": "200+ tweaks for UI, security, performance; separate builds per Windows version.",
+  "strengths": "Long-running, portable tweak catalog with restore-point button.",
+  "complaints": "Infrequent updates; some tweaks no longer apply on current Windows 11 builds.",
+  "incidents": "",
+  "url": "https://www.thewindowsclub.com/ultimate-windows-tweaker-5-for-windows-11",
+  "sources": [
+   "https://www.majorgeeks.com/files/details/ultimate_windows_tweaker_5.html",
+   "https://www.neowin.net/software/ultimate-windows-tweaker-52/"
+  ]
+ },
+ {
+  "name": "Windows Repair Toolbox",
+  "vendor": "Windows Repair Toolbox (Portugal)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (program 3.0.4.8 Sep 2025; definitions Nov 2026)",
+  "price": "freemium; Complete Edition pay-what-you-want",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "MALWARE",
+   "WINUPDATE",
+   "PORTABLE",
+   "SCHEDULE"
+  ],
+  "other_features": "Downloads and runs third-party repair/cleanup tools on the fly; unattended mode with emailed logs; AV removal tool; SFC/DISM/chkdsk shortcuts.",
+  "strengths": "Technician launcher that keeps dozens of trusted portable tools updated in one place.",
+  "complaints": "Bundled NirSoft and similar tools trigger antivirus false positives; aimed at techs, confusing for home users.",
+  "incidents": "",
+  "url": "https://windows-repair-toolbox.com/",
+  "sources": [
+   "https://windows-repair-toolbox.com/"
+  ]
+ },
+ {
+  "name": "Dism++",
+  "vendor": "Chuyu Team",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (v10.1.x; little activity since ~2022)",
+  "price": "free",
+  "licence": "freeware binary; resources MIT",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "WINUPDATE",
+   "DEBLOAT",
+   "STARTUP",
+   "TWEAKS",
+   "DRIVERS",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "GUI over DISM APIs: WinSxS cleanup, offline image editing, backup/restore images, app and feature removal; rules in Data.xml.",
+  "strengths": "Powerful portable GUI for component-store cleanup and image servicing without command line.",
+  "complaints": "Aggressive cleanup options can break updates; development stalled; Chinese-origin binary makes some wary.",
+  "incidents": "",
+  "url": "https://github.com/Chuyu-Team/Dism-Multi-language",
+  "sources": [
+   "https://github.com/Chuyu-Team/Dism-Multi-language"
+  ]
+ },
+ {
+  "name": "optimizerDuck",
+  "vendor": "itsfatduck",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "STARTUP",
+   "JUNK",
+   "TWEAKS",
+   "AI",
+   "UNDO",
+   "GAMEBOOST",
+   "PORTABLE"
+  ],
+  "other_features": "~10.8k stars; 42 tweaks with risk ratings, revert file per change, startup and scheduled-task managers; .NET 10 WPF, x64/ARM64, no telemetry.",
+  "strengths": "Modern GUI with per-tweak risk labels and granular undo; fast-rising 2025-26 project.",
+  "complaints": "Unsigned exe trips SmartScreen/Defender; Windows updates reset tweaks; power-plan tweak shows bogus 100% CPU.",
+  "incidents": "",
+  "url": "https://github.com/itsfatduck/optimizerDuck",
+  "sources": [
+   "https://github.com/itsfatduck/optimizerDuck"
+  ]
+ },
+ {
+  "name": "Talon",
+  "vendor": "Raven Development Team",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "free",
+  "licence": "BSD-3-Clause",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS",
+   "CLI"
+  ],
+  "other_features": "~1.9k stars; 'two-click' presets; PowerShell launcher or legacy exe.",
+  "strengths": "Very simple for novices: pick a preset and go.",
+  "complaints": "Exe method tells users to exclude the whole C: drive from Defender, a worrying instruction; little granular control.",
+  "incidents": "",
+  "url": "https://github.com/ravendevteam/talon",
+  "sources": [
+   "https://github.com/ravendevteam/talon"
+  ]
+ },
+ {
+  "name": "Winhance",
+  "vendor": "Marco du Plessis (memstechtips)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (in development, 2026)",
+  "price": "free",
+  "licence": "PolyForm Shield 1.0.0 (source-available)",
+  "open_source": false,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "TWEAKS",
+   "SWUPDATE",
+   "WINUPDATE"
+  ],
+  "other_features": "~12.9k stars; searchable app removal/install via WinGet; config export for re-use; custom ISO (WIMUtil) and autounattend.xml generator.",
+  "strengths": "Polished GUI that covers debloat, tweaks and fresh-install automation with shareable configs.",
+  "complaints": "Self-described as in development with possible bugs; restrictive licence and PRs often not accepted.",
+  "incidents": "",
+  "url": "https://github.com/memstechtips/Winhance",
+  "sources": [
+   "https://github.com/memstechtips/Winhance"
+  ]
+ },
+ {
+  "name": "RemoveWindowsAI",
+  "vendor": "zoicware",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "AI",
+   "RESTOREPOINT",
+   "UNDO",
+   "SCHEDULE"
+  ],
+  "other_features": "~13k stars; removes Copilot, Recall, Click to Do, AI Appx/CBS packages, Notepad/Paint AI; blocks reinstall; optional task to re-strip AI after updates.",
+  "strengths": "Focused answer to 2025-26 demand to strip Windows AI features, with backup mode for reverting.",
+  "complaints": "AV flags the script; PowerShell 7 unsupported; deep CBS removal risks future update/servicing problems.",
+  "incidents": "",
+  "url": "https://github.com/zoicware/RemoveWindowsAI",
+  "sources": [
+   "https://github.com/zoicware/RemoveWindowsAI"
+  ]
+ },
+ {
+  "name": "privacy.sexy",
+  "vendor": "undergroundwires",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows, macOS, Linux, Web",
+  "status": "active (v0.13.8)",
+  "price": "free",
+  "licence": "AGPL-3.0",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "JUNK",
+   "UNDO",
+   "CLI",
+   "DRYRUN"
+  ],
+  "other_features": "~6.2k stars; web or desktop app that generates a readable script from chosen options; every option has a revert script; risk labels.",
+  "strengths": "Fully transparent: you see the exact script before running it, and each change has a revert.",
+  "complaints": "Users applying many options broke Windows 11 security updates (Edge removal); revert scripts did not always fix it.",
+  "incidents": "",
+  "url": "https://privacy.sexy/",
+  "sources": [
+   "https://github.com/undergroundwires/privacy.sexy",
+   "https://www.github.com/undergroundwires/privacy.sexy/discussions/256"
+  ]
+ },
+ {
+  "name": "tiny11builder",
+  "vendor": "NTDEV (ntdevlabs)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v0.2.0 WinUI app, 2026)",
+  "price": "free",
+  "licence": "see NOTICE (unverified)",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "AI"
+  ],
+  "other_features": "~22k stars; builds a slimmed Windows 11 ISO from official media; Tiny11 (keeps Update/Defender), Custom and Core (unserviceable test VM) modes.",
+  "strengths": "Debloat before install from official media; popular for old/low-spec PCs and VMs.",
+  "complaints": "Core mode cannot be updated and disables Defender; aggressive custom removals break apps/devices; frequent confusion with untrusted pre-built tiny11 ISOs.",
+  "incidents": "",
+  "url": "https://github.com/ntdevlabs/tiny11builder",
+  "sources": [
+   "https://github.com/ntdevlabs/tiny11builder"
+  ]
+ },
+ {
+  "name": "Windows10Debloater",
+  "vendor": "Sycnex",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "discontinued (archived Sep 2023)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "CLI"
+  ],
+  "other_features": "~18.8k stars; PowerShell script with simple GUI and silent mode; iex one-liner.",
+  "strengths": "Early, widely shared script that made Windows 10 debloating mainstream.",
+  "complaints": "Requires unrestricted execution policy; can leave broken Start tiles if run after profile setup; unmaintained.",
+  "incidents": "",
+  "url": "https://github.com/Sycnex/Windows10Debloater",
+  "sources": [
+   "https://github.com/Sycnex/Windows10Debloater"
+  ]
+ },
+ {
+  "name": "Win-Debloat-Tools",
+  "vendor": "LeDragoX",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "discontinued (archived Oct 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "SERVICES",
+   "TWEAKS",
+   "SWUPDATE",
+   "RESTOREPOINT",
+   "UNDO",
+   "CLI",
+   "WINUPDATE"
+  ],
+  "other_features": "~6.3k stars; runs AdwCleaner and O&O ShutUp10 presets; Edge/OneDrive/Xbox removal; winget/choco installer; 24H2 and older only.",
+  "strengths": "Broad GUI toolkit with undo and repair options in one place.",
+  "complaints": "Author warns removed features may be hard to restore; project ended, no ARM or newer build support.",
+  "incidents": "",
+  "url": "https://github.com/LeDragoX/Win-Debloat-Tools",
+  "sources": [
+   "https://github.com/LeDragoX/Win-Debloat-Tools"
+  ]
+ },
+ {
+  "name": "CrapFixer",
+  "vendor": "Builtbybel",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2025-2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "AI",
+   "UNDO",
+   "TWEAKS",
+   "DRYRUN"
+  ],
+  "other_features": "~2.5k stars; analyze-then-fix workflow with red/gray markers; online log analyzer; per-item help lookup.",
+  "strengths": "Analysis view shows what is still 'crappy' before changing anything, and most changes can be undone.",
+  "complaints": "Builtbybel's churn of similar tools makes users unsure which to trust long term.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/CrapFixer",
+  "sources": [
+   "https://github.com/builtbybel/CrapFixer"
+  ]
+ },
+ {
+  "name": "xd-AntiSpy",
+  "vendor": "Builtbybel",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2025-2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "TWEAKS",
+   "LOCALIZED"
+  ],
+  "other_features": "~1.1k stars; C# rewrite of classic XP-AntiSpy; JSON plugins with batch/PowerShell code.",
+  "strengths": "Familiar checkbox privacy app, extensible with no-code JSON plugins.",
+  "complaints": "Small community; community plugins run arbitrary scripts.",
+  "incidents": "",
+  "url": "https://github.com/builtbybel/xd-AntiSpy",
+  "sources": [
+   "https://github.com/builtbybel/xd-AntiSpy"
+  ]
+ },
+ {
+  "name": "SophiApp",
+  "vendor": "Sophia Community (farag2, Inestic)",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (1.0.97 deprecated; SophiApp 2.0 promised 2025 H2, still in dev)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "DEBLOAT",
+   "TWEAKS",
+   "SCHEDULE",
+   "JUNK"
+  ],
+  "other_features": "~5.2k stars; GUI showing live state of 130+ documented tweaks; scheduled cleanup task with toast notifications.",
+  "strengths": "GUI version of the respected Sophia Script, shows current state of each setting.",
+  "complaints": "Current release deprecated while v2 rewrite drags on.",
+  "incidents": "",
+  "url": "https://github.com/Sophia-Community/SophiApp",
+  "sources": [
+   "https://github.com/Sophia-Community/SophiApp"
+  ]
+ },
+ {
+  "name": "Spybot Anti-Beacon",
+  "vendor": "Safer-Networking Ltd.",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (v4.2)",
+  "price": "freemium; Free edition, Home/Plus from EUR 19.99/yr",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "PRIVACY",
+   "MONITOR",
+   "UNDO"
+  ],
+  "other_features": "'Immunizers' block Windows, Office, browser and OEM telemetry; Live Monitor logs blocked connections; reapply at logon.",
+  "strengths": "Simple one-button telemetry blocking from an established security vendor, with undo.",
+  "complaints": "Free tier limited to Windows/AV telemetry; subscription upsell for more; hosts/firewall blocks can interfere with updates.",
+  "incidents": "",
+  "url": "https://www.safer-networking.org/products/spybot-anti-beacon/",
+  "sources": [
+   "https://www.safer-networking.org/products/spybot-anti-beacon/"
+  ]
+ },
+ {
+  "name": "WindowsSpyBlocker",
+  "vendor": "CrazyMax",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "slow (no recent release found; unverified)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "PRIVACY",
+   "PORTABLE",
+   "CLI"
+  ],
+  "other_features": "~5.2k stars; Go single exe; firewall/hosts/DNSCrypt rules derived from captured Windows telemetry traffic.",
+  "strengths": "Data-driven blocklists based on real traffic captures; usable with Pi-hole/firewalls.",
+  "complaints": "Technical; blocking Microsoft endpoints can break Update, Store or activation.",
+  "incidents": "",
+  "url": "https://crazymax.dev/WindowsSpyBlocker/",
+  "sources": [
+   "https://github.com/crazy-max/WindowsSpyBlocker"
+  ]
+ },
+ {
+  "name": "NTLite (Free edition)",
+  "vendor": "Nlitesoft",
+  "category": "B_free_opensource_debloat",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "freemium; free edition, paid Home/Professional licences",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DEBLOAT",
+   "PRIVACY",
+   "AI",
+   "WINUPDATE",
+   "DRIVERS"
+  ],
+  "other_features": "Edits Windows images or live installs: remove components incl. Copilot/Recall/telemetry, integrate updates and drivers, unattended setup.",
+  "strengths": "Most powerful image-level debloat tool with update ordering and compatibility warnings.",
+  "complaints": "Free edition limited (many removals/features need paid licence); removing components can break updates and features.",
+  "incidents": "",
+  "url": "https://www.ntlite.com/",
+  "sources": [
+   "https://www.ntlite.com/"
+  ]
+ }
+]

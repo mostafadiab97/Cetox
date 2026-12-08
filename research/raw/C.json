@@ -1,0 +1,967 @@
+[
+ {
+  "name": "WinDirStat",
+  "vendor": "WinDirStat project (Bryan Berns, Oliver Schneider)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v2.9.3, Oct 2026)",
+  "price": "free",
+  "licence": "GPL-3.0-or-later",
+  "open_source": true,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "DUPES",
+   "JUNK",
+   "PORTABLE",
+   "DRYRUN",
+   "LOCALIZED"
+  ],
+  "other_features": "Revived in 2024 after ~19 years idle. v2.5 (Jan 2026) added optional direct NTFS MFT scanning and dark mode; multithreaded scan, hash-based duplicate view (sparse hashing for >64 MiB files), CSV export, native x64/ARM64, built-in cleanup actions (recycle bin, compress, custom commands).",
+  "strengths": "Classic treemap plus extension list makes space hogs obvious; the 2.x rewrite closed the speed gap with optional MFT reading and added a duplicate finder for free.",
+  "complaints": "Older 1.x was notoriously slow on large drives; the dense UI is intimidating for casual users and the duplicate view can lag on very large groups.",
+  "incidents": "",
+  "url": "https://windirstat.net/",
+  "sources": [
+   "https://malwaretips.com/threads/windirstat-updates-thread.133269/",
+   "https://alternativeto.net/news/2026/1/windirstat-2-5-adds-dark-mode-ntfs-mft-scanning-improved-search-and-new-file-actions",
+   "https://en.wikipedia.org/wiki/WinDirStat"
+  ]
+ },
+ {
+  "name": "WizTree",
+  "vendor": "Antibody Software",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v4.34, Nov 2026)",
+  "price": "free",
+  "licence": "proprietary (free for personal use; Supporter $25-$500 by staff size for commercial, Enterprise $750)",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "PORTABLE",
+   "CLI",
+   "EXCLUDE"
+  ],
+  "other_features": "Reads the NTFS Master File Table directly, so a full-drive scan takes seconds; falls back to slower scan on non-NTFS/network drives. CSV export, command-line export, file-type view.",
+  "strengths": "Widely regarded as the fastest Windows analyzer thanks to MFT reading; tiny, portable and simple.",
+  "complaints": "Free version is personal-use only and shows donation prompts; MFT speed needs admin rights and NTFS, and there is no duplicate finder.",
+  "incidents": "",
+  "url": "https://diskanalyzer.com/",
+  "sources": [
+   "https://diskanalyzer.com/download"
+  ]
+ },
+ {
+  "name": "TreeSize (Free / Personal / Professional)",
+  "vendor": "JAM Software",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "freemium; Personal $25.20/user/yr (perpetual option), Professional from $49/user/yr",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "DUPES",
+   "PORTABLE",
+   "CLI",
+   "SCHEDULE",
+   "LOCALIZED"
+  ],
+  "other_features": "Free shows folder tree, treemap and PDF reports; paid editions add duplicate search with dedupe (hardlinks), top-largest-files, snapshot comparison over time, server/network share and cloud (SharePoint/OneDrive) scanning, MFT-based fast scans, scheduled reports.",
+  "strengths": "Mature, Explorer-like and trusted in IT departments; paid editions cover duplicates, history and reporting in one tool.",
+  "complaints": "Free edition is home-use only and cannot run on Windows Server; Pro moved to annual per-user subscription, which admins find expensive for a disk tool.",
+  "incidents": "",
+  "url": "https://www.jam-software.com/treesize_free",
+  "sources": [
+   "https://www.jam-software.com/treesize/prices.shtml",
+   "https://www.jam-software.com/treesize_free"
+  ]
+ },
+ {
+  "name": "SpaceSniffer",
+  "vendor": "Uderzo Software (Umberto Uderzo)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v2.0.2.5, May 2025)",
+  "price": "free",
+  "licence": "freeware (closed source, donations)",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "PORTABLE",
+   "CLI",
+   "EXCLUDE"
+  ],
+  "other_features": "Animated, zoomable treemap that updates live while scanning; filter by name/age/size; NTFS alternate data stream support; single portable exe.",
+  "strengths": "Very intuitive drill-down treemap that newcomers grasp instantly; no install needed.",
+  "complaints": "Standard (non-MFT) scan is slow on big drives versus WizTree; long gaps between releases and the busy animated view can be confusing.",
+  "incidents": "",
+  "url": "http://www.uderzo.it/main_products/space_sniffer/",
+  "sources": [
+   "https://en.wikipedia.org/wiki/SpaceSniffer"
+  ]
+ },
+ {
+  "name": "DiskSavvy",
+  "vendor": "Flexense",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v18.4, Nov 2026)",
+  "price": "freemium; paid Pro/Ultimate/Server/Enterprise editions",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "LARGEFILES",
+   "CLI",
+   "SCHEDULE",
+   "EXCLUDE"
+  ],
+  "other_features": "Pie/bar/timeline charts, file classification by type/user/extension, network share and NAS analysis, PDF/HTML reports, conditional automatic reports, SQL database export, server edition.",
+  "strengths": "Strong reporting and classification for admins analysing NAS and shares.",
+  "complaints": "Free edition is capped (file count limits) and the vendor's many near-identical products and editions are confusing; dated UI.",
+  "incidents": "Older Flexense server products (DiskSavvy Enterprise, DiskBoss) had publicly disclosed buffer-overflow exploits around 2017.",
+  "url": "https://www.disksavvy.com/",
+  "sources": [
+   "https://www.disksavvy.com/"
+  ]
+ },
+ {
+  "name": "JDiskReport",
+  "vendor": "JGoodies (Karsten Lentzsch)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS, Linux (Java)",
+  "status": "slow (v1.4.x; no update in many years)",
+  "price": "free",
+  "licence": "freeware (closed source)",
+  "open_source": false,
+  "features": [
+   "LARGEFILES"
+  ],
+  "other_features": "Pie/ring charts plus statistics by size, modification date and file type; helps find old files.",
+  "strengths": "Clean charts and size/age statistics; runs anywhere Java runs.",
+  "complaints": "Needs a Java runtime, scans slowly on big disks and has not been updated for years; no delete actions.",
+  "incidents": "",
+  "url": "https://www.jgoodies.com/freeware/jdiskreport/",
+  "sources": [
+   "https://www.jgoodies.com/freeware/jdiskreport/"
+  ]
+ },
+ {
+  "name": "Folder Size",
+  "vendor": "MindGems",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "freemium; Professional one-time lifetime licence",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "LARGEFILES",
+   "EMPTYFOLDERS",
+   "CLI"
+  ],
+  "other_features": "Sortable size table with % of parent, bar/pie charts, Explorer right-click 'Scan with Folder Size', NAS/SAN/network share scanning (Pro), long-path report, Excel/CSV/XML export, resumable incremental scans; no background service or shell hooks.",
+  "strengths": "Explorer-style table with charts and handy reports (empty folders, oldest/newest files) in a free edition.",
+  "complaints": "Site is unclear on what is free vs Pro; network scanning, PDF and CLI are paywalled.",
+  "incidents": "",
+  "url": "https://www.mindgems.com/products/Folder-Size/Folder-Size.html",
+  "sources": [
+   "https://www.mindgems.com/products/Folder-Size/Folder-Size.html"
+  ]
+ },
+ {
+  "name": "Directory Report",
+  "vendor": "AMB Software",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v80)",
+  "price": "paid; $25 one-time, 10-day trial",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "LARGEFILES",
+   "DUPES",
+   "CLI",
+   "SCHEDULE"
+  ],
+  "other_features": "Duplicate files by name/size/CRC32/byte compare, duplicate directories, directory printing to CSV/HTML/XML, batch rename, file compare/sync, checksums (MD5/SHA), touch tool.",
+  "strengths": "Swiss-army knife: analyzer, duplicate finder, printer and checksum tool for one cheap licence.",
+  "complaints": "Crowded, old-fashioned interface; little independent review coverage.",
+  "incidents": "",
+  "url": "https://www.file-utilities.com/",
+  "sources": [
+   "https://www.file-utilities.com/"
+  ]
+ },
+ {
+  "name": "GetFoldersize",
+  "vendor": "Michael Thummerer",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "discontinued (v3.1.24, 2017; site redirects to TreeSize)",
+  "price": "free",
+  "licence": "freeware",
+  "open_source": false,
+  "features": [
+   "LARGEFILES",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "Folder tree with sizes and file/subfolder counts, Unicode/long paths, portable stealth mode, printing/export.",
+  "strengths": "Lightweight, portable folder size lister that left no traces.",
+  "complaints": "Users found it slower than alternatives and the project is dead; downloads now point to TreeSize.",
+  "incidents": "",
+  "url": "https://www.getfoldersize.com/",
+  "sources": [
+   "https://www.portablefreeware.com/index.php?id=1793"
+  ]
+ },
+ {
+  "name": "Diskitude",
+  "vendor": "Evan Wallace",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "discontinued/slow (last update Dec 2013)",
+  "price": "free",
+  "licence": "freeware",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "PORTABLE"
+  ],
+  "other_features": "~10 KB executable using raw Win32; animated radial (sunburst) view; F5 rescan with animated morph; click opens Explorer.",
+  "strengths": "Absurdly small and instant to launch; radial view is easy to read.",
+  "complaints": "No delete, filter or export features; shows logical not on-disk sizes and has not been touched since 2013.",
+  "incidents": "",
+  "url": "https://madebyevan.com/diskitude/",
+  "sources": [
+   "https://madebyevan.com/diskitude/"
+  ]
+ },
+ {
+  "name": "QDirStat (and K4DirStat)",
+  "vendor": "Stefan Hundhammer (QDirStat); Jerome Robert (K4DirStat)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, BSD, macOS (Windows unofficial)",
+  "status": "active (QDirStat 2.0 Qt6, Jan 2026); K4DirStat low activity",
+  "price": "free",
+  "licence": "GPL-2.0",
+  "open_source": true,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "JUNK",
+   "EXCLUDE",
+   "LOCALIZED"
+  ],
+  "other_features": "KDirStat descendants (WinDirStat's inspiration). Unlimited user-defined cleanup actions, packages view (dpkg/rpm/pacman) and unpackaged-files view, file age/size statistics, cache file for fast reload of server scans.",
+  "strengths": "Most capable Linux treemap analyzer; package view explains what system space belongs to.",
+  "complaints": "Interface is dense and technical; Windows not officially supported and K4DirStat lags behind.",
+  "incidents": "",
+  "url": "https://github.com/shundhammer/qdirstat",
+  "sources": [
+   "https://github.com/shundhammer/qdirstat",
+   "https://github.com/jeromerobert/k4dirstat"
+  ]
+ },
+ {
+  "name": "ncdu",
+  "vendor": "Yoran Heling",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, macOS, BSD (CLI)",
+  "status": "active (2.9.2 Oct 2025; 1.22 LTS Mar 2025)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "LARGEFILES",
+   "CLI",
+   "EXCLUDE"
+  ],
+  "other_features": "ncurses TUI over SSH; delete from within the browser; JSON and compressed binary export/import; 2.x in Zig with parallel scanning and lower memory use; hardlink-aware counting.",
+  "strengths": "The standard for checking disk usage on headless servers; fast, small and scriptable.",
+  "complaints": "No native Windows build; Zig-based 2.x toolchain churn pushes conservative distros to 1.x.",
+  "incidents": "",
+  "url": "https://dev.yorhel.nl/ncdu",
+  "sources": [
+   "https://dev.yorhel.nl/ncdu"
+  ]
+ },
+ {
+  "name": "dua-cli",
+  "vendor": "Sebastian Thiel (Byron)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS, Linux (CLI)",
+  "status": "active (v2.45.0, Sep 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "LARGEFILES",
+   "CLI",
+   "EXCLUDE",
+   "LOCALIZED"
+  ],
+  "other_features": "Rust; parallel scan aimed at saturating SSDs; interactive mode (dua i) with multi-stage delete and move-to-trash; 'dua clean' for node_modules/target style folders; flamegraph export; gitignore-style excludes.",
+  "strengths": "Very fast on SSDs and works on Windows too; deletion is deliberately careful.",
+  "complaints": "Terminal-only and less discoverable than GUI tools; some features need nightly Rust when installing via cargo.",
+  "incidents": "",
+  "url": "https://github.com/Byron/dua-cli",
+  "sources": [
+   "https://github.com/Byron/dua-cli",
+   "https://github.com/Byron/dua-cli/releases"
+  ]
+ },
+ {
+  "name": "gdu",
+  "vendor": "Daniel Milde (dundee)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, Windows, macOS (CLI/TUI)",
+  "status": "active (v5.39.0, Nov 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "LARGEFILES",
+   "CLI",
+   "EXCLUDE"
+  ],
+  "other_features": "Go; parallel scanning optimised for SSDs; TUI with delete (background/parallel delete experimental, custom trash command), --no-delete read-only flag, JSON export/import, optional local web UI, Docker image.",
+  "strengths": "ncdu-like experience with much faster parallel scans and cross-platform binaries.",
+  "complaints": "Speed gains shrink on HDDs; experimental delete modes and an unauthenticated web UI need care.",
+  "incidents": "",
+  "url": "https://github.com/dundee/gdu",
+  "sources": [
+   "https://github.com/dundee/gdu",
+   "https://github.com/dundee/gdu/releases"
+  ]
+ },
+ {
+  "name": "dust",
+  "vendor": "Andy Boot",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS, Linux (CLI)",
+  "status": "active (v1.2.5, Aug 2026)",
+  "price": "free",
+  "licence": "Apache-2.0",
+  "open_source": true,
+  "features": [
+   "LARGEFILES",
+   "CLI",
+   "EXCLUDE"
+  ],
+  "other_features": "Rust 'du + rust'; prints only the biggest entries fitted to terminal height with coloured bars showing hierarchy; hardlinks counted once; TOML config.",
+  "strengths": "One command gives an instantly readable picture of where space went.",
+  "complaints": "Read-only snapshot, no interactive browsing or delete; MSVC Windows build needs VC runtime.",
+  "incidents": "",
+  "url": "https://github.com/bootandy/dust",
+  "sources": [
+   "https://github.com/bootandy/dust",
+   "https://github.com/bootandy/dust/releases"
+  ]
+ },
+ {
+  "name": "Filelight",
+  "vendor": "KDE",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, Windows (Microsoft Store)",
+  "status": "active (26.08.3, Nov 2026)",
+  "price": "free",
+  "licence": "GPL-2.0-or-later",
+  "open_source": true,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "LOCALIZED"
+  ],
+  "other_features": "Concentric-ring (sunburst) map; scans local, network and removable storage; delete from the map; integrates with Dolphin/Konqueror/Krusader; colour themes.",
+  "strengths": "Attractive, easy sunburst view, and one of few open-source GUI analyzers shipped for Windows via the Store.",
+  "complaints": "Ring view gets hard to read with deep trees; fewer filters/reports than WinDirStat or TreeSize.",
+  "incidents": "",
+  "url": "https://apps.kde.org/filelight/",
+  "sources": [
+   "https://apps.kde.org/filelight/"
+  ]
+ },
+ {
+  "name": "Baobab (Disk Usage Analyzer)",
+  "vendor": "GNOME",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux",
+  "status": "active (v50.0, Mar 2026)",
+  "price": "free",
+  "licence": "GPL-2.0-or-later",
+  "open_source": true,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "LOCALIZED"
+  ],
+  "other_features": "Ships with GNOME; tree plus ring chart/treemap views; scans folders, devices and online accounts; watches home folder for changes.",
+  "strengths": "Preinstalled on many Linux desktops and simple enough for anyone.",
+  "complaints": "Minimal: no filters, file-type stats or delete-by-category; slow on very large trees.",
+  "incidents": "",
+  "url": "https://apps.gnome.org/Baobab/",
+  "sources": [
+   "https://apps.gnome.org/Baobab/"
+  ]
+ },
+ {
+  "name": "DaisyDisk",
+  "vendor": "Software Ambience",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "macOS",
+  "status": "active (v4.34.2, Jul 2026)",
+  "price": "paid; $9.99 one-time (up to 5 Macs), trial",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "DRYRUN"
+  ],
+  "other_features": "Sunburst map; drag items to a 'collector' then delete in one step; admin scan to reveal hidden/restricted space; breaks down 'System Data'/'Other' and local snapshots; fast scanning.",
+  "strengths": "Polished, fast and cheap; the collect-then-delete flow is a good safety pattern.",
+  "complaints": "Mac-only and paid while free alternatives exist; can't explain purgeable space fully.",
+  "incidents": "",
+  "url": "https://daisydiskapp.com/",
+  "sources": [
+   "https://daisydiskapp.com/"
+  ]
+ },
+ {
+  "name": "GrandPerspective",
+  "vendor": "Erwin Bonsma",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "macOS",
+  "status": "active (v3.8.1, Sep 2026)",
+  "price": "free (SourceForge) or $2.99 Mac App Store",
+  "licence": "GPL",
+  "open_source": true,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "EXCLUDE",
+   "LOCALIZED"
+  ],
+  "other_features": "Treemap with colour by name/type/size/date/depth; filters and masks; saved scans and rescans for comparison; hardlink (Time Machine) and cloud-file awareness; export image/text; Quick Look.",
+  "strengths": "Free, open-source and handles hardlinks and cloud placeholders correctly.",
+  "complaints": "Plain treemap without labels can be hard to read; newest version requires macOS 14+.",
+  "incidents": "",
+  "url": "https://grandperspectiv.sourceforge.net/",
+  "sources": [
+   "https://grandperspectiv.sourceforge.net/"
+  ]
+ },
+ {
+  "name": "FolderSizes",
+  "vendor": "Key Metric Software",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v10, 2026)",
+  "price": "freemium; Pro and Enterprise paid",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "TREEMAP",
+   "LARGEFILES",
+   "DUPES",
+   "CLI",
+   "SCHEDULE",
+   "EXCLUDE"
+  ],
+  "other_features": "13 report types (size, type, age, owner, attributes, depth), export to Excel/PDF/HTML/CSV, scheduled emailed reports (Pro), network/NAS scanning, trend analysis.",
+  "strengths": "Enterprise-grade reporting and owner/age analysis for file servers.",
+  "complaints": "Key features (CLI, scheduling) require Pro; overkill and pricey for home users.",
+  "incidents": "",
+  "url": "https://www.foldersizes.com/",
+  "sources": [
+   "https://www.foldersizes.com/"
+  ]
+ },
+ {
+  "name": "dupeGuru",
+  "vendor": "Andrew Senetar (originally Hardcoded Software)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS, Linux",
+  "status": "slow (v4.3.1, Jul 2022)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "EXCLUDE",
+   "LOCALIZED",
+   "DRYRUN"
+  ],
+  "other_features": "Standard, Music (tag-based) and Picture (fuzzy) modes; fuzzy filename matching; reference folders that are never deleted; move/copy/delete or replace with links; result filtering.",
+  "strengths": "Flexible fuzzy matching and the reference-folder concept make it safe for messy media libraries.",
+  "complaints": "No release since 2022; slow picture scans on large libraries and macOS builds lag; UI is utilitarian.",
+  "incidents": "",
+  "url": "https://dupeguru.voltaicideas.net/",
+  "sources": [
+   "https://dupeguru.voltaicideas.net/",
+   "https://github.com/arsenetar/dupeguru/releases"
+  ]
+ },
+ {
+  "name": "Czkawka / Krokiet",
+  "vendor": "Rafal Mikrut (qarmin)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS, Linux (Android via Cedinia)",
+  "status": "active (v12.0.2, Sep 2026)",
+  "price": "free",
+  "licence": "MIT (core, GTK, CLI); GPL-3.0 (Krokiet, Cedinia)",
+  "open_source": true,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "EMPTYFOLDERS",
+   "LARGEFILES",
+   "JUNK",
+   "CLI",
+   "EXCLUDE",
+   "LOCALIZED"
+  ],
+  "other_features": "Rust, multithreaded with hash cache; also similar videos, same music, empty files, broken files, invalid symlinks, bad extensions, bad names, EXIF remover, video optimizer. Krokiet (Slint) replaces the GTK GUI.",
+  "strengths": "Fastest and broadest free cleanup multitool; one app covers duplicates, similar media and empty folders.",
+  "complaints": "Frontend churn (GTK to Krokiet) confuses users; many tools and options are overwhelming and delete is permanent unless trash is chosen.",
+  "incidents": "",
+  "url": "https://github.com/qarmin/czkawka",
+  "sources": [
+   "https://github.com/qarmin/czkawka",
+   "https://github.com/qarmin/czkawka/releases"
+  ]
+ },
+ {
+  "name": "AllDup",
+  "vendor": "Michael Thummerer Software Design",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v4.5.72, Dec 2025)",
+  "price": "free",
+  "licence": "freeware (private and commercial)",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "PORTABLE",
+   "EXCLUDE",
+   "SHRED",
+   "LOCALIZED",
+   "DRYRUN"
+  ],
+  "other_features": "Match by content, name, size, dates, attributes, audio/video duration; similar images and audio; searches inside ZIP/RAR/7Z; detects existing hardlinks and replaces dupes with hardlinks or shortcuts; move to backup folder; checksum database.",
+  "strengths": "Feature depth rivals paid tools while staying free for business use, with hardlink awareness.",
+  "complaints": "Dense options UI with many tabs is daunting for beginners.",
+  "incidents": "",
+  "url": "https://www.alldup.de/",
+  "sources": [
+   "https://www.alldup.de/en_index.php",
+   "https://www.alldup.de/en/alldup/download.php"
+  ]
+ },
+ {
+  "name": "Duplicate Cleaner Pro",
+  "vendor": "DigitalVolcano Software",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v5 series, 2026)",
+  "price": "freemium; Pro perpetual licence (~$40)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "EMPTYFOLDERS",
+   "EXCLUDE",
+   "DRYRUN"
+  ],
+  "other_features": "Similar images (rotated/resized/edited), audio by tags or audio content, duplicate folders, unique-file finder, zip scanning, selection assistant rules, hardlink replacement, move/rename duplicates.",
+  "strengths": "Powerful selection assistant and image/audio matching; perpetual licence.",
+  "complaints": "Free edition is home-only and basic; selection rules are complex and easy to misuse.",
+  "incidents": "",
+  "url": "https://www.duplicatecleaner.com/",
+  "sources": [
+   "https://www.duplicatecleaner.com/"
+  ]
+ },
+ {
+  "name": "CloneSpy",
+  "vendor": "Uwe Kaiser",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "slow (v3.43, Oct 2019)",
+  "price": "free",
+  "licence": "freeware",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "EMPTYFOLDERS",
+   "EXCLUDE"
+  ],
+  "other_features": "Pools of folders to compare, checksum database to compare against offline media, zero-length file detection, auto-delete modes, replace with hardlinks.",
+  "strengths": "Light, fast and long-trusted for exact duplicates.",
+  "complaints": "No update since 2019 and no similar-image matching; aggressive auto-delete modes can remove files without review.",
+  "incidents": "",
+  "url": "https://www.clonespy.com/",
+  "sources": [
+   "https://www.clonespy.com/"
+  ]
+ },
+ {
+  "name": "Anti-Twin",
+  "vendor": "Aidex GmbH (Jorg Rosenthal)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "discontinued (maintained until 2012)",
+  "price": "free",
+  "licence": "freeware for private use",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS"
+  ],
+  "other_features": "Byte-wise content compare, similar filenames, pixel-by-pixel image comparison; recycle bin or direct delete.",
+  "strengths": "Simple and still runs on Windows 10/11.",
+  "complaints": "Abandoned since 2012 and slow on large collections; dated interface.",
+  "incidents": "",
+  "url": "https://antitwin.org/en/",
+  "sources": [
+   "https://antitwin.org/en/"
+  ]
+ },
+ {
+  "name": "Easy Duplicate Finder",
+  "vendor": "WebMinds Inc.",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, macOS",
+  "status": "active (v8, 2026)",
+  "price": "paid; ~$39.95 (often 'discounted' from $59.95), trial",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "CLOUD",
+   "UNDO",
+   "EXCLUDE"
+  ],
+  "other_features": "Google Drive and Dropbox scanning, iTunes/Photos modes, undo button, auto-mark wizards.",
+  "strengths": "Friendly wizard UI with cloud scanning and an undo safety net.",
+  "complaints": "Permanent 'sale' pricing and renewal nudges; trial limits how much you can remove, and users report false matches.",
+  "incidents": "",
+  "url": "https://www.easyduplicatefinder.com/",
+  "sources": [
+   "https://www.easyduplicatefinder.com/"
+  ]
+ },
+ {
+  "name": "Auslogics Duplicate File Finder",
+  "vendor": "Auslogics",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v11.2.0.6, Apr 2026)",
+  "price": "freemium; Pro $29.95/yr (3 PCs)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "EXCLUDE",
+   "UNDO"
+  ],
+  "other_features": "Pro adds file-type filters, EXIF/ID3 tag matching, auto-select and Rescue Center restore; free deletes to Recycle Bin.",
+  "strengths": "Simple and safe defaults (recycle bin) in the free version.",
+  "complaints": "Formerly fully free, now key features moved to a subscription; installer and site push BoostSpeed and partner offers, countdown discount pop-ups.",
+  "incidents": "",
+  "url": "https://www.auslogics.com/en/software/duplicate-file-finder/",
+  "sources": [
+   "https://www.auslogics.com/en/software/duplicate-file-finder/"
+  ]
+ },
+ {
+  "name": "Ashampoo Duplicate File Finder",
+  "vendor": "Ashampoo",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows 10/11 (incl. ARM)",
+  "status": "active (2026)",
+  "price": "free (listed $20, offered free; registration required)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "EXCLUDE",
+   "UNDO"
+  ],
+  "other_features": "Category grouping, replace duplicates with hardlinks, automatic backups for restore.",
+  "strengths": "Clean modern UI with hardlink replacement and restore safety net, at no cost.",
+  "complaints": "Free offer requires email registration and brings Ashampoo marketing mails/upsells.",
+  "incidents": "",
+  "url": "https://www.ashampoo.com/en-us/duplicate-file-finder",
+  "sources": [
+   "https://www.ashampoo.com/en-us/duplicate-file-finder"
+  ]
+ },
+ {
+  "name": "Gemini 2",
+  "vendor": "MacPaw",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "macOS",
+  "status": "active (2026)",
+  "price": "paid; subscription from $1.95/month or one-time, also on Setapp",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "SIMILARPHOTOS",
+   "UNDO",
+   "AI"
+  ],
+  "other_features": "Smart Select learns which copies you keep; scans Photos and Music libraries; similar file comparison; moves to Trash for one-click restore.",
+  "strengths": "Very polished and approachable; good Photos library handling.",
+  "complaints": "Subscription pricing for a single-purpose tool; Smart Select can pick the wrong copy, and Photos deletions need care.",
+  "incidents": "",
+  "url": "https://macpaw.com/gemini",
+  "sources": [
+   "https://macpaw.com/gemini"
+  ]
+ },
+ {
+  "name": "VisiPics",
+  "vendor": "VisiPics (independent developer)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "discontinued/slow (last version 2013)",
+  "price": "free",
+  "licence": "freeware (donations)",
+  "open_source": false,
+  "features": [
+   "SIMILARPHOTOS",
+   "DUPES"
+  ],
+  "other_features": "Five image filters with adjustable similarity; auto-select keeps higher resolution or smaller file; results shown while scanning; recycle bin by default.",
+  "strengths": "Good visual similarity detection with side-by-side review and safe default.",
+  "complaints": "Not updated since 2013, images only, and no support for modern formats like HEIC/WebP.",
+  "incidents": "",
+  "url": "https://www.visipics.info/",
+  "sources": [
+   "https://www.visipics.info/"
+  ]
+ },
+ {
+  "name": "AntiDupl.NET",
+  "vendor": "Ermolaev Igor (ermig1979)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows (AntiDuplX CLI: Windows, Linux)",
+  "status": "active (v2.3.13, 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "SIMILARPHOTOS",
+   "DUPES",
+   "CLI"
+  ],
+  "other_features": "Finds similar and defective images; formats include JPEG, PNG, WEBP, HEIF/HEIC, AVIF, JXL, PSD; Russian/English UI.",
+  "strengths": "Free open-source similar-image finder with modern format support.",
+  "complaints": "Interface is clunky and only in two languages; tuning thresholds takes trial and error.",
+  "incidents": "",
+  "url": "https://github.com/ermig1979/AntiDupl",
+  "sources": [
+   "https://github.com/ermig1979/AntiDupl",
+   "https://github.com/ermig1979/AntiDupl/releases"
+  ]
+ },
+ {
+  "name": "Awesome Duplicate Photo Finder",
+  "vendor": "Duplicate-Finder.com",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "slow (v1.2.1, 2023)",
+  "price": "free",
+  "licence": "freeware",
+  "open_source": false,
+  "features": [
+   "SIMILARPHOTOS",
+   "DUPES",
+   "PORTABLE"
+  ],
+  "other_features": "Shows similarity percentage; matches resized and colour-corrected (e.g. black-and-white) images; JPG/BMP/GIF/PNG/TIFF/CR2.",
+  "strengths": "Very simple, small and portable photo comparer.",
+  "complaints": "Few formats (no HEIC/WebP), one-pair-at-a-time deletion is tedious for big libraries.",
+  "incidents": "",
+  "url": "https://www.duplicate-finder.com/photo.html",
+  "sources": [
+   "https://www.majorgeeks.com/files/details/awesome_duplicate_photo_finder.html"
+  ]
+ },
+ {
+  "name": "rmlint",
+  "vendor": "Christopher Pahl, Daniel Thomas et al.",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, macOS, BSD",
+  "status": "active (v2.10.3 stable, 2.11.0-rc Sep 2026)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "DUPES",
+   "EMPTYFOLDERS",
+   "CLI",
+   "DRYRUN"
+  ],
+  "other_features": "Generates a reviewable shell script instead of deleting directly; duplicate files and directories, broken symlinks, empty files/dirs, nonstripped binaries, bad UID/GID; btrfs reflink dedupe; 'Shredder' GTK GUI; many output formats.",
+  "strengths": "Very fast and the script-output model is an excellent safety pattern.",
+  "complaints": "Steep learning curve; Windows unsupported and GUI is basic.",
+  "incidents": "",
+  "url": "https://github.com/sahib/rmlint",
+  "sources": [
+   "https://github.com/sahib/rmlint",
+   "https://github.com/sahib/rmlint/releases"
+  ]
+ },
+ {
+  "name": "fdupes",
+  "vendor": "Adrian Lopez",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Linux, macOS, BSD",
+  "status": "active (v2.4.0, 2026)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DUPES",
+   "CLI"
+  ],
+  "other_features": "Byte-by-byte confirmation after hashing; interactive ncurses delete mode; hardlinks not treated as duplicates unless -H; recursive scans.",
+  "strengths": "Simple, reliable and available in every distro.",
+  "complaints": "Slower than jdupes/rmlint on large sets; easy to delete too much with -dN non-interactive mode.",
+  "incidents": "",
+  "url": "https://github.com/adrianlopezroche/fdupes",
+  "sources": [
+   "https://github.com/adrianlopezroche/fdupes",
+   "https://github.com/adrianlopezroche/fdupes/releases"
+  ]
+ },
+ {
+  "name": "jdupes",
+  "vendor": "Jody Bruchon",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows, Linux, macOS",
+  "status": "active (v1.31.3, Oct 2026; Codeberg)",
+  "price": "free",
+  "licence": "MIT",
+  "open_source": true,
+  "features": [
+   "DUPES",
+   "CLI"
+  ],
+  "other_features": "Fork of fdupes, much faster; hardlink (-L), symlink (-l) and copy-on-write reflink dedupe (-B); native Windows port with Unicode; moved from GitHub to Codeberg.",
+  "strengths": "Fastest classic CLI duplicate finder with real dedupe options on Windows too.",
+  "complaints": "CLI only; project relocation from GitHub left broken links and the old issue tracker behind.",
+  "incidents": "",
+  "url": "https://codeberg.org/jbruchon/jdupes",
+  "sources": [
+   "https://codeberg.org/jbruchon/jdupes"
+  ]
+ },
+ {
+  "name": "Remove Empty Directories (RED)",
+  "vendor": "Jonas John",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows (.NET 3.5+)",
+  "status": "slow (2.2 stable 2011; 2.3 beta Feb 2021)",
+  "price": "free",
+  "licence": "LGPL-3.0-or-later",
+  "open_source": true,
+  "features": [
+   "EMPTYFOLDERS",
+   "DRYRUN",
+   "EXCLUDE"
+  ],
+  "other_features": "Lists empty folders before removal, treats folders with only empty files as empty, several delete modes incl. recycle bin, white/black lists, admin edition for system dirs.",
+  "strengths": "Focused, safe empty-folder cleaner with preview and recycle-bin option.",
+  "complaints": "Essentially unmaintained (beta since 2021); deleting empty folders that apps expect can break those apps.",
+  "incidents": "",
+  "url": "https://www.jonasjohn.de/red.htm",
+  "sources": [
+   "https://www.jonasjohn.de/red.htm"
+  ]
+ },
+ {
+  "name": "DoubleKiller",
+  "vendor": "Big Bang Enterprises",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (date unverified)",
+  "price": "freemium; Pro paid",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "PORTABLE",
+   "EXCLUDE",
+   "CLI"
+  ],
+  "other_features": "Compare by name/size/date/content (CRC32), network computers, exclude masks, export results; Pro adds multilingual UI, regrouping, saved results and command-line automation.",
+  "strengths": "Tiny portable exe, no install, makes no changes without confirmation.",
+  "complaints": "Basic free edition and old-style interface; no similar-image detection.",
+  "incidents": "",
+  "url": "https://www.bigbangenterprises.de/en/doublekiller/",
+  "sources": [
+   "https://www.bigbangenterprises.de/en/doublekiller/"
+  ]
+ },
+ {
+  "name": "Glary Duplicate Cleaner",
+  "vendor": "Glarysoft",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v6.0.1.16, Oct 2024)",
+  "price": "free",
+  "licence": "freeware (proprietary)",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "EXCLUDE"
+  ],
+  "other_features": "File-type filters, deep scan by content/size/date, ignore list, recycle-bin delete.",
+  "strengths": "Quick, simple free duplicate finder with safe recycle-bin default.",
+  "complaints": "Promotes Glary Utilities and other vendor products; limited matching options vs AllDup/Czkawka.",
+  "incidents": "",
+  "url": "https://www.glarysoft.com/duplicate-cleaner/",
+  "sources": [
+   "https://www.glarysoft.com/duplicate-cleaner/"
+  ]
+ },
+ {
+  "name": "Wise Duplicate Finder",
+  "vendor": "WiseCleaner (Lespeed Technology)",
+  "category": "C_disk_analyzer_duplicates",
+  "platforms": "Windows",
+  "status": "active (v2.1.9)",
+  "price": "freemium; Pro upgrade",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DUPES",
+   "EMPTYFOLDERS",
+   "UNDO",
+   "LOCALIZED"
+  ],
+  "other_features": "Match by name/size/content, auto 'Keep One' selection, 0-byte empty file removal, Restore Center for undo.",
+  "strengths": "Very easy for novices with a restore center safety net.",
+  "complaints": "Pro upsell prompts; no visual similarity matching.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-duplicate-finder.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-duplicate-finder.html"
+  ]
+ }
+]

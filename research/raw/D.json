@@ -1,0 +1,1009 @@
+[
+ {
+  "name": "Revo Uninstaller",
+  "vendor": "VS Revo Group",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (Free 2.7.5 / Pro 5.5.6, 2026)",
+  "price": "freemium; Pro about $29.95/yr per PC, Portable higher (price unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "JUNK",
+   "BROWSER",
+   "STARTUP",
+   "PORTABLE",
+   "RESTOREPOINT",
+   "DRYRUN",
+   "LOCALIZED"
+  ],
+  "other_features": "Hunter mode (drag a window or tray icon to uninstall); install tracing logs; forced uninstall of half-removed apps; Windows app and browser-extension removal in Pro.",
+  "strengths": "The standard reference for leftover scanning; it runs the native uninstaller first, then shows what is left for you to choose. Its three scan levels give users control.",
+  "complaints": "Pro moved to yearly subscriptions and users dislike that. The Advanced scan can flag shared registry keys, so blind 'select all' has broken other apps for some users.",
+  "incidents": "",
+  "url": "https://www.revouninstaller.com",
+  "sources": [
+   "https://www.neowin.net/software/revo-uninstaller/",
+   "https://www.elevenforum.com/t/revo-uninstaller-is-having-a-black-friday-sale-70-off-limited-offer.51169/"
+  ]
+ },
+ {
+  "name": "IObit Uninstaller",
+  "vendor": "IObit",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v16.1, 2026)",
+  "price": "freemium; Pro yearly subscription, often discounted (price not shown on page)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "DEBLOAT",
+   "BROWSER",
+   "SHRED",
+   "SWUPDATE",
+   "MONITOR",
+   "HEALTHSCORE",
+   "LOCALIZED"
+  ],
+  "other_features": "Install monitor; 'software health' scan for outdated apps and leftovers; moves large apps between drives; claims a database of 4,000+ stubborn programs.",
+  "strengths": "Polished and easy to use. Batch removal plus removal of bundled software, browser plug-ins and Store apps in one place.",
+  "complaints": "The installer pushes other IObit products, and the free version keeps upselling. Some security tools flag IObit installers as PUPs.",
+  "incidents": "In 2009 Malwarebytes accused IObit of copying its detection database into IObit Security 360; this hurt IObit's reputation, which security forums still bring up.",
+  "url": "https://www.iobit.com/en/advanceduninstaller.php",
+  "sources": [
+   "https://www.iobit.com/en/advanceduninstaller.php",
+   "https://malwaretips.com/threads/iobit-is-scummy.94540"
+  ]
+ },
+ {
+  "name": "Geek Uninstaller",
+  "vendor": "Geek Uninstaller (Thomas Koen)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows (x86, x64, ARM64)",
+  "status": "active (v1.6.0.200, Oct 2026)",
+  "price": "freemium; Pro from $24.95 lifetime",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "PORTABLE",
+   "LOCALIZED",
+   "DEBLOAT"
+  ],
+  "other_features": "Single small portable EXE; force removal; Store app removal; export of the program list to HTML. Pro adds batch uninstall and install monitoring.",
+  "strengths": "Tiny, fast and portable, with a lifetime licence and no nagging. Users who distrust bigger suites trust it.",
+  "complaints": "The free version has no batch uninstall and no install tracing. Its leftover scan is lighter than Revo's.",
+  "incidents": "",
+  "url": "https://geekuninstaller.com",
+  "sources": [
+   "https://geekuninstaller.com/download",
+   "https://www.techradar.com/reviews/geek-uninstaller"
+  ]
+ },
+ {
+  "name": "Bulk Crap Uninstaller (BCUninstaller)",
+  "vendor": "Marcin Szeniak (Klocman)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v5.x, 2025-2026; exact version unverified)",
+  "price": "free",
+  "licence": "Apache-2.0",
+  "open_source": true,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "STARTUP",
+   "PORTABLE",
+   "CLI",
+   "DEBLOAT",
+   "EMPTYFOLDERS",
+   "DRYRUN",
+   "LOCALIZED"
+  ],
+  "other_features": "Finds orphaned apps, portable apps, Steam/Oculus games, Chocolatey packages, Windows Features and updates; quiet uninstall where possible; app ratings; regex filters; pre and post uninstall commands.",
+  "strengths": "The best free tool for removing many apps unattended; IT users and debloaters like it a lot. It is open source with no upsell.",
+  "complaints": "The dense interface overwhelms casual users. Its 'certainty' ratings for leftovers need judgement.",
+  "incidents": "",
+  "url": "https://www.bcuninstaller.com",
+  "sources": [
+   "https://www.bcuninstaller.com/"
+  ]
+ },
+ {
+  "name": "HiBit Uninstaller",
+  "vendor": "HiBitSoftware",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v3.2.x, 2025-2026; exact date unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "BROWSER",
+   "SHRED",
+   "REGISTRY",
+   "JUNK",
+   "EMPTYFOLDERS",
+   "STARTUP",
+   "SERVICES",
+   "RESTOREPOINT",
+   "MONITOR",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "Forced uninstall, install monitor, invalid shortcut finder, restore point manager and Store app removal, all in one free tool.",
+  "strengths": "Many features for a free tool with no ads, and a portable build. Users often call it a free alternative to Revo Pro.",
+  "complaints": "It bundles a registry cleaner and junk tools that go beyond uninstalling. A single developer makes it, so its long-term future is uncertain.",
+  "incidents": "",
+  "url": "https://www.hibitsoft.ir",
+  "sources": [
+   "https://www.techspot.com/downloads/7889-hibit-uninstaller.html",
+   "https://www.softpedia.com/progChangelog/HiBit-Uninstaller-Changelog-258065.html"
+  ]
+ },
+ {
+  "name": "Wise Program Uninstaller",
+  "vendor": "WiseCleaner (Lespeed)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v3.x; version unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BROWSER",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "'Safe' and 'Forced' uninstall modes; context-menu uninstall; Store app removal.",
+  "strengths": "Simple and light, and free with no Pro tier.",
+  "complaints": "It cross-promotes other WiseCleaner products. It has fewer power features than Revo or BCU.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-program-uninstaller.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-program-uninstaller.html"
+  ]
+ },
+ {
+  "name": "Ashampoo UnInstaller",
+  "vendor": "Ashampoo",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v14/15; version unverified)",
+  "price": "paid; about $40 one-time, frequent heavy discounts (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "MONITOR",
+   "JUNK",
+   "BROWSER",
+   "STARTUP",
+   "SERVICES",
+   "SHRED",
+   "REGISTRY",
+   "DEBLOAT"
+  ],
+  "other_features": "Install logging with snapshots; 'Deep Clean'; extra cleaners and optimizers bundled in.",
+  "strengths": "Install logging makes uninstalls complete, and the interface is polished.",
+  "complaints": "Ashampoo's marketing emails and constant discounts annoy users. The bundled cleaners make it a semi-suite.",
+  "incidents": "",
+  "url": "https://www.ashampoo.com/en-us/uninstaller",
+  "sources": [
+   "https://www.ashampoo.com/en-us/uninstaller"
+  ]
+ },
+ {
+  "name": "Total Uninstall",
+  "vendor": "Gavrila Martau",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v7.x; version unverified)",
+  "price": "paid; Pro about $39.99 (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "MONITOR",
+   "JUNK",
+   "STARTUP",
+   "PORTABLE",
+   "DRYRUN"
+  ],
+  "other_features": "Snapshot-based install monitor; can back up an app and move it to another PC.",
+  "strengths": "Snapshot diffs record exactly what an installer changed. Power users like it.",
+  "complaints": "It is dated looking and paid only, beyond a trial. Snapshots are slow on large systems.",
+  "incidents": "",
+  "url": "https://www.martau.com",
+  "sources": [
+   "https://www.martau.com"
+  ]
+ },
+ {
+  "name": "Your Uninstaller!",
+  "vendor": "URSoft",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "discontinued (v7.5, last updated around 2014; site inactive)",
+  "price": "paid (historical)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "JUNK",
+   "STARTUP"
+  ],
+  "other_features": "Hunter mode and Quick Uninstall; once popular in the XP/7 era.",
+  "strengths": "It was one of the first uninstallers with a leftover scan.",
+  "complaints": "Abandoned and unsupported on Windows 10/11. Download mirrors may carry repacks.",
+  "incidents": "",
+  "url": "http://www.ursoftware.com",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Your_Uninstaller!"
+  ]
+ },
+ {
+  "name": "Soft Organizer",
+  "vendor": "ChemTable Software",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v10.x; version unverified)",
+  "price": "freemium; Pro about $30 (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "MONITOR",
+   "SWUPDATE",
+   "LOCALIZED"
+  ],
+  "other_features": "Install tracing; community 'other users removed this' ratings; update checker.",
+  "strengths": "Traced installs give clean removals. It comes from the same small vendor as Reg Organizer.",
+  "complaints": "Free users meet Pro nags. It is little known, so few independent reviews exist.",
+  "incidents": "",
+  "url": "https://www.chemtable.com/soft-organizer.htm",
+  "sources": [
+   "https://www.chemtable.com/soft-organizer.htm"
+  ]
+ },
+ {
+  "name": "Absolute Uninstaller",
+  "vendor": "Glarysoft",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v5.3.x; recent updates unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "LOCALIZED"
+  ],
+  "other_features": "Removes entries for invalid or orphaned programs; backup before uninstall.",
+  "strengths": "Light and free, with simple batch removal.",
+  "complaints": "It promotes Glary Utilities. Its leftover detection is shallow next to newer tools.",
+  "incidents": "",
+  "url": "https://www.glarysoft.com/absolute-uninstaller/",
+  "sources": [
+   "https://www.glarysoft.com/absolute-uninstaller/"
+  ]
+ },
+ {
+  "name": "Advanced Uninstaller PRO",
+  "vendor": "Innovative Solutions",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v13.x; version unverified)",
+  "price": "freemium; ads and an optional paid 'Premium' tier (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "UNINSTALL",
+   "MONITOR",
+   "JUNK",
+   "BROWSER",
+   "STARTUP",
+   "SERVICES",
+   "REGISTRY",
+   "LOCALIZED"
+  ],
+  "other_features": "Install monitor plus a broad set of 'general tools', including a registry cleaner and duplicate finder.",
+  "strengths": "Very broad toolset for free.",
+  "complaints": "Reviewers mention ads and upgrade prompts, a cluttered interface, and installer offers.",
+  "incidents": "",
+  "url": "https://www.advanceduninstaller.com",
+  "sources": [
+   "https://www.advanceduninstaller.com"
+  ]
+ },
+ {
+  "name": "Autoruns (Sysinternals)",
+  "vendor": "Microsoft Sysinternals (Mark Russinovich)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows (x86, x64, ARM64)",
+  "status": "active (v14.3, Jun 2026)",
+  "price": "free",
+  "licence": "proprietary freeware (Sysinternals licence)",
+  "open_source": false,
+  "features": [
+   "STARTUP",
+   "SERVICES",
+   "CONTEXTMENU",
+   "CLI",
+   "PORTABLE",
+   "MALWARE"
+  ],
+  "other_features": "Most complete autostart view (Run keys, services, drivers, scheduled tasks, Explorer shell extensions, Winlogon, codecs and more); 'Hide Microsoft entries'; signature checks and VirusTotal lookup; offline system scan; autorunsc CLI.",
+  "strengths": "Experts trust it most for startup cleanup, since it comes from Microsoft and has no ads or upsell. Unchecking an entry disables it reversibly.",
+  "complaints": "It is overwhelming for novices, and deleting or unchecking the wrong driver or service entry can stop Windows from booting. It has no plain-language guidance.",
+  "incidents": "",
+  "url": "https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns",
+  "sources": [
+   "https://learn.microsoft.com/en-us/sysinternals/downloads/autoruns"
+  ]
+ },
+ {
+  "name": "Startup Delayer",
+  "vendor": "r2 Studios",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v3.0 build 3xx; last update date unverified)",
+  "price": "freemium; Pro paid (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "STARTUP",
+   "PORTABLE"
+  ],
+  "other_features": "Staggers launch of startup apps by delay or until the system is idle; multiple startup profiles.",
+  "strengths": "Delays apps instead of disabling them, which suits users who still want them to start.",
+  "complaints": "Updates are infrequent, and the 'Standard' build has offered extra software at install according to older reviews.",
+  "incidents": "",
+  "url": "https://www.r2.com.au/page/products/show/startup-delayer/",
+  "sources": [
+   "https://www.r2.com.au/page/products/show/startup-delayer/"
+  ]
+ },
+ {
+  "name": "Autorun Organizer",
+  "vendor": "ChemTable Software",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v6.x; version unverified)",
+  "price": "free (Pro unverified)",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "STARTUP",
+   "MALWARE",
+   "LOCALIZED"
+  ],
+  "other_features": "Delayed start for chosen entries; boot-time history chart; VirusTotal check of startup items.",
+  "strengths": "Friendly startup manager with delayed start and a boot-time graph.",
+  "complaints": "It may suggest other ChemTable tools. The boot-time chart is a rough measure.",
+  "incidents": "",
+  "url": "https://www.chemtable.com/autorun-organizer.htm",
+  "sources": [
+   "https://www.chemtable.com/autorun-organizer.htm"
+  ]
+ },
+ {
+  "name": "WhatInStartup",
+  "vendor": "NirSoft (Nir Sofer)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v1.x; rarely updated)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "STARTUP",
+   "PORTABLE",
+   "CLI",
+   "LOCALIZED"
+  ],
+  "other_features": "Lists startup entries; disable/delete; 'permanently disable' blocks apps that re-add themselves; can work on external drives.",
+  "strengths": "Tiny, portable and ad-free, and it can stop apps that keep re-registering at startup.",
+  "complaints": "Its interface is spartan, and some antivirus tools falsely flag NirSoft utilities.",
+  "incidents": "",
+  "url": "https://www.nirsoft.net/utils/what_run_in_startup.html",
+  "sources": [
+   "https://www.nirsoft.net/utils/what_run_in_startup.html"
+  ]
+ },
+ {
+  "name": "Process Lasso",
+  "vendor": "Bitsum",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v19.1.0.46, Nov 2026)",
+  "price": "freemium; Pro one-time lifetime licence (price not on home page)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "MONITOR",
+   "GAMEBOOST",
+   "RAM",
+   "TWEAKS"
+  ],
+  "other_features": "ProBalance priority balancing, persistent CPU affinity and CPU sets, Efficiency Mode control, power-plan automation, disallowed processes, watchdog rules. Optional SmartTrim memory trimming.",
+  "strengths": "Respected process tuner with measurable effects. It does not use scare tactics.",
+  "complaints": "There are many options, and settings changed by mistake can hurt performance. Some users see its free-edition nag screens.",
+  "incidents": "",
+  "url": "https://bitsum.com",
+  "sources": [
+   "https://bitsum.com/"
+  ]
+ },
+ {
+  "name": "Wise Registry Cleaner",
+  "vendor": "WiseCleaner (Lespeed)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v11.3.3, 2026)",
+  "price": "freemium; Pro paid, 60-day refund (price not on page)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "REGISTRY",
+   "SCHEDULE",
+   "TWEAKS",
+   "RESTOREPOINT",
+   "UNDO",
+   "EXCLUDE",
+   "DEFRAG",
+   "NETWORK"
+  ],
+  "other_features": "Registry 'defrag'; auto backup of removed entries; Fast and Deep scan; scans all users in Pro.",
+  "strengths": "Among the safer registry cleaners because it backs up automatically and lists 'safe' items by default.",
+  "complaints": "Registry cleaning gives no measurable speed gain. Microsoft does not support registry cleaners, and deep scans can remove entries that apps need.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-registry-cleaner.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-registry-cleaner.html",
+   "https://support.microsoft.com/en-us/topic/microsoft-support-policy-for-the-use-of-registry-cleaning-utilities-0485f4df-9520-3691-2461-7b0fd54e8b3a"
+  ]
+ },
+ {
+  "name": "Auslogics Registry Cleaner",
+  "vendor": "Auslogics",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v11.x; version unverified)",
+  "price": "freemium; Pro paid (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "REGISTRY",
+   "RESTOREPOINT",
+   "UNDO",
+   "EXCLUDE"
+  ],
+  "other_features": "Rescue Center for undoing changes; the installer offers other Auslogics products.",
+  "strengths": "Clear backups and a Rescue Center make it easy to reverse changes.",
+  "complaints": "The installer offers extra Auslogics software, and Pro upsells appear. Like all registry cleaners, it shows large 'problem' counts that do not matter in practice.",
+  "incidents": "",
+  "url": "https://www.auslogics.com/en/software/registry-cleaner/",
+  "sources": [
+   "https://www.auslogics.com/en/software/registry-cleaner/",
+   "https://support.microsoft.com/en-us/topic/microsoft-support-policy-for-the-use-of-registry-cleaning-utilities-0485f4df-9520-3691-2461-7b0fd54e8b3a"
+  ]
+ },
+ {
+  "name": "Registry Finder",
+  "vendor": "Sergey Filippov",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v2.5x; version unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "PORTABLE",
+   "UNDO",
+   "LOCALIZED"
+  ],
+  "other_features": "An improved registry editor rather than a cleaner: fast search, results list, bulk delete or replace, undo, multiple tabs. Used for manual cleanup of leftovers.",
+  "strengths": "Power users trust it for targeted manual removal of an uninstalled app's keys, and it has undo.",
+  "complaints": "It is for manual use only, so a careless bulk delete can still break things. It is unknown to most users.",
+  "incidents": "",
+  "url": "https://registry-finder.com",
+  "sources": [
+   "https://registry-finder.com"
+  ]
+ },
+ {
+  "name": "Eusing Free Registry Cleaner",
+  "vendor": "Eusing Software",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v4.x; few updates in recent years, unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "REGISTRY",
+   "UNDO",
+   "LOCALIZED"
+  ],
+  "other_features": "Basic scan, fix and undo-backup of registry entries.",
+  "strengths": "Simple and free, with undo backups.",
+  "complaints": "Dated, with the same unclear benefit as all registry cleaners. Microsoft does not support registry cleaning.",
+  "incidents": "",
+  "url": "https://www.eusing.com/free_registry_cleaner/registry_cleaner.htm",
+  "sources": [
+   "https://www.eusing.com/free_registry_cleaner/registry_cleaner.htm",
+   "https://support.microsoft.com/en-us/topic/microsoft-support-policy-for-the-use-of-registry-cleaning-utilities-0485f4df-9520-3691-2461-7b0fd54e8b3a"
+  ]
+ },
+ {
+  "name": "Reg Organizer",
+  "vendor": "ChemTable Software",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v9.x; version unverified)",
+  "price": "freemium; paid licence about $30-50 (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "REGISTRY",
+   "UNINSTALL",
+   "JUNK",
+   "STARTUP",
+   "DEFRAG",
+   "UNDO",
+   "TWEAKS"
+  ],
+  "other_features": "Registry editor with search and replace; registry compaction; .reg file preview; uninstaller with tracing.",
+  "strengths": "It has a good built-in registry editor, and the changes it makes can be undone.",
+  "complaints": "Registry compaction and cleaning promise more speed than they deliver. Free users get Pro nags.",
+  "incidents": "",
+  "url": "https://www.chemtable.com/organizer.htm",
+  "sources": [
+   "https://www.chemtable.com/organizer.htm",
+   "https://support.microsoft.com/en-us/topic/microsoft-support-policy-for-the-use-of-registry-cleaning-utilities-0485f4df-9520-3691-2461-7b0fd54e8b3a"
+  ]
+ },
+ {
+  "name": "Driver Booster",
+  "vendor": "IObit",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows (incl. ARM64)",
+  "status": "active (v14.1, 2026)",
+  "price": "freemium; Pro yearly subscription (price not on page)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "GAMEBOOST",
+   "RESTOREPOINT",
+   "UNDO",
+   "SCHEDULE",
+   "HEALTHSCORE"
+  ],
+  "other_features": "Claims a database of 19M+ drivers; offers several versions of a driver; game component and DLL repair; 'fix no sound / network' tools.",
+  "strengths": "One-click updating with automatic restore points and rollback. It is popular with gamers.",
+  "complaints": "Users report wrong or non-OEM drivers that caused BSODs, audio or Wi-Fi breakage, a bundling installer and heavy Pro upselling. Malwarebytes detects it as a PUP (driver updater category, bundling installer).",
+  "incidents": "Detected as PUP.Optional.iObitDriverBooster by Malwarebytes/ThreatDown.",
+  "url": "https://www.iobit.com/en/driver-booster.php",
+  "sources": [
+   "https://www.iobit.com/en/driver-booster.php",
+   "https://www.threatdown.com/threat-detections/pup-optional-iobitdriverbooster/",
+   "https://forums.tomshardware.com/threads/how-do-i-undo-the-installations-of-iobit-driver-booster.3812378"
+  ]
+ },
+ {
+  "name": "Snappy Driver Installer Origin (SDIO)",
+  "vendor": "Glenn Delahoy",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v2.0.8 build 891; date unverified)",
+  "price": "free",
+  "licence": "GPL-3.0 (open source on SourceForge; licence name unverified)",
+  "open_source": true,
+  "features": [
+   "DRIVERS",
+   "PORTABLE",
+   "RESTOREPOINT",
+   "CLI",
+   "LOCALIZED"
+  ],
+  "other_features": "Offline driver packs that can live on a USB stick; driver ranking and matching details; no adware.",
+  "strengths": "Technicians use it for offline installs and for its transparent matching. The community trusts it after the original SDI went bad.",
+  "complaints": "Full driver packs are huge, tens of GB. Novices can install generic or wrong-match drivers. Lookalike download sites cause confusion.",
+  "incidents": "It was forked from the original Snappy Driver Installer after that project (sdi-tool.org) was taken over and began shipping unwanted software; users are warned to avoid copycat sites.",
+  "url": "https://www.glenn.delahoy.com/snappy-driver-installer-origin/",
+  "sources": [
+   "https://www.glenn.delahoy.com/snappy-driver-installer-origin/"
+  ]
+ },
+ {
+  "name": "DriverStore Explorer (RAPR)",
+  "vendor": "lostindark (open-source project)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v0.12.x; date unverified)",
+  "price": "free",
+  "licence": "GPL-2.0",
+  "open_source": true,
+  "features": [
+   "DRIVERS",
+   "BULKUNINSTALL",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "Lists third-party driver packages in the DriverStore; Smart Cleanup selects outdated duplicates; force delete; export; works on offline images; DISM, PnPUtil or native API backends.",
+  "strengths": "The trusted way to reclaim GBs of old GPU and printer driver versions from C:\\Windows\\System32\\DriverStore, with no upsell.",
+  "complaints": "Technical interface. Force-deleting a driver that is in use can break a device.",
+  "incidents": "",
+  "url": "https://github.com/lostindark/DriverStoreExplorer",
+  "sources": [
+   "https://github.com/lostindark/DriverStoreExplorer"
+  ]
+ },
+ {
+  "name": "Display Driver Uninstaller (DDU)",
+  "vendor": "Wagnardsoft",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v18.1.6.3, Nov 2026)",
+  "price": "free (donations)",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "RESTOREPOINT"
+  ],
+  "other_features": "Completely removes AMD, NVIDIA and Intel GPU drivers and audio drivers, including leftovers; can block Windows Update from auto-installing drivers; usually run in Safe Mode.",
+  "strengths": "The go-to fix for broken GPU driver installs. NVIDIA, AMD and gaming forums recommend it widely.",
+  "complaints": "Misuse, such as not using Safe Mode or running it routinely, can leave users with a black screen or basic display. It is meant for troubleshooting, not regular cleaning.",
+  "incidents": "",
+  "url": "https://www.wagnardsoft.com/display-driver-uninstaller-DDU-",
+  "sources": [
+   "https://www.wagnardsoft.com/display-driver-uninstaller-DDU-"
+  ]
+ },
+ {
+  "name": "Driver Easy",
+  "vendor": "Easeware Technology",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v6.x/7.x; version unverified)",
+  "price": "freemium; Pro $29.95/yr (1 PC), up to $795/yr for 100 PCs",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "RESTOREPOINT",
+   "UNDO",
+   "SCHEDULE"
+  ],
+  "other_features": "Offline scan; driver backup and restore; driver uninstall; free version downloads drivers slowly and one at a time.",
+  "strengths": "Simple driver detection with backups. Its how-to blog brings in a lot of traffic.",
+  "complaints": "The free version is deliberately slow and manual, which pushes users to Pro. Users report non-OEM drivers and trouble getting subscription refunds.",
+  "incidents": "",
+  "url": "https://www.drivereasy.com",
+  "sources": [
+   "https://www.drivereasy.com/buy/"
+  ]
+ },
+ {
+  "name": "DriverPack Solution",
+  "vendor": "DriverPack (Artur Kuzyakov)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (online installer; version unverified)",
+  "price": "free+ads (bundled offers)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "SWUPDATE",
+   "PORTABLE"
+  ],
+  "other_features": "Online installer plus a huge offline pack; auto mode installs drivers and recommended software in one go.",
+  "strengths": "Large driver coverage and fast offline setup on fresh installs.",
+  "complaints": "Its auto/'expert' defaults install bundled third-party apps, browsers and antivirus. Many antivirus tools flag it as a PUA.",
+  "incidents": "Flagged as PUP/PUA by Malwarebytes (PUP.Optional.DriverPack), Microsoft Defender (PUA:Win32/DriverPack) and Trend Micro, because it bundles other software.",
+  "url": "https://driverpack.io",
+  "sources": [
+   "https://www.malwarebytes.com/blog/detections/pup-optional-driverpack",
+   "https://blog.gridinsoft.com/puabundler-win32-driverpack/"
+  ]
+ },
+ {
+  "name": "Avast Driver Updater",
+  "vendor": "Avast (Gen Digital)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (version unverified)",
+  "price": "paid; yearly subscription with trial (price unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "RESTOREPOINT",
+   "SCHEDULE"
+  ],
+  "other_features": "Scans for outdated drivers with backups; sold alongside Avast Cleanup.",
+  "strengths": "Brand-name vendor with backups and a simple interface.",
+  "complaints": "The scan shows 'outdated' counts and then requires payment. Auto-renewing subscriptions draw complaints.",
+  "incidents": "In 2024 the US FTC fined Avast $16.5M for selling browsing data through Jumpshot; this is a parent-company incident, not specific to this product.",
+  "url": "https://www.avast.com/driver-updater",
+  "sources": [
+   "https://www.avast.com/driver-updater"
+  ]
+ },
+ {
+  "name": "NVCleanstall",
+  "vendor": "TechPowerUp",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v1.1x; version unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "DRIVERS",
+   "PRIVACY"
+  ],
+  "other_features": "Builds a custom NVIDIA driver install that leaves out telemetry, the NVIDIA App/GeForce Experience, HD Audio and other extras; option to disable driver telemetry.",
+  "strengths": "Prevents bloat at install time instead of cleaning it up afterwards. TechPowerUp is a trusted source.",
+  "complaints": "NVIDIA only. Stripping components can break features such as ShadowPlay or HDMI audio if you deselect them.",
+  "incidents": "",
+  "url": "https://www.techpowerup.com/nvcleanstall/",
+  "sources": [
+   "https://www.techpowerup.com/nvcleanstall/"
+  ]
+ },
+ {
+  "name": "Patch My PC Home Updater",
+  "vendor": "Patch My PC",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (version unverified; site updated 2025)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "SWUPDATE",
+   "BULKUNINSTALL",
+   "SCHEDULE",
+   "PORTABLE",
+   "EXCLUDE",
+   "ACCESS"
+  ],
+  "other_features": "Silently installs and updates 500+ apps; baseline app set for new PCs; closes apps before updating; colour-blind option.",
+  "strengths": "Free with no strings and silent updates. The vendor is an established enterprise patching company, so users trust it.",
+  "complaints": "Its app catalogue is limited to popular apps, and the interface looks dated.",
+  "incidents": "",
+  "url": "https://patchmypc.com/home-updater",
+  "sources": [
+   "https://patchmypc.com/home-updater"
+  ]
+ },
+ {
+  "name": "UCheck",
+  "vendor": "Adlice Software",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v5.x; version unverified)",
+  "price": "freemium; Premium licence paid (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "SWUPDATE",
+   "UNINSTALL",
+   "SCHEDULE",
+   "PORTABLE"
+  ],
+  "other_features": "Updater with a vulnerability (CVE) database; silent installs; uninstall; made by the RogueKiller vendor.",
+  "strengths": "It flags vulnerable app versions as well as outdated ones, and installs silently.",
+  "complaints": "Key automation features are paywalled. It is little known outside security forums.",
+  "incidents": "",
+  "url": "https://www.adlice.com/ucheck/",
+  "sources": [
+   "https://www.adlice.com/ucheck/"
+  ]
+ },
+ {
+  "name": "SUMo (Software Update Monitor)",
+  "vendor": "KC Softwares",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v5.x; current version and date unverified)",
+  "price": "freemium; Pro paid (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "SWUPDATE",
+   "PORTABLE",
+   "EXCLUDE"
+  ],
+  "other_features": "Detects outdated software, including minor versions; the free version sends you to a download page instead of updating directly.",
+  "strengths": "Very broad detection of installed software versions, with a portable build.",
+  "complaints": "The free version does not download updates directly. Some installers have bundled offers, so users recommend the portable 'lite' build.",
+  "incidents": "",
+  "url": "https://www.kcsoftwares.com/?sumo",
+  "sources": [
+   "https://www.kcsoftwares.com/?sumo"
+  ]
+ },
+ {
+  "name": "Eraser",
+  "vendor": "Heidi Computers / Eraser project",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v6.2.0.x, about 2023; unverified)",
+  "price": "free",
+  "licence": "GPL-3.0",
+  "open_source": true,
+  "features": [
+   "SHRED",
+   "SCHEDULE",
+   "CONTEXTMENU"
+  ],
+  "other_features": "Multi-pass overwrite patterns (Gutmann, DoD); unused-space wipe; Explorer integration; scheduler.",
+  "strengths": "A long-trusted open-source shredder with no ads.",
+  "complaints": "Multi-pass wiping is pointless on SSDs, where TRIM and wear-levelling mean it gives no guarantee. Development is slow and the interface is dated.",
+  "incidents": "",
+  "url": "https://eraser.heidi.ie",
+  "sources": [
+   "https://eraser.heidi.ie/"
+  ]
+ },
+ {
+  "name": "File Shredder",
+  "vendor": "PowTools / fileshredder.org",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v2.5; no recent updates, unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "SHRED",
+   "CONTEXTMENU"
+  ],
+  "other_features": "5 shredding algorithms; free-space wipe; Explorer integration.",
+  "strengths": "Simple, free and focused on one job.",
+  "complaints": "Abandoned-looking, with the same SSD caveats as other shredders.",
+  "incidents": "",
+  "url": "https://www.fileshredder.org",
+  "sources": [
+   "https://www.fileshredder.org"
+  ]
+ },
+ {
+  "name": "Privacy Eraser",
+  "vendor": "Cleanersoft",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v6.x; version unverified)",
+  "price": "freemium; Pro paid (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "BROWSER",
+   "JUNK",
+   "REGISTRY",
+   "SHRED",
+   "STARTUP",
+   "UNINSTALL",
+   "PORTABLE",
+   "SCHEDULE"
+  ],
+  "other_features": "Erases browser and app history; plug-ins for extra apps; CCleaner-like cleaning rules (winapp2 support).",
+  "strengths": "Focused on privacy traces, with support for many apps through plug-ins.",
+  "complaints": "Overlaps heavily with all-in-one cleaners and nudges free users toward Pro.",
+  "incidents": "",
+  "url": "https://www.cleanersoft.com/privacyeraser/",
+  "sources": [
+   "https://www.cleanersoft.com/privacyeraser/"
+  ]
+ },
+ {
+  "name": "Glary Tracks Eraser",
+  "vendor": "Glarysoft",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "slow (v5.x; update date unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "BROWSER",
+   "JUNK",
+   "PRIVACY"
+  ],
+  "other_features": "Erases browser history, cookies, MRU lists and recent-documents traces; plug-ins for third-party apps.",
+  "strengths": "Light and free for one-click trace removal.",
+  "complaints": "It has had few updates and supports modern browsers poorly. It cross-sells Glary Utilities.",
+  "incidents": "",
+  "url": "https://www.glarysoft.com/tracks-eraser/",
+  "sources": [
+   "https://www.glarysoft.com/tracks-eraser/"
+  ]
+ },
+ {
+  "name": "Hardwipe",
+  "vendor": "Big Angry Dog",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v6.x; version unverified)",
+  "price": "freemium; ad-supported free, paid Pro (unverified)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "SHRED",
+   "CONTEXTMENU"
+  ],
+  "other_features": "Wipes files, free space, whole drives and the Windows pagefile; standard wipe schemes.",
+  "strengths": "Covers the pagefile and whole drives, not just files.",
+  "complaints": "The free version shows ads, and it has the usual SSD wiping caveats.",
+  "incidents": "",
+  "url": "https://www.hardwipe.com",
+  "sources": [
+   "https://www.hardwipe.com"
+  ]
+ },
+ {
+  "name": "Wise Memory Optimizer",
+  "vendor": "WiseCleaner (Lespeed)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v4.x; version unverified)",
+  "price": "free",
+  "licence": "proprietary freeware",
+  "open_source": false,
+  "features": [
+   "RAM",
+   "MONITOR",
+   "SCHEDULE",
+   "PORTABLE"
+  ],
+  "other_features": "One-click and automatic 'free RAM' when memory is low; tray gauge.",
+  "strengths": "Free and easy, and it shows memory use at a glance.",
+  "complaints": "Experts say forced RAM trimming is placebo or harmful, because it pushes pages to disk and makes apps slower afterwards. Windows already manages memory.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-memory-optimizer.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-memory-optimizer.html"
+  ]
+ },
+ {
+  "name": "Mem Reduct",
+  "vendor": "Henry++ (henrypp)",
+  "category": "D_uninstall_startup_driver_registry_privacy",
+  "platforms": "Windows",
+  "status": "active (v3.5.2, 2025-2026; year unverified)",
+  "price": "free",
+  "licence": "GPL-3.0 (unverified)",
+  "open_source": true,
+  "features": [
+   "RAM",
+   "MONITOR",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "Clears working sets, standby list and modified page list with native APIs; tray monitor; hotkey and threshold auto-clean.",
+  "strengths": "Light, open source and ad-free. It is the most transparent of the RAM cleaners.",
+  "complaints": "It has the same 'RAM optimizer' caveat: clearing the standby list rarely helps and can slow apps that then reload data.",
+  "incidents": "",
+  "url": "https://www.henrypp.org/product/memreduct",
+  "sources": [
+   "https://github.com/henrypp/memreduct/releases"
+  ]
+ }
+]

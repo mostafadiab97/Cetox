@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- The one place for the version: milestone = minor, fix = patch. A version without a suffix publishes a release on main; "-dev" never does. -->
+    <Version>0.1.0-dev</Version>
+    <Product>Cetox</Product>
+    <Company>The Cetox authors</Company>
+    <Copyright>The Cetox authors</Copyright>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

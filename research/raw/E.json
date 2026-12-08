@@ -1,0 +1,1007 @@
+[
+  {
+    "name": "Fences",
+    "vendor": "Stardock",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (Fences 7, 2026)",
+    "price": "paid; 1-year subscription (single / multi-device / Object Desktop) or permanent licence; free trial",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES"
+    ],
+    "other_features": "Shaded groups ('fences') on the desktop; rules auto-sort new desktop items by type/name/date; Folder Portals show any folder's contents on the desktop; double-click empty desktop to hide/show everything; roll-up groups; tabs; Windows 10/11 incl. ARM.",
+    "strengths": "The reference design for desktop tidying: non-destructive (items stay on the desktop, just grouped), with automatic sorting rules and a one-gesture hide-all. Polished look that blends with Windows.",
+    "complaints": "Moved from one-time purchase to a subscription, which long-time users resent; activation/licensing trouble and occasional icon-layout loss after Windows updates or resolution changes.",
+    "incidents": "",
+    "url": "https://www.stardock.com/products/fences/",
+    "sources": [
+      "https://www.stardock.com/products/fences/",
+      "https://forums.sorcererking.com/534855/fences-6-upgrade-faq",
+      "https://alternativeto.net/software/nimi-places/about"
+    ]
+  },
+  {
+    "name": "Nimi Places",
+    "vendor": "Nimi projects",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "slow (last update reported Jan 2020)",
+    "price": "free (personal use)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES",
+      "PORTABLE"
+    ],
+    "other_features": "Desktop containers that mirror real folders, with thumbnails for PDF/PSD/ODF, colour labels and time/location-based rules to highlight or hide items.",
+    "strengths": "Free Fences alternative with folder-backed containers and rich thumbnails; labelling rules let important files stand out.",
+    "complaints": "Crashes, containers not refreshing, no proper uninstaller, and a licence that allows data collection; no longer updated.",
+    "incidents": "",
+    "url": "https://www.nimisis.com/places/",
+    "sources": [
+      "https://alternativeto.net/software/nimi-places/about",
+      "https://www.ghacks.net/?p=106966"
+    ]
+  },
+  {
+    "name": "DesktopOK",
+    "vendor": "SoftwareOK (Nenad Hrg)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v12.88, Nov 2026)",
+    "price": "free",
+    "licence": "freeware (proprietary)",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "PORTABLE",
+      "LOCALIZED"
+    ],
+    "other_features": "Saves and restores desktop icon layouts per screen resolution and per user; autosave; auto-hide icons; tray minimise.",
+    "strengths": "Tiny portable tool that solves the 'icons scrambled after resolution change / remote desktop' problem; very frequent updates.",
+    "complaints": "Dated, cluttered interface; does not group or tidy, only remembers positions. MajorGeeks pulled downloads citing malware reports on older builds (likely AV false positives, but it hurts trust).",
+    "incidents": "MajorGeeks suspended downloads after malware reports on previous versions (developer unresponsive at time of check).",
+    "url": "https://www.softwareok.com/?seite=Freeware/DesktopOK",
+    "sources": [
+      "https://www.majorgeeks.com/files/details/desktopok.html"
+    ]
+  },
+  {
+    "name": "Portals: Desktop Organization",
+    "vendor": "Ross Patterson (rosspat.dev)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "slow (last notable update ~2023)",
+    "price": "free",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "PORTABLE"
+    ],
+    "other_features": "Folder-backed desktop containers that can pull from several folders; colour/transparency/size control; lock in place; dark mode; dock; built-in viewer; also on Steam.",
+    "strengths": "Free, lightweight Fences-like containers with more sizing/placement freedom than Fences; users praise easy setup.",
+    "complaints": "Layout must be saved manually or it is lost; icon glitches on Windows 11 and worries about data loss when items live in container folders; UI less polished.",
+    "incidents": "",
+    "url": "https://rosspat.dev/",
+    "sources": [
+      "https://alternativeto.net/software/portals/about/",
+      "https://www.softpedia.com/get/Desktop-Enhancements/Other-Desktop-Enhancements/Portals.shtml"
+    ]
+  },
+  {
+    "name": "Coodesker",
+    "vendor": "Coodesker",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v1.1.0.9, Aug 2026)",
+    "price": "free",
+    "licence": "unclear (listed as open source on MajorGeeks; unverified)",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES"
+    ],
+    "other_features": "Resizable boxes for icons; one-click 'Organize Desktop' auto-sorts into boxes; large/small box views; layout backup; themes and custom backgrounds; on Steam.",
+    "strengths": "Modern-looking free Fences clone with a single 'organize now' button and layout backup.",
+    "complaints": "Few independent reviews; small vendor with unclear licence and data practices.",
+    "incidents": "",
+    "url": "https://www.coodesker.com/",
+    "sources": [
+      "https://www.majorgeeks.com/files/details/coodesker.html",
+      "https://store.steampowered.com/app/2442500/Coodesker"
+    ]
+  },
+  {
+    "name": "iTop Easy Desktop",
+    "vendor": "iTop Software",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (2026)",
+    "price": "freemium; desktop organizing free, extras/upsell to other iTop products",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES"
+    ],
+    "other_features": "Rule-based auto-sorting of desktop items into coloured category boxes; manual mode; 'sensitive file' protection; quick system search; folder mapping to desktop.",
+    "strengths": "Automatic type-based boxes out of the box, with free core features and a fresh UI.",
+    "complaints": "Needs elevated rights, leaves files to delete on reboot at uninstall; vendor known for cross-promoting its VPN/driver/cleaner products.",
+    "incidents": "",
+    "url": "https://www.itopvpn.com/easy-desktop",
+    "sources": [
+      "https://apps.microsoft.com/detail/XPFCJVZV10X2WV",
+      "https://alternativeto.net/software/itop-easy-desktop"
+    ]
+  },
+  {
+    "name": "Tencent Desktop Organizer (DeskGo)",
+    "vendor": "Tencent",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v4.3, Oct 2026)",
+    "price": "free",
+    "licence": "freeware (proprietary)",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES"
+    ],
+    "other_features": "Auto-sorts desktop files into grids/zones; maps drives to the desktop; system-wide file search; wallpapers. Part of the Tencent PC Manager family; Chinese-first UI.",
+    "strengths": "Very popular in China; combines automatic grid sorting with fast search, showing that tidy + find belong together.",
+    "complaints": "Chinese-only for most users, tied to Tencent's ecosystem and its promotions; privacy concerns about a big-platform background app.",
+    "incidents": "",
+    "url": "https://guanjia.qq.com/",
+    "sources": [
+      "https://winget.ragerworks.com/package/Tencent.DeskGo"
+    ]
+  },
+  {
+    "name": "Desktop Cleanup Wizard",
+    "vendor": "Microsoft",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows XP",
+    "status": "discontinued (XP only; dropped in Vista)",
+    "price": "free (built into Windows XP)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "SCHEDULE"
+    ],
+    "other_features": "Every 60 days offered to move unused desktop shortcuts into an 'Unused Desktop Shortcuts' folder; user picks from a list; Windows 7 folded a similar check into the maintenance troubleshooter.",
+    "strengths": "Historic example of a gentle, usage-based nudge: non-destructive (moves, not deletes), shows the list, lets the user choose.",
+    "complaints": "Pop-up nags annoyed users and it judged 'unused' poorly, hiding shortcuts people relied on.",
+    "incidents": "",
+    "url": "https://en.wikipedia.org/wiki/Desktop_Cleanup_Wizard",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Desktop_Cleanup_Wizard",
+      "https://ftp.zx.net.nz/pub/archive/ftp.microsoft.com/MISC/KB/en-us/306/542.HTM"
+    ]
+  },
+  {
+    "name": "DropIt",
+    "vendor": "Lupo PenSuite (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "slow (v8.5.1, 2018)",
+    "price": "free",
+    "licence": "GPL (SourceForge project)",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "PORTABLE",
+      "CLI",
+      "LOCALIZED"
+    ],
+    "other_features": "Drag files onto a floating target or let it monitor folders; filters by name/extension/size/date; actions move, copy, compress, extract, rename, delete, open-with; profiles; logs.",
+    "strengths": "Powerful, free rule engine with a playful drop-target UI; portable.",
+    "complaints": "Abandoned since 2018; dated UI and patterns syntax are hard for non-technical users.",
+    "incidents": "",
+    "url": "https://www.dropitproject.com/",
+    "sources": [
+      "https://www.majorgeeks.com/files/details/dropit.html",
+      "https://sourceforge.net/projects/dropit/"
+    ]
+  },
+  {
+    "name": "File Juggler",
+    "vendor": "Bitbuster (Denmark)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v3.x, 2026)",
+    "price": "paid; one-time licence (~$40), 30-day trial",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "FOLDERRULES",
+      "SCHEDULE"
+    ],
+    "other_features": "Watches folders and applies if-this-then-that rules instantly; can read text/dates inside PDFs to rename or file them; activity log.",
+    "strengths": "The closest Windows answer to Hazel: clean rule editor and content-aware PDF rules for invoices and statements.",
+    "complaints": "Paid with modest feature set; no macOS; small vendor and limited actions compared to Hazel.",
+    "incidents": "",
+    "url": "https://www.filejuggler.com/",
+    "sources": [
+      "https://filejuggler.com/features/",
+      "https://community.chocolatey.org/packages/filejuggler"
+    ]
+  },
+  {
+    "name": "Hazel",
+    "vendor": "Noodlesoft",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (v6.1, Nov 2025; macOS 13+)",
+    "price": "paid; $42 one-time, family $65, upgrade $20; free trial",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "FOLDERRULES",
+      "SCHEDULE",
+      "UNINSTALL",
+      "UNDO",
+      "AI"
+    ],
+    "other_features": "Watches folders and applies nested rules by name/date/type/source URL/contents; rename, tag, archive, upload, run scripts; OCR of images and scanned PDFs; Trash auto-empty by age/size; App Sweep removes leftovers when an app is trashed; 'Revert' undoes Hazel's changes; live rule preview.",
+    "strengths": "Gold standard for set-and-forget folder rules: readable 'if all/any of these conditions' editor, live preview of what matches, and an undo. Trash and app-leftover handling make cleanup happen as a side effect of organising.",
+    "complaints": "Paid upgrade every major version; rule-building has a learning curve for non-technical users; Mac-only so Windows users keep asking for an equivalent.",
+    "incidents": "",
+    "url": "https://www.noodlesoft.com/",
+    "sources": [
+      "https://www.noodlesoft.com/",
+      "https://store.noodlesoft.com/store",
+      "https://tidbits.com/watchlist/hazel-6-1/"
+    ]
+  },
+  {
+    "name": "Belvedere",
+    "vendor": "Adam Pash (Lifehacker)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "discontinued (v0.7.1, 2012)",
+    "price": "free",
+    "licence": "open source (AutoHotkey project; licence not verified)",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "PORTABLE"
+    ],
+    "other_features": "Hazel-inspired rules: move, copy, delete, rename, open files by name/extension/size/date; Recycle Bin auto-empty.",
+    "strengths": "Historic Windows answer to Hazel that proved demand for simple Downloads/Desktop auto-cleanup rules.",
+    "complaints": "Buggy and crash-prone; broken on Windows 10; cannot act on folders; abandoned.",
+    "incidents": "",
+    "url": "https://lifehacker.com/341950/belvedere-automates-your-self-cleaning-pc",
+    "sources": [
+      "https://alternativeto.net/software/belvedere/about/"
+    ]
+  },
+  {
+    "name": "organize",
+    "vendor": "Thomas Feldmann (tfeldmann/organize)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows, macOS, Linux",
+    "status": "active (v3.x)",
+    "price": "free",
+    "licence": "MIT",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "CLI",
+      "DRYRUN"
+    ],
+    "other_features": "YAML config of locations, filters (extension, name, date, size, duplicates, EXIF, regex) and actions (move, copy, rename, delete, trash, shell); 'organize sim' previews changes; installs via pip.",
+    "strengths": "Power-user rule engine where everything can be simulated before files are touched; config is text so it can be versioned and shared.",
+    "complaints": "No GUI; YAML and Python install put off ordinary users; config syntax changed between major versions.",
+    "incidents": "",
+    "url": "https://github.com/tfeldmann/organize",
+    "sources": [
+      "https://github.com/tfeldmann/organize"
+    ]
+  },
+  {
+    "name": "Abelssoft File Organizer",
+    "vendor": "Abelssoft",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v2024.6)",
+    "price": "paid; EUR 29.95, 30-day trial",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "FOLDERRULES"
+    ],
+    "other_features": "Predefined sorting of pictures/documents/videos into folders; custom rules; one-click cleanup; on-screen 'funnel' drop target that sorts dragged files.",
+    "strengths": "Simple consumer framing: one button to tidy, plus a drag-to-sort funnel.",
+    "complaints": "Abelssoft's broader catalogue is criticised for aggressive marketing and upselling; trial nags at every launch; limited rules for the price.",
+    "incidents": "",
+    "url": "https://www.abelssoft.de/en/windows/Helpers/Abelssoft-File-Organizer",
+    "sources": [
+      "https://www.abelssoft.de/en/windows/Helpers/Abelssoft-File-Organizer"
+    ]
+  },
+  {
+    "name": "EasyTidy",
+    "vendor": "EasyTidy (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows",
+    "status": "active (v1.3.7, Sep 2025)",
+    "price": "free",
+    "licence": "open source (licence not verified)",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "SCHEDULE",
+      "DRYRUN"
+    ],
+    "other_features": "Modern WinUI rule workflows; filters by regex, contents, attributes, timestamps, size, extension; move/copy/delete/rename; CRON-style schedules; test a workflow on a sample folder first.",
+    "strengths": "A modern-looking, free Windows rule organizer with scheduling and a test-before-enable step.",
+    "complaints": "Young, small project with few reviews; UI and docs partly Chinese-first.",
+    "incidents": "",
+    "url": "https://github.com/SaboZhang/EasyTidy",
+    "sources": [
+      "https://sourceforge.net/app/easytidy/"
+    ]
+  },
+  {
+    "name": "AI File Sorter",
+    "vendor": "hyperfield (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows, macOS, Linux",
+    "status": "active (v1.9.2, Aug 2026)",
+    "price": "free",
+    "licence": "open source (licence not verified)",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "AI",
+      "DRYRUN",
+      "UNDO"
+    ],
+    "other_features": "Categorises files by name/content with a local LLM (llama.cpp, bundled Gemma, custom GGUF) or OpenAI/Gemini with own key; image models; review dialog to edit categories before moving; persistent undo of last sort; Qt6 UI; Microsoft Store build.",
+    "strengths": "Good template for safe AI sorting: local-first models, a From/To preview, bulk editing of suggestions and an undo.",
+    "complaints": "Local models are large and slow on modest PCs; categories can be inconsistent between runs.",
+    "incidents": "",
+    "url": "https://github.com/hyperfield/ai-file-sorter",
+    "sources": [
+      "https://raw.githubusercontent.com/hyperfield/ai-file-sorter/main/CHANGELOG.md",
+      "https://sourceforge.net/projects/ai-file-sorter"
+    ]
+  },
+  {
+    "name": "LlamaFS",
+    "vendor": "iyaja (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows, macOS, Linux (Python/Electron)",
+    "status": "slow (2024 prototype, no releases)",
+    "price": "free",
+    "licence": "not verified (repo page showed no licence value)",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "AI"
+    ],
+    "other_features": "Batch mode proposes a new folder structure; watch mode learns from your own renames; images via Moondream, audio via Whisper; 'incognito' via local Ollama instead of Groq cloud.",
+    "strengths": "Showed the 'AI proposes a tree, you approve' idea and learning from user's manual renames.",
+    "complaints": "Hackathon-grade prototype: setup needs API keys and Python; default sends file content to a cloud LLM.",
+    "incidents": "",
+    "url": "https://github.com/iyaja/llama-fs",
+    "sources": [
+      "https://github.com/iyaja/llama-fs"
+    ]
+  },
+  {
+    "name": "Local-File-Organizer",
+    "vendor": "QiuYannnn (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Windows, macOS, Linux",
+    "status": "slow (v0.0.2, Sep 2024)",
+    "price": "free",
+    "licence": "MIT / Apache-2.0",
+    "open_source": true,
+    "features": [
+      "FOLDERRULES",
+      "AI",
+      "DRYRUN"
+    ],
+    "other_features": "Fully offline: Llama 3.2 3B for text and LLaVA for images via Nexa SDK; sorts by content, date or type; dry-run review before changes.",
+    "strengths": "Privacy-first AI organising with nothing leaving the machine, plus a dry-run mode.",
+    "complaints": "Command-line Python/Conda setup; heavy models; development stalled after 2024.",
+    "incidents": "",
+    "url": "https://github.com/QiuYannnn/Local-File-Organizer",
+    "sources": [
+      "https://github.com/QiuYannnn/Local-File-Organizer"
+    ]
+  },
+  {
+    "name": "Sparkle",
+    "vendor": "Every",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (2026)",
+    "price": "paid subscription; from ~$9.25/mo, 15-day trial; also in Every's $30/mo bundle",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "FOLDERRULES",
+      "AI",
+      "SCHEDULE",
+      "JUNK",
+      "DUPES",
+      "UNDO"
+    ],
+    "other_features": "Describe the organisation you want in plain language; AI builds folders from your patterns; custom rules; scheduled runs; removed items go to Trash first; added cleanup (junk, duplicates).",
+    "strengths": "Natural-language setup instead of rule syntax, with Trash-first safety; strong example of AI making Hazel-style organisation accessible.",
+    "complaints": "Subscription for a file sorter; cloud AI raises privacy questions and the site's privacy wording is inconsistent.",
+    "incidents": "",
+    "url": "https://makeitsparkle.co/",
+    "sources": [
+      "https://makeitsparkle.co/"
+    ]
+  },
+  {
+    "name": "Desktop Stacks (macOS)",
+    "vendor": "Apple",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (10.14 Mojave and later)",
+    "status": "active (built into macOS)",
+    "price": "free (built in)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "DESKTOPORG",
+      "FOLDERRULES"
+    ],
+    "other_features": "One toggle groups desktop files into stacks by kind, date or tag; new files drop into the right stack automatically; scrub to preview, click to expand; files never move on disk.",
+    "strengths": "Zero-configuration, non-destructive tidying built into the OS: one click, fully reversible, and it keeps itself tidy.",
+    "complaints": "Few options (no custom rules or locations); some users find expanding stacks confusing and prefer real folders.",
+    "incidents": "",
+    "url": "https://support.apple.com/guide/mac-help/use-stacks-on-the-desktop-mh35846/mac",
+    "sources": [
+      "https://support.apple.com/guide/mac-help/use-stacks-on-the-desktop-mh35846/mac"
+    ]
+  },
+  {
+    "name": "CleanMyMac",
+    "vendor": "MacPaw",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (11+)",
+    "status": "active (v5.5.7, Jul 2026)",
+    "price": "paid; subscription (from ~$3.33/mo billed yearly; $9.95/mo monthly) or one-time; Plus tier for Space Lens/Cloud Cleanup",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "BROWSER",
+      "UNINSTALL",
+      "STARTUP",
+      "MALWARE",
+      "SWUPDATE",
+      "DUPES",
+      "SIMILARPHOTOS",
+      "TREEMAP",
+      "LARGEFILES",
+      "CLOUD",
+      "PRIVACY",
+      "RAM",
+      "HEALTHSCORE",
+      "MONITOR",
+      "DRYRUN",
+      "EXCLUDE",
+      "ACCESS",
+      "LOCALIZED"
+    ],
+    "other_features": "Smart Care one-button scan combining cleanup, threats, speed, updates and clutter; menu-bar monitor; maintenance scripts (DNS flush, Spotlight reindex); VoiceOver and Reduce Motion support. MacPaw's Windows sibling CleanMyPC was discontinued.",
+    "strengths": "Widely praised design: friendly tiles with Review/Remove on every result, calm animations and plain-language explanations, so cleanup feels safe rather than alarming. Notarised and has a strong reputation vs. other Mac cleaners.",
+    "complaints": "Monthly price is steep for occasional use and one-time licences may not cover major upgrades; malware module is weak; critics say much of it duplicates what macOS does itself.",
+    "incidents": "",
+    "url": "https://macpaw.com/cleanmymac",
+    "sources": [
+      "https://macpaw.com/cleanmymac",
+      "https://www.macworld.com/article/352922/cleanmymac-x-review-macos.html"
+    ]
+  },
+  {
+    "name": "MacKeeper",
+    "vendor": "Clario Tech (formerly ZeoBIT, Kromtech)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (10.15+)",
+    "status": "active (v7.8, Sep 2026)",
+    "price": "freemium; free tier (one cleanup, limited), paid from ~$10.95/mo",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "DUPES",
+      "RAM",
+      "MALWARE",
+      "MONITOR",
+      "PRIVACY",
+      "STARTUP"
+    ],
+    "other_features": "Bundles antivirus, adware cleaner, VPN, ad-blocker, identity-leak monitoring and 24/7 human chat support from a menu-bar dashboard.",
+    "strengths": "Human support and an all-in-one dashboard; the modern app is far less aggressive than the 2010s version.",
+    "complaints": "Long history of scareware marketing, pop-under ads and fake 'problems found'; subscription bundles VPN/antivirus most people don't need; hard to shake its reputation.",
+    "incidents": "2015: US$2M class-action settlement over allegedly faking problems to sell fixes; Dec 2015: database exposing ~13M customer records found online; earlier accusations of sock-puppet reviews and adware-driven affiliates.",
+    "url": "https://mackeeper.com/",
+    "sources": [
+      "https://en.wikipedia.org/wiki/MacKeeper",
+      "https://www.malwarebytes.com/blog/news/2015/12/massive-mackeeper-data-breach",
+      "https://mackeeper.com/"
+    ]
+  },
+  {
+    "name": "OnyX",
+    "vendor": "Titanium Software (Joel Barriere)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (one build per macOS version)",
+    "status": "active (v5.1.3, Dec 2026)",
+    "price": "free (donations)",
+    "licence": "freeware (proprietary)",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "BROWSER",
+      "TWEAKS",
+      "UNINSTALL",
+      "LOCALIZED"
+    ],
+    "other_features": "Verifies startup disk and system files; runs maintenance scripts; rebuilds Spotlight, LaunchServices and other databases/indexes; hidden Finder/Dock/Safari settings.",
+    "strengths": "Trusted, ad-free veteran (since 2003) with no upsell; exposes real maintenance tasks with honest descriptions; tied precisely to each macOS release.",
+    "complaints": "Dense, technical UI with checkboxes that can confuse beginners; needs a new download for each macOS version; little benefit for most users.",
+    "incidents": "",
+    "url": "https://www.titanium-software.fr/en/onyx.html",
+    "sources": [
+      "https://www.titanium-software.fr/en/onyx.html"
+    ]
+  },
+  {
+    "name": "AppCleaner",
+    "vendor": "FreeMacSoft",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (v3.7, macOS 15+; 2026)",
+    "price": "free (donations)",
+    "licence": "freeware (proprietary)",
+    "open_source": false,
+    "features": [
+      "UNINSTALL",
+      "DRYRUN",
+      "EXCLUDE"
+    ],
+    "other_features": "Drag an app onto the window to list its related files, untick any you want to keep, then delete; optional SmartDelete watches the Trash for apps.",
+    "strengths": "Single-purpose and instantly understandable: drag, review list, delete. Free with no upsell.",
+    "complaints": "Can miss leftovers in less common locations; very basic; long gaps between updates in the past.",
+    "incidents": "",
+    "url": "https://freemacsoft.net/appcleaner/",
+    "sources": [
+      "https://www.freemacsoft.net/appcleaner/"
+    ]
+  },
+  {
+    "name": "Pearcleaner",
+    "vendor": "alienator88 (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (13-26)",
+    "status": "slow (v5.4.3; maintainer paused development late 2025)",
+    "price": "free",
+    "licence": "Apache-2.0 with Commons Clause",
+    "open_source": true,
+    "features": [
+      "UNINSTALL",
+      "BULKUNINSTALL",
+      "CLI",
+      "EXCLUDE",
+      "DRYRUN"
+    ],
+    "other_features": "Sentinel monitor auto-cleans when an app is trashed (~2MB RAM); orphaned-file search; Homebrew manager; Finder extension; deep links.",
+    "strengths": "Modern native SwiftUI design and orphan finder in a free, open app; 14k+ GitHub stars show demand for honest tools.",
+    "complaints": "Development on hold, issues unanswered; scam copycat download sites exist.",
+    "incidents": "Maintainer warns fake download sites impersonate the project.",
+    "url": "https://itsalin.com/appInfo/?id=pearcleaner",
+    "sources": [
+      "https://github.com/alienator88/Pearcleaner"
+    ]
+  },
+  {
+    "name": "BuhoCleaner",
+    "vendor": "Dr.Buho",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (2026)",
+    "price": "freemium; yearly plans or lifetime licence (often sold via deal sites)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "DUPES",
+      "SIMILARPHOTOS",
+      "LARGEFILES",
+      "STARTUP",
+      "RAM",
+      "TREEMAP"
+    ],
+    "other_features": "Part of a family of small Mac utilities (BuhoNTFS, BuhoBarX); menu-bar status.",
+    "strengths": "Lightweight, CleanMyMac-like experience at a lower price with a lifetime option; responsive support praised.",
+    "complaints": "Some users found early versions unfinished; licence-transfer hiccups when changing Macs; heavy affiliate marketing.",
+    "incidents": "",
+    "url": "https://www.drbuho.com/buhocleaner",
+    "sources": [
+      "https://uk.trustpilot.com/review/drbuho.com",
+      "https://deals.techdirt.com/sales/buhocleaner-for-mac-single-plan-lifetime-subscription"
+    ]
+  },
+  {
+    "name": "Sensei",
+    "vendor": "Cindori",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (2026)",
+    "price": "paid; free download/trial, subscription or lifetime (price not verified)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "MONITOR",
+      "LARGEFILES",
+      "STARTUP"
+    ],
+    "other_features": "Cleaner + uninstaller combined with hardware insight: menu-bar CPU/GPU/battery monitor, S.M.A.R.T. drive health report, battery cycle and capacity info.",
+    "strengths": "Pairs cleanup with genuinely useful health data (drive and battery), presented in a refined, Apple-like dashboard.",
+    "complaints": "Paid for features partly available free elsewhere; some monitors are cosmetic.",
+    "incidents": "",
+    "url": "https://cindori.com/sensei",
+    "sources": [
+      "https://cindori.com/sensei"
+    ]
+  },
+  {
+    "name": "Cleaner One Pro",
+    "vendor": "Trend Micro",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS, Windows",
+    "status": "active (2026)",
+    "price": "freemium; yearly subscription (1 or 5 devices)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "DUPES",
+      "SIMILARPHOTOS",
+      "LARGEFILES",
+      "STARTUP",
+      "RAM",
+      "TREEMAP",
+      "MONITOR"
+    ],
+    "other_features": "Successor to Dr. Cleaner; cross-platform cleaner with disk map and menu-bar memory monitor.",
+    "strengths": "Big-vendor backing and one licence across Mac and Windows.",
+    "complaints": "Free tier is a teaser for the subscription; trust damaged by its predecessor's data collection.",
+    "incidents": "Sept 2018: Apple pulled Trend Micro apps incl. Dr. Cleaner from the Mac App Store after they were found uploading users' browser histories.",
+    "url": "https://cleanerone.trendmicro.com/",
+    "sources": [
+      "https://cleanerone.trendmicro.com/cleaner-one-pro-buy",
+      "https://tidbits.com/2018/09/14/trend-micro-mac-apps-stole-users-browser-histories/"
+    ]
+  },
+  {
+    "name": "MacCleaner Pro",
+    "vendor": "Nektony",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (11+)",
+    "status": "active (v4.0.5, Oct 2026)",
+    "price": "paid; subscription from $14.95/mo or one-time; 2-day trial",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "DUPES",
+      "TREEMAP",
+      "LARGEFILES",
+      "RAM",
+      "STARTUP",
+      "BROWSER"
+    ],
+    "other_features": "Bundle of separate Nektony tools (App Cleaner & Uninstaller, Duplicate File Finder, Disk Space Analyzer, etc.); Mail attachment removal; folder compare/merge.",
+    "strengths": "Each tool shows exactly what it will remove; reviewers call it fast and simple.",
+    "complaints": "Bundle-of-apps approach feels fragmented; short trial and pricey monthly plan.",
+    "incidents": "",
+    "url": "https://nektony.com/mac-cleaner-pro",
+    "sources": [
+      "https://nektony.com/mac-cleaner-pro",
+      "https://appleinsider.com/articles/22/12/10/maccleaner-pro-review-simple-fast-app-for-reclaiming-storage-space-speeding-up-mac"
+    ]
+  },
+  {
+    "name": "Mole",
+    "vendor": "tw93 (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS (main), Windows, Linux (separate branches)",
+    "status": "active (2026)",
+    "price": "free (CLI); separate native Mac app",
+    "licence": "GPL-3.0",
+    "open_source": true,
+    "features": [
+      "JUNK",
+      "BROWSER",
+      "UNINSTALL",
+      "TREEMAP",
+      "LARGEFILES",
+      "DRYRUN",
+      "EXCLUDE",
+      "CLI",
+      "MONITOR"
+    ],
+    "other_features": "'mo' terminal UI: clean caches/logs/leftovers, uninstall with LaunchAgents, interactive disk explorer, live status dashboard, purge developer build artefacts, find installers, slim universal binaries; Homebrew/Nix/PowerShell installs; agent-skill install.",
+    "strengths": "Explosive popularity (~77k GitHub stars) for a free, transparent CLI that consolidates CleanMyMac-style features with --dry-run and whitelists; developer-friendly (cleans node_modules/build dirs).",
+    "complaints": "Terminal-only for most; curl-pipe-to-shell install worries some; aggressive cleaning of caches can force rebuilds.",
+    "incidents": "",
+    "url": "https://github.com/tw93/Mole",
+    "sources": [
+      "https://github.com/tw93/Mole"
+    ]
+  },
+  {
+    "name": "Pretty Clean",
+    "vendor": "Pretty Clean (indie developer)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "slow (launched 2022; current status unverified)",
+    "price": "free (unverified)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "DRYRUN"
+    ],
+    "other_features": "Under 5MB, notarised; aimed at developers: clears compiled outputs, Xcode/derived data and package caches from projects.",
+    "strengths": "Tiny, single-window cleaner focused on developer build junk that general cleaners ignore.",
+    "complaints": "Very few reviews; users unsure whether it might remove something important; little documentation.",
+    "incidents": "",
+    "url": "https://prettyclean.app/",
+    "sources": [
+      "https://www.producthunt.com/products/pretty-clean/reviews"
+    ]
+  },
+  {
+    "name": "macOS Storage Management",
+    "vendor": "Apple",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "macOS",
+    "status": "active (built in; System Settings > General > Storage)",
+    "price": "free (built in)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "LARGEFILES",
+      "CLOUD",
+      "SCHEDULE",
+      "JUNK"
+    ],
+    "other_features": "Recommendations: Store in iCloud, Optimize Storage (remove watched media), Empty Trash automatically after 30 days, review large files/downloads/unsupported apps; per-category 'More Info' lists.",
+    "strengths": "Calm, trustworthy built-in: a coloured usage bar, a few plain recommendations each with one button, and automatic 30-day Trash emptying; no scare numbers.",
+    "complaints": "'System Data' is a large opaque bucket users cannot inspect or clean, which drives people to third-party cleaners.",
+    "incidents": "",
+    "url": "https://support.apple.com/en-us/102624",
+    "sources": [
+      "https://support.apple.com/en-us/102624"
+    ]
+  },
+  {
+    "name": "iPhone Storage / Offload Unused Apps",
+    "vendor": "Apple",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "iOS, iPadOS",
+    "status": "active (built in)",
+    "price": "free (built in)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "SCHEDULE",
+      "LARGEFILES",
+      "CLOUD",
+      "UNDO"
+    ],
+    "other_features": "Settings > General > iPhone Storage lists apps by size with last-used date; 'Offload Unused Apps' removes app binaries automatically when space is low but keeps documents/data, and reinstalling restores everything.",
+    "strengths": "Reversible cleanup by design: offloading frees space without losing data, and per-app 'last used' dates make decisions easy.",
+    "complaints": "'System Data/Other' can still balloon with no way to clear it; offloaded apps can be missing when offline.",
+    "incidents": "",
+    "url": "https://support.apple.com/en-us/108429",
+    "sources": [
+      "https://support.apple.com/en-us/108429"
+    ]
+  },
+  {
+    "name": "Stacer",
+    "vendor": "Oguzhan Inan (open-source project)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Linux",
+    "status": "discontinued (v1.1.0; README says abandoned)",
+    "price": "free",
+    "licence": "GPL-3.0",
+    "open_source": true,
+    "features": [
+      "JUNK",
+      "STARTUP",
+      "SERVICES",
+      "UNINSTALL",
+      "MONITOR",
+      "LOCALIZED"
+    ],
+    "other_features": "Dashboard with CPU/RAM/disk gauges, system cleaner (APT cache, logs, crash reports, trash), startup apps, services, processes, package uninstaller, APT repository manager.",
+    "strengths": "Brought a CCleaner-style friendly GUI dashboard to Linux; clear gauges and one-click cleanup made it very popular.",
+    "complaints": "Abandoned with no further releases; some distros' packages break; cleaning benefits on Linux are small.",
+    "incidents": "",
+    "url": "https://github.com/oguzhaninan/Stacer",
+    "sources": [
+      "https://github.com/oguzhaninan/Stacer"
+    ]
+  },
+  {
+    "name": "Sweeper",
+    "vendor": "KDE",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Linux (KDE Plasma)",
+    "status": "active (v26.08.3, Nov 2026)",
+    "price": "free",
+    "licence": "LGPL-2.1-or-later",
+    "open_source": true,
+    "features": [
+      "BROWSER",
+      "PRIVACY",
+      "JUNK",
+      "LOCALIZED"
+    ],
+    "other_features": "Checklist of usage traces to wipe: cookies, web cache, history, recent documents, thumbnails, clipboard, run-command history.",
+    "strengths": "Minimal, honest privacy-trace cleaner shipped with KDE Gear; one screen of checkboxes and no claims about speed.",
+    "complaints": "Very basic; KDE-centric so misses other apps' traces.",
+    "incidents": "",
+    "url": "https://apps.kde.org/sweeper/",
+    "sources": [
+      "https://apps.kde.org/sweeper/"
+    ]
+  },
+  {
+    "name": "Ubuntu Cleaner",
+    "vendor": "Gerard Puig (fork of Ubuntu Tweak's Janitor)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Linux (Ubuntu)",
+    "status": "slow (v1.0.4; no recent releases)",
+    "price": "free",
+    "licence": "GPL-3.0 (inherited from Ubuntu Tweak; not verified)",
+    "open_source": true,
+    "features": [
+      "JUNK",
+      "BROWSER",
+      "UNINSTALL"
+    ],
+    "other_features": "Clears browser, APT and thumbnail caches; removes unneeded packages, old kernels and old installers.",
+    "strengths": "Simple Janitor-style checklist for Ubuntu; old-kernel removal is the genuinely useful part.",
+    "complaints": "Barely maintained; removing kernels/packages carries risk on non-standard setups.",
+    "incidents": "",
+    "url": "https://github.com/gerardpuig/ubuntu-cleaner",
+    "sources": [
+      "https://github.com/gerardpuig/ubuntu-cleaner"
+    ]
+  },
+  {
+    "name": "Files by Google",
+    "vendor": "Google",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Android",
+    "status": "active (2026)",
+    "price": "free (no ads)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "DUPES",
+      "LARGEFILES",
+      "UNINSTALL",
+      "AI",
+      "LOCALIZED"
+    ],
+    "other_features": "'Clean' tab shows suggestion cards (junk, duplicates, screenshots, old downloads, blurry photos, large files, unused apps) with size per card; items go to Trash first; Safe Folder; offline sharing.",
+    "strengths": "Widely recommended as the one Android cleaner worth using: card-based suggestions with sizes, user confirms each, no ads or upsells, preinstalled on many phones.",
+    "complaints": "Junk cleanup can delete temp files permanently; limited control compared with SD Maid; ties into Google services.",
+    "incidents": "",
+    "url": "https://files.google.com/",
+    "sources": [
+      "https://android.gadgethacks.com/news/files-by-google-swipe-to-delete-large-files-whats-real/",
+      "https://bestforandroid.com/optimizing-cleaning-apps/.md"
+    ]
+  },
+  {
+    "name": "SD Maid SE",
+    "vendor": "darken (d4rken-org)",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Android",
+    "status": "active (2026)",
+    "price": "freemium; optional Pro upgrade on Google Play",
+    "licence": "GPL-3.0",
+    "open_source": true,
+    "features": [
+      "JUNK",
+      "UNINSTALL",
+      "DUPES",
+      "TREEMAP",
+      "SCHEDULE",
+      "EXCLUDE",
+      "DRYRUN",
+      "LOCALIZED"
+    ],
+    "other_features": "CorpseFinder (leftovers of uninstalled apps), SystemCleaner with user-defined filters, AppCleaner (expendable caches), Deduplicator, Storage Analyzer, scheduler; works better with root/Shizuku.",
+    "strengths": "Respected, transparent power-user tool: no ads, no data selling, clear module names and exclusion lists; funded by an honest Pro unlock.",
+    "complaints": "Android storage restrictions limit what it can do without root; technical vocabulary for casual users; some features behind Pro.",
+    "incidents": "",
+    "url": "https://github.com/d4rken-org/sdmaid-se",
+    "sources": [
+      "https://github.com/d4rken-org/sdmaid-se"
+    ]
+  },
+  {
+    "name": "Clean Master",
+    "vendor": "Cheetah Mobile",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Android (also had Windows/Mac versions)",
+    "status": "discontinued (removed from Google Play 2020)",
+    "price": "free+ads",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "RAM",
+      "MALWARE",
+      "HEALTHSCORE",
+      "GAMEBOOST",
+      "NETWORK"
+    ],
+    "other_features": "One-tap 'boost' and junk clean with large animated counters; battery saver; app lock.",
+    "strengths": "Once among the most-installed Android apps; showed how gamified big numbers drive engagement (a cautionary lesson).",
+    "complaints": "Inflated junk figures, RAM-killing that hurt battery, full-screen ads and lock-screen ads, data sent to ad networks.",
+    "incidents": "2018 BuzzFeed/Kochava investigation found click-injection ad fraud in Cheetah apps; Google removed Cheetah's ~45 apps, including Clean Master, from the Play Store in Feb 2020.",
+    "url": "https://www.cmcm.com/",
+    "sources": [
+      "https://www.buzzfeednews.com/article/craigsilverman/google-bans-android-apps-disruptive-ads",
+      "https://www.buzzfeednews.com/article/craigsilverman/android-apps-cheetah-mobile-kika-kochava-ad-fraud",
+      "https://bestforandroid.com/optimizing-cleaning-apps/.md"
+    ]
+  },
+  {
+    "name": "Samsung Device Care",
+    "vendor": "Samsung",
+    "category": "E_desktop_organizer_crossplatform",
+    "platforms": "Android (Samsung Galaxy, One UI)",
+    "status": "active (built in)",
+    "price": "free (built in)",
+    "licence": "proprietary",
+    "open_source": false,
+    "features": [
+      "JUNK",
+      "LARGEFILES",
+      "DUPES",
+      "SCHEDULE",
+      "HEALTHSCORE",
+      "RAM",
+      "MALWARE"
+    ],
+    "other_features": "Settings > Device care: score and 'Optimize now'; storage categories, large files and duplicates; Auto optimization restarts/cleans in the background on a schedule; battery and memory panels.",
+    "strengths": "Built-in, ad-free and automatic: scheduled background optimisation means users rarely need a third-party cleaner.",
+    "complaints": "'Optimize now' score is mostly cosmetic; memory cleaning closes apps people wanted kept open.",
+    "incidents": "",
+    "url": "https://www.samsung.com/",
+    "sources": [
+      "https://www.androidauthority.com/free-up-storage-samsung-galaxy-tips-tools-3715509/"
+    ]
+  }
+]

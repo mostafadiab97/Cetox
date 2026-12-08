@@ -1,0 +1,1198 @@
+[
+ {
+  "name": "CCleaner (Free / Professional)",
+  "vendor": "Piriform / Gen Digital",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS, Android, iOS",
+  "status": "active (v7.09, 2026)",
+  "price": "freemium; Pro $44.95/yr, Pro Plus $64.95/yr (3 devices), Premium Bundle up to 5 devices",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "DRIVERS",
+   "SWUPDATE",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "CLOUD",
+   "RAM",
+   "LARGEFILES",
+   "DUPES",
+   "TREEMAP",
+   "SHRED",
+   "PRIVACY",
+   "EXCLUDE",
+   "PORTABLE",
+   "LOCALIZED",
+   "RESTOREPOINT"
+  ],
+  "other_features": "Performance Optimizer puts background apps into a sleep state; Cloud Drive Cleaner for Google Drive/OneDrive; registry backup prompt before fixes.",
+  "strengths": "The best-known cleaner with a usable free tier and a familiar custom-clean list. A guided Health Check bundles cleaning, startup and updates for novices.",
+  "complaints": "Paid features such as driver updates and automatic cleaning are pushed hard, and reviewers question the value of the registry cleaner and of driver updates outside Windows Update.",
+  "incidents": "Sept 2017 supply-chain attack: 32-bit CCleaner v5.33.6162 and CCleaner Cloud v1.07 shipped with a backdoor, downloaded by about 2.27 million users. Owner Avast (now Gen Digital) faced FTC action in 2024 over browsing-data sales via Jumpshot.",
+  "url": "https://www.ccleaner.com/",
+  "sources": [
+   "https://www.ccleaner.com/ccleaner/plans",
+   "https://licendi.com/en/blog/ccleaner-professional-merece-la-pena-2026/",
+   "https://www.securityweek.com/millions-download-maliciously-modified-pc-utility/"
+  ]
+ },
+ {
+  "name": "Avast Cleanup Premium",
+  "vendor": "Avast / Gen Digital",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS, Android, iOS",
+  "status": "active (2026)",
+  "price": "paid (30-day trial); $32.99 first year then $65.99/yr for 1 PC; 10 devices $34.99 then $79.99/yr",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "DEBLOAT",
+   "SWUPDATE",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "RAM",
+   "SHRED",
+   "DEFRAG",
+   "LOCALIZED"
+  ],
+  "other_features": "Sleep Mode suspends background apps; Uninstall Simulator; data recovery; shortcut cleaner; covers 25+ browsers.",
+  "strengths": "Polished, easy dashboard with automatic maintenance and a broad tool set. One subscription can cover Windows, Mac and Android.",
+  "complaints": "Expensive versus rivals, with first-year discounts that do not carry over to renewal; reviewers also note too many notifications and slow scans.",
+  "incidents": "June 2024 FTC final order: Avast paid $16.5M and was banned from selling browsing data for advertising after its Jumpshot subsidiary sold data collected via its antivirus and extensions.",
+  "url": "https://www.avast.com/cleanup",
+  "sources": [
+   "https://www.avast.com/cleanup",
+   "https://www.techradar.com/reviews/avast-cleanup-premium",
+   "https://www.ftc.gov/news-events/news/press-releases/2024/06/ftc-finalizes-order-avast-banning-it-selling-or-licensing-web-browsing-data-advertising-requiring-it"
+  ]
+ },
+ {
+  "name": "AVG TuneUp",
+  "vendor": "AVG / Gen Digital",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS, Android",
+  "status": "active (2026)",
+  "price": "paid (limited free/trial); about $60/yr 1 PC or $70/yr 10 devices list, steep first-year discounts",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "BULKUNINSTALL",
+   "DRIVERS",
+   "SWUPDATE",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "RAM",
+   "DEFRAG",
+   "LOCALIZED"
+  ],
+  "other_features": "Successor of TuneUp Utilities; shares the Avast Cleanup engine (Sleep Mode, automatic maintenance).",
+  "strengths": "Clear dashboard with one-click repair and many tools in one place. Multi-device plan covers Mac and Android too.",
+  "complaints": "Reviewers call it expensive with no lifetime licence, and the first-year discount ends at renewal.",
+  "incidents": "Owned by Avast (Gen Digital), subject of the 2024 FTC Jumpshot browsing-data order.",
+  "url": "https://www.avg.com/en-us/avg-pc-tuneup",
+  "sources": [
+   "https://www.techradar.com/reviews/avg-tuneup"
+  ]
+ },
+ {
+  "name": "Norton Utilities Ultimate",
+  "vendor": "Gen Digital (Norton)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS, Android, iOS",
+  "status": "active (2026)",
+  "price": "paid; $49.99 first year then $69.99/yr (up to 10 devices)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "CLOUD",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "DEFRAG",
+   "SIMILARPHOTOS",
+   "SHRED",
+   "PRIVACY"
+  ],
+  "other_features": "Cloud Cleaner for Dropbox/Google Drive/OneDrive; Media Cleaner for photos and videos; data recovery; not included in Norton 360.",
+  "strengths": "Broad suite from a big-name vendor covering many platforms under one licence. Includes cloud and media cleanup that most rivals lack.",
+  "complaints": "In a TechAdvisor test it freed the least space of six cleaners, gave inconsistent health ratings, and has no single-PC plan or free trial; auto-renewal at a higher price.",
+  "incidents": "Same parent (Gen Digital) as Avast, which received the 2024 FTC Jumpshot order.",
+  "url": "https://us.norton.com/products/norton-utilities-ultimate",
+  "sources": [
+   "https://us.norton.com/products/norton-utilities-ultimate",
+   "https://www.techadvisor.com/article/722824/norton-utilities-ultimate-review.html"
+  ]
+ },
+ {
+  "name": "Advanced SystemCare (Free / Pro)",
+  "vendor": "IObit",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v20, 2026)",
+  "price": "freemium; Pro list $29.99/yr 1 PC, usually discounted (e.g. $16.77)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "SWUPDATE",
+   "RAM",
+   "HEALTHSCORE",
+   "PRIVACY",
+   "MONITOR",
+   "MALWARE",
+   "NETWORK",
+   "SCHEDULE",
+   "AI",
+   "LOCALIZED"
+  ],
+  "other_features": "Safe Folder ransomware protection, email protection, browser tuning; ships with cross-promotion for other IObit/partner tools (Driver Booster, iTop).",
+  "strengths": "Large feature set at low promo prices, with a one-click scan that finds many items. Long 60-day refund window.",
+  "complaints": "Users report promotional pop-ups and partner software offered during setup; frequent upsells inside the free version.",
+  "incidents": "",
+  "url": "https://www.iobit.com/en/advancedsystemcarepro.php",
+  "sources": [
+   "https://www.iobit.com/en/advancedsystemcarepro.php",
+   "https://ca.trustpilot.com/review/www.iobit.com?page=2"
+  ]
+ },
+ {
+  "name": "Glary Utilities (Free / Pro)",
+  "vendor": "Glarysoft",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v6.51, Nov 2026)",
+  "price": "freemium; Pro about $19.97/yr for 3 PCs (TechRadar 2020)",
+  "licence": "proprietary (free for non-commercial use)",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "DUPES",
+   "TREEMAP",
+   "SWUPDATE",
+   "SHRED",
+   "SCHEDULE",
+   "PRIVACY",
+   "EMPTYFOLDERS",
+   "CONTEXTMENU",
+   "PORTABLE",
+   "UNDO",
+   "LOCALIZED"
+  ],
+  "other_features": "20+ tools incl. file recovery, disk repair, file splitter; one-click maintenance.",
+  "strengths": "Very wide set of tools, many usable free, with fine-grained control. Cheap Pro tier.",
+  "complaints": "Dated interface; automatic maintenance and deep fix need Pro; support limited to paying users.",
+  "incidents": "",
+  "url": "https://www.glarysoft.com/",
+  "sources": [
+   "https://www.glarysoft.com/glary-utilities-pro/",
+   "https://www.techradar.com/reviews/glary-utilities"
+  ]
+ },
+ {
+  "name": "Wise Care 365 (Free / Pro)",
+  "vendor": "WiseCleaner (Lespeed Technology)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v8.0.8, 2026)",
+  "price": "freemium; Pro list $39.95/yr 3 PCs, often ~$16",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "PRIVACY",
+   "DEFRAG",
+   "SCHEDULE",
+   "MONITOR",
+   "HEALTHSCORE",
+   "SHRED",
+   "LARGEFILES",
+   "RESTOREPOINT",
+   "PORTABLE",
+   "LOCALIZED"
+  ],
+  "other_features": "Hardware inventory, silent auto-clean, system slimming.",
+  "strengths": "Lightweight and simple one-click checkup, with a capable free edition. Low promo price for 3 PCs.",
+  "complaints": "In-app ads for other WiseCleaner products feel pushy; email-only support; Windows only.",
+  "incidents": "",
+  "url": "https://www.wisecleaner.com/wise-care-365.html",
+  "sources": [
+   "https://www.wisecleaner.com/wise-care-365.html",
+   "https://www.techradar.com/reviews/wise-care-365"
+  ]
+ },
+ {
+  "name": "Ashampoo WinOptimizer",
+  "vendor": "Ashampoo",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (Pro 29, 2026)",
+  "price": "paid (30-day trial); from $14, upgrade $16; a separate free edition exists",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "SERVICES",
+   "PRIVACY",
+   "CONTEXTMENU",
+   "TREEMAP",
+   "SHRED",
+   "GAMEBOOST",
+   "TWEAKS",
+   "SCHEDULE",
+   "UNDO",
+   "LOCALIZED"
+  ],
+  "other_features": "30+ modules incl. Crash Analyzer, File Associator, encrypter, undeleter, Live-Tuner process priorities.",
+  "strengths": "Huge module set with real tweaking depth at a low one-off price. Good backup/undo of changes.",
+  "complaints": "Best features locked to the paid version; reviewers found the interface sluggish and documentation thin.",
+  "incidents": "",
+  "url": "https://www.ashampoo.com/en-us/winoptimizer",
+  "sources": [
+   "https://www.ashampoo.com/en-us/winoptimizer",
+   "https://www.techradar.com/reviews/ashampoo-winoptimizer"
+  ]
+ },
+ {
+  "name": "System Mechanic (Standard / Pro / Ultimate Defense)",
+  "vendor": "iolo technologies",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "paid; $54.95 / $74.95 / $84.95 per yr list, discounted first year; up to 10 PCs",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "RAM",
+   "NETWORK",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "AI",
+   "MALWARE",
+   "PRIVACY",
+   "SHRED",
+   "DEFRAG"
+  ],
+  "other_features": "Smart ActiveCare idle-time maintenance, LiveBoost CPU/RAM tuning, NetBooster, home network scanner, password manager in top tier.",
+  "strengths": "Automated background maintenance with one licence for a household of PCs. Pro tiers add antivirus.",
+  "complaints": "Reviewers call the UI unintuitive and the price high versus free CCleaner; an email is required for the trial and at activation.",
+  "incidents": "",
+  "url": "https://www.iolo.com/products/system-mechanic/",
+  "sources": [
+   "https://www.iolo.com/products/system-mechanic/",
+   "https://www.techradar.com/reviews/iolo-system-mechanic"
+  ]
+ },
+ {
+  "name": "Auslogics BoostSpeed",
+  "vendor": "Auslogics",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v14.2, Apr 2026)",
+  "price": "freemium; Pro $59.95/yr list for 3 PCs",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "STARTUP",
+   "UNINSTALL",
+   "PRIVACY",
+   "CONTEXTMENU",
+   "DEFRAG",
+   "SCHEDULE",
+   "HEALTHSCORE",
+   "MONITOR",
+   "NETWORK",
+   "TWEAKS",
+   "RESTOREPOINT",
+   "UNDO"
+  ],
+  "other_features": "Hardware/CPU temperature monitoring (v14), Windows slimmer, browser anti-tracker, add-ons manager, 'Resolve All' button.",
+  "strengths": "Deep toolset with good defrag/SSD tools and rescue-center undo. Hardware monitoring added in v14.",
+  "complaints": "Free version is very limited; annual subscription only; phone support not always reachable.",
+  "incidents": "",
+  "url": "https://www.auslogics.com/en/software/boost-speed/",
+  "sources": [
+   "https://www.auslogics.com/en/software/boost-speed/",
+   "https://www.techradar.com/reviews/auslogics-boostspeed-12"
+  ]
+ },
+ {
+  "name": "Restoro",
+  "vendor": "Restoro Cyprus Limited",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued (sales and downloads halted ~2023; sites offline by Mar 2024)",
+  "price": "paid; free scan, fix software $27-58 plus upsold technician services",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "MALWARE",
+   "HEALTHSCORE"
+  ],
+  "other_features": "Marketed as Windows system-file repair and malware removal.",
+  "strengths": "None notable; marketed as one-click Windows repair for non-technical users.",
+  "complaints": "Scans reported serious problems regardless of the PC's real condition, then pushed paid repairs and phone 'technicians'.",
+  "incidents": "March 2024: Restoro and sister firm Reimage agreed to pay $26M to settle FTC charges of fake Windows virus pop-ups, scareware scans and telemarketing upsells (operating since at least 2018).",
+  "url": "https://restoro.com/",
+  "sources": [
+   "https://www.ftc.gov/news-events/news/press-releases/2024/03/tech-support-firms-will-pay-26-million-settle-ftc-charges-they-deceived-consumers-buying-repair",
+   "https://www.theregister.com/2024/03/14/ftc_antivirus_probe/"
+  ]
+ },
+ {
+  "name": "Reimage Repair",
+  "vendor": "Reimage Cyprus Limited",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued (sites offline by Mar 2024)",
+  "price": "paid; free scan, licences $27-58 plus upsold technician services",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "MALWARE",
+   "HEALTHSCORE"
+  ],
+  "other_features": "Claimed to replace damaged Windows system files from an online database.",
+  "strengths": "None notable; sold as automated Windows repair.",
+  "complaints": "Same scan-and-scare pattern as Restoro: alarming results, then pressure to buy software and costly remote support.",
+  "incidents": "Part of the March 2024 $26M FTC settlement with Restoro over deceptive pop-ups and tech-support upselling.",
+  "url": "https://reimageplus.com/",
+  "sources": [
+   "https://www.ftc.gov/news-events/news/press-releases/2024/03/tech-support-firms-will-pay-26-million-settle-ftc-charges-they-deceived-consumers-buying-repair",
+   "https://www.bitdefender.com/blog/hotforsecurity/scareware-scam-restoro-and-reimage-fined-26-million-fine-by-ftc/"
+  ]
+ },
+ {
+  "name": "Fortect",
+  "vendor": "Fortect (operator not clearly disclosed)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows (PC Suite); Mac, Android, iOS, Chrome for add-on security apps",
+  "status": "active (2026)",
+  "price": "paid with free scan; plans listed from $33.95 (Essential) to $58.95 (Ultimate)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "MALWARE",
+   "HEALTHSCORE",
+   "PRIVACY",
+   "BROWSER"
+  ],
+  "other_features": "'Core Stability' crash/error repair, bundled VPN and browser protection in higher tiers.",
+  "strengths": "Very beginner-friendly one-button scan; TechRadar saw a noticeable speed boost in testing.",
+  "complaints": "Critics call it 'scan-and-bait': a fresh Windows VM showed hundreds of 'issues' and 'Start Repair' leads straight to checkout; heavy affiliate promotion and unclear ownership; users report unwanted renewals.",
+  "incidents": "Widely compared to Restoro/Reimage by critics because of similar marketing; no regulator action found.",
+  "url": "https://www.fortect.com/",
+  "sources": [
+   "https://www.fortect.com/",
+   "https://davescomputertips.com/fortect-is-it-legit",
+   "https://www.techradar.com/uk/best/pc-optimizer"
+  ]
+ },
+ {
+  "name": "Outbyte PC Repair",
+  "vendor": "Outbyte Computing",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v1.1.12, Dec 2026)",
+  "price": "paid with free scan and short trial; from $14.98",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "PRIVACY",
+   "STARTUP",
+   "SERVICES",
+   "HEALTHSCORE",
+   "RESTOREPOINT",
+   "SCHEDULE"
+  ],
+  "other_features": "Scans stability, connectivity and update issues; backup/restore of changes; sister apps for drivers and antivirus.",
+  "strengths": "Cheap entry price and built-in backup/restore before fixes.",
+  "complaints": "Reviewers mention recurring subscription charges, paying before fixes, and no visible improvement after use.",
+  "incidents": "",
+  "url": "https://outbyte.com/pc-repair/",
+  "sources": [
+   "https://outbyte.com/wiki/errors/0x/how-much-does-outbyte-pc-repair-cost",
+   "https://ca.trustpilot.com/review/outbyte.com"
+  ]
+ },
+ {
+  "name": "Razer Cortex",
+  "vendor": "Razer",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows 10/11 (64-bit); separate mobile app",
+  "status": "active (2026)",
+  "price": "free (Razer Silver rewards, deals/ads)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "GAMEBOOST",
+   "RAM",
+   "JUNK",
+   "AI",
+   "MONITOR"
+  ],
+  "other_features": "Booster Prime per-game settings via machine learning; game launcher, clips, price-comparison deals, play-to-earn.",
+  "strengths": "Free, gaming-focused booster that frees RAM and shows FPS; frequently updated.",
+  "complaints": "Bundles lots of unrelated extras (store deals, rewards), and gains are modest for most users.",
+  "incidents": "",
+  "url": "https://www.razer.com/cortex",
+  "sources": [
+   "https://www.razer.com/cortex",
+   "https://www.techradar.com/uk/best/pc-optimizer"
+  ]
+ },
+ {
+  "name": "Kaspersky (Standard/Plus/Premium) performance optimization",
+  "vendor": "Kaspersky",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows (module inside Kaspersky security suite)",
+  "status": "active outside US (v21.x, 2026); barred from US sales/updates since 2024",
+  "price": "paid; part of Kaspersky suite subscriptions",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "DUPES",
+   "LARGEFILES",
+   "UNINSTALL",
+   "GAMEBOOST",
+   "MALWARE",
+   "PRIVACY"
+  ],
+  "other_features": "Unused Apps (monthly search for apps unused 3+ months), hard-drive health scan, battery saver.",
+  "strengths": "Cleanup tools included with a well-tested antivirus, no separate purchase needed.",
+  "complaints": "Cleanup is a secondary module, not a full tune-up suite.",
+  "incidents": "US Commerce Department banned Kaspersky software sales in June 2024 and updates from 29 Sept 2024 on national-security grounds.",
+  "url": "https://www.kaspersky.com/",
+  "sources": [
+   "https://support.kaspersky.com/help/kaspersky/win21.18/en-US/200947.htm",
+   "https://www.bis.gov/press-release/commerce-department-prohibits-russian-kaspersky-software-u.s.-customers"
+  ]
+ },
+ {
+  "name": "McAfee PC Optimizer (PC Boost)",
+  "vendor": "McAfee",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "paid; 2-year upfront subscription then annual renewal, 30-day refund",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "STARTUP",
+   "UNINSTALL",
+   "NETWORK",
+   "RAM"
+  ],
+  "other_features": "On-demand boost that temporarily turns off background services; claims 'up to 89% faster'.",
+  "strengths": "Simple add-on from a known security vendor.",
+  "complaints": "Few independent reviews; sold as a long upfront subscription with auto-renewal, and speed claims are marketing figures.",
+  "incidents": "",
+  "url": "https://www.mcafee.com/en-us/consumer-support/pc-optimizer.html",
+  "sources": [
+   "https://www.mcafee.com/en-ca/consumer-support/pc-optimizer.html"
+  ]
+ },
+ {
+  "name": "Bitdefender OneClick Optimizer",
+  "vendor": "Bitdefender",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows (module in Total Security and higher)",
+  "status": "active (2026)",
+  "price": "paid; included with Bitdefender Total Security or higher",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "BROWSER",
+   "STARTUP",
+   "LARGEFILES",
+   "DRYRUN",
+   "MALWARE"
+  ],
+  "other_features": "Shows space to be freed before optimizing; companion Startup Optimizer and Disk Cleanup (large-file list).",
+  "strengths": "Light, low-risk cleanup bundled with a top-rated antivirus.",
+  "complaints": "Very basic compared to dedicated suites; not in entry-level Bitdefender plans.",
+  "incidents": "",
+  "url": "https://www.bitdefender.com/",
+  "sources": [
+   "https://www.bitdefender.com/consumer/support/answer/118109/",
+   "https://www.prajwaldesai.com/bitdefender-total-security-utilities-overview/"
+  ]
+ },
+ {
+  "name": "360 Total Security (Cleanup / Speedup)",
+  "vendor": "Qihoo 360",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS",
+  "status": "active (2026)",
+  "price": "freemium (free+ads); Premium subscription removes ads",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "STARTUP",
+   "SCHEDULE",
+   "SHRED",
+   "PRIVACY",
+   "MALWARE",
+   "UNDO",
+   "TWEAKS"
+  ],
+  "other_features": "Boot-time graph, optimization history log, in-app ad remover in Premium.",
+  "strengths": "Free antivirus plus cleanup and startup tools in one package.",
+  "complaints": "Users report pop-ups in the free version, inconsistent renewal prices, and claims that it is hard to remove.",
+  "incidents": "",
+  "url": "https://www.360totalsecurity.com/",
+  "sources": [
+   "https://www.safetydetectives.com/best-antivirus/360-total-security/"
+  ]
+ },
+ {
+  "name": "Clean Master for PC",
+  "vendor": "Cheetah Mobile (Kingsoft group)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v11.12, Nov 2025)",
+  "price": "freemium; file recovery and extras in paid version",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "RAM",
+   "NETWORK",
+   "SCHEDULE",
+   "EXCLUDE",
+   "CONTEXTMENU",
+   "LOCALIZED"
+  ],
+  "other_features": "App-specific junk rules for 1,000+ programs incl. Steam and popular games; deleted-file recovery (paid).",
+  "strengths": "Attractive, simple one-click cleaner with per-app junk grouping. Successor to Kingsoft's PC tools.",
+  "complaints": "Early reviewers found it cleaned less than CCleaner, offered no custom locations, and readers reported crashes, deleted files and a persistent background service.",
+  "incidents": "",
+  "url": "https://www.cleanmasterofficial.com/",
+  "sources": [
+   "https://www.majorgeeks.com/files/details/clean_master_for_pc.html",
+   "https://www.ghacks.net/?p=106544"
+  ]
+ },
+ {
+  "name": "Kingsoft PC Doctor",
+  "vendor": "Kingsoft Security",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued (last versions ~3.x, 2012; superseded by Cheetah's Clean Master for PC)",
+  "price": "free",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "STARTUP",
+   "MONITOR",
+   "MALWARE",
+   "RAM"
+  ],
+  "other_features": "Delayed startup, autorun change alerts, traffic monitor, cloud scan of downloads.",
+  "strengths": "Was a light free all-in-one with useful startup delay and autorun alerts.",
+  "complaints": "Forum users reported the full version stopped receiving updates while the vendor shifted strategy.",
+  "incidents": "",
+  "url": "https://www.wilderssecurity.com/threads/new-pc-doctor-kingsoft-security-releases-kingsoft-pc-doctor-2-7.304387/",
+  "sources": [
+   "https://www.wilderssecurity.com/threads/new-pc-doctor-kingsoft-security-releases-kingsoft-pc-doctor-2-7.304387/page-20",
+   "https://www.ghacks.net/?p=106544"
+  ]
+ },
+ {
+  "name": "Comodo System Utilities (System Cleaner)",
+  "vendor": "Comodo",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows (XP/Vista/7 era)",
+  "status": "discontinued (v4.0, ~2013)",
+  "price": "free (Pro edition existed)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "BROWSER",
+   "PRIVACY",
+   "SHRED",
+   "STARTUP"
+  ],
+  "other_features": "SafeDelete; Pro 'Active Delete'.",
+  "strengths": "Was a clean free suite from a security vendor.",
+  "complaints": "Abandoned for years; only supports old Windows versions.",
+  "incidents": "",
+  "url": "https://www.comodo.com/",
+  "sources": [
+   "https://en.wikipedia.org/wiki/Comodo_System_Utilities",
+   "https://malwaretips.com/threads/comodo-system-utilities-4-0-discontinued.6330/latest"
+  ]
+ },
+ {
+  "name": "Baidu PC Faster",
+  "vendor": "Baidu",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued / unsupported (Baidu exited consumer PC security ~2018)",
+  "price": "free (distributed via bundles)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "HEALTHSCORE"
+  ],
+  "other_features": "",
+  "strengths": "Simple one-click speed-up aimed at casual users.",
+  "complaints": "Commonly arrived bundled with other free downloads and is treated as a PUP; alarming issue alerts and low-value registry cleaning.",
+  "incidents": "Flagged as potentially unwanted by security vendors because of bundled installs.",
+  "url": "https://www.pcfaster.com/",
+  "sources": [
+   "https://malwaretips.com/blogs/?p=20544",
+   "https://www.sixthtone.com/news/1003241"
+  ]
+ },
+ {
+  "name": "SlimCleaner Plus",
+  "vendor": "SlimWare Utilities",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "slow / unclear (not verified as still sold)",
+  "price": "paid subscription after free scan",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "BROWSER",
+   "HEALTHSCORE",
+   "SCHEDULE"
+  ],
+  "other_features": "Earlier free SlimCleaner had community-rated startup items.",
+  "strengths": "Original free SlimCleaner was liked for crowd-sourced startup ratings.",
+  "complaints": "Later 'Plus' version reported thousands of errors, required registration and payment before fixing, and was spread via bundled installers.",
+  "incidents": "Widely flagged as PUP/scareware by security vendors; falls under Microsoft's 2018 rule treating coercive cleaners as unwanted software.",
+  "url": "https://www.slimware.com/",
+  "sources": [
+   "https://botcrawl.com/?p=51363",
+   "https://www.microsoft.com/en-us/security/blog/2018/01/30/protecting-customers-from-being-intimidated-into-making-an-unnecessary-purchase/"
+  ]
+ },
+ {
+  "name": "Total PC Cleaner",
+  "vendor": "Total PC Cleaner (Microsoft Store publisher)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows 10/11 (Microsoft Store)",
+  "status": "active (2026)",
+  "price": "freemium; Pro about $16.99/yr or $9.99 lifetime (in-app)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "DUPES",
+   "LARGEFILES",
+   "RAM",
+   "MALWARE",
+   "SCHEDULE"
+  ],
+  "other_features": "Cleans mail and Office caches; antivirus scan added.",
+  "strengths": "One of the most visible Microsoft Store cleaners; cheap lifetime Pro.",
+  "complaints": "Key functions such as unlimited cleaning and duplicate/large-file removal sit behind in-app purchase; little independent testing.",
+  "incidents": "",
+  "url": "https://apps.microsoft.com/detail/9nb3xctl0rwd",
+  "sources": [
+   "https://apps.microsoft.com/detail/9nb3xctl0rwd?hl=en-US",
+   "https://alternativeto.net/software/total-pc-cleaner/about"
+  ]
+ },
+ {
+  "name": "WinZip System Utilities Suite / Ultimate PC Care",
+  "vendor": "WinZip (Alludo)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2022 review; current version not verified)",
+  "price": "paid; Ultimate PC Care about $107.49/yr, no free version",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "DRIVERS",
+   "DUPES",
+   "MALWARE",
+   "PRIVACY",
+   "STARTUP"
+  ],
+  "other_features": "Install Protector, driver backup/restore.",
+  "strengths": "Broad bundle of utilities from a known brand, easy to install and use.",
+  "complaints": "Very expensive compared with similar suites and no free tier or trial.",
+  "incidents": "",
+  "url": "https://www.winzip.com/",
+  "sources": [
+   "https://www.techradar.com/reviews/winzip-ultimate-pc-care"
+  ]
+ },
+ {
+  "name": "Avira System Speedup Pro",
+  "vendor": "Avira (Gen Digital)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026); Avira's separate Optimizer app was retired",
+  "price": "paid; also in Avira Prime",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "SERVICES",
+   "DRIVERS",
+   "CONTEXTMENU",
+   "DEFRAG",
+   "MONITOR",
+   "SCHEDULE",
+   "GAMEBOOST",
+   "SHRED",
+   "RESTOREPOINT",
+   "BROWSER"
+  ],
+  "other_features": "40+ tools incl. power modes, file encryption, file rescue.",
+  "strengths": "Wide toolset with real-time monitor, included in Avira's top bundle.",
+  "complaints": "Avira has shuffled its optimizer products (Optimizer app removed), which confuses buyers.",
+  "incidents": "Avira is owned by Gen Digital, parent of Avast (2024 FTC Jumpshot order).",
+  "url": "https://www.avira.com/en/speedup-pro",
+  "sources": [
+   "https://avira.com/en/speedup-pro",
+   "https://support.avira.com/hc/en-us/articles/4402779588369-The-Optimizer-app-has-been-removed-from-the-Avira-portfolio"
+  ]
+ },
+ {
+  "name": "Advanced System Optimizer",
+  "vendor": "Systweak Software",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026)",
+  "price": "paid (24-hour trial, limited free use); about $50/yr 1 PC",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "DRIVERS",
+   "DUPES",
+   "RAM",
+   "GAMEBOOST",
+   "DEFRAG",
+   "STARTUP",
+   "UNINSTALL",
+   "MALWARE",
+   "PRIVACY",
+   "SHRED",
+   "SCHEDULE",
+   "RESTOREPOINT"
+  ],
+  "other_features": "Registry backup, undelete, backup manager, secure encryptor.",
+  "strengths": "Many tools in one tidy interface, with registry and driver backups.",
+  "complaints": "Priced above rivals per PC; dated look; email-only support.",
+  "incidents": "",
+  "url": "https://www.systweak.com/advanced-system-optimizer",
+  "sources": [
+   "https://www.systweak.com/advanced-system-optimizer",
+   "https://www.techradar.com/reviews/systweak-advanced-system-optimizer"
+  ]
+ },
+ {
+  "name": "MiniTool System Booster",
+  "vendor": "MiniTool Software",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (launched 2023; v2.x)",
+  "price": "paid subscription (trial); $49/yr list, often $24.50, covers 10 home PCs, auto-renews",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "NETWORK",
+   "SCHEDULE",
+   "MALWARE",
+   "RAM"
+  ],
+  "other_features": "ActiveCare idle-time tuning, Program Accelerator (file layout), System Shield real-time protection in paid tier.",
+  "strengths": "Newer, beginner-friendly suite with automatic idle maintenance and a generous 10-PC licence.",
+  "complaints": "Most useful features are paywalled behind an auto-renewing yearly plan; internet 'optimization' showed mixed results.",
+  "incidents": "",
+  "url": "https://www.minitool.com/system-booster/",
+  "sources": [
+   "https://www.minitool.com/store/system-booster.html",
+   "https://wpreset.com/minitool-system-booster-review-is-it-worth-using/"
+  ]
+ },
+ {
+  "name": "Abelssoft PC Fresh",
+  "vendor": "Abelssoft",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v2026.12, Dec 2026)",
+  "price": "paid; EUR 29.95 (30-day trial)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "STARTUP",
+   "SERVICES",
+   "RAM",
+   "DEFRAG",
+   "TWEAKS",
+   "LARGEFILES",
+   "LOCALIZED"
+  ],
+  "other_features": "Power-Now! mode switches off non-essential services; recovers lost serial numbers; file association repair.",
+  "strengths": "Simple one-click optimizer with manual toggles for advanced users; yearly versions keep it current.",
+  "complaints": "Trial nags with a purchase prompt at every start and shows ads until bought; few independent tests of its speed claims.",
+  "incidents": "",
+  "url": "https://www.abelssoft.de/en/windows/system-utilities/pc-fresh",
+  "sources": [
+   "https://www.abelssoft.de/en/windows/system-utilities/pc-fresh",
+   "https://www.techadvisor.com/news/software/abelssoft-pc-fresh-3799097"
+  ]
+ },
+ {
+  "name": "Kerish Doctor (Kerish PC Doctor)",
+  "vendor": "Kerish Products",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (v5.00, Nov 2026)",
+  "price": "paid (15-day trial)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "STARTUP",
+   "DRIVERS",
+   "MONITOR",
+   "MALWARE",
+   "PRIVACY",
+   "UNINSTALL",
+   "GAMEBOOST",
+   "RESTOREPOINT"
+  ],
+  "other_features": "Hardware monitoring, real-time crash prevention, Invisible Folders tool, lists Store apps.",
+  "strengths": "Lightweight all-in-one with real-time monitoring and many tools.",
+  "complaints": "Users cite slow or absent support, delayed licence keys, and update or driver-updater problems that broke boot; interface considered dated.",
+  "incidents": "",
+  "url": "https://www.kerish.org/en/",
+  "sources": [
+   "https://www.kerish.org/en/",
+   "https://ca.trustpilot.com/review/kerish.org"
+  ]
+ },
+ {
+  "name": "jv16 PowerTools",
+  "vendor": "Macecraft Software",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows 7-11 (64-bit)",
+  "status": "active (v9.0, Dec 2026)",
+  "price": "paid; one-time lifetime licence (raised from $49 to $69), 14-day trial",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "REGISTRY",
+   "UNINSTALL",
+   "DUPES",
+   "LARGEFILES",
+   "STARTUP",
+   "WINUPDATE",
+   "PRIVACY",
+   "LOCALIZED"
+  ],
+  "other_features": "23 tools incl. Windows Update Fixer, startup timer, file renamer, web blocker, launcher; 35 languages.",
+  "strengths": "Long-running power-user suite with a rare no-subscription lifetime licence.",
+  "complaints": "Some users report crashes during cleaning and dislike having to start a trial before seeing it work; registry cleaning is risky by nature.",
+  "incidents": "",
+  "url": "https://jv16powertools.com/",
+  "sources": [
+   "https://jv16powertools.com/",
+   "https://ca.trustpilot.com/review/jv16powertools.com"
+  ]
+ },
+ {
+  "name": "Advanced System Repair Pro",
+  "vendor": "Advanced System Repair Inc.",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026, per detections)",
+  "price": "paid after free scan",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "DRIVERS",
+   "MALWARE",
+   "HEALTHSCORE",
+   "MONITOR"
+  ],
+  "other_features": "Real-time background service.",
+  "strengths": "None notable beyond a simple scan-and-fix flow.",
+  "complaints": "Can be silently installed in software bundles and pushes paid fixes after scans.",
+  "incidents": "Detected by Malwarebytes as a potentially unwanted program (PUP.Optional.AdvancedSystemRepair).",
+  "url": "https://www.advancedsystemrepair.com/",
+  "sources": [
+   "https://www.malwarebytes.com/blog/detections/pup-optional-advancedsystemrepair"
+  ]
+ },
+ {
+  "name": "Windows Repair (All in One)",
+  "vendor": "Tweaking.com",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "slow (v4.14, 2023)",
+  "price": "freemium; Pro $24.95/yr 1 PC (list $49.95)",
+  "licence": "proprietary (free for personal use)",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "RAM",
+   "WINUPDATE",
+   "TWEAKS",
+   "RESTOREPOINT",
+   "PORTABLE"
+  ],
+  "other_features": "Repairs registry permissions, file permissions, Windows Update, firewall and networking; post-repair custom scripts in Pro.",
+  "strengths": "Technician-favoured free repair toolkit that fixes real Windows component problems, not just junk.",
+  "complaints": "No release since 2023; drive cleaner and speed tweaks require Pro.",
+  "incidents": "",
+  "url": "https://www.tweaking.com/content/page/windows_repair_all_in_one.html",
+  "sources": [
+   "https://www.tweaking.com/content/page/windows_repair_all_in_one.html"
+  ]
+ },
+ {
+  "name": "TotalAV System Tune-Up (TotalClean)",
+  "vendor": "TotalAV (Protected.net)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows, macOS, Android, iOS",
+  "status": "active (2026)",
+  "price": "paid; from about $19 first year, higher renewal",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "STARTUP",
+   "UNINSTALL",
+   "DUPES",
+   "MALWARE",
+   "MONITOR",
+   "SCHEDULE"
+  ],
+  "other_features": "Bundled with antivirus, VPN and ad blocker in higher tiers; PUP removal.",
+  "strengths": "Beginner-friendly tune-up bundled with antivirus at a low first-year price.",
+  "complaints": "Renewal price is much higher than the intro price, users report pushy upsells and hard cancellation.",
+  "incidents": "",
+  "url": "https://www.totalav.com/",
+  "sources": [
+   "https://www.safetydetective.com/article/best-pc-cleaners",
+   "https://joindeleteme.com/is-it-scam/is-totalav-a-scam/",
+   "https://www.totalav.com/"
+  ]
+ },
+ {
+  "name": "PC Matic",
+  "vendor": "PC Pitstop",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows (other platforms not verified)",
+  "status": "active (v4.x)",
+  "price": "paid; $50/yr for 5 PCs or $150 lifetime (2021)",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "DRIVERS",
+   "RAM",
+   "DEFRAG",
+   "NETWORK",
+   "MALWARE",
+   "HEALTHSCORE",
+   "SCHEDULE"
+  ],
+  "other_features": "Application whitelisting antivirus; built-in performance benchmark.",
+  "strengths": "Combined maintenance scan and allow-list antivirus, with rare lifetime pricing.",
+  "complaints": "Needs internet to open; whitelisting can block lesser-known software; reviewers found protection scores below industry standard.",
+  "incidents": "",
+  "url": "https://www.pcmatic.com/",
+  "sources": [
+   "https://www.pcworld.com/article/394369/pc-matic-40-review-healing-is-still-holistic-but-with-a-new-coat-of-paint.html"
+  ]
+ },
+ {
+  "name": "PC Reviver",
+  "vendor": "ReviverSoft (Corel/Alludo)",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "slow (last version reviewed 2021)",
+  "price": "freemium; premium $43/yr 1 PC",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "REGISTRY",
+   "DRIVERS",
+   "UNINSTALL",
+   "STARTUP",
+   "DUPES",
+   "TREEMAP"
+  ],
+  "other_features": "Driver backup, registry defrag, add-ons manager, mass file renamer.",
+  "strengths": "Combines cleaning with a large driver database and driver backup.",
+  "complaints": "Relatively costly for one PC and Windows-only.",
+  "incidents": "",
+  "url": "https://www.reviversoft.com/pc-reviver/",
+  "sources": [
+   "https://www.techradar.com/reviews/pc-reviver"
+  ]
+ },
+ {
+  "name": "MAGIX PC Check & Tuning",
+  "vendor": "MAGIX Software",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "active (2026 edition)",
+  "price": "paid; about $39.99 / EUR 39.99 per year, perpetual licence in some regions",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "STARTUP",
+   "SERVICES",
+   "DUPES",
+   "DRIVERS",
+   "MONITOR",
+   "SHRED",
+   "UNDO",
+   "HEALTHSCORE",
+   "LARGEFILES"
+  ],
+  "other_features": "energy-saving tuning, 'Live Check' monitoring, file recovery; markets '11 million optimized PCs'",
+  "strengths": "Broad toolkit with an undo for each step and duplicate media finder.",
+  "complaints": "Yearly licence for a German-market suite; isolated reports of broken boot after use; 'limited-time' discount banners.",
+  "incidents": "",
+  "url": "https://www.magix.com/int/supplementary-programs/pc-check-tuning/",
+  "sources": [
+   "https://www.magix.com/ca/supplementary-programs/pc-check-tuning/",
+   "https://alternativeto.net/software/magix-pc-check-amp-tuning/about"
+  ]
+ },
+ {
+  "name": "SpeedUpMyPC (Uniblue)",
+  "vendor": "Uniblue",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued",
+  "price": "paid",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "REGISTRY",
+   "STARTUP",
+   "SERVICES",
+   "TWEAKS",
+   "SCHEDULE",
+   "HEALTHSCORE"
+  ],
+  "other_features": "registry-based 'speed' tweaks and registry defrag",
+  "strengths": "Simple scan-and-fix flow.",
+  "complaints": "Most 'speed' gains come from registry edits; issues vanish if you leave the results screen; product line now offline.",
+  "incidents": "Typical of scan-then-pay optimizers of the 2010s.",
+  "url": "https://bestreviews.net/speedupmypc-reviews/",
+  "sources": [
+   "https://www.softpedia.com/reviews/windows/SpeedUpMyPC-Review-185202.shtml",
+   "https://bestreviews.net/speedupmypc-reviews/"
+  ]
+ },
+ {
+  "name": "Kaspersky Cleaner (beta)",
+  "vendor": "Kaspersky",
+  "category": "A_allinone_commercial",
+  "platforms": "Windows",
+  "status": "discontinued (removed 2020)",
+  "price": "free",
+  "licence": "proprietary",
+  "open_source": false,
+  "features": [
+   "JUNK",
+   "BROWSER",
+   "PRIVACY",
+   "UNDO"
+  ],
+  "other_features": "security vendor's free standalone cleaner; folded into paid suites' performance modules",
+  "strengths": "Short, clear list of cleanup and privacy items with a roll-back.",
+  "complaints": "Shallow compared to rivals; withdrawn without a free replacement.",
+  "incidents": "",
+  "url": "https://forum.kaspersky.com/topic/kaspersky-security-cloud-free-pc-cleaner-moved-14278",
+  "sources": [
+   "https://forum.kaspersky.com/topic/kaspersky-security-cloud-free-pc-cleaner-moved-14278"
+  ]
+ }
+]
