@@ -21,4 +21,4 @@ comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing o
 Replaces the order of D-012/D-015: the status checks move from 0.1 to 0.2, and the error-code box from 0.3-with-actions
 to 0.3-look-only. All of them still come before any action.
 
-Progress: 0.0.1 done (passed 2026-12-07); 0.1 built, in review.
+Progress: 0.0.1 done (passed 2026-12-07); 0.1 built and reviewed, release waits for the owner's yes.
