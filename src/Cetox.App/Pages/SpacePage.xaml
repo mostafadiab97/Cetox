@@ -39,7 +39,8 @@
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ProgressBar Grid.Column="0" Height="8" Maximum="100" Value="{Binding SharePercent, Mode=OneWay}" Margin="0,0,8,0"
-                             Background="{StaticResource BarBack}" Foreground="{StaticResource Accent}" Focusable="False" />
+                             Background="{StaticResource BarBack}" Foreground="{StaticResource Accent}" Focusable="False"
+                             AutomationProperties.Name="{Binding SpokenText}" />
                 <TextBlock Grid.Column="1" Text="{Binding SizeText}" Style="{StaticResource BodyStyle}" TextAlignment="Right" Margin="0,0,12,0" />
                 <TextBlock Grid.Column="2" Text="{Binding Label}" Style="{StaticResource BodyStyle}" TextWrapping="NoWrap" />
               </Grid>

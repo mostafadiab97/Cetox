@@ -46,6 +46,13 @@
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <Setter Property="Foreground" Value="{StaticResource Muted}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+    <!-- An empty status line takes no room: an empty TextBlock has no size, which screen readers and the
+         accessibility check treat as an error ("on-screen element without a bounding rectangle"). -->
+    <Style.Triggers>
+      <Trigger Property="Text" Value="">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
   </Style>
   <Style x:Key="WarnStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStyle}">
     <Setter Property="Foreground" Value="{StaticResource Warn}" />
