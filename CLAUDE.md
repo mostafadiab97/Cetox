@@ -61,13 +61,19 @@ Branch per version → freeze → helper review → bump version (milestone = mi
 release published → short report to the owner. Public releases only after the owner tested and approved.
 
 ## Layout and commands
-- `src/Cetox.Core` (net10.0, no Windows calls: models, formatting, texts), `src/Cetox.App` (WPF, net10.0-windows),
-  `tests/Cetox.Core.Tests` (xUnit). Version in `Directory.Build.props`.
+- `src/Cetox.Core` (net10.0, no Windows calls: models, scanner, report, texts), `src/Cetox.Windows` (probes that read
+  Windows: registry, drives, startup, processes, settings, self-test), `src/Cetox.App` (WPF window, Velopack updater).
+  Tests: `tests/Cetox.Core.Tests`, `tests/Cetox.Windows.Tests` (xUnit), `tests/Cetox.UiTests` (FlaUI + Axe.Windows,
+  runs the published exe; needs `CETOX_EXE`). Version in `Directory.Build.props`. Map: `docs/ARCHITECTURE.md`.
+- `Cetox.exe --report <file> [--scan <folder>]` writes the report without a window; `--selftest <file>` runs the
+  self-test (exit code 1 on a failure); `--scan <folder>` alone opens the window and scans.
 - `node tools/check-privacy.mjs` and `node tools/check-no-scripts.mjs` run in CI before the build.
-- `dotnet build Cetox.sln -c Release`, `dotnet test`. WPF and NuGet packages build only on the Windows runner (the cloud
-  container cannot reach NuGet); `dotnet build src/Cetox.Core` works locally.
-- Releases: the release step of `.github/workflows/ci.yml` publishes `Cetox-<version>-win-x64.zip` (self-contained, a folder, not a
-  single file that unpacks to %TEMP% — L-01) when the version changes.
+- `dotnet build Cetox.sln -c Release`, `dotnet test --filter "Category!=Performance"`. WPF and NuGet packages build
+  only on the Windows runner (the cloud container cannot reach NuGet); `dotnet build src/Cetox.Core` works locally.
+- CI (`.github/workflows/ci.yml`, windows-latest): checks, build, tests, performance test alone, publish, e2e report
+  and self-test, UI test (screenshots printed as base64 `SHOT` lines in the log), Velopack pack. On `main`, a version
+  without a `-` suffix is released with `vpk upload github` (Setup.exe, full package, portable zip). The update
+  repository is passed in by CI (`UpdateRepository`), never written into a file.
 
 ## Where everything is
 See `docs/README.md`.

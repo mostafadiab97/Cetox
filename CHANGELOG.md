@@ -2,8 +2,19 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.1.0 — in progress
+## 0.1.0 — Look: space and speed (in progress)
 
+- Displayed name **Cetox PC**. Installs with **Cetox-win-Setup.exe** into the user folder (no admin rights) and
+  updates itself from GitHub releases, only after asking (Velopack, MIT).
+- **Overview:** Windows edition, version and build; free space per drive with a warning under 10 %.
+- **Space:** scans a drive or folder; biggest folders (a tree) and the 100 biggest files; unreadable folders,
+  junctions and OneDrive cloud-only files are reported, not counted wrongly. Stop at any time.
+- **Startup apps** (read-only list with on/off state) and **Running apps** (memory and processor right now).
+- **Report:** a copyable text with the user folder shown as %USERPROFILE%; **self-test** with "Run self-test".
+- **About:** version, "check for updates when Cetox starts" (asked once at first start), "Check for updates".
+- Automatic tests on every push: 37 unit, 9 Windows, a performance test (50,000 files scanned in 0.2 s on the
+  runner), end-to-end report and self-test, and a page test that photographs every page and fails on any
+  accessibility error (Axe.Windows). A scan of the runner's whole C: (1.2 million files) took about 7 minutes.
 - Owner's report on 0.0.1: all 5 checklist steps passed on the test PC; no Windows or antivirus warnings.
 - The repository was recreated with a clean history (2026-12-08); 0.0.1 is not re-released.
 
