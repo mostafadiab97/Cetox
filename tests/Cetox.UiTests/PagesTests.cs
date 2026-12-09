@@ -58,6 +58,48 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
         foreach (var p in problems) output.WriteLine(p);
         Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+
+        if (!string.IsNullOrEmpty(scanFolder)) A_second_scan_runs(window);
+        Report_and_self_test_are_copied_separately(window);
+    }
+
+    /// <summary>Owner, 0.1.0 test 3: after one scan, pressing Scan again did nothing.</summary>
+    private void A_second_scan_runs(Window window)
+    {
+        window.FindFirstDescendant(cf => cf.ByAutomationId("TabSpace")).AsTabItem().Select();
+        var status = window.FindFirstDescendant(cf => cf.ByAutomationId("ScanStatus")).AsTextBox();
+        var scan = window.FindFirstDescendant(cf => cf.ByAutomationId("Scan")).AsButton();
+        WaitUntil(() => scan.IsEnabled && status.Text.StartsWith("Done", StringComparison.Ordinal), 120);
+        var first = status.Text;
+        scan.Invoke();
+        WaitUntil(() => status.Text != first, 30); // the second scan started (or already finished with new figures)
+        WaitUntil(() => scan.IsEnabled && status.Text.StartsWith("Done", StringComparison.Ordinal), 120);
+        output.WriteLine("second scan: " + status.Text);
+    }
+
+    /// <summary>Owner, 0.1.0 test 5: "Copy report" copied the self-test after a self-test had run.</summary>
+    private static void Report_and_self_test_are_copied_separately(Window window)
+    {
+        window.FindFirstDescendant(cf => cf.ByAutomationId("TabReport")).AsTabItem().Select();
+        var report = window.FindFirstDescendant(cf => cf.ByAutomationId("ReportText")).AsTextBox();
+        WaitUntil(() => report.Text.Length > 0, 10);
+        var before = report.Text;
+        window.FindFirstDescendant(cf => cf.ByAutomationId("RunSelfTest")).AsButton().Invoke();
+        var copySelfTest = window.FindFirstDescendant(cf => cf.ByAutomationId("CopySelfTest")).AsButton();
+        WaitUntil(() => copySelfTest.IsEnabled, 60);
+        var selfTest = window.FindFirstDescendant(cf => cf.ByAutomationId("SelfTestText")).AsTextBox();
+        Assert.Contains("passed", selfTest.Text, StringComparison.Ordinal);
+        Assert.Equal(before, report.Text); // the report box still shows the report
+    }
+
+    private static void WaitUntil(Func<bool> done, int seconds)
+    {
+        var until = DateTime.UtcNow.AddSeconds(seconds);
+        while (!done())
+        {
+            Assert.True(DateTime.UtcNow < until, $"waited {seconds} s in vain");
+            Thread.Sleep(300);
+        }
     }
 
     private static void WaitForPage(Window window, string id)
@@ -69,7 +111,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         {
             var status = window.FindFirstDescendant(cf => cf.ByAutomationId("ScanStatus"));
             var until = DateTime.UtcNow.AddSeconds(90);
-            while (DateTime.UtcNow < until && status?.Name is { } n && n.StartsWith("Scanning", StringComparison.Ordinal)) Thread.Sleep(500);
+            while (DateTime.UtcNow < until && status?.AsTextBox().Text is { } n && n.StartsWith("Scanning", StringComparison.Ordinal)) Thread.Sleep(500);
         }
     }
 

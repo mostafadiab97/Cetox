@@ -88,6 +88,9 @@ public partial class SpacePage : UserControl
             {
                 ScanButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
+                // Forget the finished scan before disposing it: the next "Scan" calls Cancel() on _cancel, and
+                // cancelling a disposed token fails, which made a second scan impossible (owner, 0.1.0 test 3).
+                _cancel = null;
             }
             mine.Dispose();
         }

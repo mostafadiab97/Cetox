@@ -12,8 +12,8 @@
         <Button x:Name="ScanButton" Style="{StaticResource ActionButton}" Click="OnScan" AutomationProperties.AutomationId="Scan" />
         <Button x:Name="StopButton" Style="{StaticResource ActionButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
       </StackPanel>
-      <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
-      <TextBlock x:Name="Notes" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
+      <TextBox x:Name="Status" Style="{StaticResource SelectableText}" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
+      <TextBox x:Name="Notes" Style="{StaticResource SelectableText}" Margin="0,4,0,8" AutomationProperties.AutomationId="ScanNotes" />
     </StackPanel>
     <Grid>
       <Grid.ColumnDefinitions>

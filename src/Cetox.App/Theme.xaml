@@ -54,6 +54,25 @@
       </Trigger>
     </Style.Triggers>
   </Style>
+  <!-- Text the user may want to copy (scan summary, results): looks like body text, can be selected with the mouse
+       or keyboard and copied with Ctrl+C (owner, 0.1.0 test 3). -->
+  <Style x:Key="SelectableText" TargetType="TextBox">
+    <Setter Property="IsReadOnly" Value="True" />
+    <Setter Property="IsReadOnlyCaretVisible" Value="True" />
+    <!-- A screen reader names the box by what it says. -->
+    <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+    <Setter Property="Foreground" Value="{StaticResource Muted}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Style.Triggers>
+      <Trigger Property="Text" Value="">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </Trigger>
+    </Style.Triggers>
+  </Style>
   <Style x:Key="WarnStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStyle}">
     <Setter Property="Foreground" Value="{StaticResource Warn}" />
     <Setter Property="FontWeight" Value="SemiBold" />

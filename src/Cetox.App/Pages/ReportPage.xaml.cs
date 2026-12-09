@@ -16,8 +16,11 @@ public partial class ReportPage : UserControl
         Heading.Text = t.ReportHeading;
         Intro.Text = t.ReportIntro;
         CopyButton.Content = t.CopyReport;
+        SelfTestHeading.Text = t.SelfTestHeading;
         SelfTestButton.Content = t.RunSelfTest;
+        CopySelfTestButton.Content = t.CopySelfTest;
         AutomationProperties.SetName(Text, t.ReportHeading);
+        AutomationProperties.SetName(SelfTestText, t.SelfTestHeading);
     }
 
     public void Refresh()
@@ -26,16 +29,20 @@ public partial class ReportPage : UserControl
         Notice.Text = "";
     }
 
-    private void OnCopy(object sender, RoutedEventArgs e) => Copy(Text.Text);
+    private void OnCopy(object sender, RoutedEventArgs e) => Notice.Text = Copy(Text.Text);
+
+    private void OnCopySelfTest(object sender, RoutedEventArgs e) => SelfTestNotice.Text = Copy(SelfTestText.Text);
 
     private async void OnSelfTest(object sender, RoutedEventArgs e)
     {
         SelfTestButton.IsEnabled = false;
+        SelfTestNotice.Text = "";
         try
         {
             var results = await SelfTest.RunAsync(App.State.Settings.Folder);
-            Text.Text = SelfTest.Format(Texts.Current, AppState.AppVersion, results);
-            Copy(Text.Text);
+            SelfTestText.Text = SelfTest.Format(Texts.Current, AppState.AppVersion, results);
+            SelfTestText.Visibility = Visibility.Visible;
+            CopySelfTestButton.IsEnabled = true;
         }
         finally
         {
@@ -43,16 +50,17 @@ public partial class ReportPage : UserControl
         }
     }
 
-    private void Copy(string text)
+    /// <summary>Puts the text on the clipboard and returns the notice to show next to the button.</summary>
+    private static string Copy(string text)
     {
         try
         {
             Clipboard.SetText(text);
-            Notice.Text = Texts.Current.CopiedNotice;
+            return Texts.Current.CopiedNotice;
         }
         catch (COMException)
         {
-            Notice.Text = Texts.Current.ClipboardBusy; // never fail silently
+            return Texts.Current.ClipboardBusy; // never fail silently
         }
     }
 }

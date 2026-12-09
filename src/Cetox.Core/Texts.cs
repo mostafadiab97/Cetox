@@ -92,6 +92,7 @@ public sealed record TextSet
     public required string ClipboardBusy { get; init; }
     public required string SelfTestHeading { get; init; }
     public required string RunSelfTest { get; init; }
+    public required string CopySelfTest { get; init; }
     public required string CopyResults { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
@@ -207,6 +208,7 @@ public static class Texts
         ClipboardBusy = "Another program is using the clipboard. Press the button again.",
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
+        CopySelfTest = "Copy self-test results",
         CopyResults = "Copy results",
         Passed = "passed",
         Failed = "failed",
