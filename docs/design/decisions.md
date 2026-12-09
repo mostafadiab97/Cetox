@@ -42,3 +42,4 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-022 | 2026-12-08 | File names in the report (Q20 A) | Names of the biggest files stay in the report; 0.2 adds a "hide file names" tick box on the Report page (P-001) | C |
 | D-023 | 2026-12-08 | Release 0.1.0 (Q21) | Owner approved publishing 0.1.0 in the public repository | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
+| D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |

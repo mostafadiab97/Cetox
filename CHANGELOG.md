@@ -2,6 +2,16 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.1.1 — in progress
+
+- Fixed: after one scan, pressing **Scan** again did nothing (owner, 0.1.0 test 3). Cause: the finished scan's stop
+  switch was thrown away but still remembered, and the next scan failed when it tried to flip it.
+- The scan summary and its notes can now be selected and copied (owner, test 3).
+- Report page: the report and the self-test each have their own box and their own copy button; running the
+  self-test no longer replaces the report or the clipboard (owner, test 5).
+- Owner's 0.1.0 test (2026-12-09): all 5 steps passed; whole C: scanned in 89 s (about 790,000 files, 237 folders
+  without access); self-test all passed.
+
 ## 0.1.0 — Look: space and speed (2026-12-08)
 
 - Displayed name **Cetox PC**. Installs with **Cetox-win-Setup.exe** into the user folder (no admin rights) and
