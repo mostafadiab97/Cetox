@@ -11,3 +11,4 @@
 - What does the code look like, how do I build? → CLAUDE.md "Layout and commands"
 - What should the owner test now? → docs/TESTING.md
 - What changed per version? → CHANGELOG.md
+| Interface study: lessons, 22-tool survey, pages and blocks, element style | `docs/design/ui-study.md` |
