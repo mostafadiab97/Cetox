@@ -5,16 +5,15 @@
   <!-- Space (D-030): command bar, figures of the last scan, biggest folders as rows with bars, biggest files. -->
   <DockPanel Margin="{StaticResource PagePadding}">
     <StackPanel DockPanel.Dock="Top">
-      <DockPanel Margin="0,0,0,4">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <ComboBox x:Name="Target" MinWidth="170" Margin="0,0,8,0" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
-          <Button x:Name="ChooseButton" Style="{StaticResource SecondaryButton}" Click="OnChoose" AutomationProperties.AutomationId="ChooseFolder" />
-          <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
-          <Button x:Name="ScanButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnScan" AutomationProperties.AutomationId="Scan" />
-        </StackPanel>
-        <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
-      </DockPanel>
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,16" />
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,16" />
+      <!-- Command bar: what to scan, then the actions (Task Manager pattern, ui-study.md). -->
+      <WrapPanel Orientation="Horizontal" Margin="0,0,0,16">
+        <ComboBox x:Name="Target" MinWidth="190" Margin="0,0,8,0" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
+        <Button x:Name="ChooseButton" Style="{StaticResource SecondaryButton}" Click="OnChoose" AutomationProperties.AutomationId="ChooseFolder" />
+        <Button x:Name="ScanButton" Style="{StaticResource PrimaryButton}" Click="OnScan" AutomationProperties.AutomationId="Scan" />
+        <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
+      </WrapPanel>
       <UniformGrid x:Name="Figures" Rows="1" Columns="4" Margin="0,0,0,12" Visibility="Collapsed">
         <Border Style="{StaticResource TileStyle}" Margin="0,0,10,0">
           <StackPanel>
