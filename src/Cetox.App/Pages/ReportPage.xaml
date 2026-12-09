@@ -12,27 +12,25 @@
     </Grid.RowDefinitions>
     <StackPanel Grid.Row="0">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,8" />
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-        <Button x:Name="CopyButton" Style="{StaticResource ActionButton}" Click="OnCopy" AutomationProperties.AutomationId="CopyReport" />
-        <TextBlock x:Name="Notice" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Foreground="{StaticResource Accent}"
-                   AutomationProperties.LiveSetting="Polite" />
-      </StackPanel>
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,16" />
+      <DockPanel Margin="0,0,0,12">
+        <Button x:Name="CopyButton" DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}" Click="OnCopy" AutomationProperties.AutomationId="CopyReport" />
+        <CheckBox x:Name="HideNames" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="8,0,16,0" Checked="OnHideNames" Unchecked="OnHideNames"
+                  AutomationProperties.AutomationId="HideFileNames" />
+        <TextBlock x:Name="Notice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      </DockPanel>
     </StackPanel>
-    <TextBox x:Name="Text" Grid.Row="1" IsReadOnly="True" FontFamily="Consolas" FontSize="13" TextWrapping="NoWrap"
-             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.AutomationId="ReportText" />
-    <StackPanel Grid.Row="2" Margin="0,16,0,8">
-      <TextBlock x:Name="SelfTestHeading" Style="{StaticResource HeadingStyle}" />
+    <TextBox x:Name="Text" Grid.Row="1" Style="{StaticResource ReportBox}" AutomationProperties.AutomationId="ReportText" />
+    <StackPanel Grid.Row="2" Margin="0,20,0,10">
+      <TextBlock x:Name="SelfTestHeading" Style="{StaticResource SectionLabel}" />
       <StackPanel Orientation="Horizontal">
-        <Button x:Name="SelfTestButton" Style="{StaticResource ActionButton}" Click="OnSelfTest" AutomationProperties.AutomationId="RunSelfTest" />
-        <Button x:Name="CopySelfTestButton" Style="{StaticResource ActionButton}" Click="OnCopySelfTest" IsEnabled="False"
+        <Button x:Name="SelfTestButton" Style="{StaticResource SecondaryButton}" Click="OnSelfTest" AutomationProperties.AutomationId="RunSelfTest" />
+        <Button x:Name="CopySelfTestButton" Style="{StaticResource SecondaryButton}" Click="OnCopySelfTest" IsEnabled="False"
                 AutomationProperties.AutomationId="CopySelfTest" />
-        <TextBlock x:Name="SelfTestNotice" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Foreground="{StaticResource Accent}"
-                   AutomationProperties.LiveSetting="Polite" />
+        <TextBlock x:Name="SelfTestNotice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
     </StackPanel>
-    <TextBox x:Name="SelfTestText" Grid.Row="3" IsReadOnly="True" FontFamily="Consolas" FontSize="13" TextWrapping="NoWrap"
-             MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-             Visibility="Collapsed" AutomationProperties.AutomationId="SelfTestText" />
+    <TextBox x:Name="SelfTestText" Grid.Row="3" Style="{StaticResource ReportBox}" MaxHeight="170" Visibility="Collapsed"
+             AutomationProperties.AutomationId="SelfTestText" />
   </Grid>
 </UserControl>

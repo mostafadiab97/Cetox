@@ -1,5 +1,9 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using Cetox.Core;
 
 namespace Cetox.App;
@@ -19,15 +23,35 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, area.Height);
         var t = Texts.Current;
         Title = $"{t.AppTitle} {AppState.AppVersion}";
-        TabOverview.Header = t.NavOverview;
-        TabSpace.Header = t.NavSpace;
-        TabStartup.Header = t.NavStartup;
-        TabRunning.Header = t.NavRunning;
-        TabReport.Header = t.NavReport;
-        TabAbout.Header = t.NavAbout;
+        Nav.Tag = t.AppTitle;
+        NavHeader(TabOverview, "IconHome", t.NavOverview);
+        NavHeader(TabSpace, "IconDisk", t.NavSpace);
+        NavHeader(TabStartup, "IconPower", t.NavStartup);
+        NavHeader(TabRunning, "IconPulse", t.NavRunning);
+        NavHeader(TabStatus, "IconShield", t.NavStatus);
+        NavHeader(TabReport, "IconReport", t.NavReport);
+        NavHeader(TabAbout, "IconInfo", t.NavAbout);
         Overview.ScanRequested += OpenSpaceAndScan;
+        Overview.OpenRequested += target => Nav.SelectedItem = target switch
+        {
+            Cetox.Core.Overview.FindingTarget.Startup => TabStartup,
+            Cetox.Core.Overview.FindingTarget.Running => TabRunning,
+            Cetox.Core.Overview.FindingTarget.Status => TabStatus,
+            _ => TabSpace,
+        };
         Nav.SelectionChanged += OnTabChanged;
         Loaded += async (_, _) => await OnLoadedAsync();
+    }
+
+    /// <summary>Menu entry: an outline icon and the page name. The icon follows the entry's text colour, so it
+    /// turns light on the selected (dark) pill. The name is also given to screen readers.</summary>
+    private void NavHeader(TabItem tab, string iconKey, string text)
+    {
+        var icon = new Path { Style = (Style)FindResource("IconStyle"), Data = (Geometry)FindResource(iconKey), Margin = new Thickness(0, 0, 12, 0) };
+        icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(TabItem.Foreground)) { Source = tab });
+        var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
+        tab.Header = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
+        AutomationProperties.SetName(tab, text);
     }
 
     public void OpenSpaceAndScan(string folder)
@@ -41,6 +65,7 @@ public partial class MainWindow : Window
         if (e.Source != Nav) return;
         if (Nav.SelectedItem == TabStartup) Startup.LoadOnce();
         else if (Nav.SelectedItem == TabRunning) Running.LoadOnce();
+        else if (Nav.SelectedItem == TabStatus) Status.LoadOnce();
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
     }
 

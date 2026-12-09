@@ -11,7 +11,7 @@ public partial class RunningPage : UserControl
 {
     private bool _loaded;
 
-    public sealed record Row(string App, int Count, string Memory, string Cpu)
+    public sealed record Row(string App, int Count, string Memory, string Cpu, double MemoryShare)
     {
         public override string ToString() => $"{App}, {Memory}, {Cpu}"; // what a screen reader says for the row
     }
@@ -48,11 +48,13 @@ public partial class RunningPage : UserControl
         {
             var apps = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
             App.State.Running = apps;
+            var most = Math.Max(1, apps.Count > 0 ? apps[0].PrivateBytes : 1);
             List.ItemsSource = apps.Take(40).Select(a => new Row(
                 a.Description is { } d && !d.Equals(a.Name, StringComparison.OrdinalIgnoreCase) ? $"{d} ({a.Name})" : a.Name,
                 a.ProcessCount,
                 SizeFormat.Bytes(a.PrivateBytes),
-                a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture) + "%")).ToList();
+                a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture) + "%",
+                100.0 * a.PrivateBytes / most)).ToList();
             Status.Text = "";
         }
         catch (Exception ex)

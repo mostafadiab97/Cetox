@@ -15,7 +15,8 @@ public sealed record ReportInput(
     SpaceScanResult? Scan,
     IReadOnlyList<StartupItem>? Startup,
     IReadOnlyList<AppUsage>? Running,
-    string? UserProfile);
+    string? UserProfile,
+    bool HideFileNames = false);
 
 /// <summary>
 /// The text behind "Copy report". Built only from what it is given: no PC name or user name, and the user's own folder
@@ -62,7 +63,7 @@ public static class HealthReport
                 sb.AppendLine($"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Mask(n.FullPath, input.UserProfile)}");
             sb.AppendLine($"  {t.BiggestFilesHeading}:");
             foreach (var f in scan.BiggestFiles.Take(10))
-                sb.AppendLine($"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Mask(Path.Join(f.FolderPath, f.Name), input.UserProfile)}");
+                sb.AppendLine($"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Mask(Path.Join(f.FolderPath, input.HideFileNames ? PathPrivacy.HiddenName(t, f.Name) : f.Name), input.UserProfile)}");
         }
         else
         {

@@ -1,43 +1,154 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Cetox.Core;
+using Cetox.Core.Overview;
+using Cetox.Core.Processes;
 using Cetox.Core.Reports;
 using Cetox.Windows;
 
 namespace Cetox.App.Pages;
 
+/// <summary>The first page (D-028): what is worth a look, a few figures at a glance, and the drives.</summary>
 public partial class OverviewPage : UserControl
 {
     public event Action<string>? ScanRequested;
+    public event Action<FindingTarget>? OpenRequested;
 
-    public sealed record DriveRow(string Line, double UsedPercent, string Warning, Visibility WarningVisibility, string ScanLabel, string Root);
+    public sealed record FindingRow(Finding Finding, string Title, string Detail, string Action, Style ChipStyle, Geometry Icon,
+        Brush IconBrush, Style ButtonStyle)
+    {
+        public string Spoken => $"{Title}. {Detail}";
+    }
+
+    public sealed record DriveRow(string Name, double UsedPercent, string FreeText, Style BarStyle, string Spoken);
+
+    private bool _measuring;
 
     public OverviewPage()
     {
         InitializeComponent();
         var t = Texts.Current;
         Heading.Text = t.OverviewHeading;
-        LooksOnly.Text = t.LooksOnly;
-        WindowsHeading.Text = t.WindowsHeading;
-        DrivesHeading.Text = t.DrivesHeading;
+        LookAgainButton.Content = t.LookAgain;
+        GlanceLabel.Text = t.AtAGlance;
+        DrivesLabel.Text = t.DrivesHeading;
+        NothingText.Text = t.NothingToLookAt;
+        MemoryLabel.Text = t.TileMemory;
+        HeaviestLabel.Text = t.TileHeaviest;
+        StartupLabel.Text = t.TileStartup;
+        WindowsLabel.Text = t.TileWindows;
         AutomationProperties.SetName(DriveList, t.DrivesHeading);
+        AutomationProperties.SetName(MemoryTile, t.TileMemory);
+        AutomationProperties.SetName(HeaviestTile, t.TileHeaviest);
+        AutomationProperties.SetName(StartupTile, t.TileStartup);
+        AutomationProperties.SetName(WindowsTile, t.TileWindows);
+        Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
+        ShowQuickFacts();
+    }
+
+    /// <summary>Everything that is instant: Windows, drives, memory, startup list, the findings.</summary>
+    private void ShowQuickFacts()
+    {
+        var t = Texts.Current;
+        LookedAt.Text = t.LookedAt(DateTimeOffset.Now);
 
         var w = WindowsProbe.ReadWindows();
-        EditionLine.Text = $"{t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}";
-        VersionLine.Text = $"{t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}";
-        BuildLine.Text = $"{t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}";
-        DriveList.ItemsSource = WindowsProbe.ReadDrives().Select(d => new DriveRow(
-            $"{d.Name} {HealthReport.DriveLine(t, d)}",
+        WindowsName.Text = $"{WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown} · {w.DisplayVersion ?? t.Unknown}";
+        WindowsBuild.Text = $"{t.BuildLabel} {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}";
+
+        if (WindowsProbe.ReadMemory() is { } memory && memory.Total > 0)
+        {
+            var used = memory.Total - memory.Available;
+            MemoryFigure.Text = SizeFormat.Bytes(used);
+            MemoryOf.Text = t.OfTotal(SizeFormat.Bytes(memory.Total));
+            MemoryBar.Value = 100.0 * used / memory.Total;
+        }
+
+        App.State.Startup ??= StartupProbe.Read();
+        var on = App.State.Startup.Count(s => s.Enabled);
+        StartupFigure.Text = on.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        StartupOff.Text = t.StartupOnOff(App.State.Startup.Count - on);
+
+        var drives = WindowsProbe.ReadDrives();
+        DriveList.ItemsSource = drives.Select(d => new DriveRow(
+            d.Name,
             d.PercentFree is { } free ? 100 - free : 0,
-            t.LowSpaceWarning,
-            HealthReport.IsLow(d) ? Visibility.Visible : Visibility.Collapsed,
-            t.ScanDrive(d.Name),
-            d.Name + "\\")).ToList();
+            d.FreeBytes is { } f && d.TotalBytes is { } all ? t.DriveFreeOf(SizeFormat.Bytes(f), SizeFormat.Bytes(all)) : t.DriveUnreadable,
+            (Style)FindResource(HealthReport.IsLow(d) ? "AttentionBar" : "BarStyle"),
+            $"{d.Name} {HealthReport.DriveLine(t, d)}")).ToList();
+
+        var findings = Findings.Build(t, drives, App.State.Startup);
+        FindingsLabel.Text = t.WorthALook(findings.Count);
+        FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
+        NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnScan(object sender, RoutedEventArgs e)
+    private FindingRow Row(Finding f, bool first)
     {
-        if (sender is Button { Tag: string root }) ScanRequested?.Invoke(root);
+        var (chip, brush) = f.Level switch
+        {
+            FindingLevel.Problem => ("ChipProblem", "Problem"),
+            FindingLevel.Attention => ("ChipAttention", "Attention"),
+            _ => ("ChipStyle", "Ink"),
+        };
+        var icon = f.Target switch
+        {
+            FindingTarget.Space => "IconDisk",
+            FindingTarget.Startup => "IconPower",
+            FindingTarget.Running => "IconPulse",
+            _ => "IconShield",
+        };
+        return new FindingRow(f, f.Title, f.Detail, f.Action, (Style)FindResource(chip), (Geometry)FindResource(icon),
+            (Brush)FindResource(brush), (Style)FindResource(first ? "PrimaryButton" : "SecondaryButton"));
     }
+
+    /// <summary>The one-second measurement of running apps, for the "heaviest app" tile.</summary>
+    private async Task RefreshAsync()
+    {
+        var t = Texts.Current;
+        _measuring = true;
+        LookAgainButton.IsEnabled = false;
+        HeaviestName.Text = t.Measuring;
+        HeaviestDetail.Text = "";
+        try
+        {
+            App.State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
+            var top = App.State.Running.FirstOrDefault();
+            HeaviestName.Text = top?.Description ?? top?.Name ?? t.Unknown;
+            HeaviestDetail.Text = top is null ? "" : t.HeaviestDetail(SizeFormat.Bytes(top.PrivateBytes),
+                top.CpuUnknown ? t.Unknown : $"{top.CpuPercent:0.#}%");
+        }
+        catch (Exception ex)
+        {
+            HeaviestName.Text = t.Unknown;
+            HeaviestDetail.Text = t.MeasureFailed(ex.Message);
+        }
+        finally
+        {
+            _measuring = false;
+            LookAgainButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnLookAgain(object sender, RoutedEventArgs e)
+    {
+        App.State.Startup = null;
+        ShowQuickFacts();
+        await RefreshAsync();
+    }
+
+    private void OnFinding(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: FindingRow row }) return;
+        if (row.Finding.Target == FindingTarget.Space && row.Finding.Argument is { } root) ScanRequested?.Invoke(root);
+        else OpenRequested?.Invoke(row.Finding.Target);
+    }
+
+    private void OnRunningTile(object sender, RoutedEventArgs e) => OpenRequested?.Invoke(FindingTarget.Running);
+
+    private void OnStartupTile(object sender, RoutedEventArgs e) => OpenRequested?.Invoke(FindingTarget.Startup);
+
+    private void OnStatusTile(object sender, RoutedEventArgs e) => OpenRequested?.Invoke(FindingTarget.Status);
 }

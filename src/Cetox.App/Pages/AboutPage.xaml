@@ -4,14 +4,14 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="760" HorizontalAlignment="Left">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="AboutText" Style="{StaticResource BodyStyle}" Margin="0,0,0,8" />
-      <TextBlock x:Name="Version" Style="{StaticResource BodyStyle}" Margin="{StaticResource Gap}" AutomationProperties.AutomationId="Version" />
+      <TextBlock x:Name="AboutText" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
+      <TextBlock x:Name="Version" Style="{StaticResource StrongStyle}" Margin="0,0,0,20" AutomationProperties.AutomationId="Version" />
+      <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>
-          <TextBlock x:Name="UpdatesHeading" Style="{StaticResource HeadingStyle}" />
-          <CheckBox x:Name="AutoCheck" Margin="0,0,0,8" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
+          <CheckBox x:Name="AutoCheck" Margin="0,0,0,12" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="CheckButton" Style="{StaticResource ActionButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
+            <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
             <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
         </StackPanel>

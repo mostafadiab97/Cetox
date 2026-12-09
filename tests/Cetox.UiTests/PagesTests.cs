@@ -17,7 +17,7 @@ namespace Cetox.UiTests;
 /// </summary>
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 {
-    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabStartup", "TabRunning", "TabReport", "TabAbout"];
+    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
     private Application? _app;
     private readonly UIA3Automation _automation = new();
 
@@ -28,8 +28,10 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         _automation.Dispose();
     }
 
-    [Fact]
-    public void Every_page_opens_and_has_no_accessibility_errors()
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void Every_page_opens_and_has_no_accessibility_errors(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
@@ -38,6 +40,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var scanFolder = Environment.GetEnvironmentVariable("CETOX_SCAN_FOLDER");
 
         var start = new ProcessStartInfo(exe);
+        start.ArgumentList.Add("--theme");
+        start.ArgumentList.Add(theme);
         if (!string.IsNullOrEmpty(scanFolder)) { start.ArgumentList.Add("--scan"); start.ArgumentList.Add(scanFolder); }
         _app = Application.Launch(start);
         // A freshly unpacked app is scanned by Windows Defender, so the first window can be slow (earlier project's lesson).
@@ -52,13 +56,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.True(tab is not null, $"tab {id} not found");
             tab!.Select();
             WaitForPage(window, id);
-            Capture.Element(window).ToFile(Path.Join(shots, $"{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
-            problems.AddRange(Scan(_app.ProcessId, id));
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
+            problems.AddRange(Scan(_app.ProcessId, $"{theme} {id}"));
         }
 
         foreach (var p in problems) output.WriteLine(p);
         Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
 
+        if (theme != "light") return; // the behaviour checks once is enough
         if (!string.IsNullOrEmpty(scanFolder)) A_second_scan_runs(window);
         Report_and_self_test_are_copied_separately(window);
     }
@@ -105,7 +110,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private static void WaitForPage(Window window, string id)
     {
         // Pages that measure something show their result after a moment: give them time, then photograph.
-        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, _ => 700 };
+        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, _ => 700 };
         Thread.Sleep(wait);
         if (id == "TabSpace")
         {

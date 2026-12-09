@@ -10,6 +10,10 @@ public static class PathPrivacy
     public const string OtherUser = "(user)";
     public const string WorkOneDrive = "OneDrive (work)";
 
+    /// <summary>"wedding.mp4" → "(.mp4 file)": what kind of file it is, not what it is called (D-022).</summary>
+    public static string HiddenName(TextSet t, string fileName) =>
+        Path.GetExtension(fileName) is { Length: > 1 } ext ? t.HiddenFileName(ext.ToLowerInvariant()) : t.HiddenFileNameNoType;
+
     public static string Mask(string path, string? userProfile)
     {
         if (string.IsNullOrEmpty(path)) return path;

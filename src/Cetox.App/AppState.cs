@@ -20,7 +20,7 @@ public sealed class AppState
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-    public string BuildReport() => HealthReport.Build(Texts.Current, new ReportInput(
+    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
-        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames));
 }

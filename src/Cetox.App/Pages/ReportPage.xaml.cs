@@ -16,6 +16,7 @@ public partial class ReportPage : UserControl
         Heading.Text = t.ReportHeading;
         Intro.Text = t.ReportIntro;
         CopyButton.Content = t.CopyReport;
+        HideNames.Content = t.HideFileNames;
         SelfTestHeading.Text = t.SelfTestHeading;
         SelfTestButton.Content = t.RunSelfTest;
         CopySelfTestButton.Content = t.CopySelfTest;
@@ -25,9 +26,11 @@ public partial class ReportPage : UserControl
 
     public void Refresh()
     {
-        Text.Text = App.State.BuildReport();
+        Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
         Notice.Text = "";
     }
+
+    private void OnHideNames(object sender, RoutedEventArgs e) => Refresh();
 
     private void OnCopy(object sender, RoutedEventArgs e) => Notice.Text = Copy(Text.Text);
 

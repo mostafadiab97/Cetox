@@ -13,7 +13,10 @@ public sealed record TextSet
     public required string NavSpace { get; init; }
     public required string NavStartup { get; init; }
     public required string NavRunning { get; init; }
+    public required string NavStatus { get; init; }
     public required string NavReport { get; init; }
+    public required string StatusHeading { get; init; }
+    public required string StatusIntro { get; init; }
     public required string NavAbout { get; init; }
     public required string LooksOnly { get; init; }
 
@@ -29,6 +32,24 @@ public sealed record TextSet
     public required Func<string, string, double, string> FreeOfTotal { get; init; }
     public required string LowSpaceWarning { get; init; }
     public required Func<string, string> ScanDrive { get; init; }
+    public required Func<string, string, string, double, string> FindingLowSpaceTitle { get; init; }
+    public required string FindingLowSpaceDetail { get; init; }
+    public required Func<int, string> FindingStartupTitle { get; init; }
+    public required string FindingStartupDetail { get; init; }
+    public required string ReviewAction { get; init; }
+    public required string NothingToLookAt { get; init; }
+    public required Func<int, string> WorthALook { get; init; }
+    public required string AtAGlance { get; init; }
+    public required Func<DateTimeOffset, string> LookedAt { get; init; }
+    public required string LookAgain { get; init; }
+    public required string TileMemory { get; init; }
+    public required Func<string, string> OfTotal { get; init; }
+    public required string TileHeaviest { get; init; }
+    public required Func<string, string, string> HeaviestDetail { get; init; }
+    public required string TileStartup { get; init; }
+    public required Func<int, string> StartupOnOff { get; init; }
+    public required string TileWindows { get; init; }
+    public required Func<string, string, string> DriveFreeOf { get; init; }
 
     // Space
     public required string SpaceHeading { get; init; }
@@ -52,6 +73,12 @@ public sealed record TextSet
     public required string ColumnFile { get; init; }
     public required string ColumnModified { get; init; }
     public required string BiggestFilesHeading { get; init; }
+    public required string TileScanned { get; init; }
+    public required string TileFiles { get; init; }
+    public required string TileTook { get; init; }
+    public required string TileUnreadable { get; init; }
+    public required Func<double, string> Seconds { get; init; }
+    public required Func<long, string> FolderCount { get; init; }
     public required string FolderTreeHeading { get; init; }
     public required string OwnFiles { get; init; }
     public required string LinkNotFollowed { get; init; }
@@ -93,6 +120,9 @@ public sealed record TextSet
     public required string SelfTestHeading { get; init; }
     public required string RunSelfTest { get; init; }
     public required string CopySelfTest { get; init; }
+    public required string HideFileNames { get; init; }
+    public required Func<string, string> HiddenFileName { get; init; }
+    public required string HiddenFileNameNoType { get; init; }
     public required string CopyResults { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
@@ -134,8 +164,11 @@ public static class Texts
         NavSpace = "Space",
         NavStartup = "Startup apps",
         NavRunning = "Running apps",
+        NavStatus = "Windows status",
         NavReport = "Report",
-        NavAbout = "About and updates",
+        StatusHeading = "Windows status",
+        StatusIntro = "Security, updates, disk health and the problems Windows recorded.",
+        NavAbout = "About",
         LooksOnly = "Cetox only looks. It changes nothing on this PC and sends nothing anywhere.",
 
         OverviewHeading = "This PC",
@@ -149,6 +182,24 @@ public static class Texts
         FreeOfTotal = (free, total, percent) => $"{free} free of {total} ({percent:0.0}%)",
         LowSpaceWarning = "Less than 10% free. Windows can slow down or misbehave when its drive is this full.",
         ScanDrive = drive => $"See what fills {drive}",
+        FindingLowSpaceTitle = (drive, free, total, pct) => $"{drive} has {free} free of {total} ({pct:0.0}%)",
+        FindingLowSpaceDetail = "Below 10% free, Windows updates can fail and the PC can slow down.",
+        FindingStartupTitle = n => $"{n} programs start when you sign in",
+        FindingStartupDetail = "Each one adds a little to the sign-in time. You can review them now; turning them off comes later.",
+        ReviewAction = "Review",
+        NothingToLookAt = "Nothing to look at right now.",
+        WorthALook = n => $"Worth a look · {n}",
+        AtAGlance = "At a glance",
+        LookedAt = time => $"Looked at {time:HH:mm} · Cetox changed nothing",
+        LookAgain = "Look again",
+        TileMemory = "Memory in use",
+        OfTotal = total => $"of {total}",
+        TileHeaviest = "Heaviest app now",
+        HeaviestDetail = (memory, cpu) => $"{memory} · {cpu} processor",
+        TileStartup = "Startup apps",
+        StartupOnOff = off => $"on · {off} off",
+        TileWindows = "Windows",
+        DriveFreeOf = (free, total) => $"{free} free of {total}",
 
         SpaceHeading = "Where did the space go?",
         SpaceIntro = "Pick a drive or a folder. Cetox lists folders and adds up their sizes. It opens no file.",
@@ -170,6 +221,12 @@ public static class Texts
         ColumnShare = "Share",
         ColumnFile = "File",
         ColumnModified = "Last changed",
+        TileScanned = "Scanned",
+        TileFiles = "Files",
+        TileTook = "Took",
+        TileUnreadable = "Not readable",
+        Seconds = s => $"{s:0} s",
+        FolderCount = n => n == 1 ? "1 folder" : $"{n:N0} folders",
         BiggestFilesHeading = "Biggest files",
         FolderTreeHeading = "Folders, biggest first",
         OwnFiles = "(files directly in this folder)",
@@ -209,6 +266,9 @@ public static class Texts
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
+        HideFileNames = "Hide file names (show only the kind of file)",
+        HiddenFileName = ext => $"({ext} file)",
+        HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",
         Passed = "passed",
         Failed = "failed",

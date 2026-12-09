@@ -26,7 +26,7 @@ public partial class App : Application
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         };
         TaskScheduler.UnobservedTaskException += (_, ev) => ev.SetObserved();
-        ApplyTheme();
+        ApplyTheme(e.Args);
         var args = e.Args;
         var report = Array.IndexOf(args, "--report");
         var selftest = Array.IndexOf(args, "--selftest");
@@ -66,11 +66,17 @@ public partial class App : Application
     private static string Arg(string[] args, int index) =>
         index + 1 < args.Length ? args[index + 1] : throw new ArgumentException(args[index] + " needs a file name.");
 
-    /// <summary>Windows high-contrast mode: use the user's system colours instead of the Cetox theme (accessibility).</summary>
-    private void ApplyTheme()
+    /// <summary>Colour mode: Windows high contrast always wins (the user's own colours, accessibility); otherwise
+    /// "--theme light|dark" (tests and screenshots), otherwise the app mode chosen in Windows settings.</summary>
+    private void ApplyTheme(string[] args)
     {
-        var theme = SystemParameters.HighContrast ? "ThemeHighContrast.xaml" : "Theme.xaml";
+        var asked = Array.IndexOf(args, "--theme") is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        var mode = SystemParameters.HighContrast ? "HighContrast"
+            : asked is "dark" ? "Dark"
+            : asked is "light" ? "Light"
+            : WindowsProbe.AppsUseDarkMode() ? "Dark" : "Light";
         Resources.MergedDictionaries.Clear();
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(theme, UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"Theme/{mode}.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Theme/Styles.xaml", UriKind.Relative) });
     }
 }
