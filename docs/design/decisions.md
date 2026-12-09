@@ -43,3 +43,9 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-023 | 2026-12-08 | Release 0.1.0 (Q21) | Owner approved publishing 0.1.0 in the public repository | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
+| D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |
+| D-027 | 2026-12-09 | Pages (Q24 A) | Overview, Space, Startup apps, Running apps, Windows status (new), Report, About | C |
+| D-028 | 2026-12-09 | Overview blocks (Q25 A) | Title + factual line (no verdict); Worth a look (up to 3 cards); At a glance (4 tiles); Drives | C |
+| D-029 | 2026-12-09 | Amounts (Q26 A) | Bars, never rings or gauges | C |
+| D-030 | 2026-12-09 | Space page (Q27 A) | Sorted folder list with bars now; a map view later | C |
+| D-031 | 2026-12-09 | Element style (Q28 A) | Rounded cards, solid flat fills, outline icons; neutral surfaces, one accent, three status colours always with icon and word; colours chosen last with the brand | C |

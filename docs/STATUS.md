@@ -9,5 +9,5 @@
   self-test, page test with screenshots and Axe.Windows (0 errors). Real scan of the runner's C: 1.2 M files in ~7 min.
 - **Not yet in place:** never-do hook, helper-agent definitions (`docs/AGENT-WORKFLOW.md`), third-party notices file,
   Store-app and scheduled-task startup entries.
-- **Next:** owner picks a look (Q22, canvas of three directions); 0.1.1 = new look + the three fixes (Q23 A);
-  "hide file names" tick box in 0.2 (D-022).
+- **Next:** 0.2 = new look (D-026..D-031) + the three 0.1 fixes + Windows status page + ticket-ready report +
+  "hide file names" (D-022). One release at the end; screenshots to the owner midway.

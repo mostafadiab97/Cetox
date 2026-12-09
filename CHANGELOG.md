@@ -2,7 +2,7 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.1.1 — in progress
+## 0.2.0 — in progress (new look, Windows status; includes the planned 0.1.1 fixes)
 
 - Fixed: after one scan, pressing **Scan** again did nothing (owner, 0.1.0 test 3). Cause: the finished scan's stop
   switch was thrown away but still remembered, and the next scan failed when it tried to flip it.
