@@ -24,3 +24,8 @@ empty tab; the accessibility check then passes because it sees nothing. Keep the
 ## A text replacement that silently did nothing (0.2)
 A scripted edit of `Texts.cs` used `str.replace` without checking that the old text was found; one sentence kept its
 old wording and only the owner's report showed it. Every scripted replacement asserts that it matched.
+
+## The CI runner's disk is sometimes very slow (0.3)
+On 2026-12-10 the same scan of C:\Program Files took 2 seconds in one run and more than 5 minutes in the next (also
+headless, so not a window problem). The page test now scans C:\Program Files\dotnet. A slow scan on CI is not by
+itself a Cetox bug; compare with the other run of the same job before chasing it.

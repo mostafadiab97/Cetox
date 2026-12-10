@@ -80,19 +80,13 @@ jobs:
           timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
 
-      - name: Headless scan of Program Files, twice (timing)
-        run: |
-          for i in 1 2; do
-            start=$(date +%s)
-            timeout 300 ./out/Cetox/Cetox.exe --report "scan-pf-$i.txt" --scan 'C:\Program Files' || echo "scan $i: exit $?"
-            echo "scan $i took $(( $(date +%s) - start )) s"; grep -E "Done:|Space scan of" "scan-pf-$i.txt" || true
-          done
-
       - name: Pages, screenshots and accessibility (Axe.Windows)
         env:
           CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
           CETOX_SCREENSHOTS: ${{ github.workspace }}\e2e-out
-          CETOX_SCAN_FOLDER: C:\Program Files
+          # A mid-sized folder: the runner's disk is sometimes very slow for minutes (seen 2026-12-10), which made
+          # scans of all of Program Files flaky; the behaviour checked is the same.
+          CETOX_SCAN_FOLDER: C:\Program Files\dotnet
         run: |
           dotnet test tests/Cetox.UiTests -c Release --no-build --logger "console;verbosity=detailed"
 
