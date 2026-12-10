@@ -1,0 +1,29 @@
+# brand — inbox (written by the Project Lead)
+
+Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`. You write drafts only, in
+this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
+the owner accepts into `main`.
+
+## 2026-12-10
+
+- [ ] **4. Name check (report only).** "Cetox" / "Cetox PC" is a working name (D-016). Search the web for clashes: other
+  software or companies with the same or a very similar name, trademarks in the software classes, the Microsoft Store,
+  and whether the name means something unwanted in Arabic or other major languages. Write
+  `docs/sessions/brand/name-check.md` with sources. No recommendation to rename unless a clash is real; then list
+  options under "Needs the owner".
+- [ ] **3. Brand sheet draft.** Write `docs/sessions/brand/brand-sheet.md`: the palette (values in D-037 and the theme
+  files `src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`), which logo goes where (app icon, sidebar in Dark, sidebar in
+  Light, installer), the smallest sizes, do and don't, and the voice of the product (honest, short, plain words, no
+  scare messages, no "boost", no health score: see "Product principles" in `CLAUDE.md`). One page.
+- [ ] **2. Prepare Q33: which logo style.** The owner sent three styles of the coconut logo: **flat** (now on branch
+  `v0.3.1`), **glassy** and **outlined** (preview branches `preview-glassy`, `preview-outline`). The Dev team puts the
+  app screens of all three in `docs/sessions/dev/previews/` (flat.png, glassy.png, outlined.png); the logo files are in
+  `src/Cetox.App/Assets/` on each branch. Compare them for: how the logo reads at 16, 24, 32 and 48 px (taskbar,
+  title bar), on light and dark Windows taskbars, contrast of the logo against the sidebar in each mode, how it fits
+  an honest, calm tool. Known issue: the owner asked for the logo from the light half of his image in Dark mode, which
+  puts a navy coconut on the navy sidebar and is hard to see on the flat style; say how each style handles that and
+  what would fix it without going against his wish. Write `docs/sessions/brand/q33-logo-style.md`: the three options,
+  recommended first, cost of each, small pictures if useful. Put the question under "Needs the owner".
+- [ ] **1. Take over.** Read `CLAUDE.md`, `docs/HANDOVER.md`, `docs/STATUS.md`, decisions D-016, D-031 and D-037 in
+  `docs/design/decisions.md`, and `docs/design/ui-study.md`; then this folder's `README.md`. Write your first
+  `status.md`.
