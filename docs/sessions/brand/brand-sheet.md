@@ -1,8 +1,8 @@
 # Cetox PC — brand sheet (draft, Brand & Marketing, 2026-12-10)
 
 Sources: D-016, D-019 (name), D-031 (element style), D-037 (logo and colours), theme files on branch `v0.3.1`
-(`src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`, `Tokens.xaml`). The owner asked for a lighter, glassy look and tile logos
-(2026-12-10): colours below are today's (0.3.1) until he chooses from `glass/glass-proposal.md`.
+(`src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`, `Tokens.xaml`). Look and logo: owner's choices of 2026-12-10, see
+`glass/v3/README.md`; waiting for the Project Lead to record them as a decision.
 
 ## Name
 - Shown to people: **Cetox PC**. Program, files and repository: **Cetox** (D-019). Working name until the name check
@@ -10,21 +10,20 @@ Sources: D-016, D-019 (name), D-031 (element style), D-037 (logo and colours), t
 - Write it with a capital C and no other capitals: never "CETOX", "CeTox" or "cetox" in running text.
 - Slogan "Is your C sick?" is kept for later (D-016); not used yet — it leans towards a scare message, so test it first.
 
-## Colours (from the owner's coconut image, D-037)
+## Colours (owner's choice 2026-12-10: glass title bar and sidebar, solid content; details `glass/v3/README.md`)
 
-| Role | Dark | Light | Used for |
-| --- | --- | --- | --- |
-| Paper (window) | `#0C142B` navy | `#F3F7FA` | page background |
-| Sidebar | `#08101F` | `#E1EAF1` pale blue-grey | left menu |
-| Card / Tile | `#121D3A` / `#17254A` | `#FFFFFF` / `#E8EFF6` | blocks |
-| Ink (text) | `#EAF6FB` | `#0F1E45` | main text |
-| Muted (text) | `#A8BCD4` | `#43536F` | second line, notes |
-| **Accent** (the one action colour) | `#3FC6E8` cyan | `#1F3E91` navy | buttons, selected menu item, links |
-| Bar fill / back | `#5CCFEA` / `#24345E` | `#2C58B9` / `#D5E0EC` | amounts (bars only, D-029) |
-| Fine · Worth a look · Problem | `#6FD39A` · `#F5B04A` · `#F38B80` | `#17723A` · `#A84B05` · `#B42318` | status, always with icon and word |
+| Role | Dark (blue-slate) | Light (sky-blue) |
+| --- | --- | --- |
+| Title bar and sidebar | glass `rgba(52,68,108,.50)` over Mica; solid `#25345A` | glass `rgba(232,244,255,.42)` over Mica; solid `#EAF3FC` |
+| Content (solid) | `#213A5E` | `#F4F9FE` |
+| Cards (solid) | `#2E4573`, line `#3D5584` | `#FFFFFF`, line `#E1ECF7` |
+| Ink / second text | `#F3F8FC` / `#C3CFE0` | `#0E2747` / `#46607F` |
+| **Accent** (the one action colour) | `#4CCBEA` cyan, text `#0C142B` | `#1A6BC9` blue, white text |
+| Bars | `#5CCFEA` | `#5BC2F2` → `#1F7AE0` |
+| Worth a look | `#F7BA5E` | `#A84B05` |
+| Fine · Problem | unchanged (0.3.1) | unchanged (0.3.1) |
 
-Checked today: every text pair reaches at least 4.5 : 1 (lowest: Light "worth a look" text on its soft background,
-4.8 : 1; main text 13–17 : 1). High-contrast mode uses Windows' own colours, never ours.
+Checked: all text at least 5.1 : 1 (glass and solid). High-contrast mode uses Windows' own colours.
 
 ## Logo: always on a tile (owner, 2026-12-10)
 
@@ -36,10 +35,10 @@ The coconut is never shown as a cut-out; it always sits on a rounded-square tile
 | Sidebar, app in Dark mode | light tile |
 | Sidebar, app in Light mode | **dark tile** (navy, light cyan coconut) |
 
-- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom), with its own simpler drawing (proposed); sidebar logo
-  36 px. Below 16 px, use the name only.
+- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom). The 16–64 px frames have a darker coconut and a
+  thin dark outline (owner, 2026-12-10). Sidebar logo 36 px. Below 16 px, use the name only.
 - **Space around it:** at least a quarter of the tile's width on every side.
-- Pictures and files: `glass/icons-tiles.png`, `glass/icons/`.
+- Pictures and files: `glass/v3/icons-tiles.png`, `glass/v3/icons/` (app icon: `cetox.ico`).
 
 ## Do and don't
 

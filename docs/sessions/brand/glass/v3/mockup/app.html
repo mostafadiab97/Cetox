@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cetox PC glass mock-up</title>
+<style>
+  /* Mock-up only. Inter stands in for Windows' Segoe UI Variable. All figures are made up. */
+  :root { --font: "Inter", "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+  body[data-mode="light"] {
+    --wall: radial-gradient(60% 70% at 15% 20%, #A9D4FF 0%, transparent 60%),
+            radial-gradient(50% 60% at 85% 30%, #C9E2FF 0%, transparent 60%),
+            radial-gradient(60% 60% at 60% 95%, #B4EBF8 0%, transparent 60%), #E2EFFB;
+    --sidebar: rgba(232,244,255,0.42);
+    --content: #F4F9FE;
+    --card: #FFFFFF;
+    --card-line: #E1ECF7;
+    --card-shadow: 0 1px 2px rgba(30,100,190,.06), 0 8px 24px rgba(30,100,190,.09);
+    --tile: #FFFFFF;
+    --ink: #0E2747; --muted: #46607F; --label: #36506F;
+    --accent: #1A6BC9; --on-accent: #FFFFFF;
+    --nav-sel: rgba(30,130,230,0.11); --nav-sel-ink: #0F4F9E; --nav-ink: #22395A; --nav-icon: #36506F;
+    --bar-back: rgba(30,110,210,0.13); --bar-fill: linear-gradient(90deg, #5BC2F2, #1F7AE0);
+    --attention: #A84B05; --attention-soft: rgba(252,233,210,0.9);
+    --btn2: rgba(255,255,255,0.66); --btn2-line: rgba(30,90,170,0.18);
+    --title-ink: #0E2747;
+    --taskbar: rgba(243,243,243,0.86); --taskbar-line: rgba(0,0,0,0.06); --tb-ph: #C9CED6;
+    --desk-ink: #0E2747; --desk-shadow: none;
+    --s-sidebar: #EAF3FC; --s-content: #F4F9FE; --s-card: #FFFFFF; --s-tile: #FFFFFF; --s-line: #D6E4F2;
+  }
+  body[data-mode="dark"] {
+    --wall: radial-gradient(60% 70% at 15% 20%, #2B4C8C 0%, transparent 60%),
+            radial-gradient(50% 60% at 85% 30%, #3B3F86 0%, transparent 60%),
+            radial-gradient(60% 60% at 60% 95%, #1E6B86 0%, transparent 60%), #1A2440;
+    --sidebar: rgba(52,68,108,0.50);
+    --content: #213A5E;
+    --card: #2E4573;
+    --card-line: #3D5584;
+    --card-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 24px rgba(0,0,0,.18);
+    --tile: #2E4573;
+    --ink: #F3F8FC; --muted: #C3CFE0; --label: #CBD6E6;
+    --accent: #4CCBEA; --on-accent: #0C142B;
+    --nav-sel: rgba(76,203,234,0.18); --nav-sel-ink: #A8ECFA; --nav-ink: #E2EAF4; --nav-icon: #C7D3E4;
+    --bar-back: rgba(255,255,255,0.14); --bar-fill: #5CCFEA;
+    --attention: #F7BA5E; --attention-soft: rgba(245,176,74,0.16);
+    --btn2: rgba(255,255,255,0.08); --btn2-line: rgba(255,255,255,0.22);
+    --title-ink: #F3F8FC;
+    --taskbar: rgba(32,32,32,0.86); --taskbar-line: rgba(255,255,255,0.08); --tb-ph: #5A5F68;
+    --desk-ink: #FFFFFF; --desk-shadow: 0 1px 3px rgba(0,0,0,.6);
+    --s-sidebar: #25345A; --s-content: #213A5E; --s-card: #2E4573; --s-tile: #2E4573; --s-line: #3D5584;
+  }
+  body[data-mode="graphite"] {
+    --wall: radial-gradient(60% 70% at 15% 20%, #2B4C8C 0%, transparent 60%),
+            radial-gradient(50% 60% at 85% 30%, #3B3F86 0%, transparent 60%),
+            radial-gradient(60% 60% at 60% 95%, #1E6B86 0%, transparent 60%), #1A2440;
+    --sidebar: rgba(58,60,66,0.62); --content: rgba(40,42,47,0.82);
+    --card: rgba(255,255,255,0.07); --card-line: rgba(255,255,255,0.12);
+    --card-shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 24px rgba(0,0,0,.2); --tile: rgba(255,255,255,0.06);
+    --ink: #F4F5F7; --muted: #B9BEC7; --label: #C9CDD4;
+    --accent: #4CCBEA; --on-accent: #0C142B;
+    --nav-sel: rgba(76,203,234,0.16); --nav-sel-ink: #A8ECFA; --nav-ink: #E4E6EA; --nav-icon: #C9CDD4;
+    --bar-back: rgba(255,255,255,0.14); --bar-fill: #5CCFEA;
+    --attention: #F5B04A; --attention-soft: rgba(245,176,74,0.16);
+    --btn2: rgba(255,255,255,0.08); --btn2-line: rgba(255,255,255,0.2);
+    --title-ink: #F4F5F7;
+    --taskbar: rgba(32,32,32,0.86); --taskbar-line: rgba(255,255,255,0.08); --tb-ph: #5A5F68;
+    --desk-ink: #FFFFFF; --desk-shadow: 0 1px 3px rgba(0,0,0,.6);
+    --s-sidebar: #2B2D32; --s-content: #232428; --s-card: #2E3035; --s-tile: #2E3035; --s-line: #3A3D43;
+  }
+  body.solid .window::before { display: none; }
+  body.solid { --sidebar: var(--s-sidebar); --content: var(--s-content); --card: var(--s-card); --tile: var(--s-tile); --card-line: var(--s-line); }
+  body.solid .card { backdrop-filter: none; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 1280px; height: 860px; font-family: var(--font); background: var(--wall); position: relative; overflow: hidden;
+         -webkit-font-smoothing: antialiased; }
+  .desk-icon { position: absolute; left: 22px; top: 18px; width: 78px; text-align: center; color: var(--desk-ink);
+               font-size: 12px; text-shadow: var(--desk-shadow); }
+  .desk-icon img { width: 48px; height: 48px; display: block; margin: 0 auto 5px; }
+  .window { position: absolute; left: 130px; top: 34px; width: 1100px; height: 660px; border-radius: 9px; overflow: hidden;
+            box-shadow: 0 0 0 1px rgba(0,0,0,.10), 0 18px 50px rgba(10,20,50,.28); display: grid;
+            grid-template-columns: 212px 1fr; grid-template-rows: 34px 1fr; }
+  /* the window sees the wallpaper blurred: this is what Mica / Acrylic would do on Windows 11 */
+  .window::before { content: ""; position: absolute; inset: 0; background: var(--wall); filter: blur(30px) saturate(1.3);
+                    transform: scale(1.1); z-index: 0; }
+  .titlebar { grid-column: 1 / 3; position: relative; z-index: 1; display: flex; align-items: center; padding-left: 14px;
+              font-size: 12px; color: var(--title-ink); background: var(--sidebar); }
+  .caption { margin-left: auto; display: flex; height: 100%; }
+  .caption span { width: 46px; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: .8; }
+  .sidebar { position: relative; z-index: 1; background: var(--sidebar); padding: 10px 12px; border-right: 1px solid var(--card-line); }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 8px 18px; }
+  .brand img { width: 36px; height: 36px; }
+  .brand b { font-size: 19px; color: var(--ink); letter-spacing: -.2px; font-weight: 700; }
+  .nav { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: 8px; font-size: 14px;
+         color: var(--nav-ink); margin-bottom: 2px; }
+  .nav svg { width: 18px; height: 18px; stroke: var(--nav-icon); }
+  .nav.sel { background: var(--nav-sel); color: var(--nav-sel-ink); font-weight: 600; position: relative; }
+  .nav.sel svg { stroke: var(--nav-sel-ink); }
+  .nav.sel::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
+  .content { position: relative; z-index: 1; background: var(--content); padding: 26px 36px; color: var(--ink); overflow: hidden; }
+  .head { display: flex; align-items: flex-start; }
+  h1 { font-size: 30px; margin: 0; font-weight: 700; letter-spacing: -.4px; }
+  .fact { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .btn { height: 34px; padding: 0 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600; display: inline-flex;
+         align-items: center; border: 1px solid var(--btn2-line); background: var(--btn2); color: var(--ink); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .head .btn { margin-left: auto; }
+  .section { font-size: 13px; font-weight: 600; color: var(--label); margin: 22px 0 9px; }
+  .card { background: var(--card); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); border-radius: 14px; }
+  .look { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .badge { width: 34px; height: 34px; border-radius: 50%; background: var(--attention-soft); display: flex; align-items: center; justify-content: center; }
+  .badge svg { width: 18px; height: 18px; stroke: var(--attention); }
+  .look .t { font-weight: 600; font-size: 14.5px; }
+  .look .s { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .look .btn { margin-left: auto; }
+  .tag { font-size: 11.5px; font-weight: 600; color: var(--attention); margin-left: 8px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .tile { padding: 14px 16px; border-radius: 14px; }
+  .tile .l { font-size: 12px; color: var(--muted); }
+  .tile .v { font-size: 20px; font-weight: 650; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tile .v small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .tile .n { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .bar { height: 6px; border-radius: 4px; background: var(--bar-back); margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--bar-fill); }
+  .drives { padding: 6px 18px; }
+  .drive { display: grid; grid-template-columns: 34px 1fr 190px; align-items: center; height: 46px; font-size: 14px; }
+  .drive + .drive { border-top: 1px solid var(--card-line); }
+  .drive .bar { margin: 0 18px 0 0; height: 7px; }
+  .drive .f { text-align: right; font-variant-numeric: tabular-nums; }
+  .drive .f small { color: var(--muted); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 18px; display: flex; gap: 8px; align-items: center; }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: var(--taskbar); backdrop-filter: blur(30px);
+             border-top: 1px solid var(--taskbar-line); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .tb { width: 40px; height: 40px; border-radius: 6px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .tb .ph { width: 22px; height: 22px; border-radius: 5px; background: var(--tb-ph); }
+  .tb.on { background: rgba(127,127,127,.14); }
+  .tb.on::after { content: ""; position: absolute; bottom: 2px; width: 16px; height: 3px; border-radius: 2px; background: var(--accent); }
+  .tb img { width: 24px; height: 24px; }
+</style>
+</head>
+<body>
+<div class="desk-icon"><img src="../icons/tile-light-small-48.png" alt=""><div>Cetox PC</div></div>
+
+<div class="window">
+  <div class="titlebar">Cetox PC
+    <div class="caption"><span>&#x2013;</span><span>&#x25A1;</span><span>&#x2715;</span></div>
+  </div>
+  <div class="sidebar">
+    <div class="brand"><img id="logo" src="" alt=""><b>Cetox PC</b></div>
+    <div class="nav sel"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3,11 L12,4 L21,11 L21,20 L15,20 L15,14 L9,14 L9,20 L3,20 Z"/></svg>Overview</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4,6 A8,3 0 1 0 20,6 A8,3 0 1 0 4,6 M4,6 L4,18 A8,3 0 0 0 20,18 L20,6"/></svg>Space</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M15,3 L21,9 M18,6 L10,14 M10,14 L13,17 L8,21 L3,21 L3,16 L7,11 Z"/></svg>Clean up</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12,3 L12,12 M6.3,7.3 A8,8 0 1 0 17.7,7.3"/></svg>Startup apps</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M3,12 L7,12 L10,4 L14,20 L17,12 L21,12"/></svg>Running apps</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M12,3 L20,6 L20,12 C20,17 16.5,20 12,21 C7.5,20 4,17 4,12 L4,6 Z"/></svg>Windows status</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M7,3 L14,3 L19,8 L19,21 L7,21 Z M14,3 L14,8 L19,8 M10,13 L16,13 M10,17 L16,17"/></svg>Report</div>
+    <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 M12,11 L12,17 M12,7.5 L12,8"/></svg>About</div>
+  </div>
+  <div class="content">
+    <div class="head">
+      <div><h1>This PC</h1><div class="fact">Looked at 17:35 · Cetox changed nothing</div></div>
+      <span class="btn">Look again</span>
+    </div>
+
+    <div class="section">Worth a look · 1</div>
+    <div class="card look">
+      <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,3 L22,21 L2,21 Z M12,10 L12,15 M12,18 L12,18.5"/></svg></div>
+      <div><div class="t">9 programs start when you sign in <span class="tag">Worth a look</span></div>
+        <div class="s">Each one adds a little to the sign-in time. You can review them now; turning them off comes later.</div></div>
+      <span class="btn primary">Review</span>
+    </div>
+
+    <div class="section">At a glance</div>
+    <div class="tiles">
+      <div class="card tile"><div class="l">Memory in use</div><div class="v">6.1 GB <small>of 16 GB</small></div><div class="bar"><i style="width:38%"></i></div></div>
+      <div class="card tile"><div class="l">Heaviest app now</div><div class="v" style="font-size:16px;margin-top:8px">Web browser</div><div class="n">812 MB · 3% processor</div></div>
+      <div class="card tile"><div class="l">Startup apps</div><div class="v">9 <small>on · 2 off</small></div></div>
+      <div class="card tile"><div class="l">Windows</div><div class="v" style="font-size:16px;margin-top:8px">Windows 11 Pro</div><div class="n">Version 24H2</div></div>
+    </div>
+
+    <div class="section">Drives</div>
+    <div class="card drives">
+      <div class="drive"><b>C:</b><div class="bar"><i style="width:76%"></i></div><div class="f">112 GB <small>free of 476 GB</small></div></div>
+      <div class="drive"><b>D:</b><div class="bar"><i style="width:31%"></i></div><div class="f">640 GB <small>free of 931 GB</small></div></div>
+    </div>
+    <div class="note">Cetox only looks. It changes nothing on this PC and sends nothing anywhere.</div>
+  </div>
+</div>
+
+<div class="taskbar">
+  <div class="tb"><div class="ph"></div></div>
+  <div class="tb"><div class="ph" style="border-radius:50%"></div></div>
+  <div class="tb"><div class="ph"></div></div>
+  <div class="tb on"><img src="../icons/tile-light-small-48.png" alt=""></div>
+  <div class="tb"><div class="ph"></div></div>
+</div>
+<script>
+  const mode = new URLSearchParams(location.search).get('mode') || 'light';
+  document.body.dataset.mode = mode;
+  if (new URLSearchParams(location.search).get('solid')) document.body.classList.add('solid');
+  // Owner's rule: Dark mode shows the light-tile logo, Light mode shows the dark-tile logo.
+  document.getElementById('logo').src = mode !== 'light' ? '../icons/tile-light-256.png' : '../icons/tile-dark-256.png';
+</script>
+</body>
+</html>

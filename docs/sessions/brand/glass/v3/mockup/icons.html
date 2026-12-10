@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cetox PC tile icons</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1280px; padding: 28px 32px; font-family: "Inter", "Segoe UI", sans-serif; color: #0F1E45; background: #FFFFFF; }
+  h2 { font-size: 15px; margin: 22px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .row { display: flex; gap: 16px; align-items: stretch; }
+  .panel { border-radius: 12px; padding: 16px 18px; flex: 1; }
+  .cap { font-size: 12px; margin-bottom: 10px; opacity: .85; }
+  .sizes { display: flex; align-items: flex-end; gap: 22px; }
+  .sizes figure { margin: 0; text-align: center; font-size: 11px; }
+  .sizes figcaption { margin-top: 6px; opacity: .75; }
+  .px { image-rendering: pixelated; }
+  .light { background: #F3F3F3; } .dark { background: #202020; color: #F3F3F3; }
+  .wall-l { background: radial-gradient(70% 90% at 20% 20%, #BFD6F5, transparent 60%), radial-gradient(60% 80% at 90% 80%, #D9CDF3, transparent 60%), #E7EEF7; }
+  .wall-d { background: radial-gradient(70% 90% at 20% 20%, #2B4C8C, transparent 60%), radial-gradient(60% 80% at 90% 80%, #1E6B86, transparent 60%), #1A2440; color: #fff; }
+  .desk { display: flex; gap: 34px; }
+  .desk div { width: 76px; text-align: center; font-size: 12px; }
+  .desk img { width: 48px; height: 48px; display: block; margin: 0 auto 5px; }
+  .wall-d .desk div { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { text-align: left; padding: 8px 10px; border-bottom: 1px solid #E3E9F0; vertical-align: middle; }
+  th { font-size: 12px; color: #4A5875; font-weight: 600; }
+  td img { width: 32px; height: 32px; vertical-align: middle; margin-right: 10px; }
+  .side { display: flex; gap: 16px; }
+  .sb { width: 230px; border-radius: 10px; padding: 14px; }
+  .sb .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .sb img { width: 36px; height: 36px; }
+  .sb.l { background: #F0F5FC; } .sb.d { background: #25345A; color: #F3F8FC; }
+</style>
+</head>
+<body>
+<h2>The two tiles, from the owner's glassy coconut image</h2>
+<div class="row">
+  <div class="panel light"><div class="cap">Light tile</div><img src="../icons/tile-light-256.png" width="200" height="200" alt=""></div>
+  <div class="panel light"><div class="cap">Dark tile</div><img src="../icons/tile-dark-256.png" width="200" height="200" alt=""></div>
+  <div class="panel" style="flex:1.6">
+    <table>
+      <tr><th>Place</th><th>Tile</th></tr>
+      <tr><td>Desktop shortcut, taskbar, Start, title bar, installer</td><td><img src="../icons/tile-light-256.png" alt="">always the light tile</td></tr>
+      <tr><td>Sidebar logo, app in <b>Dark</b> mode</td><td><img src="../icons/tile-light-256.png" alt="">light tile</td></tr>
+      <tr><td>Sidebar logo, app in <b>Light</b> mode</td><td><img src="../icons/tile-dark-256.png" alt="">dark tile</td></tr>
+    </table>
+  </div>
+</div>
+
+<h2>App icon (light tile, small sizes with a darker coconut and thin outline) at the sizes Windows draws, enlarged 3×</h2>
+<div class="row">
+  <div class="panel light"><div class="cap">Light taskbar</div>
+    <div class="sizes">
+      <figure><img class="px" src="../icons/tile-light-small-16.png" width="48" height="48" alt=""><figcaption>16 px · title bar</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-24.png" width="72" height="72" alt=""><figcaption>24 px · taskbar 100 %</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-32.png" width="96" height="96" alt=""><figcaption>32 px · taskbar 150 %</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-48.png" width="144" height="144" alt=""><figcaption>48 px · desktop</figcaption></figure>
+    </div></div>
+  <div class="panel dark"><div class="cap">Dark taskbar</div>
+    <div class="sizes">
+      <figure><img class="px" src="../icons/tile-light-small-16.png" width="48" height="48" alt=""><figcaption>16 px</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-24.png" width="72" height="72" alt=""><figcaption>24 px</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-32.png" width="96" height="96" alt=""><figcaption>32 px</figcaption></figure>
+      <figure><img class="px" src="../icons/tile-light-small-48.png" width="144" height="144" alt=""><figcaption>48 px</figcaption></figure>
+    </div></div>
+</div>
+
+<h2>Real size: desktop shortcut and sidebar logo</h2>
+<div class="row">
+  <div class="panel wall-l"><div class="cap">Light wallpaper</div><div class="desk"><div><img src="../icons/tile-light-small-48.png" alt="">Cetox PC</div></div></div>
+  <div class="panel wall-d"><div class="cap">Dark wallpaper</div><div class="desk"><div><img src="../icons/tile-light-small-48.png" alt="">Cetox PC</div></div></div>
+  <div class="panel" style="flex:1.4"><div class="cap">Sidebar, 36 px</div>
+    <div class="side">
+      <div class="sb l"><div class="brand"><img src="../icons/tile-dark-256.png" alt="">Cetox PC</div></div>
+      <div class="sb d"><div class="brand"><img src="../icons/tile-light-256.png" alt="">Cetox PC</div></div>
+    </div>
+    <div class="cap" style="margin-top:8px">Light mode (dark tile) · Dark mode (light tile)</div>
+  </div>
+</div>
+</body>
+</html>

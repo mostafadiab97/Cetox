@@ -1,13 +1,19 @@
 # brand — status
-Updated: 2026-12-10, 21:45 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 22:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
+**Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
+blue-slate Dark, and glass only on the title bar and sidebar with solid content. `glass/v3/` is the final proposal (looks,
+colours, icons including `cetox.ico`), ready for the Project Lead to record and the Dev team to build. Earlier:
 The owner asked us directly (not through the inbox) for a lighter, glassy look in both modes and for tile logos with
 fixed rules. The proposal is ready in `glass/`: mock-ups of the app in Light, blue-slate Dark and grey Dark, each with
 and without transparency; the tile icons; and short research on how Apple does it and how Windows can. Four questions
 for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
+- **Version 3:** `glass/v3/` with the final Light and Dark mock-ups (glass and solid), tiles from the owner's
+  1408 × 704 image, a hand-tuned small light tile (darker coconut and thin outline, 16–64 px), `cetox.ico`, colour table
+  and readability results (all text 5.1 : 1 or better). `brand-sheet.md` colours and logo sizes updated to v3.
 - **Version 2 (owner's feedback: "exactly what I wanted"; use his glassy coconut image, lighter blues):**
   `glass/v2/` with Light and Dark mock-ups (glass and solid), tiles made from his image, a deeper-blue small icon
   variant, colour table and readability results (`glass/v2/README.md`). All text is 4.7 : 1 or better.
@@ -34,10 +40,17 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - Branch `sessions`, 21:15: commit `2291c1c` adding `docs/sessions/brand/glass/` (about 4.4 MB of pictures, icons and HTML)
   and updating `brand-sheet.md`, `q33-logo-style.md` and this status. No other branch touched; nothing deleted or
   published.
-- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
+- Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
+- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/v3/` (about 5.1 MB) and updating
+  `brand-sheet.md` and this status. Nothing deleted or published.
 
 ## Needs the owner
+- Nothing new. His answers of 2026-12-10 (v3) are recorded in `glass/v3/README.md`. The items below were the
+  earlier questions, now answered: small icon A (darker plus outline), larger image given, Dark = v1 blue-slate,
+  glass = title bar and sidebar with solid content.
+
+### Earlier questions (answered)
 - **New (v2):** small app icon on light taskbars: A. light tile with a deeper-blue coconut at 16–48 px
   (recommended) · B. exactly as the owner's image (soft on light taskbars) · C. dark tile on light taskbars (always
   clear, breaks his rule, extra code). Also: a larger version of his image, if he has one.
@@ -52,6 +65,8 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
    are sharp? Until then the mock-up icons are made from the 512 px cut-outs.
 
 ## Notes for other chats
+- Project Lead: please record the owner's look and logo choices (`glass/v3/README.md`) as a decision replacing
+  D-031's fill rule and D-037's colours and logo rules, and give the Dev team the build task.
 - Project Lead: the owner's message settles Q33 (tiles, glass) and changes D-037 (tile rules) and D-031 (fills). The
   tile rules are firm (owner); the colours wait for questions 1–2.
 - Dev team: Mica = `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW)`, Windows 11 build 22621+;
@@ -66,6 +81,7 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - [x] 2026-12-10 4. Name check (report only)
 - Owner's direct request 2026-12-10: glassy, light-feeling look and tile icons → `glass/glass-proposal.md`
 - Owner's feedback 2026-12-10: his glassy coconut icons, lighter blues → `glass/v2/`
+- Owner's answers 2026-12-10: small icon, larger image, v1 Dark, glass on sidebar only → `glass/v3/`
 
 ## Next
 - After the owner's answers: final colour table in `brand-sheet.md` and a spec for the Dev team (colour keys for
