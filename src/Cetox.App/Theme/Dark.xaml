@@ -3,19 +3,19 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <SolidColorBrush x:Key="Paper" Color="#0C142B" />
-  <SolidColorBrush x:Key="Sidebar" Color="#08101F" />
-  <SolidColorBrush x:Key="Card" Color="#121D3A" />
-  <SolidColorBrush x:Key="CardLine" Color="#24345E" />
-  <SolidColorBrush x:Key="Tile" Color="#17254A" />
+  <SolidColorBrush x:Key="Sidebar" Color="#0C142B" />
+  <SolidColorBrush x:Key="Card" Color="Transparent" />
+  <SolidColorBrush x:Key="CardLine" Color="#993FC6E8" />
+  <SolidColorBrush x:Key="Tile" Color="Transparent" />
   <SolidColorBrush x:Key="Ink" Color="#EAF6FB" />
   <SolidColorBrush x:Key="Muted" Color="#A8BCD4" />
   <SolidColorBrush x:Key="Line" Color="#1D2A4D" />
   <SolidColorBrush x:Key="Accent" Color="#3FC6E8" />
   <SolidColorBrush x:Key="OnAccent" Color="#0C142B" />
   <SolidColorBrush x:Key="Hover" Color="#1E2D55" />
-  <SolidColorBrush x:Key="NavSelected" Color="#3FC6E8" />
-  <SolidColorBrush x:Key="OnNavSelected" Color="#0C142B" />
-  <SolidColorBrush x:Key="BarBack" Color="#24345E" />
+  <SolidColorBrush x:Key="NavSelected" Color="Transparent" />
+  <SolidColorBrush x:Key="OnNavSelected" Color="#3FC6E8" />
+  <SolidColorBrush x:Key="BarBack" Color="#333FC6E8" />
   <SolidColorBrush x:Key="BarFill" Color="#5CCFEA" />
   <SolidColorBrush x:Key="Attention" Color="#F5B04A" />
   <SolidColorBrush x:Key="AttentionSoft" Color="#3A2E17" />
@@ -26,5 +26,5 @@
   <SolidColorBrush x:Key="NeutralSoft" Color="#1D2A4D" />
   <SolidColorBrush x:Key="Focus" Color="#81EAFF" />
   <!-- Sidebar logo (owner, D-037): the light-tile half of the image (dark coconut) in Dark, the dark-tile half in Light. -->
-  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-dark-coconut.png" />
+  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-outline-dark.png" />
 </ResourceDictionary>
