@@ -35,8 +35,8 @@ The coconut is never shown as a cut-out; it always sits on a rounded-square tile
 | Sidebar, app in Dark mode | light tile |
 | Sidebar, app in Light mode | **dark tile** (navy, light cyan coconut) |
 
-- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom). The 16–64 px frames have a darker coconut and a
-  thin dark outline (owner, 2026-12-10). Sidebar logo 36 px. Below 16 px, use the name only.
+- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom). The light tile has a thin dark outline around the
+  tile (owner, 2026-12-10). Sidebar logo 36 px. Below 16 px, use the name only.
 - **Space around it:** at least a quarter of the tile's width on every side.
 - Pictures and files: `glass/v3/icons-tiles.png`, `glass/v3/icons/` (app icon: `cetox.ico`).
 

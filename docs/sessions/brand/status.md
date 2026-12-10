@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 22:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 22:30 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
@@ -12,7 +12,8 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 
 ## Done since last update
 - **Version 3:** `glass/v3/` with the final Light and Dark mock-ups (glass and solid), tiles from the owner's
-  1408 × 704 image, a hand-tuned small light tile (darker coconut and thin outline, 16–64 px), `cetox.ico`, colour table
+  1408 × 704 image, the light tile with a thin dark **tile** outline (owner's correction; the first try outlined the
+  coconut and is kept as superseded), `cetox.ico`, colour table
   and readability results (all text 5.1 : 1 or better). `brand-sheet.md` colours and logo sizes updated to v3.
 - **Version 2 (owner's feedback: "exactly what I wanted"; use his glassy coconut image, lighter blues):**
   `glass/v2/` with Light and Dark mock-ups (glass and solid), tiles made from his image, a deeper-blue small icon
@@ -42,12 +43,13 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
   published.
 - Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
-- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/v3/` (about 5.1 MB) and updating
-  `brand-sheet.md` and this status. Nothing deleted or published.
+- Branch `sessions`, 22:15: commit `c36e938` adding `docs/sessions/brand/glass/v3/` and updating `brand-sheet.md`.
+- Branch `sessions`, now: one commit updating v3 to the tile outline (new `tile-light-outlined-*` files, new
+  `cetox.ico`, re-rendered pictures, README) and this status. Nothing deleted or published.
 
 ## Needs the owner
 - Nothing new. His answers of 2026-12-10 (v3) are recorded in `glass/v3/README.md`. The items below were the
-  earlier questions, now answered: small icon A (darker plus outline), larger image given, Dark = v1 blue-slate,
+  earlier questions, now answered: small icon A with a thin dark outline around the tile, larger image given, Dark = v1 blue-slate,
   glass = title bar and sidebar with solid content.
 
 ### Earlier questions (answered)
