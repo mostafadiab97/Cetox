@@ -2,18 +2,18 @@
      Palette taken from the coconut logo (D-037): the dark half of the logo image for Dark, the light half for Light; styles live in Styles.xaml. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="Paper" Color="#F3F7FA" />
-  <SolidColorBrush x:Key="Sidebar" Color="#E1EAF1" />
-  <SolidColorBrush x:Key="Card" Color="#FFFFFF" />
-  <SolidColorBrush x:Key="CardLine" Color="#CCD8E5" />
-  <SolidColorBrush x:Key="Tile" Color="#E8EFF6" />
+  <LinearGradientBrush x:Key="Paper" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#F1F6FA" Offset="0" /><GradientStop Color="#DCE7F1" Offset="1" /></LinearGradientBrush>
+  <SolidColorBrush x:Key="Sidebar" Color="#99E1EAF1" />
+  <LinearGradientBrush x:Key="Card" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#E6FFFFFF" Offset="0" /><GradientStop Color="#A6FFFFFF" Offset="1" /></LinearGradientBrush>
+  <SolidColorBrush x:Key="CardLine" Color="#B39FC4E8" />
+  <SolidColorBrush x:Key="Tile" Color="#99FFFFFF" />
   <SolidColorBrush x:Key="Ink" Color="#0F1E45" />
   <SolidColorBrush x:Key="Muted" Color="#43536F" />
   <SolidColorBrush x:Key="Line" Color="#DCE5EE" />
-  <SolidColorBrush x:Key="Accent" Color="#1F3E91" />
+  <LinearGradientBrush x:Key="Accent" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#3466D6" Offset="0" /><GradientStop Color="#1F3E91" Offset="1" /></LinearGradientBrush>
   <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Hover" Color="#D3DFEC" />
-  <SolidColorBrush x:Key="NavSelected" Color="#1F3E91" />
+  <LinearGradientBrush x:Key="NavSelected" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#3466D6" Offset="0" /><GradientStop Color="#1F3E91" Offset="1" /></LinearGradientBrush>
   <SolidColorBrush x:Key="OnNavSelected" Color="#FFFFFF" />
   <SolidColorBrush x:Key="BarBack" Color="#D5E0EC" />
   <SolidColorBrush x:Key="BarFill" Color="#2C58B9" />
@@ -26,5 +26,6 @@
   <SolidColorBrush x:Key="NeutralSoft" Color="#DCE5EE" />
   <SolidColorBrush x:Key="Focus" Color="#1F3E91" />
   <!-- Sidebar logo (owner, D-037): the light-tile half of the image (dark coconut) in Dark, the dark-tile half in Light. -->
-  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-light-coconut.png" />
+  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-glassy-light.png" />
+  <DropShadowEffect x:Key="CardGlow" Color="#3F7EF2" BlurRadius="22" ShadowDepth="0" Opacity="0.22" />
 </ResourceDictionary>

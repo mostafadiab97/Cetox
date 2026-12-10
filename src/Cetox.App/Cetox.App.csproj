@@ -31,6 +31,8 @@
     <Resource Include="Assets\logo-light-coconut.png" />
     <Resource Include="Assets\logo-dark-coconut.png" />
     <Resource Include="Assets\cetox.ico" />
+    <Resource Include="Assets\logo-glassy-dark.png" />
+    <Resource Include="Assets\logo-glassy-light.png" />
   </ItemGroup>
   <ItemGroup>
     <!-- Velopack: installer and updates, MIT licence (checked 2026-12-08). -->

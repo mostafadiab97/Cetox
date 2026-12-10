@@ -129,6 +129,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
     <Setter Property="Padding" Value="{StaticResource CardPadding}" />
+    <Setter Property="Effect" Value="{DynamicResource CardGlow}" />
   </Style>
   <Style x:Key="TileStyle" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Tile}" />
