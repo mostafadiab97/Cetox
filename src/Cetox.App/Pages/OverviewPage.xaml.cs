@@ -15,6 +15,7 @@ public partial class OverviewPage : UserControl
 {
     public event Action<string>? ScanRequested;
     public event Action<FindingTarget>? OpenRequested;
+    public event Action? StatusRead;
 
     public sealed record FindingRow(Finding Finding, string Title, string Detail, string Action, Style ChipStyle, Geometry Icon,
         Brush IconBrush, Style ButtonStyle)
@@ -80,7 +81,17 @@ public partial class OverviewPage : UserControl
             (Style)FindResource(HealthReport.IsLow(d) ? "AttentionBar" : "BarStyle"),
             $"{d.Name} {HealthReport.DriveLine(t, d)}")).ToList();
 
-        var findings = Findings.Build(t, drives, App.State.Startup);
+        _drives = drives;
+        ShowFindings();
+    }
+
+    private IReadOnlyList<DriveFacts> _drives = [];
+
+    /// <summary>The "Worth a look" cards; shown again when the Windows status has been read.</summary>
+    private void ShowFindings()
+    {
+        var t = Texts.Current;
+        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status);
         FindingsLabel.Text = t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -126,6 +137,18 @@ public partial class OverviewPage : UserControl
         {
             HeaviestName.Text = t.Unknown;
             HeaviestDetail.Text = t.MeasureFailed(ex.Message);
+        }
+        try
+        {
+            // The Windows status takes a few seconds (WMI, event logs); its card joins "Worth a look" when ready.
+            var facts = await StatusProbe.ReadAllAsync();
+            App.State.Status = Cetox.Core.Status.StatusPageModel.Build(t, facts, WindowsProbe.ReadWindows());
+            ShowFindings();
+            StatusRead?.Invoke();
+        }
+        catch (Exception)
+        {
+            // The status page shows its own error when opened; the Overview stays as it is.
         }
         finally
         {

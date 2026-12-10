@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Cetox.Core;
 
 /// <summary>What Windows says about itself. Any part may be missing (null) when it could not be read.</summary>
-public sealed record WindowsFacts(string? ProductName, string? DisplayVersion, string? Build, int? UpdateRevision);
+public sealed record WindowsFacts(string? ProductName, string? DisplayVersion, string? Build, int? UpdateRevision, string? EditionId = null);
 
 /// <summary>One drive. <see cref="Error"/> is set when the drive could not be read; sizes are then null.</summary>
 public sealed record DriveFacts(string Name, long? TotalBytes, long? FreeBytes, string? Error = null)

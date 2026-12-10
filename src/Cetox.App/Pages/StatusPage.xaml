@@ -1,11 +1,49 @@
 <UserControl x:Class="Cetox.App.Pages.StatusPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Windows status (FR-05, FR-06, FR-19, FR-20): filled in during 0.2. -->
+  <!-- Windows status (FR-05, FR-06, FR-19, FR-20): one card per area, one row per check, like Windows Security's
+       "at a glance" (ui-study.md). Each row: state icon, what was checked, one plain sentence, the state in words. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}">
-      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,20" />
+    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
+      <DockPanel Margin="0,0,0,4">
+        <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="0" VerticalAlignment="Center"
+                Click="OnRefresh" AutomationProperties.AutomationId="RefreshStatus" />
+        <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
+      </DockPanel>
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,8" />
+      <TextBlock x:Name="Summary" Style="{StaticResource StrongStyle}" Margin="0,0,0,20" AutomationProperties.LiveSetting="Polite"
+                 AutomationProperties.AutomationId="StatusSummary" />
+      <ItemsControl x:Name="Areas" Focusable="False" AutomationProperties.AutomationId="StatusAreas">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="{StaticResource SectionGap}">
+              <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" />
+              <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,10" AutomationProperties.Name="{Binding Spoken}">
+                        <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="0,0,14,0"
+                                VerticalAlignment="Top">
+                          <Path Style="{StaticResource IconStyle}" Width="14" Height="14" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
+                        </Border>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding StateWord}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold"
+                                   Foreground="{Binding IconBrush}" Margin="16,2,0,0" VerticalAlignment="Top" />
+                        <StackPanel>
+                          <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" />
+                          <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,2,0,0" />
+                          <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
+                                   Margin="0,4,0,0" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

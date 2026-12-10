@@ -153,6 +153,72 @@ public sealed record TextSet
     public required string Yes { get; init; }
     public required string No { get; init; }
     public required string SettingsNotSaved { get; init; }
+    // Windows status (0.2)
+    public required string CouldNotRead { get; init; }
+    public required string StateFine { get; init; }
+    public required string StateAttention { get; init; }
+    public required string StateProblem { get; init; }
+    public required string StateUnknown { get; init; }
+    public required string AreaSecurity { get; init; }
+    public required string AreaUpdates { get; init; }
+    public required string AreaHardware { get; init; }
+    public required string AreaSignIn { get; init; }
+    public required string AreaProblems { get; init; }
+    public required string AreaNetwork { get; init; }
+    public required string StatusReading { get; init; }
+    public required Func<int, int, string> StatusCounts { get; init; }
+    public required string NoProblemsRecorded { get; init; }
+    public required string CheckTpm { get; init; }
+    public required Func<string, string> TpmPresent { get; init; }
+    public required string TpmMissing { get; init; }
+    public required string CheckSecureBoot { get; init; }
+    public required string SecureBootOn { get; init; }
+    public required string SecureBootOff { get; init; }
+    public required string CheckBitLocker { get; init; }
+    public required string BitLockerOn { get; init; }
+    public required string BitLockerOff { get; init; }
+    public required string CheckAntivirus { get; init; }
+    public required Func<string, string> AntivirusOn { get; init; }
+    public required string AntivirusOff { get; init; }
+    public required Func<string, string> AntivirusOutOfDate { get; init; }
+    public required string CheckFirewall { get; init; }
+    public required string FirewallOn { get; init; }
+    public required string FirewallOff { get; init; }
+    public required string CheckSupport { get; init; }
+    public required Func<DateOnly, string> SupportUntil { get; init; }
+    public required Func<DateOnly, string> SupportEndsSoon { get; init; }
+    public required Func<DateOnly, string> SupportEnded { get; init; }
+    public required Func<string, string> SupportUnknown { get; init; }
+    public required string CheckLastUpdate { get; init; }
+    public required Func<DateTimeOffset, int, string> LastUpdate { get; init; }
+    public required string CheckRestart { get; init; }
+    public required string RestartPending { get; init; }
+    public required string NoRestartPending { get; init; }
+    public required string CheckUptime { get; init; }
+    public required Func<int, int, string> Uptime { get; init; }
+    public required string CheckDisks { get; init; }
+    public required Func<string, string> CheckDisk { get; init; }
+    public required string DiskHealthy { get; init; }
+    public required string DiskWarning { get; init; }
+    public required string DiskUnhealthy { get; init; }
+    public required string CheckBattery { get; init; }
+    public required Func<double, string> BatteryHolds { get; init; }
+    public required string CheckDevices { get; init; }
+    public required string DevicesFine { get; init; }
+    public required Func<int, string> DevicesWithProblems { get; init; }
+    public required Func<string, int, string> DeviceProblemLine { get; init; }
+    public required string CheckJoin { get; init; }
+    public required Func<string, string> JoinedDomain { get; init; }
+    public required Func<string, string> JoinedEntra { get; init; }
+    public required Func<string, string> RegisteredEntra { get; init; }
+    public required string NotJoined { get; init; }
+    public required Func<Cetox.Core.Status.ProblemKind, string?, int, string> ProblemTitle { get; init; }
+    public required Func<Cetox.Core.Status.ProblemKind, string> ProblemExplain { get; init; }
+    public required Func<Cetox.Core.Status.ProblemKind, string> ProblemAdvice { get; init; }
+    public required Func<DateTimeOffset, string?, string, string> ProblemDetail { get; init; }
+    public required string ShowDetails { get; init; }
+    public required Func<int, int, string> FindingStatusTitle { get; init; }
+    public required string OpenAction { get; init; }
 }
 
 public static class Texts
@@ -298,7 +364,107 @@ public static class Texts
         Yes = "Yes",
         No = "No",
         SettingsNotSaved = "Your choice could not be saved (the settings file cannot be written). Cetox will ask again next time.",
+        CouldNotRead = "Cetox could not read this without admin rights or on this PC.",
+        StateFine = "Fine",
+        StateAttention = "Worth a look",
+        StateProblem = "Problem",
+        StateUnknown = "Not known",
+        AreaSecurity = "Security",
+        AreaUpdates = "Updates",
+        AreaHardware = "Disks, battery and devices",
+        AreaSignIn = "Sign-in",
+        AreaProblems = "Problems Windows recorded (last 14 days)",
+        AreaNetwork = "Network",
+        StatusReading = "Reading Windows status…",
+        StatusCounts = (attention, problems) => problems + attention == 0 ? "Everything Cetox checked looks fine." : $"{problems} problem(s), {attention} worth a look.",
+        NoProblemsRecorded = "Windows recorded none of the problems Cetox looks for.",
+        CheckTpm = "Security chip (TPM)",
+        TpmPresent = v => $"Present, version {v}. Windows 11 and BitLocker need it.",
+        TpmMissing = "Not found. Windows 11 security features and BitLocker need it; ask IT.",
+        CheckSecureBoot = "Secure Boot",
+        SecureBootOn = "On: only signed start-up software can run.",
+        SecureBootOff = "Off: the PC starts any start-up software. Usually turned on in the firmware settings; ask IT.",
+        CheckBitLocker = "Drive encryption (BitLocker) on C:",
+        BitLockerOn = "On: if the PC is lost, the data on C: cannot be read.",
+        BitLockerOff = "Off: anyone holding the drive can read C:. Many companies require it on laptops.",
+        CheckAntivirus = "Antivirus",
+        AntivirusOn = names => $"On: {names}.",
+        AntivirusOff = "No antivirus is on. Windows Security can be turned back on in Settings.",
+        AntivirusOutOfDate = name => $"{name} is on but its definitions are out of date.",
+        CheckFirewall = "Firewall",
+        FirewallOn = "On for every network type.",
+        FirewallOff = "Off for at least one network type.",
+        CheckSupport = "Windows version support",
+        SupportUntil = end => $"Microsoft sends updates for this version until {end:d MMM yyyy}.",
+        SupportEndsSoon = end => $"Updates for this version end on {end:d MMM yyyy}. Plan the upgrade to a newer version.",
+        SupportEnded = end => $"Microsoft stopped updating this version on {end:d MMM yyyy}. It gets no security fixes; upgrade it.",
+        SupportUnknown = v => $"Cetox does not know the end date of version {v} yet.",
+        CheckLastUpdate = "Last update installed",
+        LastUpdate = (when, days) => days <= 1 ? $"{when:d MMM yyyy}, today or yesterday." : $"{when:d MMM yyyy}, {days} days ago.",
+        CheckRestart = "Restart waiting",
+        RestartPending = "Windows waits for a restart to finish installing updates.",
+        NoRestartPending = "No restart is waiting.",
+        CheckUptime = "Time since the last restart",
+        Uptime = (days, hours) => days == 0 ? $"{hours} hours." : $"{days} days, {hours} hours. A restart every few days lets updates finish and clears memory.",
+        CheckDisks = "Disks",
+        CheckDisk = name => $"Disk: {name}",
+        DiskHealthy = "Healthy, as the disk itself reports.",
+        DiskWarning = "The disk reports a warning. Back up your files and tell IT.",
+        DiskUnhealthy = "The disk reports that it is failing. Back up your files now and tell IT.",
+        CheckBattery = "Battery",
+        BatteryHolds = share => $"Holds {share:P0} of its original charge.",
+        CheckDevices = "Devices",
+        DevicesFine = "No device reports a problem.",
+        DevicesWithProblems = n => n == 1 ? "1 device reports a problem." : $"{n} devices report a problem.",
+        DeviceProblemLine = (name, code) => $"{name} (Device Manager code {code})",
+        CheckJoin = "How this PC signs in",
+        JoinedDomain = d => $"Joined to the company network {d}.",
+        JoinedEntra = d => $"Joined to Microsoft Entra ID ({d}).",
+        RegisteredEntra = d => $"A work account is registered ({d}).",
+        NotJoined = "Not joined to a company network (home or workgroup PC).",
+        ProblemTitle = (kind, subject, count) => kind switch
+        {
+            Cetox.Core.Status.ProblemKind.BlueScreen => $"Blue screen (stop error) {Times(count)}",
+            Cetox.Core.Status.ProblemKind.UnexpectedShutdown => $"Turned off without shutting down {Times(count)}",
+            Cetox.Core.Status.ProblemKind.DiskError => $"Disk errors {Times(count)}",
+            Cetox.Core.Status.ProblemKind.UpdateFailed => $"An update failed to install {Times(count)}" + (subject is null ? "" : $": {subject}"),
+            Cetox.Core.Status.ProblemKind.TpmError => $"Security chip (TPM) errors {Times(count)}",
+            Cetox.Core.Status.ProblemKind.SignInError => $"Work account sign-in errors {Times(count)}",
+            Cetox.Core.Status.ProblemKind.AppCrash => $"{subject ?? "A program"} crashed {Times(count)}",
+            _ => $"{subject ?? "A program"} stopped responding {Times(count)}",
+        },
+        ProblemExplain = kind => kind switch
+        {
+            Cetox.Core.Status.ProblemKind.BlueScreen => "Windows stopped with an error and restarted.",
+            Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "The PC lost power, froze or was held off with the power button.",
+            Cetox.Core.Status.ProblemKind.DiskError => "Windows had trouble reading or writing a disk.",
+            Cetox.Core.Status.ProblemKind.UpdateFailed => "Windows Update tried and failed.",
+            Cetox.Core.Status.ProblemKind.TpmError => "The chip that protects sign-in keys reported errors. Sign-in to work apps can fail.",
+            Cetox.Core.Status.ProblemKind.SignInError => "Getting a sign-in token for the work account failed.",
+            Cetox.Core.Status.ProblemKind.AppCrash => "The program closed with an error.",
+            _ => "The program froze and was closed.",
+        },
+        ProblemAdvice = kind => kind switch
+        {
+            Cetox.Core.Status.ProblemKind.BlueScreen => "If it happens again, copy the report to IT.",
+            Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "If you did not turn it off yourself, tell IT.",
+            Cetox.Core.Status.ProblemKind.DiskError => "Back up your files and tell IT.",
+            Cetox.Core.Status.ProblemKind.UpdateFailed => "Restart and run Windows Update again; if it fails again, tell IT.",
+            Cetox.Core.Status.ProblemKind.TpmError or Cetox.Core.Status.ProblemKind.SignInError => "Copy the report to IT; the error code helps them.",
+            _ => "Update the program; if it keeps happening, tell IT.",
+        },
+        ProblemDetail = (last, code, advice) => $"Last on {last:d MMM, HH:mm}." + (code is null ? "" : $" Error code {code}.") + " " + advice,
+        ShowDetails = "Details",
+        FindingStatusTitle = (problems, attention) => problems switch
+        {
+            0 => attention == 1 ? "Windows status: 1 thing worth a look" : $"Windows status: {attention} things worth a look",
+            1 => attention == 0 ? "Windows status: 1 problem" : $"Windows status: 1 problem, {attention} worth a look",
+            _ => attention == 0 ? $"Windows status: {problems} problems" : $"Windows status: {problems} problems, {attention} worth a look",
+        },
+        OpenAction = "Open",
     };
+
+    private static string Times(int count) => count == 1 ? "once" : $"{count} times";
 
     public static TextSet Current { get; set; } = English;
 }

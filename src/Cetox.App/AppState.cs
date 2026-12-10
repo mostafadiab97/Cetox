@@ -14,6 +14,7 @@ public sealed class AppState
     public SpaceScanResult? LastScan { get; set; }
     public IReadOnlyList<StartupItem>? Startup { get; set; }
     public IReadOnlyList<AppUsage>? Running { get; set; }
+    public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status { get; set; }
     public SettingsStore Settings { get; } = SettingsStore.ForCurrentUser();
     public Updater Updater { get; } = new();
 
@@ -22,5 +23,5 @@ public sealed class AppState
 
     public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
-        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames));
+        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames, Status));
 }

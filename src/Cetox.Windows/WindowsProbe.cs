@@ -22,7 +22,8 @@ public static class WindowsProbe
                 key.GetValue("ProductName") as string,
                 key.GetValue("DisplayVersion") as string,
                 key.GetValue("CurrentBuild") as string,
-                key.GetValue("UBR") is int ubr ? ubr : null);
+                key.GetValue("UBR") is int ubr ? ubr : null,
+                key.GetValue("EditionID") as string);
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
         {

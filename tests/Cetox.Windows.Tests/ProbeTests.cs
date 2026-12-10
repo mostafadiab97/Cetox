@@ -69,6 +69,15 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task Windows_status_reads_without_admin_rights_and_never_throws()
+    {
+        var facts = await StatusProbe.ReadAllAsync();
+        Assert.True(facts.Updates.Uptime > TimeSpan.Zero);
+        var checks = Cetox.Core.Status.StatusPageModel.Build(Cetox.Core.Texts.English, facts, WindowsProbe.ReadWindows());
+        Assert.NotEmpty(checks);
+    }
+
+    [Fact]
     public void A_locked_file_is_not_overwritten_with_empty_choices()
     {
         var store = new SettingsStore(_folder);

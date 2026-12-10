@@ -16,7 +16,8 @@ public sealed record ReportInput(
     IReadOnlyList<StartupItem>? Startup,
     IReadOnlyList<AppUsage>? Running,
     string? UserProfile,
-    bool HideFileNames = false);
+    bool HideFileNames = false,
+    IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null);
 
 /// <summary>
 /// The text behind "Copy report". Built only from what it is given: no PC name or user name, and the user's own folder
@@ -49,6 +50,15 @@ public static class HealthReport
             sb.AppendLine();
         }
         sb.AppendLine();
+
+        if (input.Status is { Count: > 0 } status)
+        {
+            // Every check with its state in words; lines that name the company keep only the state (P-002).
+            sb.AppendLine(t.StatusHeading);
+            foreach (var c in status)
+                sb.AppendLine(c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}" : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}");
+            sb.AppendLine();
+        }
 
         if (input.Scan is { } scan)
         {
@@ -95,6 +105,14 @@ public static class HealthReport
         }
         return sb.ToString();
     }
+
+    public static string StateWord(TextSet t, Cetox.Core.Status.CheckState s) => s switch
+    {
+        Cetox.Core.Status.CheckState.Fine => t.StateFine,
+        Cetox.Core.Status.CheckState.Attention => t.StateAttention,
+        Cetox.Core.Status.CheckState.Problem => t.StateProblem,
+        _ => t.StateUnknown,
+    };
 
     public static bool IsLow(DriveFacts d) => d.PercentFree is { } p && p < LowSpacePercent;
 

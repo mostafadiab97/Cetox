@@ -1,5 +1,6 @@
 using Cetox.Core.Reports;
 using Cetox.Core.Startup;
+using Cetox.Core.Status;
 
 namespace Cetox.Core.Overview;
 
@@ -19,9 +20,19 @@ public static class Findings
     /// <summary>From this many enabled startup programs on, the Overview mentions them (a typical new PC has 3 to 5).</summary>
     public const int StartupNoticeFrom = 6;
 
-    public static IReadOnlyList<Finding> Build(TextSet t, IReadOnlyList<DriveFacts> drives, IReadOnlyList<StartupItem>? startup)
+    public static IReadOnlyList<Finding> Build(TextSet t, IReadOnlyList<DriveFacts> drives, IReadOnlyList<StartupItem>? startup,
+        IReadOnlyList<StatusCheck>? status = null)
     {
         var list = new List<Finding>();
+        if (status is not null)
+        {
+            // One card for the whole Windows status page, led by its most serious line.
+            var (attention, problems) = StatusPageModel.Count(status);
+            var worst = status.Where(c => c.State is CheckState.Problem).Concat(status.Where(c => c.State is CheckState.Attention)).FirstOrDefault();
+            if (worst is not null)
+                list.Add(new Finding(problems > 0 ? FindingLevel.Problem : FindingLevel.Attention, t.FindingStatusTitle(problems, attention),
+                    $"{worst.Title}: {worst.Summary}", FindingTarget.Status, t.OpenAction, null));
+        }
         foreach (var d in drives.Where(HealthReport.IsLow).OrderBy(d => d.PercentFree))
         {
             list.Add(new Finding(FindingLevel.Attention,

@@ -1,0 +1,359 @@
+using System.Diagnostics.Eventing.Reader;
+using System.Management;
+using System.Runtime.InteropServices;
+using Cetox.Core.Status;
+using Microsoft.Win32;
+
+namespace Cetox.Windows;
+
+/// <summary>
+/// Reads the facts behind the Windows status page, all without admin rights and without changing anything (FR-05,
+/// FR-06, FR-19, FR-20). Every reader catches its own failures and answers "not known" (null), so one blocked source
+/// never hides the others.
+/// </summary>
+public static class StatusProbe
+{
+    /// <summary>Everything for the status page, read off the window's thread (WMI and the logs take a moment).</summary>
+    public static Task<StatusFacts> ReadAllAsync() => Task.Run(() =>
+    {
+        var (join, name) = ReadJoin();
+        return new StatusFacts(ReadSecurity(), ReadUpdates(), ReadHardware(), join, name, ReadRecordedEvents(), DateTimeOffset.Now);
+    });
+
+    // ---------- Security ----------
+
+    public static SecurityFacts ReadSecurity() =>
+        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall());
+
+    private static bool? TpmPresent(out string? version)
+    {
+        version = null;
+        try
+        {
+            var info = new TpmDeviceInfo { StructVersion = 1 };
+            var result = Tbsi_GetDeviceInfo((uint)Marshal.SizeOf<TpmDeviceInfo>(), ref info);
+            if (result == TbsTpmNotFound) return false;
+            if (result != 0) return null;
+            version = info.TpmVersion switch { 1 => "1.2", 2 => "2.0", _ => null };
+            return true;
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static bool? SecureBoot()
+    {
+        using var key = OpenLocal(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+        return key?.GetValue("UEFISecureBootEnabled") is int on ? on == 1 : null;
+    }
+
+    /// <summary>BitLocker state as Explorer shows it (shell property; the WMI class needs admin rights).</summary>
+    private static OnOff BitLocker(string drive)
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("Shell.Application");
+            if (type is null) return OnOff.Unknown;
+            dynamic shell = Activator.CreateInstance(type)!;
+            try
+            {
+                var item = shell.NameSpace(17).ParseName(drive + "\\"); // 17 = This PC
+                object? value = item?.ExtendedProperty("System.Volume.BitLockerProtection");
+                return value is int v ? v switch { 1 or 3 => OnOff.On, 2 => OnOff.Off, _ => OnOff.Unknown } : OnOff.Unknown;
+            }
+            finally
+            {
+                Marshal.FinalReleaseComObject(shell);
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            return OnOff.Unknown;
+        }
+    }
+
+    /// <summary>Antivirus products as Windows Security Center knows them (not present on Windows Server).</summary>
+    private static IReadOnlyList<AntivirusFacts> Antivirus()
+    {
+        var list = new List<AntivirusFacts>();
+        foreach (var o in Query(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct"))
+        {
+            var name = o["displayName"] as string ?? "?";
+            if (o["productState"] is not uint state) { list.Add(new(name, null, null)); continue; }
+            var running = (state >> 8) & 0xFF;
+            list.Add(new(name, running is 0x10 or 0x11, (state & 0xFF) == 0));
+        }
+        return list;
+    }
+
+    private static bool? Firewall()
+    {
+        bool? all = true;
+        foreach (var profile in new[] { "DomainProfile", "StandardProfile", "PublicProfile" })
+        {
+            // A company policy wins over the local setting.
+            using var policy = OpenLocal($@"SOFTWARE\Policies\Microsoft\WindowsFirewall\{profile}");
+            using var local = OpenLocal($@"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\{profile}");
+            var value = policy?.GetValue("EnableFirewall") ?? local?.GetValue("EnableFirewall");
+            if (value is not int on) return null;
+            if (on == 0) all = false;
+        }
+        return all;
+    }
+
+    // ---------- Updates ----------
+
+    public static UpdateFacts ReadUpdates() => new(LastUpdateInstalled(), RestartPending(), TimeSpan.FromMilliseconds(Environment.TickCount64));
+
+    /// <summary>Newest successful install in the Windows Update history; falls back to the installed hot-fix list.</summary>
+    private static DateTimeOffset? LastUpdateInstalled()
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("Microsoft.Update.Session");
+            if (type is not null)
+            {
+                dynamic session = Activator.CreateInstance(type)!;
+                try
+                {
+                    dynamic searcher = session.CreateUpdateSearcher();
+                    int count = searcher.GetTotalHistoryCount();
+                    if (count > 0)
+                    {
+                        dynamic history = searcher.QueryHistory(0, Math.Min(count, 50));
+                        DateTimeOffset? newest = null;
+                        for (var i = 0; i < (int)history.Count; i++)
+                        {
+                            dynamic entry = history.Item(i);
+                            if ((int)entry.Operation != 1 || (int)entry.ResultCode != 2) continue; // install, succeeded
+                            var when = new DateTimeOffset(DateTime.SpecifyKind((DateTime)entry.Date, DateTimeKind.Utc));
+                            if (newest is null || when > newest) newest = when;
+                        }
+                        if (newest is not null) return newest;
+                    }
+                }
+                finally
+                {
+                    Marshal.FinalReleaseComObject(session);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or UnauthorizedAccessException)
+        {
+        }
+        DateTimeOffset? qfe = null;
+        foreach (var o in Query(@"root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering"))
+            if (DateTime.TryParse(o["InstalledOn"] as string, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var d)
+                && (qfe is null || d > qfe)) qfe = d;
+        return qfe;
+    }
+
+    private static bool? RestartPending()
+    {
+        try
+        {
+            using var wu = OpenLocal(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
+            using var cbs = OpenLocal(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
+            return wu is not null || cbs is not null;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    // ---------- Disks, battery, devices ----------
+
+    public static HardwareFacts ReadHardware() => new(Disks(), Battery(), Devices());
+
+    private static IReadOnlyList<DiskFacts> Disks()
+    {
+        var list = new List<DiskFacts>();
+        foreach (var o in Query(@"root\Microsoft\Windows\Storage", "SELECT FriendlyName, MediaType, HealthStatus FROM MSFT_PhysicalDisk"))
+        {
+            var media = o["MediaType"] is ushort m ? m switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => null } : null;
+            var health = o["HealthStatus"] is ushort h ? h switch { 0 => DiskHealth.Healthy, 1 => DiskHealth.Warning, 2 => DiskHealth.Unhealthy, _ => DiskHealth.Unknown } : DiskHealth.Unknown;
+            list.Add(new(o["FriendlyName"] as string ?? "?", media, health));
+        }
+        return list;
+    }
+
+    private static BatteryFacts? Battery()
+    {
+        try
+        {
+            var report = global::Windows.Devices.Power.Battery.AggregateBattery.GetReport();
+            return report.DesignCapacityInMilliwattHours is int design && report.FullChargeCapacityInMilliwattHours is int full && design > 0
+                ? new BatteryFacts(design, full) : null;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or TypeLoadException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Devices Device Manager marks with a problem. Code 22 (turned off on purpose) and 45 (not plugged in
+    /// now) are normal and left out.</summary>
+    private static IReadOnlyList<DeviceProblem> Devices()
+    {
+        var list = new List<DeviceProblem>();
+        foreach (var o in Query(@"root\cimv2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0"))
+            if (o["ConfigManagerErrorCode"] is uint code && code is not 22 and not 45)
+                list.Add(new(o["Name"] as string ?? "?", (int)code));
+        return list;
+    }
+
+    // ---------- Sign-in ----------
+
+    /// <summary>How the PC is joined. The name (domain or organisation) is for the screen only; reports leave it out.</summary>
+    public static (JoinKind Kind, string? Name) ReadJoin()
+    {
+        try
+        {
+            if (NetGetAadJoinInformation(null, out var info) == 0 && info != IntPtr.Zero)
+            {
+                try
+                {
+                    var type = Marshal.ReadInt32(info);
+                    var tenantName = Marshal.PtrToStringUni(Marshal.ReadIntPtr(info, IntPtr.Size * 6));
+                    if (type == 1) return (JoinKind.EntraId, tenantName);
+                    if (type == 2) return (JoinKind.EntraRegistered, tenantName);
+                }
+                finally
+                {
+                    NetFreeAadJoinInformation(info);
+                }
+            }
+            if (NetGetJoinInformation(null, out var name, out var status) == 0)
+            {
+                try
+                {
+                    var text = Marshal.PtrToStringUni(name);
+                    return status == 3 ? (JoinKind.Domain, text) : (JoinKind.Workgroup, null);
+                }
+                finally
+                {
+                    NetApiBufferFree(name);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
+        {
+        }
+        return (JoinKind.Unknown, null);
+    }
+
+    // ---------- Recorded problems ----------
+
+    public static IReadOnlyList<RecordedEvent> ReadRecordedEvents()
+    {
+        var list = new List<RecordedEvent>();
+        var ms = (long)RecordedProblems.Period.TotalMilliseconds;
+        foreach (var group in RecordedProblems.Sources.GroupBy(s => s.Log))
+        {
+            var parts = group.Select(s =>
+            {
+                var ids = s.Ids.Length == 0 ? "(Level=1 or Level=2)" : "(" + string.Join(" or ", s.Ids.Select(i => $"EventID={i}")) + ")";
+                return $"(Provider[@Name='{s.Provider}'] and {ids})";
+            });
+            var xpath = $"*[System[({string.Join(" or ", parts)}) and TimeCreated[timediff(@SystemTime) <= {ms}]]]";
+            try
+            {
+                using var reader = new EventLogReader(new EventLogQuery(group.Key, PathType.LogName, xpath) { ReverseDirection = true });
+                for (var n = 0; n < 500 && reader.ReadEvent() is { } e; n++)
+                {
+                    using (e)
+                    {
+                        list.Add(new RecordedEvent(
+                            e.TimeCreated is { } t ? new DateTimeOffset(t) : DateTimeOffset.MinValue,
+                            group.Key, e.ProviderName ?? "", e.Id, e.Level is 1 or 2, Detail(e)));
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is EventLogNotFoundException or EventLogException or UnauthorizedAccessException)
+            {
+                // A log that does not exist on this PC (or that this user may not read) is simply skipped.
+            }
+        }
+        return list;
+    }
+
+    /// <summary>The useful part of an entry: the program for crashes, the update title for failed updates, otherwise
+    /// the start of the message (which holds the error code).</summary>
+    private static string? Detail(EventRecord e)
+    {
+        try
+        {
+            switch (e.ProviderName, e.Id)
+            {
+                case ("Application Error", 1000) or ("Application Hang", 1002):
+                    return e.Properties.Count > 0 ? e.Properties[0].Value as string : null;
+                case ("Microsoft-Windows-WindowsUpdateClient", 20):
+                    return e.Properties.Select(p => p.Value as string).FirstOrDefault(v => v is not null && v.Contains("KB", StringComparison.Ordinal));
+                default:
+                    var text = e.FormatDescription() ?? string.Join(" ", e.Properties.Select(p => p.Value?.ToString()));
+                    return text.Length > 300 ? text[..300] : text;
+            }
+        }
+        catch (EventLogException)
+        {
+            return null;
+        }
+    }
+
+    // ---------- Helpers ----------
+
+    private static RegistryKey? OpenLocal(string path)
+    {
+        try
+        {
+            return RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(path, writable: false);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A WMI query that never throws: an unknown namespace or a refused query gives an empty list.</summary>
+    private static List<ManagementBaseObject> Query(string scope, string wql)
+    {
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(scope, wql) { Options = { Timeout = TimeSpan.FromSeconds(15) } };
+            return searcher.Get().Cast<ManagementBaseObject>().ToList();
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private const uint TbsTpmNotFound = 0x8028400F;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TpmDeviceInfo
+    {
+        public uint StructVersion;
+        public uint TpmVersion;
+        public uint TpmInterfaceType;
+        public uint TpmImpRevision;
+    }
+
+    [DllImport("tbs.dll")]
+    private static extern uint Tbsi_GetDeviceInfo(uint size, ref TpmDeviceInfo info);
+
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int NetGetJoinInformation(string? server, out IntPtr name, out int status);
+
+    [DllImport("netapi32.dll")]
+    private static extern int NetApiBufferFree(IntPtr buffer);
+
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int NetGetAadJoinInformation(string? tenantId, out IntPtr info);
+
+    [DllImport("netapi32.dll")]
+    private static extern void NetFreeAadJoinInformation(IntPtr info);
+}

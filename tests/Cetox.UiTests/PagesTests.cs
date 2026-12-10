@@ -122,7 +122,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private static void WaitForPage(Window window, string id)
     {
         // Pages that measure something show their result after a moment: give them time, then photograph.
-        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, _ => 700 };
+        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, "TabStatus" => 8000, _ => 700 };
         Thread.Sleep(wait);
         if (id == "TabSpace")
         {
