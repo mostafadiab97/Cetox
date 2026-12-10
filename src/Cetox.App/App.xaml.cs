@@ -107,11 +107,12 @@ public partial class App : Application
         Resources.MergedDictionaries.Clear();
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"Theme/{mode}.xaml", UriKind.Relative) });
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Theme/Styles.xaml", UriKind.Relative) });
-        // High contrast (D-039): the light tile on a dark contrast theme (the file's default), the dark tile on a light one.
+        // High contrast (D-039): light tile and glowing coconut on a dark contrast theme (the file's default), dark tile
+        // and blue coconut on a light one.
         if (mode == "HighContrast" && IsLight(SystemColors.WindowColor))
         {
             Resources["Logo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/tile-dark-108.png"));
-            Resources["BannerLogo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/tile-dark-450.png"));
+            Resources["BannerLogo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"));
         }
     }
 

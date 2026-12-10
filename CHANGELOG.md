@@ -14,8 +14,9 @@ Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
   reaches only 3.98:1 on the new, lighter cards. Every text colour is checked automatically for 4.5:1.
 - **Logos** (owner): the light tile is the app, taskbar, Start, title bar and installer icon, and the sidebar logo in
   Dark; the dark tile is the sidebar logo in Light. High contrast: light tile on a dark theme, dark tile on a light one.
-- **About** starts with a banner: the tile, "Cetox PC", the product sentence and the version. Then Updates, then the
-  space warnings (unchanged), then "Cetox only looks".
+- **About** starts with a banner: the owner's coconut without a tile (blue in Light, glowing in Dark, from his
+  transparent pictures), "Cetox PC", the product sentence and the version. Then Updates, then the space warnings
+  (unchanged), then "Cetox only looks".
 - **Menu:** the selected page has a soft fill, accent text and a short accent bar at the left. Buttons have square
   corners like the mock-up; tiles have a thin line like cards.
 

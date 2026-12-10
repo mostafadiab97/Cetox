@@ -30,8 +30,8 @@
   <ItemGroup>
     <Resource Include="Assets\tile-light-108.png" />
     <Resource Include="Assets\tile-dark-108.png" />
-    <Resource Include="Assets\tile-light-450.png" />
-    <Resource Include="Assets\tile-dark-450.png" />
+    <Resource Include="Assets\coconut-blue-512.png" />
+    <Resource Include="Assets\coconut-glow-512.png" />
     <Resource Include="Assets\cetox.ico" />
   </ItemGroup>
   <ItemGroup>

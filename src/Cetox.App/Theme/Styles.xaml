@@ -273,22 +273,21 @@
     <Setter Property="Fill" Value="{DynamicResource BannerGlow}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>
-  <!-- The tile: decorative (the name beside it says the same), so a Border with an image brush, which screen readers skip. -->
+  <!-- The coconut (owner's transparent pictures, no tile): decorative (the name beside it says the same), so a Border
+       with an image brush, which screen readers skip. The picture's frame has room for the glow, so negative margins
+       pull it in as in the mock-up. Soft shadow in Light only (BannerLogoShadow). -->
   <Style x:Key="BannerTile" TargetType="Border">
-    <Setter Property="Width" Value="150" />
-    <Setter Property="Height" Value="150" />
-    <Setter Property="Margin" Value="0,0,34,0" />
+    <Setter Property="Width" Value="190" />
+    <Setter Property="Height" Value="190" />
+    <Setter Property="Margin" Value="-14,-18,24,-18" />
     <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
     <Setter Property="Background">
       <Setter.Value>
         <ImageBrush ImageSource="{DynamicResource BannerLogo}" Stretch="Uniform" />
       </Setter.Value>
     </Setter>
-    <Setter Property="Effect">
-      <Setter.Value>
-        <DropShadowEffect Color="#0A1E3C" Opacity="0.35" BlurRadius="24" ShadowDepth="10" Direction="270" />
-      </Setter.Value>
-    </Setter>
+    <Setter Property="Effect" Value="{DynamicResource BannerLogoShadow}" />
   </Style>
   <Style x:Key="BannerName" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
@@ -364,7 +363,7 @@
                 <!-- The product name; its text is set from Texts in code (Tag). -->
                 <!-- Logo (a Border with an image brush: decorative, so screen readers skip it) and the product name. -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,18">
-                  <Border Width="36" Height="36" VerticalAlignment="Center">
+                  <Border Width="36" Height="36" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
                     <Border.Background>
                       <ImageBrush ImageSource="{DynamicResource Logo}" Stretch="Uniform" />
                     </Border.Background>

@@ -6,10 +6,12 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 ## Manual test checklist — v0.4.0 (new look, with the 0.3.1 fixes)
 
 1. In Cetox 0.3.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.4.0;
-   **About** starts with the big coconut tile, "Cetox PC" and "Version 0.4.0"; below it Updates and the space warnings.
+   **About** starts with a big coconut (no tile, no box around it), "Cetox PC" and "Version 0.4.0"; below it Updates
+   and the space warnings.
 2. In Windows dark mode, look at Cetox, the taskbar and the Start menu entry; then switch Windows to light mode
    (Settings → Personalization → Colors → Choose your mode) and start Cetox again. *Expected:* the light tile as the
-   icon everywhere; Dark is blue-slate with the light tile in the sidebar; Light is sky-blue with the dark tile.
+   icon everywhere; Dark is blue-slate with the light tile in the sidebar and the glowing coconut on About; Light is
+   sky-blue with the dark tile and the blue coconut.
    On Windows 11 the title bar and sidebar let the wallpaper colour show through softly; pages and cards are solid.
    All text easy to read in both.
 3. Turn off Settings → Personalization → Colors → **Transparency effects** while Cetox is open. *Expected:* the title

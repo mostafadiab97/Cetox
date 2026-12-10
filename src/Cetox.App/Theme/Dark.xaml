@@ -53,7 +53,9 @@
   <SolidColorBrush x:Key="BannerText" Color="#DCE6F2" />
   <SolidColorBrush x:Key="PillBack" Color="#2E4CCBEA" />
   <SolidColorBrush x:Key="PillInk" Color="#E6FAFF" />
-  <!-- Logos (owner, D-039): in Dark the light tile, in the sidebar (36 px) and on the About banner (150 px). -->
+  <!-- Logos (owner, D-039): the light tile in the sidebar (36 px); on the About banner the glowing coconut without a tile
+       (about 190 px, transparent picture; its glow is in the picture, so no shadow). -->
   <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/tile-light-108.png" />
-  <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/tile-light-450.png" />
+  <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-glow-512.png" />
+  <DropShadowEffect x:Key="BannerLogoShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
 </ResourceDictionary>

@@ -36,8 +36,9 @@
   <SolidColorBrush x:Key="BannerText" Color="{x:Static SystemColors.WindowTextColor}" />
   <SolidColorBrush x:Key="PillBack" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="PillInk" Color="{x:Static SystemColors.WindowTextColor}" />
-  <!-- Logos: the light tile on a dark contrast theme, the dark tile on a light one. App.xaml.cs swaps these two keys
-       to the dark tile when the user's window colour is light. -->
+  <!-- Logos: on a dark contrast theme the light tile and the glowing coconut; on a light one the dark tile and the blue
+       coconut (App.xaml.cs swaps these two keys when the user's window colour is light). No shadow. -->
   <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/tile-light-108.png" />
-  <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/tile-light-450.png" />
+  <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-glow-512.png" />
+  <DropShadowEffect x:Key="BannerLogoShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
 </ResourceDictionary>

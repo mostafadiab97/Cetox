@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="860" HorizontalAlignment="Left">
-      <!-- Banner (D-039): the tile, the name, the product sentence and the version. -->
+      <!-- Banner (D-039): the coconut, the name, the product sentence and the version. -->
       <Border Style="{StaticResource BannerStyle}" Margin="0,0,0,24">
         <Grid>
           <Canvas IsHitTestVisible="False">
