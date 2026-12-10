@@ -43,6 +43,7 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-023 | 2026-12-08 | Release 0.1.0 (Q21) | Owner approved publishing 0.1.0 in the public repository | C |
 | D-035 | 2026-12-10 | Folder names in reports (Q32 A) | "Hide file names" hides file names only; folder names stay in the report (they help diagnosis and hold no personal data alone). Closes review 0.3 finding #15 | C |
 | D-036 | 2026-12-10 | Publish 0.3.0 (Q32) | Owner approved publishing 0.3.0 in the public repository | C |
+| D-038 | 2026-12-10 | Team chats (owner) | The Project Lead coordinates; work moves to team chats: Dev team (`dev`) and Brand & Marketing (`brand`); Film studio later. They communicate through `docs/sessions/` on the branch `sessions` (inbox by the Project Lead, status by the team, board by the Project Lead) | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |
