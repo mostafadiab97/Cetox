@@ -64,6 +64,7 @@ public partial class OverviewPage : UserControl
             MemoryFigure.Text = SizeFormat.Bytes(used);
             MemoryOf.Text = t.OfTotal(SizeFormat.Bytes(memory.Total));
             MemoryBar.Value = 100.0 * used / memory.Total;
+            AutomationProperties.SetName(MemoryBar, $"{t.TileMemory}: {MemoryFigure.Text} {MemoryOf.Text}");
         }
 
         App.State.Startup ??= StartupProbe.Read();
@@ -83,6 +84,7 @@ public partial class OverviewPage : UserControl
         FindingsLabel.Text = t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        FindingList.Visibility = findings.Count == 0 ? Visibility.Collapsed : Visibility.Visible; // an empty list has no size
     }
 
     private FindingRow Row(Finding f, bool first)
