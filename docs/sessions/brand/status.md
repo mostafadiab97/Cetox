@@ -1,59 +1,63 @@
 # brand — status
-Updated: 2026-12-10, 21:00 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 21:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
-I have taken over, and all four inbox tasks are done as drafts in this folder. Q33 (logo style) is ready for the owner
-with pictures and a recommendation. The brand sheet and the name check are written. I'm waiting for the owner's Q33
-answer. When the Dev team's app screenshots arrive in `docs/sessions/dev/previews/`, I will check them against my
-findings.
+The owner asked us directly (not through the inbox) for a lighter, glassy look in both modes and for tile logos with
+fixed rules. The proposal is ready in `glass/`: mock-ups of the app in Light, blue-slate Dark and grey Dark, each with
+and without transparency; the tile icons; and short research on how Apple does it and how Windows can. Four questions
+for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
-- Read `CLAUDE.md`, `docs/HANDOVER.md`, `docs/STATUS.md`, D-016, D-019, D-031, D-037 (on `v0.3.1`), D-038,
-  `docs/design/ui-study.md`, `docs/sessions/README.md`.
-- `q33-logo-style.md`: compares flat, glassy and outlined at 16–48 px on dark and light taskbars and in both sidebars,
-  with measured edge contrast. Covers the "navy coconut on the navy sidebar" issue and three fixes, plus four options
-  with costs. Pictures are in `pictures/q33-*.png`.
-- `brand-sheet.md`: palette with checked contrast, which logo goes where, smallest sizes, do and don't, and the voice
-  of the product.
-- `name-check.md`: no real clash, no rename recommended. Sources are listed.
+- `glass/glass-proposal.md`: what the owner asked, pictures, research summary with sources, colours, readability
+  checks, what it changes (D-031, D-037), the Dev team work, and the questions.
+- `glass/*.png`: app mock-ups (glass and solid, three palettes), before/after against 0.3.1, icon sheet.
+- `glass/icons/`: light and dark tile at 16–1024 px plus two `.ico` files (mock-up quality, from the 512 px cut-outs).
+- `glass/mockup/`: the HTML the pictures were made from (open `app.html?mode=dark&solid=1` and so on).
+- `brand-sheet.md`: logo section rewritten to the owner's tile rules; colours marked as waiting for the glass decision.
+- `q33-logo-style.md`: marked as replaced.
+- Research by a helper agent (Fable model, which the owner allowed): Apple glass guidance, dark-mode base colours,
+  Mica/Acrylic on Windows, WPF options, icon guidance. Its sources are in the proposal.
 
 ## Evidence
-- Logo comparison: drawn with a script from the real logo and `.ico` files on `v0.3.1`, `preview-glassy` and
-  `preview-outline`. The script also measured the share of the logo's outer edge that reaches 3 : 1. Results are in
-  `q33-logo-style.md`.
-- Palette: computed the contrast of every text pair in `Dark.xaml` and `Light.xaml` (v0.3.1). All are at least
-  4.5 : 1, the lowest is 4.8 : 1.
-- Name check: web searches only. I could **not** check the Microsoft Store (its page needs JavaScript) or the official
-  registers (WIPO, EUIPO, USPTO, Egypt). This is not a legal search.
-- Not checked: the real app screenshots (the `dev/previews/` folder was empty), a real Windows taskbar, and
-  high-contrast mode.
-- Ran `node tools/check-privacy.mjs` (from `main`) on the sessions branch before pushing: passed (9 files).
+- Contrast measured on the rendered mock-ups and on the solid fallback colours: lowest text 5.1 : 1 (Light),
+  5.9 : 1 (blue-slate Dark), 7.0 : 1 (grey Dark); button text 6.8–9.6 : 1; bars against tracks 4.7–6.0 : 1.
+- Not checked: a real WPF window with Mica (only the Dev team can build that); real wallpapers (the mock-up uses a
+  made-up soft gradient, and real Mica is subtler than the blur in the pictures); high-contrast mode.
+- Privacy check (`tools/check-privacy.mjs` from `main`) run before the push: passed.
 
 ## Changes on GitHub
-- Branch `sessions`: one commit adding `docs/sessions/brand/q33-logo-style.md`, `brand-sheet.md`, `name-check.md`,
-  `pictures/` (4 PNG files, about 250 KB) and this status. No other branch touched; nothing deleted; nothing published.
+- Branch `sessions`, earlier today: commit `b0bb41f` (Q33 draft, brand sheet, name check, pictures).
+- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/` (about 4.4 MB of pictures, icons and HTML)
+  and updating `brand-sheet.md`, `q33-logo-style.md` and this status. No other branch touched; nothing deleted or
+  published.
 
 ## Needs the owner
-- **Logo style (draft for Q33):** A. Flat, with the coconut cropped, centred and given a thin light rim
-  **(recommended)**: it keeps the navy coconut in Dark and fixes the "hard to see" problem. Cost: the Dev team swaps
-  the logo files, about one short session; 0.3.1 waits for that. · B. Flat as it is: no cost, publish now, but the
-  logo stays hard to see on dark backgrounds. · C. Glassy: weak in Light mode, reverses D-031 (flat, no gradients or
-  glow), delays 0.3.1. · D. Outlined: the icon falls apart at small sizes, partly changes D-031, delays 0.3.1.
-  Details and pictures: `q33-logo-style.md`.
+1. **Dark mode colour:** A. Blue-slate (recommended): keeps the navy and cyan, clearly lighter than now. · B. Neutral
+   grey: closest to Windows, less brand colour. Same cost.
+2. **How much glass:** A. Mica behind the window, see-through sidebar and title bar, solid content (recommended):
+   readable on any wallpaper, cheap on battery. · B. See-through everywhere (Acrylic): most Mac-like, costs battery,
+   text can fade on busy wallpapers.
+3. **16 px icon:** A. A hand-simplified drawing for 16 and 24 px (recommended). · B. The same drawing scaled down
+   (no work, blurry straw and umbrella).
+4. **Original image:** can the owner add his original high-resolution coconut image (both tiles), so the final icons
+   are sharp? Until then the mock-up icons are made from the 512 px cut-outs.
 
 ## Notes for other chats
-- Dev team: the comment at the top of `Theme/HighContrast.xaml` on `v0.3.1` still says the colours are "placeholders
-  until the brand is chosen (D-031)". This is a wording fix only, for the next code change.
-- Dev team: the flat logo PNGs on `v0.3.1` are off-centre in their square (cut from the halves of the owner's image).
-  In the 36 px sidebar box the coconut sits to one side. Fix 1 in `q33-logo-style.md` covers this.
+- Project Lead: the owner's message settles Q33 (tiles, glass) and changes D-037 (tile rules) and D-031 (fills). The
+  tile rules are firm (owner); the colours wait for questions 1–2.
+- Dev team: Mica = `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW)`, Windows 11 build 22621+;
+  solid colours otherwise (Windows 10, transparency off, battery saver, inactive window). Solid fallback hex values are
+  in `glass/mockup/app.html` (`--s-*` variables).
+- Dev team (from earlier): the `HighContrast.xaml` header comment still calls the colours placeholders.
 
 ## Inbox items handled
 - [x] 2026-12-10 1. Take over
-- [x] 2026-12-10 2. Prepare Q33: which logo style
+- [x] 2026-12-10 2. Prepare Q33: which logo style (replaced by the owner's glass and tile request)
 - [x] 2026-12-10 3. Brand sheet draft
 - [x] 2026-12-10 4. Name check (report only)
+- Owner's direct request 2026-12-10: glassy, light-feeling look and tile icons → `glass/glass-proposal.md`
 
 ## Next
-- When the owner answers Q33: update `brand-sheet.md` to match, and, if A is chosen, write the exact spec for the
-  rimmed and cropped files (sizes, rim width, 16 px version) for the Dev team.
-- Check the Dev team's preview screenshots when they arrive.
+- After the owner's answers: final colour table in `brand-sheet.md` and a spec for the Dev team (colour keys for
+  `Light.xaml`/`Dark.xaml`, tile files, .ico sizes).
+- Final tile icons from the owner's original image.

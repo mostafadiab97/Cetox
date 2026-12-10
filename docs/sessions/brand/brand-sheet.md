@@ -1,8 +1,8 @@
 # Cetox PC — brand sheet (draft, Brand & Marketing, 2026-12-10)
 
 Sources: D-016, D-019 (name), D-031 (element style), D-037 (logo and colours), theme files on branch `v0.3.1`
-(`src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`, `Tokens.xaml`). The logo style itself is still open (Q33); this sheet
-assumes **flat** and changes if the owner picks another.
+(`src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`, `Tokens.xaml`). The owner asked for a lighter, glassy look and tile logos
+(2026-12-10): colours below are today's (0.3.1) until he chooses from `glass/glass-proposal.md`.
 
 ## Name
 - Shown to people: **Cetox PC**. Program, files and repository: **Cetox** (D-019). Working name until the name check
@@ -26,26 +26,26 @@ assumes **flat** and changes if the owner picks another.
 Checked today: every text pair reaches at least 4.5 : 1 (lowest: Light "worth a look" text on its soft background,
 4.8 : 1; main text 13–17 : 1). High-contrast mode uses Windows' own colours, never ours.
 
-## Logo: which file goes where (D-037, flat style)
+## Logo: always on a tile (owner, 2026-12-10)
 
-| Place | File | Coconut |
-| --- | --- | --- |
-| App icon (taskbar, title bar, Start) and installer | `Assets/cetox.ico` | navy (light-tile half of the image) |
-| Sidebar, Dark mode | `Assets/logo-dark-coconut.png` | navy (light-tile half) |
-| Sidebar, Light mode | `Assets/logo-light-coconut.png` | light cyan (dark-tile half) |
+The coconut is never shown as a cut-out; it always sits on a rounded-square tile.
 
-- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom) — needs its own simpler drawing; sidebar logo 36 px (as
-  built). Below 16 px use the name only.
-- **Space around it:** at least a quarter of the logo's width on every side; nothing else inside that space.
-- **Known weak spot:** navy coconut on the navy Dark sidebar and on dark taskbars (Q33 proposes a thin light rim).
-  High-contrast mode shows the light coconut on whatever background the user chose, so it is faint on a white
-  high-contrast theme; the same rim would help there.
+| Place | Tile |
+| --- | --- |
+| Desktop shortcut, taskbar, Start, title bar, installer | **light tile** (pale blue-grey, navy coconut), always |
+| Sidebar, app in Dark mode | light tile |
+| Sidebar, app in Light mode | **dark tile** (navy, light cyan coconut) |
+
+- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom), with its own simpler drawing (proposed); sidebar logo
+  36 px. Below 16 px, use the name only.
+- **Space around it:** at least a quarter of the tile's width on every side.
+- Pictures and files: `glass/icons-tiles.png`, `glass/icons/`.
 
 ## Do and don't
 
 | Do | Don't |
 | --- | --- |
-| Use the logo files as they are, centred, at full opacity | Stretch, rotate, recolour, add shadows, glow or gradients |
+| Use the tile files as they are, at full opacity | Show the coconut without its tile; stretch, rotate or recolour it |
 | One accent colour for actions; status colours only for status | Use red, amber or green for decoration or to create alarm |
 | Bars for amounts (D-029) | Rings, gauges, scores or percent "health" |
 | Windows' own font (Segoe UI Variable); figures in steady width | Other fonts, all-capital headings |

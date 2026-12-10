@@ -1,5 +1,7 @@
 # Q33 draft: which logo style (Brand & Marketing, 2026-12-10)
 
+> **Replaced (2026-12-10):** the owner chose tiles and a glassy look. See `glass/glass-proposal.md`. Kept for the record.
+
 **The question:** which of the three coconut styles should Cetox PC use: **flat** (on branch `v0.3.1`), **glassy**
 (`preview-glassy`) or **outlined** (`preview-outline`)?
 
