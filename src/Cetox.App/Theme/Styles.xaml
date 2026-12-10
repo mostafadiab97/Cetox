@@ -298,7 +298,8 @@
               </DockPanel>
             </Border>
             <Border Grid.Column="1" Background="{TemplateBinding Background}">
-              <ContentPresenter ContentSource="SelectedContent" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" />
+              <!-- The name matters: screen readers (and the accessibility check) reach the page through it. -->
+              <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2" />
             </Border>
           </Grid>
         </ControlTemplate>

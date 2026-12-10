@@ -15,3 +15,8 @@ owner's earlier project: `docs/process/lessons-adopted.md`.
 
 - **Windows 11 reports "Windows 10 …" as ProductName** in the registry. Build 22000 or later is Windows 11
   (`WindowsNaming.FriendlyName`, tested).
+
+## A restyled TabControl hides its pages from screen readers (0.2)
+WPF exposes the selected page to UI Automation only through a ContentPresenter named `PART_SelectedContentHost`. A
+custom TabControl template without that name still draws the page, but screen readers, FlaUI and Axe.Windows see an
+empty tab; the accessibility check then passes because it sees nothing. Keep the name in `NavTabControl`.
