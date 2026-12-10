@@ -40,7 +40,7 @@
           </StackPanel>
         </Border>
       </UniformGrid>
-      <ItemsControl x:Name="Groups" Focusable="False" AutomationProperties.AutomationId="CleanupGroups">
+      <ItemsControl x:Name="Groups" Focusable="False" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupGroups">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <StackPanel Margin="{StaticResource SectionGap}">

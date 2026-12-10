@@ -107,6 +107,7 @@ public partial class CleanupPage : UserControl
             .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
             .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(ToRow).ToList()))
             .ToList();
+        Groups.Visibility = Visibility.Visible; // an empty list has no size (accessibility check)
     }
 
     private Row ToRow(CleanupItem i)
