@@ -55,6 +55,7 @@
         <DockPanel>
           <TextBlock x:Name="TreeHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
           <TreeView x:Name="Tree" AutomationProperties.AutomationId="FolderTree" VirtualizingPanel.IsVirtualizing="True"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     TreeViewItem.Expanded="OnExpanded">
             <TreeView.ItemContainerStyle>
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource FolderTreeItem}">
@@ -86,14 +87,19 @@
           <TextBlock x:Name="FilesHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
           <Button x:Name="OpenButton" DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
                   Margin="0,10,0,0" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenFolder" />
-          <ListView x:Name="Files" AutomationProperties.AutomationId="BiggestFiles">
-            <ListView.View>
-              <GridView>
-                <GridViewColumn x:Name="ColFile" Width="200" DisplayMemberBinding="{Binding Name}" />
-                <GridViewColumn x:Name="ColSize" Width="80" DisplayMemberBinding="{Binding SizeText}" />
-                <GridViewColumn x:Name="ColModified" Width="90" DisplayMemberBinding="{Binding ModifiedText}" />
-              </GridView>
-            </ListView.View>
+          <!-- Two lines per file: name and size, then where it is and when it changed. -->
+          <ListView x:Name="Files" AutomationProperties.AutomationId="BiggestFiles" ItemContainerStyle="{StaticResource PlainListItem}">
+            <ListView.ItemTemplate>
+              <DataTemplate>
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="12,0,0,0" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                  <TextBlock Text="{Binding Detail}" Style="{StaticResource SmallStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListView.ItemTemplate>
           </ListView>
         </DockPanel>
       </Border>

@@ -66,5 +66,8 @@ public sealed class FolderItem
 
 public sealed record FileRow(string Name, string Folder, string SizeText, string ModifiedText)
 {
+    /// <summary>Second line of a row: the folder it is in and when it changed.</summary>
+    public string Detail => $"{Folder} · {ModifiedText}";
+
     public override string ToString() => $"{Name}, {SizeText}, {ModifiedText}"; // spoken by screen readers
 }

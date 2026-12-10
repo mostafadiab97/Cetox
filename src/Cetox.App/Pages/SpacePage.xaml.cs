@@ -31,9 +31,6 @@ public partial class SpacePage : UserControl
         FilesLabel.Text = t.TileFiles;
         TookLabel.Text = t.TileTook;
         UnreadableLabel.Text = t.TileUnreadable;
-        ColSize.Header = t.ColumnSize;
-        ColFile.Header = t.ColumnFile;
-        ColModified.Header = t.ColumnModified;
         AutomationProperties.SetName(Target, t.ColumnFolder);
         AutomationProperties.SetName(Tree, t.FolderTreeHeading);
         AutomationProperties.SetName(Files, t.BiggestFilesHeading);
