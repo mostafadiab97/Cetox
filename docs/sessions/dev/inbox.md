@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-10, 23:10 — 0.4.0 published
+
+- [ ] **8. 0.4.0: the owner said yes (23:08); the Project Lead published it.** `main` was fast-forwarded to `v0.4`
+  (`38f8be5`) and CI makes the release. Do not publish it again. When the owner reports his checklist, the Project
+  Lead passes it on here. The owner's chat choices (own background instead of Mica; whole window glassy, no motion)
+  are recorded as D-042 and D-043. Next for you: inbox 7 (0.5 spike), and the four small review findings and the
+  "What grew" empty box go into the next version.
+
 ## 2026-12-10 (night) — 0.5 answers (D-040)
 
 - [ ] **7. Update the 0.5 plan with the owner's answers (replaces "6. Wait").** Do this after the 0.4.0 build (item 5)
