@@ -219,6 +219,25 @@ public sealed record TextSet
     public required string ShowDetails { get; init; }
     public required Func<int, int, string> FindingStatusTitle { get; init; }
     public required string OpenAction { get; init; }
+    public required string NetworkIntro { get; init; }
+    public required string CheckNetworkButton { get; init; }
+    public required string NetworkChecking { get; init; }
+    public required string CheckAdapter { get; init; }
+    public required Func<string, string> AdapterUp { get; init; }
+    public required string NoAdapter { get; init; }
+    public required string CheckVpn { get; init; }
+    public required Func<string, string> VpnOn { get; init; }
+    public required string VpnOff { get; init; }
+    public required string CheckProxy { get; init; }
+    public required string ProxyOn { get; init; }
+    public required string ProxyOff { get; init; }
+    public required string CheckDns { get; init; }
+    public required Func<int, string> DnsFine { get; init; }
+    public required Func<int, string> DnsSlow { get; init; }
+    public required string DnsFailed { get; init; }
+    public required string CheckInternet { get; init; }
+    public required string InternetFine { get; init; }
+    public required Func<string, string> InternetFailed { get; init; }
 }
 
 public static class Texts
@@ -376,7 +395,7 @@ public static class Texts
         AreaProblems = "Problems Windows recorded (last 14 days)",
         AreaNetwork = "Network",
         StatusReading = "Reading Windows status…",
-        StatusCounts = (attention, problems) => problems + attention == 0 ? "Everything Cetox checked looks fine." : $"{problems} problem(s), {attention} worth a look.",
+        StatusCounts = (attention, problems) => (problems, attention) switch { (0, 0) => "Everything Cetox checked looks fine.", (0, 1) => "1 thing worth a look, no problems.", (0, _) => $"{attention} things worth a look, no problems.", (1, _) => $"1 problem, {attention} worth a look.", _ => $"{problems} problems, {attention} worth a look." },
         NoProblemsRecorded = "Windows recorded none of the problems Cetox looks for.",
         CheckTpm = "Security chip (TPM)",
         TpmPresent = v => $"Present, version {v}. Windows 11 and BitLocker need it.",
@@ -462,6 +481,25 @@ public static class Texts
             _ => attention == 0 ? $"Windows status: {problems} problems" : $"Windows status: {problems} problems, {attention} worth a look",
         },
         OpenAction = "Open",
+        NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
+        CheckNetworkButton = "Check network",
+        NetworkChecking = "Checking the network…",
+        CheckAdapter = "Connection",
+        AdapterUp = name => $"Connected through {name}.",
+        NoAdapter = "No network connection is up.",
+        CheckVpn = "VPN",
+        VpnOn = name => $"Connected: {name}.",
+        VpnOff = "No VPN is connected.",
+        CheckProxy = "Proxy",
+        ProxyOn = "Web traffic goes through a proxy (usual on company networks).",
+        ProxyOff = "No proxy is set.",
+        CheckDns = "Name lookup (DNS)",
+        DnsFine = ms => $"Works ({ms} ms).",
+        DnsSlow = ms => $"Works but slowly ({ms} ms); web pages start slowly.",
+        DnsFailed = "Names cannot be looked up, so web addresses do not open.",
+        CheckInternet = "Internet",
+        InternetFine = "Reachable.",
+        InternetFailed = reason => $"Not reachable: {reason}",
     };
 
     private static string Times(int count) => count == 1 ? "once" : $"{count} times";

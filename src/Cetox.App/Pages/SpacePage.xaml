@@ -60,6 +60,7 @@
             <TreeView.ItemContainerStyle>
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource FolderTreeItem}">
                 <Setter Property="AutomationProperties.Name" Value="{Binding SpokenText}" />
+                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
               </Style>
             </TreeView.ItemContainerStyle>
             <TreeView.ItemTemplate>

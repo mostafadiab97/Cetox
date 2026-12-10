@@ -211,3 +211,38 @@ public static class StatusPageModel
         return (all.Count(c => c.State == CheckState.Attention), all.Count(c => c.State == CheckState.Problem));
     }
 }
+
+/// <summary>Read only when the user presses "Check network" (opt-in: it contacts the internet).</summary>
+public sealed record NetworkFacts(string? ActiveAdapter, string? Vpn, bool? UsesProxy, TimeSpan? DnsTime, bool? InternetReached, string? InternetError);
+
+public static class NetworkEvaluator
+{
+    /// <summary>Name lookups slower than this make every web page start slowly.</summary>
+    public static readonly TimeSpan SlowDns = TimeSpan.FromMilliseconds(500);
+
+    public static IEnumerable<StatusCheck> Checks(TextSet t, NetworkFacts n)
+    {
+        yield return n.ActiveAdapter is { } a
+            ? new(CheckArea.Network, t.CheckAdapter, CheckState.Fine, t.AdapterUp(a))
+            : new(CheckArea.Network, t.CheckAdapter, CheckState.Problem, t.NoAdapter);
+        yield return new(CheckArea.Network, t.CheckVpn, CheckState.Fine, n.Vpn is { } v ? t.VpnOn(v) : t.VpnOff, Private: n.Vpn is not null);
+        yield return n.UsesProxy switch
+        {
+            true => new(CheckArea.Network, t.CheckProxy, CheckState.Fine, t.ProxyOn),
+            false => new(CheckArea.Network, t.CheckProxy, CheckState.Fine, t.ProxyOff),
+            null => new(CheckArea.Network, t.CheckProxy, CheckState.Unknown, t.CouldNotRead),
+        };
+        yield return n.DnsTime switch
+        {
+            null => new(CheckArea.Network, t.CheckDns, CheckState.Problem, t.DnsFailed),
+            { } d when d > SlowDns => new(CheckArea.Network, t.CheckDns, CheckState.Attention, t.DnsSlow((int)d.TotalMilliseconds)),
+            { } d => new(CheckArea.Network, t.CheckDns, CheckState.Fine, t.DnsFine((int)d.TotalMilliseconds)),
+        };
+        yield return n.InternetReached switch
+        {
+            true => new(CheckArea.Network, t.CheckInternet, CheckState.Fine, t.InternetFine),
+            false => new(CheckArea.Network, t.CheckInternet, CheckState.Problem, t.InternetFailed(n.InternetError ?? t.Unknown)),
+            null => new(CheckArea.Network, t.CheckInternet, CheckState.Unknown, t.CouldNotRead),
+        };
+    }
+}

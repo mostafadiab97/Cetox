@@ -117,6 +117,29 @@ public sealed class StatusTests
     }
 
     [Fact]
+    public void Network_checks_in_plain_words_and_the_vpn_name_stays_out_of_reports()
+    {
+        var n = new NetworkFacts("Wi-Fi", "Contoso VPN Adapter", true, TimeSpan.FromMilliseconds(900), false, "no answer within 8 seconds");
+        var checks = NetworkEvaluator.Checks(T, n).ToList();
+        Assert.Equal(CheckState.Fine, checks[0].State);
+        Assert.True(checks[1].Private);
+        Assert.Equal(CheckState.Attention, checks[3].State); // slow name lookup
+        Assert.Equal(CheckState.Problem, checks[4].State);
+        var text = HealthReport.Build(T, new ReportInput("0.2.0", Now, Win("25H2"), [], null, null, null, null, false, checks));
+        Assert.DoesNotContain("Contoso", text, StringComparison.Ordinal);
+        Assert.Contains("no answer within 8 seconds", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void No_connection_and_no_name_lookup_are_problems()
+    {
+        var checks = NetworkEvaluator.Checks(T, new NetworkFacts(null, null, false, null, null, null)).ToList();
+        Assert.Equal(CheckState.Problem, checks[0].State);
+        Assert.Equal(CheckState.Problem, checks[3].State);
+        Assert.Equal(CheckState.Unknown, checks[4].State);
+    }
+
+    [Fact]
     public void Overview_gets_one_status_card_led_by_the_worst_line()
     {
         var checks = new List<StatusCheck>

@@ -66,6 +66,16 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         if (theme != "light") return; // the behaviour checks once is enough
         if (!string.IsNullOrEmpty(scanFolder)) A_second_scan_runs(window);
         Report_and_self_test_are_copied_separately(window);
+        Network_check_runs_only_when_asked(window);
+    }
+
+    /// <summary>FR-19: the network card contacts nothing until its button is pressed, then shows its lines.</summary>
+    private static void Network_check_runs_only_when_asked(Window window)
+    {
+        window.FindFirstDescendant(cf => cf.ByAutomationId("TabStatus")).AsTabItem().Select();
+        Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("NetworkResults"))); // hidden before the press
+        Find(window, "CheckNetwork").AsButton().Invoke();
+        Find(window, "NetworkResults", 30);
     }
 
     /// <summary>Owner, 0.1.0 test 3: after one scan, pressing Scan again did nothing.</summary>
@@ -98,10 +108,10 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Finds an element by its id, waiting up to 10 s: a page's controls appear only after its tab is shown.</summary>
-    private static AutomationElement Find(Window window, string id)
+    private static AutomationElement Find(Window window, string id, int seconds = 10)
     {
         AutomationElement? found = null;
-        WaitUntil(() => (found = window.FindFirstDescendant(cf => cf.ByAutomationId(id))) is not null, 10);
+        WaitUntil(() => (found = window.FindFirstDescendant(cf => cf.ByAutomationId(id))) is not null, seconds);
         return found!;
     }
 

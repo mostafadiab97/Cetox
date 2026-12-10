@@ -15,6 +15,9 @@ public sealed class FolderItem
 
     private FolderItem() { }
 
+    /// <summary>Open in the tree. Set before the tree is shown (the top folder starts open); the tree writes it back.</summary>
+    public bool IsExpanded { get; set; }
+
     public FolderItem(SpaceNode node)
     {
         _node = node;

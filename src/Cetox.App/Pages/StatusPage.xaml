@@ -3,6 +3,24 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Windows status (FR-05, FR-06, FR-19, FR-20): one card per area, one row per check, like Windows Security's
        "at a glance" (ui-study.md). Each row: state icon, what was checked, one plain sentence, the state in words. -->
+  <UserControl.Resources>
+    <DataTemplate x:Key="CheckRow">
+      <DockPanel Margin="0,10" AutomationProperties.Name="{Binding Spoken}">
+        <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="0,0,14,0"
+                VerticalAlignment="Top">
+          <Path Style="{StaticResource IconStyle}" Width="14" Height="14" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
+        </Border>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding StateWord}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold"
+                   Foreground="{Binding IconBrush}" Margin="16,2,0,0" VerticalAlignment="Top" />
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" />
+          <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,2,0,0" />
+          <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
+                   Margin="0,4,0,0" />
+        </StackPanel>
+      </DockPanel>
+    </DataTemplate>
+  </UserControl.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
       <DockPanel Margin="0,0,0,4">
@@ -19,31 +37,25 @@
             <StackPanel Margin="{StaticResource SectionGap}">
               <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" />
               <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
-                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <DockPanel Margin="0,10" AutomationProperties.Name="{Binding Spoken}">
-                        <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="0,0,14,0"
-                                VerticalAlignment="Top">
-                          <Path Style="{StaticResource IconStyle}" Width="14" Height="14" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
-                        </Border>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding StateWord}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold"
-                                   Foreground="{Binding IconBrush}" Margin="16,2,0,0" VerticalAlignment="Top" />
-                        <StackPanel>
-                          <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" />
-                          <TextBlock Text="{Binding Summary}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,2,0,0" />
-                          <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
-                                   Margin="0,4,0,0" />
-                        </StackPanel>
-                      </DockPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False" ItemTemplate="{StaticResource CheckRow}" />
               </Border>
             </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      <!-- Network: opt-in (FR-19). Nothing is contacted until the button is pressed. -->
+      <TextBlock x:Name="NetworkLabel" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <TextBlock x:Name="NetworkIntro" Style="{StaticResource BodyStyle}" Margin="0,4,0,12" />
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+            <Button x:Name="NetworkButton" Style="{StaticResource SecondaryButton}" Click="OnCheckNetwork" AutomationProperties.AutomationId="CheckNetwork" />
+            <TextBlock x:Name="NetworkStatus" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+          <ItemsControl x:Name="NetworkRows" Focusable="False" ItemTemplate="{StaticResource CheckRow}" Visibility="Collapsed"
+                        AutomationProperties.AutomationId="NetworkResults" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

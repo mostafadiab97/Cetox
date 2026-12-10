@@ -33,6 +33,10 @@ public partial class StatusPage : UserControl
         Intro.Text = t.StatusIntro;
         RefreshButton.Content = t.LookAgain;
         AutomationProperties.SetName(Areas, t.StatusHeading);
+        NetworkLabel.Text = t.AreaNetwork;
+        NetworkIntro.Text = t.NetworkIntro;
+        NetworkButton.Content = t.CheckNetworkButton;
+        AutomationProperties.SetName(NetworkRows, t.AreaNetwork);
     }
 
     /// <summary>Reads the checks the first time the page opens (they take a moment).</summary>
@@ -74,7 +78,7 @@ public partial class StatusPage : UserControl
         var (attention, problems) = StatusPageModel.Count(checks);
         Summary.Text = t.StatusCounts(attention, problems);
         var areas = new List<Area>();
-        foreach (var area in Enum.GetValues<CheckArea>())
+        foreach (var area in Enum.GetValues<CheckArea>().Where(a => a != CheckArea.Network))
         {
             var rows = checks.Where(c => c.Area == area).Select(ToRow).ToList();
             if (area == CheckArea.Problems && rows.Count == 0)
@@ -95,6 +99,30 @@ public partial class StatusPage : UserControl
             _ => ("ChipStyle", "IconQuestion", "Muted", t.StateUnknown),
         };
         return new Row(c.Title, c.Summary, c.Detail, word, (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush));
+    }
+
+    private async void OnCheckNetwork(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        NetworkButton.IsEnabled = false;
+        NetworkStatus.Text = t.NetworkChecking;
+        try
+        {
+            var checks = NetworkEvaluator.Checks(t, await NetworkProbe.CheckAsync()).ToList();
+            NetworkRows.ItemsSource = checks.Select(ToRow).ToList();
+            NetworkRows.Visibility = Visibility.Visible;
+            NetworkStatus.Text = "";
+            // The report includes the network lines once they were checked.
+            App.State.Status = (App.State.Status ?? []).Where(c => c.Area != CheckArea.Network).Concat(checks).ToList();
+        }
+        catch (Exception ex)
+        {
+            NetworkStatus.Text = t.MeasureFailed(ex.Message);
+        }
+        finally
+        {
+            NetworkButton.IsEnabled = true;
+        }
     }
 
     private static string AreaName(TextSet t, CheckArea a) => a switch
