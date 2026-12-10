@@ -18,8 +18,16 @@ public partial class AboutPage : UserControl
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
         CheckButton.Content = t.CheckForUpdates;
+        WarningsHeading.Text = t.WarningsHeading;
+        WarnLevelLabel.Text = t.WarnLevelLabel;
+        SignInCheckBox.Content = t.CheckAtSignIn;
+        SignInNote.Text = t.CheckAtSignInNote;
+        System.Windows.Automation.AutomationProperties.SetName(WarnLevel, t.WarnLevelLabel);
         _filling = true;
         AutoCheck.IsChecked = App.State.Settings.Load().CheckForUpdatesAtStart == true;
+        foreach (var p in Cetox.Core.Watch.SpaceWarning.Choices) WarnLevel.Items.Add(new ComboBoxItem { Content = t.WarnLevelChoice(p), Tag = p });
+        WarnLevel.SelectedIndex = Array.IndexOf(Cetox.Core.Watch.SpaceWarning.Choices, App.State.WarnPercent);
+        SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
         _filling = false;
         if (Updater.Repository is null)
         {
@@ -36,6 +44,32 @@ public partial class AboutPage : UserControl
         var settings = store.Load();
         settings.CheckForUpdatesAtStart = AutoCheck.IsChecked == true;
         if (!store.Save(settings)) Result.Text = Texts.Current.SettingsNotSaved; // never fail silently
+    }
+
+    private void OnWarnLevel(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || WarnLevel.SelectedItem is not ComboBoxItem { Tag: int percent }) return;
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.WarnBelowPercent = percent;
+        WarningsResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved;
+    }
+
+    /// <summary>Adds or removes the sign-in check (one value in this user's startup list).</summary>
+    private void OnSignInCheck(object sender, RoutedEventArgs e)
+    {
+        if (_filling) return;
+        var on = SignInCheckBox.IsChecked == true;
+        if (Environment.ProcessPath is not { } exe || !Cetox.Windows.SignInCheck.Set(on, exe))
+        {
+            WarningsResult.Text = Texts.Current.SettingsNotSaved;
+            _filling = true;
+            SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
+            _filling = false;
+            return;
+        }
+        WarningsResult.Text = "";
+        App.State.Startup = null; // the startup list shows the new entry next time
     }
 
     private async void OnCheck(object sender, RoutedEventArgs e)

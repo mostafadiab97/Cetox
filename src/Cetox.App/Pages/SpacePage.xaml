@@ -44,6 +44,40 @@
                AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
       <TextBox x:Name="Notes" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}" Margin="0,4,0,12"
                AutomationProperties.AutomationId="ScanNotes" />
+      <!-- Space history (0.4, FR-02): free space per day and what grew since the previous scan of the same folder. -->
+      <Grid x:Name="HistoryRow" Margin="0,0,0,12" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock x:Name="HistoryHeading" Style="{StaticResource SectionLabel}" />
+            <TextBlock x:Name="HistoryEmpty" Style="{StaticResource SmallStyle}" />
+            <ItemsControl x:Name="HistoryBars" Height="70" Focusable="False" AutomationProperties.AutomationId="HistoryBars">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Width="9" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom" CornerRadius="2" Background="{Binding Brush}"
+                          ToolTip="{Binding Spoken}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock x:Name="GrewHeading" Style="{StaticResource SectionLabel}" />
+            <TextBox x:Name="GrewText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="NoWrap"
+                     AutomationProperties.AutomationId="WhatGrew" />
+          </StackPanel>
+        </Border>
+      </Grid>
     </StackPanel>
     <Grid>
       <Grid.ColumnDefinitions>

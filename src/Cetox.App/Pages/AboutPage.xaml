@@ -6,6 +6,19 @@
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
       <TextBlock x:Name="AboutText" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
       <TextBlock x:Name="Version" Style="{StaticResource StrongStyle}" Margin="0,0,0,20" AutomationProperties.AutomationId="Version" />
+      <!-- Space warnings (0.4, FR-02): the user's level and the opt-in check at sign-in. -->
+      <TextBlock x:Name="WarningsHeading" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+        <StackPanel>
+          <DockPanel Margin="0,0,0,12">
+            <ComboBox x:Name="WarnLevel" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnWarnLevel" AutomationProperties.AutomationId="WarnLevel" />
+            <TextBlock x:Name="WarnLevelLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          </DockPanel>
+          <CheckBox x:Name="SignInCheckBox" Checked="OnSignInCheck" Unchecked="OnSignInCheck" AutomationProperties.AutomationId="CheckAtSignIn" />
+          <TextBlock x:Name="SignInNote" Style="{StaticResource SmallStyle}" Margin="30,4,0,0" />
+          <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </Border>
       <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>

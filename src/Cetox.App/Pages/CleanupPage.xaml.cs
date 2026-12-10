@@ -129,7 +129,7 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
-        return new Row(words.Name, words.Explain, words.Loss, size, t.RiskWord(i.Location.Risk), detail,
+        return new Row(words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
             (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush));
     }
 }

@@ -1,0 +1,98 @@
+using System.Text.Json;
+using Cetox.Core.Watch;
+using Microsoft.Win32;
+
+namespace Cetox.Windows;
+
+/// <summary>
+/// Keeps the space history in %APPDATA%\Cetox\history.json. Same rules as the settings file: atomic write, a broken or
+/// newer-format file is set aside (never lost), and a failure to save never stops the app. The file is a cache of
+/// facts; deleting it only empties the charts.
+/// </summary>
+public sealed class HistoryStore(string folder)
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
+
+    public string FilePath => Path.Join(folder, "history.json");
+
+    public static HistoryStore ForCurrentUser() =>
+        new(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox"));
+
+    public SpaceHistory Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new SpaceHistory();
+            var h = JsonSerializer.Deserialize<SpaceHistory>(File.ReadAllText(FilePath), Json);
+            if (h is not null && h.Version == SpaceHistory.FormatVersion) return h;
+            SetAside("other-version"); // a format this Cetox does not know: keep it, start fresh (caches versioned)
+        }
+        catch (JsonException)
+        {
+            SetAside("broken");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+        return new SpaceHistory();
+    }
+
+    public bool Save(SpaceHistory history)
+    {
+        var temp = FilePath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(folder);
+            using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+            {
+                JsonSerializer.Serialize(stream, history, Json);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temp, FilePath, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return false; // a full disk must not stop Cetox (L-04)
+        }
+    }
+
+    private void SetAside(string why)
+    {
+        try { File.Move(FilePath, FilePath + "." + why + "-" + DateTime.Now.ToString("yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture), overwrite: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+}
+
+/// <summary>
+/// The opt-in check at sign-in (FR-02): one value in this user's Run key, visible in Cetox's own startup list and in
+/// Task Manager, removed when the user unticks the box. Nothing else starts Cetox in the background (NFR-09).
+/// </summary>
+public static class SignInCheck
+{
+    public const string ValueName = "Cetox PC space check";
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool IsOn()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+        return key?.GetValue(ValueName) is string;
+    }
+
+    /// <summary>Turns the check on or off. Returns false when Windows refused (policy, no access).</summary>
+    public static bool Set(bool on, string exePath)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
+            if (on) key.SetValue(ValueName, $"\"{exePath}\" --watch", RegistryValueKind.String);
+            else key.DeleteValue(ValueName, throwOnMissingValue: false);
+            return true;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return false;
+        }
+    }
+}

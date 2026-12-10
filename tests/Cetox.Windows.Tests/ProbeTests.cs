@@ -78,6 +78,37 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void History_survives_a_round_trip_and_a_broken_file_is_set_aside()
+    {
+        var store = new HistoryStore(_folder);
+        var h = new Cetox.Core.Watch.SpaceHistory();
+        h.Record([new Cetox.Core.Reports.DriveFacts("C:", 100, 40)], DateTimeOffset.Now);
+        Assert.True(store.Save(h));
+        Assert.Single(store.Load().Points);
+        File.WriteAllText(store.FilePath, "{ not json");
+        Assert.Empty(store.Load().Points);
+        Assert.Single(Directory.GetFiles(_folder, "history.json.broken-*"));
+    }
+
+    [Fact]
+    public void The_sign_in_check_is_one_visible_startup_entry_that_unticking_removes()
+    {
+        var was = SignInCheck.IsOn();
+        try
+        {
+            Assert.True(SignInCheck.Set(true, @"C:\Example\Cetox.exe"));
+            Assert.True(SignInCheck.IsOn());
+            Assert.Contains(StartupProbe.Read(), s => s.Name == SignInCheck.ValueName);
+            Assert.True(SignInCheck.Set(false, @"C:\Example\Cetox.exe"));
+            Assert.False(SignInCheck.IsOn());
+        }
+        finally
+        {
+            if (!was) SignInCheck.Set(false, "");
+        }
+    }
+
+    [Fact]
     public void A_locked_file_is_not_overwritten_with_empty_choices()
     {
         var store = new SettingsStore(_folder);

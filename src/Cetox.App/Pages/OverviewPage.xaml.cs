@@ -86,7 +86,7 @@ public partial class OverviewPage : UserControl
             d.Name,
             d.PercentFree is { } free ? 100 - free : 0,
             d.FreeBytes is { } f && d.TotalBytes is { } all ? t.DriveFreeOf(SizeFormat.Bytes(f), SizeFormat.Bytes(all)) : t.DriveUnreadable,
-            (Style)FindResource(HealthReport.IsLow(d) ? "AttentionBar" : "BarStyle"),
+            (Style)FindResource(Cetox.Core.Watch.SpaceWarning.IsBelow(d, App.State.WarnPercent) ? "AttentionBar" : "BarStyle"),
             $"{d.Name} {HealthReport.DriveLine(t, d)}")).ToList();
 
         _drives = drives;
@@ -99,7 +99,7 @@ public partial class OverviewPage : UserControl
     private void ShowFindings()
     {
         var t = Texts.Current;
-        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup);
+        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History);
         FindingsLabel.Text = t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

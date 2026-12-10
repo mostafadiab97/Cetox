@@ -56,6 +56,9 @@ public sealed class SpaceScanResult
     public required long UnreadableFolders { get; init; }
     public required TimeSpan Elapsed { get; init; }
     public required bool Cancelled { get; init; }
+
+    /// <summary>When the scan ended (for the space history).</summary>
+    public DateTimeOffset Finished { get; init; } = DateTimeOffset.Now;
 }
 
 /// <summary>

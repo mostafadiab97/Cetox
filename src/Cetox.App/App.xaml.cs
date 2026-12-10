@@ -57,6 +57,21 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
+        if (Array.IndexOf(args, "--watch") >= 0)
+        {
+            var drives = WindowsProbe.ReadDrives();
+            State.RecordDrives(drives);
+            if (!drives.Any(d => Cetox.Core.Watch.SpaceWarning.IsBelow(d, State.WarnPercent)))
+            {
+                Shutdown(0);
+                return;
+            }
+        }
+        else
+        {
+            State.RecordDrives(WindowsProbe.ReadDrives());
+        }
         var main = new MainWindow();
         MainWindow = main;
         main.Show();

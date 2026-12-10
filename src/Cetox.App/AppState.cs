@@ -51,6 +51,32 @@ public sealed class AppState
         return Status;
     }
     public SettingsStore Settings { get; } = SettingsStore.ForCurrentUser();
+
+    // ---------- Space history (0.4) ----------
+
+    private readonly HistoryStore _historyStore = HistoryStore.ForCurrentUser();
+    private Cetox.Core.Watch.SpaceHistory? _history;
+
+    /// <summary>Loaded on first use; kept on this PC only.</summary>
+    public Cetox.Core.Watch.SpaceHistory History => _history ??= _historyStore.Load();
+
+    /// <summary>The user's warning level (FR-02).</summary>
+    public int WarnPercent => Settings.Load().WarnBelowPercent is { } p && Cetox.Core.Watch.SpaceWarning.Choices.Contains(p) ? p : Cetox.Core.Watch.SpaceWarning.DefaultPercent;
+
+    /// <summary>Notes today's free space of every drive.</summary>
+    public void RecordDrives(IReadOnlyList<Cetox.Core.Reports.DriveFacts> drives)
+    {
+        History.Record(drives, DateTimeOffset.Now);
+        _historyStore.Save(History);
+    }
+
+    /// <summary>Keeps the folder sizes of a finished scan, for "what grew".</summary>
+    public void RecordScan(SpaceScanResult scan)
+    {
+        History.Record(scan);
+        History.Record(WindowsProbe.ReadDrives(), DateTimeOffset.Now);
+        _historyStore.Save(History);
+    }
     public Updater Updater { get; } = new();
 
     public static string AppVersion =>

@@ -1,0 +1,129 @@
+using Cetox.Core.Reports;
+using Cetox.Core.Space;
+
+namespace Cetox.Core.Watch;
+
+/// <summary>Free space of one drive on one day (the last reading of that day).</summary>
+public sealed record DrivePoint(DateOnly Day, string Drive, long Free, long Total);
+
+/// <summary>Folder sizes of one scan, kept small: folders of at least <see cref="SpaceHistory.SnapshotMin"/>, up to
+/// <see cref="SpaceHistory.SnapshotDepth"/> levels below the scanned folder. Paths are relative to it.</summary>
+public sealed record ScanSnapshot(string Root, DateTimeOffset Time, Dictionary<string, long> Folders);
+
+/// <summary>One folder that grew between two scans.</summary>
+public sealed record Growth(string Path, long Before, long After)
+{
+    public long Delta => After - Before;
+}
+
+/// <summary>
+/// Space history (FR-02, D-005): free space per drive per day, and folder sizes of past scans to show "what grew".
+/// Kept on this PC only (%APPDATA%\Cetox\history.json); folder names never leave it except in a report the user copies.
+/// </summary>
+public sealed class SpaceHistory
+{
+    public const int FormatVersion = 1;
+    public const int DaysKept = 400;
+    public const int ScansKeptPerRoot = 10;
+    public const long SnapshotMin = 50L << 20;
+    public const int SnapshotDepth = 3;
+
+    /// <summary>A folder must grow at least this much to be listed.</summary>
+    public const long GrowthMin = 100L << 20;
+
+    /// <summary>Free space dropping this much within <see cref="DropWindow"/> is worth a look, before the drive is full.</summary>
+    public const long DropWarn = 5L << 30;
+
+    public static readonly TimeSpan DropWindow = TimeSpan.FromDays(7);
+
+    public int Version { get; set; } = FormatVersion;
+    public List<DrivePoint> Points { get; set; } = [];
+    public List<ScanSnapshot> Scans { get; set; } = [];
+
+    /// <summary>Records today's free space of each drive (replaces an earlier reading of the same day).</summary>
+    public void Record(IEnumerable<DriveFacts> drives, DateTimeOffset now)
+    {
+        var today = DateOnly.FromDateTime(now.LocalDateTime);
+        foreach (var d in drives)
+        {
+            if (d.FreeBytes is not { } free || d.TotalBytes is not { } total) continue;
+            Points.RemoveAll(p => p.Day == today && p.Drive.Equals(d.Name, StringComparison.OrdinalIgnoreCase));
+            Points.Add(new DrivePoint(today, d.Name, free, total));
+        }
+        Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept));
+    }
+
+    /// <summary>Keeps the folder sizes of a finished scan (an incomplete scan would show false shrinking).</summary>
+    public void Record(SpaceScanResult scan)
+    {
+        if (scan.Root.Incomplete) return;
+        Scans.Add(Snapshot(scan));
+        var mine = Scans.Where(s => SameRoot(s.Root, scan.Root.FullPath)).OrderBy(s => s.Time).ToList();
+        foreach (var old in mine.Take(Math.Max(0, mine.Count - ScansKeptPerRoot))) Scans.Remove(old);
+    }
+
+    public static ScanSnapshot Snapshot(SpaceScanResult scan)
+    {
+        var folders = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        void Visit(SpaceNode node, string rel, int depth)
+        {
+            foreach (var c in node.Children)
+            {
+                if (c.Size < SnapshotMin || c.IsLink) continue;
+                var path = rel.Length == 0 ? c.Name : rel + "\\" + c.Name;
+                folders[path] = c.Size;
+                if (depth < SnapshotDepth) Visit(c, path, depth + 1);
+            }
+        }
+        Visit(scan.Root, "", 1);
+        return new ScanSnapshot(scan.Root.FullPath, scan.Finished, folders);
+    }
+
+    /// <summary>The scan of the same folder before the newest one, if any.</summary>
+    public (ScanSnapshot Before, ScanSnapshot After)? LastTwo(string root)
+    {
+        var mine = Scans.Where(s => SameRoot(s.Root, root)).OrderBy(s => s.Time).ToList();
+        return mine.Count < 2 ? null : (mine[^2], mine[^1]);
+    }
+
+    /// <summary>Folders that grew by at least <see cref="GrowthMin"/>, most first. A folder is left out when one of its
+    /// subfolders explains most (80 %) of its growth, so the list points at the real place.</summary>
+    public static IReadOnlyList<Growth> Grew(ScanSnapshot before, ScanSnapshot after)
+    {
+        var grew = after.Folders
+            .Select(kv => new Growth(kv.Key, before.Folders.TryGetValue(kv.Key, out var b) ? b : 0, kv.Value))
+            .Where(g => g.Delta >= GrowthMin)
+            .ToList();
+        return grew.Where(g => !grew.Any(c => c.Path.StartsWith(g.Path + "\\", StringComparison.OrdinalIgnoreCase) && c.Delta >= g.Delta * 0.8))
+            .OrderByDescending(g => g.Delta).ToList();
+    }
+
+    /// <summary>The last <paramref name="days"/> days of one drive, oldest first (days without a reading are skipped).</summary>
+    public IReadOnlyList<DrivePoint> Daily(string drive, int days, DateTimeOffset now)
+    {
+        var from = DateOnly.FromDateTime(now.LocalDateTime).AddDays(-days + 1);
+        return Points.Where(p => p.Drive.Equals(drive, StringComparison.OrdinalIgnoreCase) && p.Day >= from).OrderBy(p => p.Day).ToList();
+    }
+
+    /// <summary>How much free space a drive lost over <see cref="DropWindow"/> (positive = less free now), or null
+    /// without a reading that old.</summary>
+    public long? Dropped(string drive, DateTimeOffset now)
+    {
+        var points = Points.Where(p => p.Drive.Equals(drive, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Day).ToList();
+        if (points.Count < 2) return null;
+        var since = DateOnly.FromDateTime(now.LocalDateTime).AddDays(-(int)DropWindow.TotalDays);
+        var start = points.LastOrDefault(p => p.Day <= since) ?? (points[0].Day <= since.AddDays(2) ? points[0] : null);
+        return start is null ? null : start.Free - points[^1].Free;
+    }
+
+    private static bool SameRoot(string a, string b) => a.TrimEnd('\\').Equals(b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>The user's warning level (FR-02: "warn early at a user-chosen level").</summary>
+public static class SpaceWarning
+{
+    public const int DefaultPercent = 10;
+    public static readonly int[] Choices = [5, 10, 15, 20, 25];
+
+    public static bool IsBelow(DriveFacts d, int percent) => d.PercentFree is { } p && p < percent;
+}

@@ -33,7 +33,7 @@ public sealed record TextSet
     public required string LowSpaceWarning { get; init; }
     public required Func<string, string> ScanDrive { get; init; }
     public required Func<string, string, string, double, string> FindingLowSpaceTitle { get; init; }
-    public required string FindingLowSpaceDetail { get; init; }
+    public required Func<int, string> FindingLowSpaceDetail { get; init; }
     public required Func<int, string> FindingStartupTitle { get; init; }
     public required string FindingStartupDetail { get; init; }
     public required string ReviewAction { get; init; }
@@ -246,6 +246,22 @@ public sealed record TextSet
     public required string FindingCleanupDetail { get; init; }
     public required string CleanupReportHeading { get; init; }
     public required string LooksOnlyNote { get; init; }
+    // Space history and warnings (0.4)
+    public required Func<string, string, string> FindingDropTitle { get; init; }
+    public required string FindingDropDetail { get; init; }
+    public required Func<string, string> HistoryHeading { get; init; }
+    public required string HistoryEmpty { get; init; }
+    public required Func<DateOnly, string, string> HistoryBar { get; init; }
+    public required Func<DateTimeOffset, string> GrewHeading { get; init; }
+    public required string GrewNothing { get; init; }
+    public required Func<string, string, string> GrewLine { get; init; }
+    public required string WarningsHeading { get; init; }
+    public required string WarnLevelLabel { get; init; }
+    public required Func<int, string> WarnLevelChoice { get; init; }
+    public required string CheckAtSignIn { get; init; }
+    public required string CheckAtSignInNote { get; init; }
+    public required string WatchStartupName { get; init; }
+    public required string IfRemoved { get; init; }
     public required string NetworkIntro { get; init; }
     public required string CheckNetworkButton { get; init; }
     public required string NetworkChecking { get; init; }
@@ -298,7 +314,7 @@ public static class Texts
         LowSpaceWarning = "Less than 10% free. Windows can slow down or misbehave when its drive is this full.",
         ScanDrive = drive => $"See what fills {drive}",
         FindingLowSpaceTitle = (drive, free, total, pct) => $"{drive} has {free} free of {total} ({pct:0.0}%)",
-        FindingLowSpaceDetail = "Below 10% free, Windows updates can fail and the PC can slow down.",
+        FindingLowSpaceDetail = level => level <= 10 ? $"Below {level}% free, Windows updates can fail and the PC can slow down." : $"Below your warning level of {level}% free.",
         FindingStartupTitle = n => $"{n} programs start when you sign in",
         FindingStartupDetail = "Each one adds a little to the sign-in time. You can review them now; turning them off comes later.",
         ReviewAction = "Review",
@@ -601,6 +617,21 @@ public static class Texts
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
         LooksOnlyNote = "This version only looks. Removing, with your approval and a choice of Recycle Bin or holding area, comes in a later version.",
+        FindingDropTitle = (drive, lost) => $"{drive} lost {lost} of free space in a week",
+        FindingDropDetail = "At this pace the drive fills up soon. A scan shows what grew.",
+        HistoryHeading = drive => $"Free space on {drive}, last 30 days",
+        HistoryEmpty = "Cetox notes free space each day it runs; the chart fills from the second day.",
+        HistoryBar = (day, free) => $"{day:d MMM}: {free} free",
+        GrewHeading = since => $"What grew since the scan of {since:d MMM, HH:mm}",
+        GrewNothing = "No folder grew by 100 MB or more since the last scan.",
+        GrewLine = (path, delta) => $"+{delta}   {path}",
+        WarningsHeading = "Space warnings",
+        WarnLevelLabel = "Warn me when a drive has less free space than",
+        WarnLevelChoice = p => $"{p}%",
+        CheckAtSignIn = "Check free space when I sign in",
+        CheckAtSignInNote = "Cetox then starts briefly at sign-in, notes the free space and opens only when a drive is below your level. It appears in your startup apps, and unticking removes it.",
+        WatchStartupName = "Cetox PC space check",
+        IfRemoved = "If removed: ",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",
         NetworkChecking = "Checking the network…",

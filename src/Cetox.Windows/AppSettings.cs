@@ -8,6 +8,9 @@ public sealed class AppSettings
     /// <summary>null = not asked yet (the first start asks, P-001).</summary>
     public bool? CheckForUpdatesAtStart { get; set; }
 
+    /// <summary>Warn when a drive has less free space than this percentage (FR-02); null = the default (10 %).</summary>
+    public int? WarnBelowPercent { get; set; }
+
     /// <summary>Keys written by a newer Cetox, kept as they are.</summary>
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

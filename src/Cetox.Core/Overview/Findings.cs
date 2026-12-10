@@ -21,9 +21,18 @@ public static class Findings
     public const int StartupNoticeFrom = 6;
 
     public static IReadOnlyList<Finding> Build(TextSet t, IReadOnlyList<DriveFacts> drives, IReadOnlyList<StartupItem>? startup,
-        IReadOnlyList<StatusCheck>? status = null, IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? cleanup = null)
+        IReadOnlyList<StatusCheck>? status = null, IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? cleanup = null,
+        int warnPercent = Cetox.Core.Watch.SpaceWarning.DefaultPercent, Cetox.Core.Watch.SpaceHistory? history = null, DateTimeOffset? now = null)
     {
         var list = new List<Finding>();
+        if (history is not null)
+        {
+            // Early warning (FR-02): free space falling fast, before the drive is below the warning level.
+            foreach (var d in drives.Where(d => !Cetox.Core.Watch.SpaceWarning.IsBelow(d, warnPercent)))
+                if (history.Dropped(d.Name, now ?? DateTimeOffset.Now) is { } lost && lost >= Cetox.Core.Watch.SpaceHistory.DropWarn)
+                    list.Add(new Finding(FindingLevel.Attention, t.FindingDropTitle(d.Name, SizeFormat.Bytes(lost)), t.FindingDropDetail,
+                        FindingTarget.Space, t.ScanDrive(d.Name), d.Name + "\\"));
+        }
         if (cleanup is not null && Cetox.Core.Cleanup.CleanupSummary.ByRisk(cleanup)[Cetox.Core.Cleanup.CleanupRisk.Safe] is var safe
             && safe >= Cetox.Core.Cleanup.CleanupSummary.WorthMentioning)
             list.Add(new Finding(FindingLevel.Info, t.FindingCleanupTitle(SizeFormat.Bytes(safe)), t.FindingCleanupDetail, FindingTarget.Cleanup, t.ReviewAction, null));
@@ -36,11 +45,11 @@ public static class Findings
                 list.Add(new Finding(problems > 0 ? FindingLevel.Problem : FindingLevel.Attention, t.FindingStatusTitle(problems, attention),
                     $"{worst.Title}: {worst.Summary}", FindingTarget.Status, t.OpenAction, null));
         }
-        foreach (var d in drives.Where(HealthReport.IsLow).OrderBy(d => d.PercentFree))
+        foreach (var d in drives.Where(d => Cetox.Core.Watch.SpaceWarning.IsBelow(d, warnPercent)).OrderBy(d => d.PercentFree))
         {
             list.Add(new Finding(FindingLevel.Attention,
                 t.FindingLowSpaceTitle(d.Name, SizeFormat.Bytes(d.FreeBytes!.Value), SizeFormat.Bytes(d.TotalBytes!.Value), d.PercentFree!.Value),
-                t.FindingLowSpaceDetail, FindingTarget.Space, t.ScanDrive(d.Name), d.Name + "\\"));
+                t.FindingLowSpaceDetail(warnPercent), FindingTarget.Space, t.ScanDrive(d.Name), d.Name + "\\"));
         }
         var enabled = startup?.Count(s => s.Enabled) ?? 0;
         if (enabled >= StartupNoticeFrom)

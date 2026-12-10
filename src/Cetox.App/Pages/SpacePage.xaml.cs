@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Cetox.Core;
 using Cetox.Core.Space;
 using Cetox.Windows;
@@ -78,6 +79,8 @@ public partial class SpacePage : UserControl
             if (_cancel != mine) return;
             App.State.LastScan = result;
             Show(result);
+            App.State.RecordScan(result);
+            ShowHistory(result.Root.FullPath);
         }
         catch (Exception ex)
         {
@@ -131,6 +134,44 @@ public partial class SpacePage : UserControl
 
     /// <summary>Opens the folder of the selected file or tree row in Explorer (the Shell opens it; Cetox starts no
     /// command window, L-01).</summary>
+    public sealed record HistoryBar(double Height, Brush Brush, string Spoken)
+    {
+        public override string ToString() => Spoken;
+    }
+
+    /// <summary>Free space of the scanned drive over 30 days, and what grew since the previous scan of this folder.</summary>
+    private void ShowHistory(string root)
+    {
+        var t = Texts.Current;
+        var history = App.State.History;
+        var drive = Path.GetPathRoot(root)?.TrimEnd('\\') ?? root;
+        var days = history.Daily(drive, 30, DateTimeOffset.Now);
+        HistoryHeading.Text = t.HistoryHeading(drive);
+        HistoryEmpty.Text = days.Count < 2 ? t.HistoryEmpty : "";
+        var most = days.Count == 0 ? 1 : Math.Max(1, days.Max(d => d.Total));
+        var level = App.State.WarnPercent;
+        HistoryBars.ItemsSource = days.Select(d => new HistoryBar(
+            Math.Max(2, 70.0 * d.Free / most),
+            (Brush)FindResource(100.0 * d.Free / Math.Max(1, d.Total) < level ? "Attention" : "BarFill"),
+            t.HistoryBar(d.Day, SizeFormat.Bytes(d.Free)))).ToList();
+        HistoryBars.Visibility = days.Count >= 2 ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(HistoryBars, t.HistoryHeading(drive));
+
+        if (history.LastTwo(root) is { } pair)
+        {
+            GrewHeading.Text = t.GrewHeading(pair.Before.Time.ToLocalTime());
+            var grew = Cetox.Core.Watch.SpaceHistory.Grew(pair.Before, pair.After).Take(6).ToList();
+            GrewText.Text = grew.Count == 0 ? t.GrewNothing
+                : string.Join(Environment.NewLine, grew.Select(g => t.GrewLine(Path.Join(root, g.Path), SizeFormat.Bytes(g.Delta))));
+        }
+        else
+        {
+            GrewHeading.Text = "";
+            GrewText.Text = "";
+        }
+        HistoryRow.Visibility = Visibility.Visible;
+    }
+
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
         var folder = Files.SelectedItem is FileRow f ? f.Folder
