@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-10, 23:30 — light and dark buttons (owner)
+
+- [ ] **9. Light / Dark buttons inside Cetox, as version 0.4.1 (before the 0.5 code).** The owner wants to switch the
+  look in the app itself. Build a small three-way choice at the bottom of the sidebar: **System · Light · Dark**
+  (System pre-selected, as today: follows Windows; P-001). The window repaints at once, no restart; the choice is
+  remembered in the settings file and used at the next start; `--theme` still wins for tests. High contrast still
+  overrides everything. Keyboard and screen reader: one group with a name, arrow keys move, the selected one is
+  announced; it must look right in glass and solid, Light and Dark, and pass Axe. Words in `Texts.cs`. Brand's
+  drawing is not needed; follow the selected-menu style. Bundle the four small 0.4 review findings and the empty
+  "What grew" box in Light. Release loop as usual, at most 5 steps; **do not publish**, report when green.
+  0.5 stays its own release (D-041); the 0.5 spike may go on in parallel on `v0.5`.
+
 ## 2026-12-10, 23:10 — 0.4.0 published
 
 - [ ] **8. 0.4.0: the owner said yes (23:08); the Project Lead published it.** `main` was fast-forwarded to `v0.4`
