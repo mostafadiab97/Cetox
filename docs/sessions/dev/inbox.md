@@ -2,6 +2,16 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-10, 23:35 — two more for 0.4.1 (owner)
+
+- [ ] **10. Add to 0.4.1 (with item 9):**
+  - **Sidebar logo without tile:** use the transparent coconuts there too, by the same rule as the About banner:
+    blue coconut in Light, glowing coconut in Dark (high contrast: glowing on a dark theme, blue on a light one).
+    Same 36 px size; check it at 100 % and 150 % scaling. The app, taskbar and installer icon stay the light tile.
+  - **Tagline in the About banner:** "Feeling C sick? Cetox." (the owner's pun on the C: drive and the name). Put
+    it in the banner under "Cetox PC", above the product sentence; text in `Texts.cs`; 4.5 : 1 like all text.
+  Update step 2 of the 0.4.1 checklist to cover both.
+
 ## 2026-12-10, 23:30 — light and dark buttons (owner)
 
 - [ ] **9. Light / Dark buttons inside Cetox, as version 0.4.1 (before the 0.5 code).** The owner wants to switch the

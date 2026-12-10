@@ -4,6 +4,14 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-10, 23:35 — owner's choices for the brand sheet
+
+- [ ] **5. Record in `brand-sheet.md`:** (a) the tagline **"Feeling C sick? Cetox."** (owner's pun on the C: drive
+  and the name), shown in the About banner; note where else it may be used later (store page, website) and that it
+  is English-only for now (say if it can be carried into Arabic); (b) the sidebar logo is now the transparent coconut
+  (blue in Light, glowing in Dark), the tiles stay for the app icon; (c) the whole window is glass over Cetox's own
+  background (D-042, D-043), replacing "content solid" in v3. No new pictures needed unless you see a problem.
+
 ## 2026-12-10
 
 - [ ] **4. Name check (report only).** "Cetox" / "Cetox PC" is a working name (D-016). Search the web for clashes: other
