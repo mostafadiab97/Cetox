@@ -19,6 +19,17 @@ public sealed class AppState
     /// <summary>The opt-in network lines, kept apart so a new status reading never drops them from the report.</summary>
     public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Network { get; set; }
 
+    /// <summary>The last "what could be cleaned" look (0.3), for the report and the Overview.</summary>
+    public IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup { get; private set; }
+
+    public event Action? CleanupChanged;
+
+    public void SetCleanup(IReadOnlyList<Cetox.Core.Cleanup.CleanupItem> items)
+    {
+        Cleanup = items;
+        CleanupChanged?.Invoke();
+    }
+
     /// <summary>Raised (on the window's thread) after each new Windows status reading.</summary>
     public event Action? StatusChanged;
 
@@ -48,5 +59,5 @@ public sealed class AppState
     public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []]));
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup));
 }

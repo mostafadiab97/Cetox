@@ -25,6 +25,9 @@
       <TabItem x:Name="TabSpace" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabSpace">
         <pages:SpacePage x:Name="Space" />
       </TabItem>
+      <TabItem x:Name="TabCleanup" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabCleanup">
+        <pages:CleanupPage x:Name="Cleanup" />
+      </TabItem>
       <TabItem x:Name="TabStartup" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabStartup">
         <pages:StartupPage x:Name="Startup" />
       </TabItem>

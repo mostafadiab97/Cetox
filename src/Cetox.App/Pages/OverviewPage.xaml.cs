@@ -53,6 +53,7 @@ public partial class OverviewPage : UserControl
         AutomationProperties.SetName(WindowsTile, t.TileWindows);
         Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
         App.State.StatusChanged += ShowFindings; // a reading from either page updates the cards
+        App.State.CleanupChanged += ShowFindings;
         ShowQuickFacts();
     }
 
@@ -98,7 +99,7 @@ public partial class OverviewPage : UserControl
     private void ShowFindings()
     {
         var t = Texts.Current;
-        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status);
+        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup);
         FindingsLabel.Text = t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -118,6 +119,7 @@ public partial class OverviewPage : UserControl
             FindingTarget.Space => "IconDisk",
             FindingTarget.Startup => "IconPower",
             FindingTarget.Running => "IconPulse",
+            FindingTarget.Cleanup => "IconClean",
             _ => "IconShield",
         };
         return new FindingRow(f, f.Title, f.Detail, f.Action, (Style)FindResource(chip), (Geometry)FindResource(icon),

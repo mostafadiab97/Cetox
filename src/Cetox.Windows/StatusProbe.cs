@@ -195,11 +195,13 @@ public static class StatusProbe
     private static IReadOnlyList<DiskFacts> Disks()
     {
         var list = new List<DiskFacts>();
-        foreach (var o in Query(@"root\Microsoft\Windows\Storage", "SELECT FriendlyName, MediaType, HealthStatus FROM MSFT_PhysicalDisk"))
+        foreach (var o in Query(@"root\Microsoft\Windows\Storage", "SELECT DeviceId, FriendlyName, MediaType, HealthStatus, BusType FROM MSFT_PhysicalDisk"))
         {
+            var number = int.TryParse(o["DeviceId"] as string, out var n) ? n : (int?)null;
+            var removable = o["BusType"] is ushort bus && bus is 7 or 12 or 13; // USB, SD, MMC
             var media = o["MediaType"] is ushort m ? m switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => null } : null;
             var health = o["HealthStatus"] is ushort h ? h switch { 0 => DiskHealth.Healthy, 1 => DiskHealth.Warning, 2 => DiskHealth.Unhealthy, _ => DiskHealth.Unknown } : DiskHealth.Unknown;
-            list.Add(new(o["FriendlyName"] as string ?? "?", media, health));
+            list.Add(new(o["FriendlyName"] as string ?? "?", media, health, number, removable));
         }
         return list;
     }

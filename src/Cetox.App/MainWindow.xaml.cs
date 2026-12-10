@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         Nav.Tag = t.AppTitle;
         NavHeader(TabOverview, "IconHome", t.NavOverview);
         NavHeader(TabSpace, "IconDisk", t.NavSpace);
+        NavHeader(TabCleanup, "IconClean", t.NavCleanup);
         NavHeader(TabStartup, "IconPower", t.NavStartup);
         NavHeader(TabRunning, "IconPulse", t.NavRunning);
         NavHeader(TabStatus, "IconShield", t.NavStatus);
@@ -37,6 +38,7 @@ public partial class MainWindow : Window
             Cetox.Core.Overview.FindingTarget.Startup => TabStartup,
             Cetox.Core.Overview.FindingTarget.Running => TabRunning,
             Cetox.Core.Overview.FindingTarget.Status => TabStatus,
+            Cetox.Core.Overview.FindingTarget.Cleanup => TabCleanup,
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;

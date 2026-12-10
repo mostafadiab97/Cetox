@@ -1,0 +1,127 @@
+namespace Cetox.Core.Cleanup;
+
+/// <summary>How careful the user should be (FR-09). Every level is shown with an icon and words, never colour alone.</summary>
+public enum CleanupRisk
+{
+    /// <summary>Rebuilt or re-downloaded by itself; nothing of yours is lost.</summary>
+    Safe,
+    /// <summary>Usually fine, but has a cost (re-download, slower first start, needs internet) or needs the app closed.</summary>
+    CheckFirst,
+    /// <summary>Your own files: only you can decide.</summary>
+    YourFiles,
+    /// <summary>Windows files that only an administrator can remove: listed for IT.</summary>
+    AdminOnly,
+}
+
+public enum CleanupGroup { Temporary, Browsers, Apps, Developer, Cloud, Windows, YourFiles }
+
+/// <summary>
+/// One place that may hold cleanable data. <see cref="Paths"/> use tokens ({LocalAppData}, {AppData}, {UserProfile},
+/// {Temp}, {Windows}, {SystemDrive}, {ProgramData}) and "*" for any one folder name. A path may name a file.
+/// <see cref="Scanner"/> marks places measured by a special reader (Recycle Bin, OneDrive, duplicates, ...).
+/// </summary>
+public sealed record CleanupLocation(string Id, CleanupGroup Group, CleanupRisk Risk, IReadOnlyList<string> Paths,
+    TimeSpan? OlderThan = null, string? FilePattern = null, string? Scanner = null);
+
+/// <summary>The places Cetox looks at (FR-08). Version 0.3 only measures them; nothing is removed before 0.5.</summary>
+public static class CleanupCatalog
+{
+    public const string RecycleBin = "recycle-bin";
+    public const string OneDrive = "onedrive-local";
+    public const string OldDownloads = "old-downloads";
+    public const string BigOldFiles = "big-old-files";
+    public const string Duplicates = "duplicates";
+    public const string Leftovers = "leftovers";
+
+    private static readonly TimeSpan Day = TimeSpan.FromDays(1);
+
+    public static readonly IReadOnlyList<CleanupLocation> All =
+    [
+        // Temporary files
+        new("user-temp", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{Temp}"], OlderThan: Day),
+        new("error-reports", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\WER", @"{LocalAppData}\CrashDumps"]),
+        new("thumbnails", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\Explorer"], FilePattern: "thumbcache_*.db"),
+        new("internet-cache", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\INetCache"]),
+
+        // Browsers: caches only. Passwords, cookies (sign-ins), history and bookmarks are never part of these.
+        new("chrome-cache", CleanupGroup.Browsers, CleanupRisk.Safe,
+            [@"{LocalAppData}\Google\Chrome\User Data\*\Cache", @"{LocalAppData}\Google\Chrome\User Data\*\Code Cache", @"{LocalAppData}\Google\Chrome\User Data\*\GPUCache"]),
+        new("edge-cache", CleanupGroup.Browsers, CleanupRisk.Safe,
+            [@"{LocalAppData}\Microsoft\Edge\User Data\*\Cache", @"{LocalAppData}\Microsoft\Edge\User Data\*\Code Cache", @"{LocalAppData}\Microsoft\Edge\User Data\*\GPUCache"]),
+        new("firefox-cache", CleanupGroup.Browsers, CleanupRisk.Safe, [@"{LocalAppData}\Mozilla\Firefox\Profiles\*\cache2"]),
+
+        // App caches: rebuilt by the app; best removed while the app is closed.
+        new("teams-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst,
+            [@"{AppData}\Microsoft\Teams\Cache", @"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
+        new("vscode-cache", CleanupGroup.Apps, CleanupRisk.Safe,
+            [@"{AppData}\Code\Cache", @"{AppData}\Code\CachedData", @"{AppData}\Code\Code Cache", @"{AppData}\Code\CachedExtensionVSIXs"]),
+        new("chat-media-cache", CleanupGroup.Apps, CleanupRisk.Safe,
+            [@"{AppData}\discord\Cache", @"{AppData}\Slack\Cache", @"{LocalAppData}\Spotify\Data"]),
+
+        // Developer caches: downloaded again by the next build (slower once, needs internet).
+        new("package-caches", CleanupGroup.Developer, CleanupRisk.CheckFirst,
+            [@"{LocalAppData}\npm-cache", @"{LocalAppData}\Yarn\Cache", @"{LocalAppData}\pip\Cache", @"{UserProfile}\.nuget\packages",
+             @"{UserProfile}\.gradle\caches", @"{UserProfile}\.m2\repository", @"{UserProfile}\.cargo\registry\cache"]),
+        new("embedded-tool-caches", CleanupGroup.Developer, CleanupRisk.CheckFirst,
+            [@"{UserProfile}\STM32Cube\Repository", @"{LocalAppData}\Arduino15\staging"]),
+
+        // Cloud
+        new(OneDrive, CleanupGroup.Cloud, CleanupRisk.CheckFirst, [], Scanner: OneDrive),
+
+        // Windows: listed for IT (removing needs administrator rights, FR-16)
+        new("windows-temp", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\Temp"]),
+        new("update-downloads", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\SoftwareDistribution\Download"]),
+        new("windows-old", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\Windows.old"]),
+        new("memory-dumps", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\MEMORY.DMP", @"{Windows}\Minidump", @"{Windows}\LiveKernelReports"]),
+        new("hibernation-file", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\hiberfil.sys"]),
+
+        // Your files: only you can decide
+        new(RecycleBin, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: RecycleBin),
+        new(OldDownloads, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [@"{UserProfile}\Downloads"], OlderThan: TimeSpan.FromDays(90), Scanner: OldDownloads),
+        new(BigOldFiles, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: BigOldFiles),
+        new(Duplicates, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: Duplicates),
+        new(Leftovers, CleanupGroup.YourFiles, CleanupRisk.CheckFirst, [], Scanner: Leftovers),
+    ];
+
+    /// <summary>Turns a catalog path into real folders: tokens replaced, "*" expanded to every folder that exists.</summary>
+    public static IEnumerable<string> Expand(string pattern, IReadOnlyDictionary<string, string> tokens)
+    {
+        var path = pattern;
+        foreach (var (key, value) in tokens) path = path.Replace("{" + key + "}", value, StringComparison.OrdinalIgnoreCase);
+        if (path.Contains('{', StringComparison.Ordinal)) yield break; // a token this PC does not have
+        var parts = path.Split('\\');
+        IEnumerable<string> current = [parts[0] + "\\"];
+        for (var i = 1; i < parts.Length; i++)
+        {
+            var part = parts[i];
+            if (part.Length == 0) continue;
+            current = part == "*"
+                ? current.SelectMany(SafeSubfolders)
+                : current.Select(c => Path.Join(c, part));
+        }
+        foreach (var p in current)
+            if (Directory.Exists(p) || File.Exists(p)) yield return p;
+    }
+
+    private static IEnumerable<string> SafeSubfolders(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder) ? Directory.GetDirectories(folder) : [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+}
+
+/// <summary>Totals per risk level, for the tiles and the Overview card.</summary>
+public static class CleanupSummary
+{
+    public static IReadOnlyDictionary<CleanupRisk, long> ByRisk(IEnumerable<CleanupItem> items) =>
+        Enum.GetValues<CleanupRisk>().ToDictionary(r => r, r => items.Where(i => i.Location.Risk == r).Sum(i => i.Bytes));
+
+    /// <summary>The Overview mentions safe cleaning from this much on (smaller amounts are not worth a card).</summary>
+    public const long WorthMentioning = 1L << 30;
+}

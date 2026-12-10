@@ -6,7 +6,7 @@ namespace Cetox.Core.Overview;
 
 public enum FindingLevel { Info, Attention, Problem }
 
-public enum FindingTarget { Space, Startup, Running, Status }
+public enum FindingTarget { Space, Startup, Running, Status, Cleanup }
 
 /// <summary>One card in "Worth a look" (D-028): a fact as the title, one plain sentence why it matters, and the page
 /// that shows more. <see cref="Argument"/> is the folder to scan for a <see cref="FindingTarget.Space"/> card.</summary>
@@ -21,9 +21,12 @@ public static class Findings
     public const int StartupNoticeFrom = 6;
 
     public static IReadOnlyList<Finding> Build(TextSet t, IReadOnlyList<DriveFacts> drives, IReadOnlyList<StartupItem>? startup,
-        IReadOnlyList<StatusCheck>? status = null)
+        IReadOnlyList<StatusCheck>? status = null, IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? cleanup = null)
     {
         var list = new List<Finding>();
+        if (cleanup is not null && Cetox.Core.Cleanup.CleanupSummary.ByRisk(cleanup)[Cetox.Core.Cleanup.CleanupRisk.Safe] is var safe
+            && safe >= Cetox.Core.Cleanup.CleanupSummary.WorthMentioning)
+            list.Add(new Finding(FindingLevel.Info, t.FindingCleanupTitle(SizeFormat.Bytes(safe)), t.FindingCleanupDetail, FindingTarget.Cleanup, t.ReviewAction, null));
         if (status is not null)
         {
             // One card for the whole Windows status page, led by its most serious line.

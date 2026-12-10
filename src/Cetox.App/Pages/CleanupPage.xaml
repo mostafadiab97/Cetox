@@ -1,0 +1,80 @@
+<UserControl x:Class="Cetox.App.Pages.CleanupPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- What could be cleaned (FR-08, FR-09): one card per group, one row per place with size, risk in words and what
+       removing it would cost. Look only: nothing is removed in this version. -->
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
+      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,4" />
+      <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="0,0,0,16" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <Button x:Name="LookButton" Style="{StaticResource PrimaryButton}" Click="OnLook" AutomationProperties.AutomationId="CleanupLook" />
+        <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="CleanupStop" />
+      </StackPanel>
+      <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"
+               AutomationProperties.AutomationId="CleanupStatus" />
+      <UniformGrid x:Name="Tiles" Rows="1" Columns="4" Margin="0,0,0,20" Visibility="Collapsed">
+        <Border Style="{StaticResource TileStyle}" Margin="0,0,10,0">
+          <StackPanel>
+            <TextBlock x:Name="SafeLabel" Style="{StaticResource SmallStyle}" />
+            <TextBlock x:Name="SafeFigure" Style="{StaticResource FigureStyle}" FontSize="18" AutomationProperties.AutomationId="SafeTotal" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
+          <StackPanel>
+            <TextBlock x:Name="CheckLabel" Style="{StaticResource SmallStyle}" />
+            <TextBlock x:Name="CheckFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
+          <StackPanel>
+            <TextBlock x:Name="YoursLabel" Style="{StaticResource SmallStyle}" />
+            <TextBlock x:Name="YoursFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource TileStyle}" Margin="10,0,0,0">
+          <StackPanel>
+            <TextBlock x:Name="AdminLabel" Style="{StaticResource SmallStyle}" />
+            <TextBlock x:Name="AdminFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+      <ItemsControl x:Name="Groups" Focusable="False" AutomationProperties.AutomationId="CleanupGroups">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="{StaticResource SectionGap}">
+              <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" />
+              <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <DockPanel Margin="0,12" AutomationProperties.Name="{Binding Spoken}">
+                        <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="0,0,14,0"
+                                VerticalAlignment="Top">
+                          <Path Style="{StaticResource IconStyle}" Width="14" Height="14" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
+                        </Border>
+                        <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" MinWidth="110">
+                          <TextBlock Text="{Binding SizeText}" Style="{StaticResource StrongStyle}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
+                          <TextBlock Text="{Binding RiskWord}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold" Foreground="{Binding IconBrush}"
+                                     TextAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" Style="{StaticResource StrongStyle}" />
+                          <TextBlock Text="{Binding Explain}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,2,0,0" />
+                          <TextBlock Text="{Binding Loss}" Style="{StaticResource SmallStyle}" Margin="0,4,0,0" />
+                          <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
+                                   TextWrapping="NoWrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                      </DockPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -196,6 +196,7 @@ public sealed record TextSet
     public required string NoRestartPending { get; init; }
     public required string CheckUptime { get; init; }
     public required Func<int, int, string> Uptime { get; init; }
+    public required string UptimeAdvice { get; init; }
     public required string CheckDisks { get; init; }
     public required Func<string, string> CheckDisk { get; init; }
     public required string DiskHealthy { get; init; }
@@ -224,6 +225,27 @@ public sealed record TextSet
     public required Func<Cetox.Core.Status.AdapterKind, string> AdapterName { get; init; }
     public required Func<Cetox.Core.Status.InternetFailure, string> FailureReason { get; init; }
     public required string ReportNothingFlagged { get; init; }
+    // What could be cleaned (0.3)
+    public required string NavCleanup { get; init; }
+    public required string CleanupHeading { get; init; }
+    public required string CleanupIntro { get; init; }
+    public required string CleanupLook { get; init; }
+    public required Func<string, string> CleanupLooking { get; init; }
+    public required string CleanupStopped { get; init; }
+    public required Func<DateTimeOffset, string> CleanupDone { get; init; }
+    public required string CleanupNothingFound { get; init; }
+    public required Func<Cetox.Core.Cleanup.CleanupRisk, string> RiskWord { get; init; }
+    public required Func<Cetox.Core.Cleanup.CleanupRisk, string> RiskTile { get; init; }
+    public required Func<Cetox.Core.Cleanup.CleanupGroup, string> CleanupGroupName { get; init; }
+    public required IReadOnlyDictionary<string, CleanupText> CleanupPlaces { get; init; }
+    public required string SizeNotReadable { get; init; }
+    public required Func<int, string> FileCountText { get; init; }
+    public required Func<int, string, string> CopiesLine { get; init; }
+    public required Func<DateTime, string> ChangedOn { get; init; }
+    public required Func<string, string> FindingCleanupTitle { get; init; }
+    public required string FindingCleanupDetail { get; init; }
+    public required string CleanupReportHeading { get; init; }
+    public required string LooksOnlyNote { get; init; }
     public required string NetworkIntro { get; init; }
     public required string CheckNetworkButton { get; init; }
     public required string NetworkChecking { get; init; }
@@ -244,6 +266,9 @@ public sealed record TextSet
     public required string InternetFine { get; init; }
     public required Func<string, string> InternetFailed { get; init; }
 }
+
+/// <summary>The words for one cleanable place: its name, what it is, and what removing it would cost.</summary>
+public sealed record CleanupText(string Name, string Explain, string Loss);
 
 public static class Texts
 {
@@ -429,7 +454,8 @@ public static class Texts
         RestartPending = "Windows waits for a restart to finish installing updates.",
         NoRestartPending = "No restart is waiting.",
         CheckUptime = "Time since the last restart",
-        Uptime = (days, hours) => days == 0 ? $"{hours} hours." : $"{days} days, {hours} hours. A restart every few days lets updates finish and clears memory.",
+        Uptime = (days, hours) => days == 0 ? $"{hours} hours." : $"{days} days, {hours} hours.",
+        UptimeAdvice = "A restart every few days lets updates finish and clears memory.",
         CheckDisks = "Disks",
         CheckDisk = name => $"Disk: {name}",
         DiskHealthy = "Healthy, as the disk itself reports.",
@@ -450,8 +476,9 @@ public static class Texts
         {
             Cetox.Core.Status.ProblemKind.BlueScreen => $"Blue screen (stop error) {Times(count)}",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => $"Turned off without shutting down {Times(count)}",
-            Cetox.Core.Status.ProblemKind.DiskError => $"Disk errors {Times(count)}",
-            Cetox.Core.Status.ProblemKind.DiskWarning => $"Disk read retries {Times(count)}",
+            Cetox.Core.Status.ProblemKind.DiskError => $"Disk errors {Times(count)}" + (subject is null ? "" : $" on {subject}"),
+            Cetox.Core.Status.ProblemKind.DiskWarning => $"Disk read problems {Times(count)}" + (subject is null ? "" : $" on {subject}"),
+            Cetox.Core.Status.ProblemKind.AppUpdateFailed => $"A Store app update failed {Times(count)}: {subject}",
             Cetox.Core.Status.ProblemKind.UpdateFailed => $"An update failed to install {Times(count)}" + (subject is null ? "" : $": {subject}"),
             Cetox.Core.Status.ProblemKind.TpmError => $"Security chip (TPM) errors {Times(count)}",
             Cetox.Core.Status.ProblemKind.SignInError => $"Work account sign-in errors {Times(count)}",
@@ -463,10 +490,11 @@ public static class Texts
             Cetox.Core.Status.ProblemKind.BlueScreen => "Windows stopped with an error and restarted.",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "The PC lost power, froze or was held off with the power button.",
             Cetox.Core.Status.ProblemKind.DiskError => "Windows had trouble reading or writing a disk.",
-            Cetox.Core.Status.ProblemKind.DiskWarning => "Windows had to retry reading a disk. This also happens when a USB stick is pulled out.",
+            Cetox.Core.Status.ProblemKind.DiskWarning => "Windows had trouble reading a disk. On a USB stick or SD card this often happens when it is pulled out.",
+            Cetox.Core.Status.ProblemKind.AppUpdateFailed => "Usually the app was open while the Microsoft Store tried to update it; the Store tries again.",
             Cetox.Core.Status.ProblemKind.UpdateFailed => "Windows Update tried and failed.",
             Cetox.Core.Status.ProblemKind.TpmError => "The chip that protects sign-in keys reported errors. Sign-in to work apps can fail.",
-            Cetox.Core.Status.ProblemKind.SignInError => "Getting a sign-in token for the work account failed.",
+            Cetox.Core.Status.ProblemKind.SignInError => "The work account's sign-in key could not be used (a key or security-chip error).",
             Cetox.Core.Status.ProblemKind.AppCrash => "The program closed with an error.",
             _ => "The program froze and was closed.",
         },
@@ -475,7 +503,8 @@ public static class Texts
             Cetox.Core.Status.ProblemKind.BlueScreen => "If it happens again, copy the report to IT.",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "If you did not turn it off yourself, tell IT.",
             Cetox.Core.Status.ProblemKind.DiskError => "Back up your files and tell IT.",
-            Cetox.Core.Status.ProblemKind.DiskWarning => "If you did not pull out a USB drive, back up your files and keep an eye on it.",
+            Cetox.Core.Status.ProblemKind.DiskWarning => "If you did not pull out a USB drive or card, back up what is on it and keep an eye on it.",
+            Cetox.Core.Status.ProblemKind.AppUpdateFailed => "Nothing to do unless it keeps failing for weeks.",
             Cetox.Core.Status.ProblemKind.UpdateFailed => "Restart and run Windows Update again; if it fails again, tell IT.",
             Cetox.Core.Status.ProblemKind.TpmError or Cetox.Core.Status.ProblemKind.SignInError => "Copy the report to IT; the error code helps them.",
             _ => "Update the program; if it keeps happening, tell IT.",
@@ -506,6 +535,72 @@ public static class Texts
             _ => "the request failed.",
         },
         ReportNothingFlagged = "Nothing flagged by the checks that ran.",
+        NavCleanup = "Clean up",
+        CleanupHeading = "What could be cleaned",
+        CleanupIntro = "Cetox looks at the places that usually fill a PC and says how much each holds and what removing it would cost.",
+        CleanupLook = "Look",
+        CleanupLooking = name => $"Looking at: {name}…",
+        CleanupStopped = "Stopped. The list shows the places looked at so far.",
+        CleanupDone = when => $"Looked at {when:HH:mm}. Nothing was changed.",
+        CleanupNothingFound = "Nothing found here.",
+        RiskWord = r => r switch
+        {
+            Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe",
+            Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files",
+            _ => "Needs admin",
+        },
+        RiskTile = r => r switch
+        {
+            Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
+            Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files (you decide)",
+            _ => "Needs IT (admin rights)",
+        },
+        CleanupGroupName = g => g switch
+        {
+            Cetox.Core.Cleanup.CleanupGroup.Temporary => "Temporary files",
+            Cetox.Core.Cleanup.CleanupGroup.Browsers => "Browsers",
+            Cetox.Core.Cleanup.CleanupGroup.Apps => "Apps",
+            Cetox.Core.Cleanup.CleanupGroup.Developer => "Developer tools",
+            Cetox.Core.Cleanup.CleanupGroup.Cloud => "Cloud",
+            Cetox.Core.Cleanup.CleanupGroup.Windows => "Windows (needs administrator rights)",
+            _ => "Your files",
+        },
+        CleanupPlaces = new Dictionary<string, CleanupText>
+        {
+            ["user-temp"] = new("Temporary files", "Files programs left in your temp folder, older than one day.", "Nothing: programs make new ones when needed."),
+            ["error-reports"] = new("Error reports and crash dumps", "Reports Windows kept after programs crashed.", "Nothing you use; IT may want recent ones."),
+            ["thumbnails"] = new("Picture previews", "Small previews Explorer keeps of your pictures and videos.", "Folders show previews a little slower once."),
+            ["internet-cache"] = new("Windows internet cache", "Files kept by Windows' own web components.", "Nothing: downloaded again when needed."),
+            ["chrome-cache"] = new("Google Chrome cache", "Copies of web pages Chrome keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
+            ["edge-cache"] = new("Microsoft Edge cache", "Copies of web pages Edge keeps to load sites faster. Passwords, sign-ins, history and favourites are not part of it.", "Sites load a little slower the first time."),
+            ["firefox-cache"] = new("Firefox cache", "Copies of web pages Firefox keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
+            ["teams-cache"] = new("Microsoft Teams cache", "Files Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
+            ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing: VS Code rebuilds them."),
+            ["chat-media-cache"] = new("Discord, Slack and Spotify caches", "Pictures, videos and music these apps keep.", "Loaded again when needed; Spotify offline songs download again."),
+            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet)."),
+            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again when a project needs them."),
+            ["onedrive-local"] = new("OneDrive files kept on this PC", "Files that are also in OneDrive and not set to \"Always keep on this device\". They can be made online-only.", "They need internet to open (they download again when opened)."),
+            ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
+            ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
+            ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade.", "Going back to the older Windows is no longer possible; only an administrator can remove it."),
+            ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
+            ["hibernation-file"] = new("Hibernation file (hiberfil.sys)", "Where Windows saves memory when the PC hibernates; Fast Startup uses it too.", "Turning hibernation off removes it: no hibernation and a slightly slower start. Needs an administrator."),
+            ["recycle-bin"] = new("Recycle Bin", "Files you deleted; they take space until the bin is emptied.", "Emptying it is permanent: check nothing in it is needed."),
+            ["old-downloads"] = new("Old downloads", "Files in Downloads not changed for 90 days.", "Your files: look at the list and decide."),
+            ["big-old-files"] = new("Big files not changed for six months", "Files of 500 MB or more in Desktop, Documents, Downloads, Pictures, Videos and Music.", "Your files: decide one by one; perhaps move them to another drive."),
+            ["duplicates"] = new("Duplicate files", "Files of 10 MB or more that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
+            ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "Check first: a program may still use it."),
+        },
+        SizeNotReadable = "Size not readable without administrator rights.",
+        FileCountText = n => n == 1 ? "1 file" : $"{n:N0} files",
+        CopiesLine = (copies, size) => $"{copies} copies of {size} each",
+        ChangedOn = d => $"changed {d:d MMM yyyy}",
+        FindingCleanupTitle = size => $"About {size} could be cleaned safely",
+        FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
+        CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
+        LooksOnlyNote = "This version only looks. Removing, with your approval and a choice of Recycle Bin or holding area, comes in a later version.",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",
         NetworkChecking = "Checking the network…",

@@ -17,7 +17,7 @@ namespace Cetox.UiTests;
 /// </summary>
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 {
-    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
+    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
     private Application? _app;
     private readonly UIA3Automation _automation = new();
 
@@ -67,6 +67,19 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         if (!string.IsNullOrEmpty(scanFolder)) A_second_scan_runs(window);
         Report_and_self_test_are_copied_separately(window);
         Network_check_runs_only_when_asked(window);
+        Cleanup_look_finishes_and_changes_nothing(window);
+    }
+
+    /// <summary>0.3: "Look" measures every place and ends with the "nothing was changed" line.</summary>
+    private void Cleanup_look_finishes_and_changes_nothing(Window window)
+    {
+        window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+        Find(window, "CleanupLook").AsButton().Invoke();
+        var status = Find(window, "CleanupStatus");
+        var look = Find(window, "CleanupLook").AsButton();
+        WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
+        output.WriteLine("cleanup: " + TextOf(Find(window, "SafeTotal")) + " safe; " + TextOf(status));
+        Capture.Element(window).ToFile(Path.Join(Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out", "light-9-Cleanup-after-look.png"));
     }
 
     /// <summary>FR-19: the network card contacts nothing until its button is pressed, then shows its lines.</summary>

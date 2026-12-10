@@ -1,0 +1,123 @@
+using Cetox.Core.Cleanup;
+using Cetox.Core.Overview;
+using Cetox.Core.Reports;
+using Xunit;
+
+namespace Cetox.Core.Tests;
+
+public sealed class CleanupTests : IDisposable
+{
+    private static readonly TextSet T = Texts.English;
+    private readonly string _root = Directory.CreateTempSubdirectory("cetox-clean-").FullName;
+    private readonly DateTimeOffset _now = DateTimeOffset.Now;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    private string Make(string relative, int bytes, int daysOld = 0, byte fill = 1)
+    {
+        var path = Path.Join(_root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var data = new byte[bytes];
+        Array.Fill(data, fill);
+        File.WriteAllBytes(path, data);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+        return path;
+    }
+
+    private IReadOnlyDictionary<string, string> Tokens => new Dictionary<string, string> { ["LocalAppData"] = _root };
+
+    [Fact]
+    public void Every_place_has_its_words_and_a_unique_id()
+    {
+        Assert.Equal(CleanupCatalog.All.Count, CleanupCatalog.All.Select(l => l.Id).Distinct().Count());
+        foreach (var l in CleanupCatalog.All)
+        {
+            Assert.True(T.CleanupPlaces.TryGetValue(l.Id, out var w), $"no words for {l.Id}");
+            Assert.False(string.IsNullOrWhiteSpace(w!.Explain));
+            Assert.False(string.IsNullOrWhiteSpace(w.Loss));
+        }
+    }
+
+    [Fact]
+    public void Nothing_in_the_catalog_points_into_documents_or_the_whole_user_folder()
+    {
+        foreach (var p in CleanupCatalog.All.SelectMany(l => l.Paths))
+        {
+            Assert.NotEqual("{UserProfile}", p);
+            Assert.DoesNotContain("Documents", p, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Desktop", p, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void Wildcards_find_every_browser_profile_and_only_existing_folders()
+    {
+        Make(@"Browser\User Data\Default\Cache\a", 100);
+        Make(@"Browser\User Data\Profile 1\Cache\b", 200);
+        var found = CleanupCatalog.Expand(@"{LocalAppData}\Browser\User Data\*\Cache", Tokens).ToList();
+        Assert.Equal(2, found.Count);
+        Assert.Empty(CleanupCatalog.Expand(@"{LocalAppData}\Nothing\*\Cache", Tokens));
+        Assert.Empty(CleanupCatalog.Expand(@"{Unknown}\x", Tokens));
+    }
+
+    [Fact]
+    public void Age_and_name_pattern_decide_what_counts()
+    {
+        Make(@"T\old.tmp", 1000, daysOld: 3);
+        Make(@"T\new.tmp", 5000);
+        Make(@"E\thumbcache_96.db", 300);
+        Make(@"E\other.db", 700);
+        var temp = CleanupMeasurer.Measure(new("t", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\T"], OlderThan: TimeSpan.FromDays(1)), Tokens, _now);
+        Assert.Equal(1000, temp.Bytes);
+        var thumbs = CleanupMeasurer.Measure(new("e", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\E"], FilePattern: "thumbcache_*.db"), Tokens, _now);
+        Assert.Equal(300, thumbs.Bytes);
+    }
+
+    [Fact]
+    public void Duplicates_need_the_same_content_not_just_the_same_size()
+    {
+        Make(@"U\a\film.mp4", 200_000, fill: 7);
+        Make(@"U\b\film copy.mp4", 200_000, fill: 7);
+        Make(@"U\c\other.mp4", 200_000, fill: 9);
+        var sets = CleanupMeasurer.Duplicates([Path.Join(_root, "U")], 100_000);
+        var set = Assert.Single(sets);
+        Assert.Equal(2, set.Paths.Count);
+        Assert.Equal(200_000, set.Extra);
+    }
+
+    [Fact]
+    public void Big_old_files_and_leftover_folders()
+    {
+        Make(@"U\big-old.iso", 3000, daysOld: 400);
+        Make(@"U\big-new.iso", 3000);
+        Make(@"U\small-old.txt", 10, daysOld: 400);
+        var big = CleanupMeasurer.BigOldFiles([Path.Join(_root, "U")], 1000, TimeSpan.FromDays(180), _now);
+        Assert.EndsWith("big-old.iso", Assert.Single(big).Path, StringComparison.Ordinal);
+
+        Make(@"AppData\GoneTool\data.bin", 5000, daysOld: 400);
+        Make(@"AppData\Notion\data.bin", 5000, daysOld: 400);
+        Make(@"AppData\Microsoft\data.bin", 5000, daysOld: 400);
+        var left = CleanupMeasurer.Leftovers([Path.Join(_root, "AppData")], ["Notion Labs, Inc", "Notion"], 1000, TimeSpan.FromDays(180), _now);
+        Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Overview_mentions_safe_cleaning_from_one_gigabyte_and_the_report_hides_names_on_request()
+    {
+        var safe = CleanupCatalog.All.First(l => l.Risk == CleanupRisk.Safe);
+        var big = CleanupCatalog.All.First(l => l.Id == CleanupCatalog.BigOldFiles);
+        var profile = @"C:\Users\someone";
+        var items = new List<CleanupItem>
+        {
+            new(safe, 2L << 30, 10, []),
+            new(big, 900L << 20, 1, [new CleanupEntry(profile + @"\Videos\wedding.mp4", 900L << 20, DateTime.UtcNow)]),
+        };
+        var card = Assert.Single(Findings.Build(T, [], null, null, items));
+        Assert.Equal(FindingTarget.Cleanup, card.Target);
+        var text = HealthReport.Build(T, new ReportInput("0.3.0", _now, new WindowsFacts("Windows 10 Pro", "25H2", "26200", 1), [], null, null, null,
+            profile, HideFileNames: true, Cleanup: items));
+        Assert.Contains(T.CleanupReportHeading, text, StringComparison.Ordinal);
+        Assert.Contains(@"%USERPROFILE%\Videos\(.mp4 file)", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("wedding", text, StringComparison.Ordinal);
+    }
+}

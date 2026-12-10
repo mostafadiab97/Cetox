@@ -27,7 +27,8 @@ public sealed record UpdateFacts(DateTimeOffset? LastInstalled, bool? RestartPen
 
 public enum DiskHealth { Healthy, Warning, Unhealthy, Unknown }
 
-public sealed record DiskFacts(string Name, string? MediaType, DiskHealth Health);
+/// <summary><see cref="Number"/> is the disk number Windows uses in messages ("Harddisk1"); removable = USB or SD.</summary>
+public sealed record DiskFacts(string Name, string? MediaType, DiskHealth Health, int? Number = null, bool Removable = false);
 
 public sealed record BatteryFacts(long DesignCapacity, long FullChargeCapacity);
 
@@ -97,8 +98,9 @@ public static class StatusEvaluator
             false => new(CheckArea.Updates, t.CheckRestart, CheckState.Fine, t.NoRestartPending),
             null => new(CheckArea.Updates, t.CheckRestart, CheckState.Unknown, t.CouldNotRead),
         };
-        yield return new(CheckArea.Updates, t.CheckUptime, u.Uptime > LongUptime ? CheckState.Attention : CheckState.Fine,
-            t.Uptime((int)u.Uptime.TotalDays, u.Uptime.Hours));
+        var longUptime = u.Uptime > LongUptime;
+        yield return new(CheckArea.Updates, t.CheckUptime, longUptime ? CheckState.Attention : CheckState.Fine,
+            t.Uptime((int)u.Uptime.TotalDays, u.Uptime.Hours) + (longUptime ? " " + t.UptimeAdvice : "")); // advice only when it applies
     }
 
     public static IEnumerable<StatusCheck> Hardware(TextSet t, HardwareFacts h)
@@ -207,7 +209,7 @@ public static class StatusPageModel
         list.AddRange(StatusEvaluator.Updates(t, f.Updates, windows, f.ReadAt));
         list.AddRange(StatusEvaluator.Hardware(t, f.Hardware));
         list.Add(StatusEvaluator.SignIn(t, f.Join, f.JoinName));
-        list.AddRange(RecordedProblems.Group(f.Events, f.ReadAt).Select(g => RecordedProblems.ToCheck(t, g)));
+        list.AddRange(RecordedProblems.Group(f.Events, f.ReadAt, f.Hardware.Disks).Select(g => RecordedProblems.ToCheck(t, g)));
         return list;
     }
 

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Cetox.Core.Status;
 
-public enum ProblemKind { BlueScreen, UnexpectedShutdown, DiskError, DiskWarning, UpdateFailed, TpmError, SignInError, AppCrash, AppHang }
+public enum ProblemKind { BlueScreen, UnexpectedShutdown, DiskError, DiskWarning, UpdateFailed, TpmError, SignInError, AppCrash, AppHang, AppUpdateFailed }
 
 /// <summary>One entry read from a Windows event log. <see cref="Detail"/> is the useful part of its data: the program
 /// that crashed, the update that failed, or the message text (an error code is taken from it). <see cref="Code"/> is an
@@ -55,21 +55,54 @@ public static partial class RecordedProblems
     };
 
     /// <summary>Most serious first; crashes and hangs grouped per program.</summary>
-    public static IReadOnlyList<ProblemGroup> Group(IEnumerable<RecordedEvent> events, DateTimeOffset now) =>
+    /// <param name="disks">The PC's disks, to name the disk of a disk error and to tell a removable one (USB stick, SD
+    /// card: worth a look) from a built-in one (a problem). Owner, 0.2.0 report.</param>
+    public static IReadOnlyList<ProblemGroup> Group(IEnumerable<RecordedEvent> events, DateTimeOffset now, IReadOnlyList<DiskFacts>? disks = null) =>
         events.Where(e => now - e.Time <= Period)
-            .Select(e => (Event: e, Kind: Classify(e)))
+            .Select(e => Refine(e, Classify(e), disks))
             .Where(x => x.Kind is not null)
-            .GroupBy(x => (x.Kind!.Value, Subject: x.Kind is ProblemKind.AppCrash or ProblemKind.AppHang or ProblemKind.UpdateFailed ? x.Event.Detail : null))
+            .GroupBy(x => (x.Kind!.Value, x.Subject))
             .Select(g => new ProblemGroup(g.Key.Value, g.Key.Subject, g.Count(), g.Max(x => x.Event.Time),
                 g.Select(x => x.Event.Code ?? ErrorCode(x.Event.Detail)).FirstOrDefault(c => c is not null)))
             .OrderBy(g => g.Kind).ThenByDescending(g => g.Count)
             .ToList();
+
+    private static (RecordedEvent Event, ProblemKind? Kind, string? Subject) Refine(RecordedEvent e, ProblemKind? kind, IReadOnlyList<DiskFacts>? disks)
+    {
+        switch (kind)
+        {
+            case ProblemKind.AppCrash or ProblemKind.AppHang:
+                return (e, kind, e.Detail);
+            case ProblemKind.UpdateFailed when e.Detail is { } title && StoreApp().Match(title) is { Success: true } m:
+                // A Store app update ("9NMPJ99VJBWV-Microsoft.YourPhone") usually fails because the app was open: minor.
+                return (e, ProblemKind.AppUpdateFailed, m.Groups[1].Value);
+            case ProblemKind.UpdateFailed:
+                return (e, kind, e.Detail);
+            case ProblemKind.DiskError or ProblemKind.DiskWarning when DiskNumber(e.Detail) is { } n:
+                var disk = disks?.FirstOrDefault(d => d.Number == n);
+                var subject = disk is null ? $"#{n}" : disk.Name;
+                return (e, disk?.Removable == true ? ProblemKind.DiskWarning : kind, subject);
+            default:
+                return (e, kind, null);
+        }
+    }
+
+    /// <summary>The disk number in a disk message ("\Device\Harddisk1\DR1" → 1).</summary>
+    public static int? DiskNumber(string? text) =>
+        text is not null && HarddiskNumber().Match(text) is { Success: true } m && int.TryParse(m.Groups[1].Value, out var n) ? n : null;
+
+    [GeneratedRegex(@"Harddisk(\d+)", RegexOptions.IgnoreCase)]
+    private static partial Regex HarddiskNumber();
+
+    [GeneratedRegex(@"^[0-9A-Z]{12}-(.+)$")]
+    private static partial Regex StoreApp();
 
     /// <summary>How serious a group is on the status page.</summary>
     public static CheckState Severity(ProblemGroup g) => g.Kind switch
     {
         ProblemKind.BlueScreen or ProblemKind.DiskError => CheckState.Problem,
         ProblemKind.AppCrash or ProblemKind.AppHang when g.Count < 3 => CheckState.Fine,
+        ProblemKind.AppUpdateFailed => CheckState.Fine,
         _ => CheckState.Attention,
     };
 

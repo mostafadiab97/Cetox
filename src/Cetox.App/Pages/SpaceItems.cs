@@ -56,7 +56,8 @@ public sealed class FolderItem
         if (_loaded || _node is null) return;
         _loaded = true;
         Children.Clear();
-        var items = _node.Children.Select(c => { var f = new FolderItem(c); f.Describe(t); return f; }).ToList();
+        var items = _node.Children.Where(c => c.Size > 0 || !c.Incomplete) // a stopped scan did not reach these
+            .Select(c => { var f = new FolderItem(c); f.Describe(t); return f; }).ToList();
         if (_node.OwnFilesSize > 0)
         {
             var own = new FolderItem(t.OwnFiles, _node.OwnFilesSize, _node.Size > 0 ? (double)_node.OwnFilesSize / _node.Size : 0);

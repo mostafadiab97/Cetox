@@ -207,6 +207,38 @@ public sealed class StatusTests
     }
 
     [Fact]
+    public void Disk_errors_name_the_disk_and_a_removable_one_is_only_worth_a_look()
+    {
+        var disks = new[] { new DiskFacts("NVMe SSD 512GB", "SSD", DiskHealth.Healthy, 0), new DiskFacts("SD Card Reader", null, DiskHealth.Unknown, 1, Removable: true) };
+        var events = new[]
+        {
+            new RecordedEvent(Now.AddHours(-1), "System", "disk", 7, true, @"The device, \Device\Harddisk1\DR1, has a bad block."),
+            new RecordedEvent(Now.AddHours(-2), "System", "disk", 7, true, @"The device, \Device\Harddisk0\DR0, has a bad block."),
+        };
+        var checks = RecordedProblems.Group(events, Now, disks).Select(g => RecordedProblems.ToCheck(T, g)).ToList();
+        Assert.Contains(checks, c => c.State == CheckState.Problem && c.Title.EndsWith("on NVMe SSD 512GB", StringComparison.Ordinal));
+        Assert.Contains(checks, c => c.State == CheckState.Attention && c.Title.EndsWith("on SD Card Reader", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_store_app_update_that_failed_is_minor_and_named_without_its_store_id()
+    {
+        var events = new[] { new RecordedEvent(Now.AddHours(-1), "System", "Microsoft-Windows-WindowsUpdateClient", 20, true, "9NMPJ99VJBWV-Microsoft.YourPhone", "0x80073d02") };
+        var check = RecordedProblems.ToCheck(T, Assert.Single(RecordedProblems.Group(events, Now)));
+        Assert.Equal(CheckState.Fine, check.State);
+        Assert.Equal("A Store app update failed once: Microsoft.YourPhone", check.Title);
+    }
+
+    [Fact]
+    public void Restart_advice_only_when_the_uptime_is_long()
+    {
+        var shortUp = StatusEvaluator.Updates(T, new UpdateFacts(Now, false, TimeSpan.FromDays(2.9)), Win("25H2"), Now).Last();
+        var longUp = StatusEvaluator.Updates(T, new UpdateFacts(Now, false, TimeSpan.FromDays(9)), Win("25H2"), Now).Last();
+        Assert.DoesNotContain(T.UptimeAdvice, shortUp.Summary, StringComparison.Ordinal);
+        Assert.Contains(T.UptimeAdvice, longUp.Summary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Overview_gets_one_status_card_led_by_the_worst_line()
     {
         var checks = new List<StatusCheck>

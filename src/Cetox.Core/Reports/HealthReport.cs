@@ -17,7 +17,8 @@ public sealed record ReportInput(
     IReadOnlyList<AppUsage>? Running,
     string? UserProfile,
     bool HideFileNames = false,
-    IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null);
+    IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null,
+    IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null);
 
 /// <summary>
 /// The text behind "Copy report". Built only from what it is given: no PC name or user name, and the user's own folder
@@ -62,6 +63,26 @@ public static class HealthReport
         }
         sb.AppendLine();
 
+        if (input.Cleanup is { Count: > 0 } cleanup)
+        {
+            // Sizes per place; for "your files" the biggest entries, with the user folder masked and names hidden on request.
+            sb.AppendLine(t.CleanupReportHeading);
+            foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
+            {
+                var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
+                var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)})";
+                sb.AppendLine($"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
+                if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
+                foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
+                {
+                    var path = input.HideFileNames ? Path.Join(Path.GetDirectoryName(e.Path) ?? "", PathPrivacy.HiddenName(t, Path.GetFileName(e.Path))) : e.Path;
+                    var amount = e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value);
+                    sb.AppendLine($"      {amount,12}  {PathPrivacy.Mask(path, input.UserProfile)}");
+                }
+            }
+            sb.AppendLine();
+        }
+
         if (input.Status is { Count: > 0 } status)
         {
             // Every check with its state in words; lines that name the company keep only the state (P-002).
@@ -80,7 +101,8 @@ public static class HealthReport
             if (scan.UnreadableFolders > 0) sb.AppendLine($"  {t.UnreadableNote(scan.UnreadableFolders)}");
             if (root.CloudOnlySize > 0) sb.AppendLine($"  {t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))}");
             sb.AppendLine($"  {t.ReportTopFolders}:");
-            foreach (var n in root.Children.Take(10))
+            // A stopped scan has not reached some folders: leave those 0-byte rows out (owner, 0.2.0 report).
+            foreach (var n in root.Children.Where(c => c.Size > 0 || !scan.Root.Incomplete).Take(10))
                 sb.AppendLine($"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Mask(n.FullPath, input.UserProfile)}");
             sb.AppendLine($"  {t.BiggestFilesHeading}:");
             foreach (var f in scan.BiggestFiles.Take(10))
