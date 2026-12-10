@@ -80,6 +80,14 @@ jobs:
           timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
 
+      - name: Headless scan of Program Files, twice (timing)
+        run: |
+          for i in 1 2; do
+            start=$(date +%s)
+            timeout 300 ./out/Cetox/Cetox.exe --report "scan-pf-$i.txt" --scan 'C:\Program Files' || echo "scan $i: exit $?"
+            echo "scan $i took $(( $(date +%s) - start )) s"; grep -E "Done:|Space scan of" "scan-pf-$i.txt" || true
+          done
+
       - name: Pages, screenshots and accessibility (Axe.Windows)
         env:
           CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
