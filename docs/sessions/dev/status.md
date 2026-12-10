@@ -1,20 +1,24 @@
 # dev — status
-Updated: 2026-12-10, 22:05 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-10, 22:25 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.4.0 is built and green on `v0.4` (commit `2de5a56`, run 48632478889). Not published:** it waits for the owner's
+**0.4.0 is built and green on `v0.4` (commit `67676fd`, run 48637467093). Not published:** it waits for the owner's
 yes through this inbox. It carries the 0.3.1 fixes, the glass look v3 and, on the owner's request in chat today, the
-transparent coconuts on the About banner (Brand's updated spec). The 0.5 plan is updated with Q34–Q37 on `v0.5`; the
+transparent coconuts on the About banner (Brand's updated spec) and, by the owner's choice in chat (answer A, 22:10),
+**glass over Cetox's own background instead of Windows' Mica**. The 0.5 plan is updated with Q34–Q37 on `v0.5`; the
 spike (first 0.5 code) has not started yet.
 ## Done since last update
 - Branch `v0.4` from `v0.3.1`, `main` merged in, version 0.4.0.
 - Colours of Light (sky-blue) and Dark (blue-slate) from Brand's table; "Worth a look" Dark `#F7BA5E`; Fine
   unchanged. **One change to note:** the Dark "Problem" red of 0.3.1 (`#F38B80`) is only 3.98 : 1 on the new, lighter
   cards, so it is one step lighter (`#F6A096`, 4.69 : 1). High contrast keeps Windows' colours.
-- Glass (`Glass.cs`): Mica behind **Windows' own title bar** (no custom title bar: caption buttons, snap layouts,
-  keyboard and screen-reader names stay Windows' own) and through the see-through sidebar; content and cards solid.
-  Solid on Windows 10, Windows 11 before 22H2, transparency effects off, battery saver, high contrast (also when
-  switched on while Cetox is open), remote desktop, or when Windows refuses the backdrop. `--solid` switch for tests.
-  Written up in `docs/ARCHITECTURE.md`.
+- **Owner's decision in chat (22:10, for the Project Lead to record):** the glass shows **Cetox's own soft blue
+  background, drawn inside the window**, not the desktop (Windows' Mica dropped). The owner: "I just want the tool UI
+  to look glassy, to give the crystal clear light feeling". Two layers: Brand's mock-up wall at the bottom, the
+  see-through menu on top; pages and cards solid. Same look on every PC, Windows 10 included; the desktop wallpaper is
+  never used or changed. Solid with high contrast (also switched on while open) or transparency effects off;
+  `--solid` for tests. Windows' own title bar kept; on Windows 11 it takes the menu colour. In `docs/ARCHITECTURE.md`.
+- Dark selected-menu text one step lighter (`#BDF1FB`; Brand's `#A8ECFA` is 4.38 : 1 over the glass where the teal
+  cloud is strongest).
 - Logos: light tile = app, taskbar, Start, title bar, installer icon, and sidebar in Dark; dark tile = sidebar in
   Light. About banner: **blue coconut in Light, glowing coconut in Dark, no tile** (owner's transparent PNGs, 190 px,
   soft shadow in Light only). High contrast: light tile and glowing coconut on a dark theme, dark tile and blue
@@ -23,7 +27,7 @@ spike (first 0.5 code) has not started yet.
 - About: banner, then Updates, then space warnings (all kept), then "Cetox only looks".
 - Selected menu item: soft fill, accent text, short accent bar at the left.
 - Tests: glass rule (unit); **text contrast of Light and Dark, 4.5 : 1, see-through colours composited, gradients at
-  every stop** (fails the build); page colour check also catches `#AARRGGBB`; UI test runs light and dark, glass and
+  every stop, menu text over the glass on our background** (fails the build); page colour check also catches `#AARRGGBB`; UI test runs light and dark, glass and
   `--solid`, and asserts glass on CI.
 - Helper review on the frozen commit: `docs/reviews/2026-12-10-code-review-0.4.md`. No High findings; 7 fixed,
   4 small ones open for the next version (below), 1 passed to Brand.
@@ -32,22 +36,22 @@ spike (first 0.5 code) has not started yet.
 ## Checklist for the owner (0.4.0, 5 steps, in `docs/TESTING.md`)
 1. Update from 0.3.0 via About; About shows the big coconut, "Cetox PC", "Version 0.4.0", then Updates and warnings.
 2. Dark mode, then light mode: light tile as icon everywhere; slate with light tile and glowing coconut / sky-blue
-   with dark tile and blue coconut; on Windows 11 the title bar and sidebar let the wallpaper colour through softly.
-3. Transparency effects off while Cetox is open: title bar and sidebar turn solid at once, same colours; on again.
+   with dark tile and blue coconut; the menu is frosted glass over soft blue clouds, the same whatever the wallpaper.
+3. Transparency effects off while Cetox is open: the menu turns solid at once, same colours; on again.
 4. Warning level above C: on About: Overview shows "Below your warning level" at once (0.3.1 fix).
 5. Two scans of C: with a big file in between: "Today: … free" drops; the report says "not looked at" until Look.
 ## Evidence
-- CI run 48632478889 on `2de5a56`: every step green; 156 unit, 16 Windows, 4 UI runs (light/dark × glass/solid),
+- CI run 48637467093 on `67676fd`: every step green; 164 unit, 16 Windows, 4 UI runs (light/dark × glass/solid),
   Axe.Windows 0 errors, performance test, end-to-end report and self-test, Velopack package. The log shows
   `look = glass` for both glass runs and `look = solid` for both `--solid` runs.
 - Contrast pairs also checked locally before pushing (same maths as the test): all pass.
 - Screens compared with Brand's mock-up: `docs/sessions/dev/previews/0.4/` — `overview-*` and `about-*` (ours left,
   mock-up right, light/dark × glass/solid) and the raw CI screens beside them.
 - **Differences from the mock-up:**
-  - The glass sidebar takes its tint from the desktop wallpaper (that is what Mica does). The CI runner's backdrop is
-    plain grey, so there it looks grey-white (Light) and grey-slate (Dark); on a blue wallpaper it will look like the
-    mock-up. The title bar with glass is Windows' own Mica bar (with the app icon and version); in Dark it is darker
-    than the mock-up's slate. With glass off it takes the exact sidebar colour.
+  - The glass menu now matches the mock-up on any wallpaper (our own background). Our clouds are not blurred and not
+    colour-boosted like the mock-up's CSS (they are soft gradients already); on screen the difference is slight.
+  - The title bar is Windows' own: on Windows 11 it takes the solid menu colour, on Windows 10 it stays Windows'
+    default; it shows the app icon and version, the mock-up only the name.
   - Card shadows are not built: a WPF shadow on a card blurs its text and slows long lists. Cards have the thin line
     instead. (The coconut's shadow on About is built.)
   - About keeps today's update controls (tick box + "Check for updates" button + result line) instead of the mock-up's
@@ -57,13 +61,12 @@ spike (first 0.5 code) has not started yet.
   - The "Cetox only looks" line is on About only, not under Overview (Overview already says "Cetox changed nothing").
   - The update question bar at the top appears in CI because each test starts with a fresh profile.
   - Nothing in the spec was impossible in WPF.
-- Not checked: how glass looks on a real Windows 11 desktop with a wallpaper (owner's step 2), battery saver
-  switching, high contrast on a real PC (unit-tested rule only).
+- Not checked: Windows 10 on a real PC, high contrast on a real PC (unit-tested rule only).
 - Found, older than 0.4: on the very first scan of a folder the Space page's "What grew" box is empty in Light. Small;
   next version.
 ## Changes on GitHub
-- New branch `v0.4` (from `v0.3.1`), 5 pushes; CI runs 48628981827 (green), 48630154896 (cancelled by the next push),
-  48630803665 (green), 48632478889 (green). No release, no tag.
+- New branch `v0.4` (from `v0.3.1`), 6 pushes; CI runs 48628981827 (green), 48630154896 (cancelled by the next push),
+  48630803665 (green), 48632478889 (green), 48637467093 (green, our own background). No release, no tag.
 - `v0.5`: the plan updated (`[skip ci]`).
 - `sessions`: this status and `docs/sessions/dev/previews/0.4/` (16 pictures).
 - `preview-glassy` and `preview-outline` untouched, not deleted.
@@ -84,4 +87,4 @@ spike (first 0.5 code) has not started yet.
 - Start the 0.5 spike on `v0.5`: Recycle Bin cases, cross-drive copy-check-delete with the same-handle delete, folder
   rights on the runner's D:. Findings into PITFALLS.
 - Open from the 0.4 review for the next version: tests for the two 0.3.1 fixes (Overview warning level, "today"
-  line), battery-saver notification, lighter Overview refresh on a new warning level, the empty "What grew" box.
+  line), lighter Overview refresh on a new warning level, the empty "What grew" box.
