@@ -1,0 +1,36 @@
+{
+  "canvas": 505,
+  "order": [
+    "coconut-back",
+    "straw",
+    "umbrella",
+    "coconut-front"
+  ],
+  "note": "x, y = top-left of each part on the canvas, in pixels; draw in this order. The fitted front is already enlarged to match the back and has its top cut edge softened.",
+  "parts": {
+    "coconut-back": {
+      "x": 98,
+      "y": 166,
+      "scale": 1.0,
+      "file": "coconut-back-glow.png"
+    },
+    "straw": {
+      "x": 61,
+      "y": 4,
+      "scale": 1.0,
+      "file": "straw-glow.png"
+    },
+    "umbrella": {
+      "x": 247,
+      "y": 110,
+      "scale": 1.0,
+      "file": "umbrella-glow.png"
+    },
+    "coconut-front": {
+      "x": 102,
+      "y": 177,
+      "scale": 1.0,
+      "file": "coconut-front-glow-fitted.png"
+    }
+  }
+}

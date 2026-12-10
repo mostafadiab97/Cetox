@@ -1,0 +1,54 @@
+{
+  "source": "../source/owner-coconut-parts-layered.png (1493 x 640)",
+  "order": "back, straw, umbrella, front",
+  "parts": {
+    "umbrella-glow": {
+      "x": 521,
+      "y": 82,
+      "width": 183,
+      "height": 218
+    },
+    "umbrella-blue": {
+      "x": 1265,
+      "y": 99,
+      "width": 153,
+      "height": 178
+    },
+    "straw-glow": {
+      "x": 238,
+      "y": 138,
+      "width": 208,
+      "height": 322
+    },
+    "straw-blue": {
+      "x": 983,
+      "y": 157,
+      "width": 177,
+      "height": 282
+    },
+    "coconut-back-glow": {
+      "x": 21,
+      "y": 233,
+      "width": 345,
+      "height": 334
+    },
+    "coconut-back-blue": {
+      "x": 772,
+      "y": 256,
+      "width": 293,
+      "height": 287
+    },
+    "coconut-front-glow": {
+      "x": 430,
+      "y": 266,
+      "width": 314,
+      "height": 301
+    },
+    "coconut-front-blue": {
+      "x": 1176,
+      "y": 289,
+      "width": 272,
+      "height": 253
+    }
+  }
+}

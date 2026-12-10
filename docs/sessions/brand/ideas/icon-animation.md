@@ -18,6 +18,18 @@ place in the owner's original picture (`../assets/source/owner-coconut-parts.png
 A quick test: with the straw and umbrella drawn *behind* the coconut, they seem to come out of the opening,
 because the rim is see-through glass. So a simple three-layer animation works without redrawing anything.
 
+## Update: layered pieces (2026-12-10)
+
+The owner then sent the coconut in two halves: a back half with the full rim, and a front half with the back of the
+rim cut away. Built in the order back half → straw and umbrella → front half, the straw and umbrella really sit
+inside the opening, and their lower ends hide behind the near rim. Files: `../assets/parts-layered/`, with exact
+positions in `assembly-*.json`.
+- The front half was drawn about 8–9 % smaller than the back half. I enlarged it to fit (on the lower body the two
+  then differ by about 2 % in colour) and softened its cut edge over 7 px, so the steps at the opening's sides
+  hardly show. At full zoom a faint trace is left; at the sizes the app uses it isn't visible.
+- The lower ends of the straw and umbrella are placed inside the measured opening, so an animation can tilt them a
+  few degrees around that point and they stay in the hole.
+
 ## Points to settle when the time comes
 
 - **Where it plays:** for example once when the About page opens, on the first start, or when a scan finishes.

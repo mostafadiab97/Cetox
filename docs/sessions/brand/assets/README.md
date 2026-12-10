@@ -24,7 +24,13 @@ or the glowing coconut. Light backgrounds get the dark tile or the blue coconut.
   is for the glow.
 - `tiles/tile-light-*.png`, `tiles/tile-dark-*.png`: rounded-square tiles at 16–1024 px (transparent corners).
 - `tiles/cetox.ico`: the app icon.
-- `parts/`: the logo as separate pieces (coconut, straw and umbrella; glow and blue styles) for a possible animation
+- `parts-layered/` (**use this one for an animation**): the owner's layered pieces: coconut back half, straw,
+  umbrella, coconut front half (glow and blue). Draw back, then straw and umbrella, then front, and they sit
+  *inside* the coconut. `assembly-glow.json` / `assembly-blue.json` give each piece's exact position;
+  `coconut-front-*-fitted.png` is the front half already sized and edge-softened to fit; `assembled-*.png` shows
+  the result.
+- `parts/`: first set of pieces (one-piece coconut); kept, superseded by `parts-layered/`. Earlier text:
+  the logo as separate pieces (coconut, straw and umbrella; glow and blue styles) for a possible animation
   later. `parts/layout.json` gives each piece's place in the original picture. Not used in the app yet; see
   `../ideas/icon-animation.md`.
 - `source/`: the owner's original images (also `owner-coconut-parts.png`, the pieces picture) (`owner-coconuts-transparent.png`, 1408 × 704 with both coconuts;
