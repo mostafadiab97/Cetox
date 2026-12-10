@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 22:40 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 23:10 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
@@ -11,6 +11,9 @@ and without transparency; the tile icons; and short research on how Apple does i
 for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
+- Owner: remove the tile outline, and show the coconut + name as a banner on the About page. Done: plain light
+  tile everywhere and a new `cetox.ico`; About page mock-ups in Light and Dark (`glass/v3/about-*.png`), checked
+  for readability (lowest 4.65 : 1).
 - **Version 3:** `glass/v3/` with the final Light and Dark mock-ups (glass and solid), tiles from the owner's
   1408 × 704 image, the light tile with a thin dark **tile** outline (owner's correction; the first try outlined the
   coconut and is kept as superseded), `cetox.ico`, colour table
@@ -44,14 +47,17 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
 - Branch `sessions`, 22:15: commit `c36e938` adding `docs/sessions/brand/glass/v3/` and updating `brand-sheet.md`.
-- Branch `sessions`, now: one commit making the tile outline one pixel wide at every size (owner: as thin as
+- Branch `sessions`, now: one commit removing the outline (plain `cetox.ico`, re-rendered pictures), adding the
+  About page banner mock-ups (`about-*.png`, `mockup/about.html`), and updating the README, brand sheet and this
+  status. Nothing deleted or published.
+- Branch `sessions`, 22:40: commit `d5b4535` making the tile outline one pixel wide at every size (owner: as thin as
   possible): new outlined tiles, `cetox.ico`, pictures, README, this status. Nothing deleted or published.
 - Branch `sessions`, 22:30: commit `78a54b6` updating v3 to the tile outline (new `tile-light-outlined-*` files, new
   `cetox.ico`, re-rendered pictures, README) and this status. Nothing deleted or published.
 
 ## Needs the owner
 - Nothing new. His answers of 2026-12-10 (v3) are recorded in `glass/v3/README.md`. The items below were the
-  earlier questions, now answered: small icon A with a thin dark outline around the tile, larger image given, Dark = v1 blue-slate,
+  earlier questions, now answered: small icon: no outline (after two tries), larger image given, Dark = v1 blue-slate,
   glass = title bar and sidebar with solid content.
 
 ### Earlier questions (answered)

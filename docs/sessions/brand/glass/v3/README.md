@@ -2,9 +2,9 @@
 
 ## Owner's answers (2026-12-10)
 
-1. **Small app icon:** A, with a thin dark outline **around the tile** (owner's correction: the outline is for the
-   tile, not the coconut). Done: the light tile has a dark outline (#1C3660) **one pixel wide at every size** (owner: as thin as possible); the coconut is
-   exactly as in his image.
+1. **Small app icon:** after trying an outline (first on the coconut, then a 1 px line around the tile), the owner
+   decided: **no outline**. The new coconut colour shows well enough on light backgrounds. The light tile is exactly
+   his image, at every size.
 2. **Larger source image:** given (`icons/owner-coconut-source.jpg`, 1408 × 704: left = dark tile, right = light tile).
 3. **Dark mode:** the blue-slate of version 1 (`../app-glass-dark.png`), not the brighter blue of version 2.
    **Glass:** behind the window and on the sidebar; content solid.
@@ -20,9 +20,9 @@ team to build. Versions 1 and 2 stay in the folders above for the record.
 | `app-solid-light.png`, `app-solid-dark.png` | the same with no transparency (Windows 10, transparency off, battery saver, inactive window) |
 | `icons-tiles.png` | the two tiles, where each goes, the app icon at 16–48 px on light and dark taskbars, real sizes |
 | `icons/tile-light-*.png`, `icons/tile-dark-*.png` | tiles at 16–1024 px from the owner's new image |
-| `icons/tile-light-outlined-*.png` | **the light tile in use:** with a thin dark tile outline, 16–1024 px |
-| `icons/cetox.ico` | **app and installer icon:** outlined light tile, 16–256 px |
-| `icons/tile-light-small-*.png` | superseded (first try: coconut outlined instead of the tile); kept for the record |
+| `icons/cetox.ico` | **app and installer icon:** light tile, no outline, 16–256 px |
+| `icons/tile-light-outlined-*.png`, `icons/tile-light-small-*.png` | superseded outline tries (tile outline, coconut outline); kept for the record |
+| `about-glass-light.png`, `about-glass-dark.png` (+ `about-solid-*`) | **About page with the brand banner** (owner, 2026-12-10) |
 | `icons/cetox-dark-tile.ico` | dark tile, in case it's ever needed as a file icon (not used by the rules) |
 | `mockup/` | HTML source (`app.html?mode=light`, `?mode=dark`, add `&solid=1`) |
 
@@ -30,15 +30,30 @@ team to build. Versions 1 and 2 stay in the folders above for the record.
 
 | Place | Tile |
 | --- | --- |
-| Desktop shortcut, taskbar, Start, title bar, installer | outlined light tile (`cetox.ico`) |
-| Sidebar logo, app in Dark mode | outlined light tile (`tile-light-outlined-256.png`, shown at 36 px) |
+| Desktop shortcut, taskbar, Start, title bar, installer | light tile (`cetox.ico`) |
+| Sidebar logo, app in Dark mode | light tile (`tile-light-256.png`, shown at 36 px) |
+| About banner, app in Dark mode | light tile (`tile-light-1024.png`, shown at 150 px) |
+| About banner, app in Light mode | dark tile (`tile-dark-1024.png`, shown at 150 px) |
 | Sidebar logo, app in Light mode | dark tile (`tile-dark-256.png`, shown at 36 px) |
 
-**Outlined light tile, measured:** the outline gives the tile a clear edge on light taskbars and wallpapers, so its
-shape always shows. Share of the icon reaching 3 : 1 on a light taskbar: 34 % (16 px), 26 % (24), 22 % (32), 21 % (48)
-(without the outline 11–12 %); on a dark taskbar 79–92 %. That's below Microsoft's "half on both" on light taskbars,
-because the coconut stays light as the owner drew it. A slightly darker coconut at small sizes would add about
-20 points, if ever wanted.
+**Light tile on a light taskbar:** about 11–12 % of the icon reaches 3 : 1 (on a dark taskbar about 99 %). It reads
+by its blue coconut. Microsoft asks for half; the owner accepted this for the look (2026-12-10).
+
+## About page banner (owner, 2026-12-10: "show the coconut and the name")
+
+The top of the About page is a large banner: the tile (150 px, soft shadow), "Cetox PC" in 46 px bold, the
+product sentence ("An honest PC health tool: …", the app's own text) and a small version pill. Below it: the
+Updates card (status, "Check for updates", the start-up check switch) and the "Cetox only looks" line.
+
+| | Light | Dark |
+| --- | --- | --- |
+| Tile | dark tile | light tile |
+| Banner background | `#F3F9FF` → `#DCEEFF` → `#CBE6FB` (diagonal), soft blue glow behind the tile | `#2F4A78` → `#2A426E` → `#22395F`, soft cyan glow |
+| Name / sentence | `#0E2747` / `#34506F` | `#F3F8FC` / `#DCE6F2` |
+| Version pill | text `#0F4F9E` on `rgba(30,130,230,.11)` | text `#E6FAFF` on `rgba(76,203,234,.18)` |
+
+Readability on the banner, measured next to the text: lowest 5.3 : 1 (Light) and 4.65 : 1 (Dark, the version
+pill). All pass 4.5 : 1. The banner uses a soft gradient and glow. It's the one decorative place in the app.
 
 ## Colours (final proposal)
 
