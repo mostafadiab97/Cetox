@@ -115,6 +115,7 @@ public sealed class CleanupTests : IDisposable
         Make(@"AppData\GoneTool\data.bin", 5000, daysOld: 400);
         Make(@"AppData\Notion\data.bin", 5000, daysOld: 400);
         Make(@"AppData\Microsoft\data.bin", 5000, daysOld: 400);
+        foreach (var d in Directory.GetDirectories(Path.Join(_root, "AppData"))) Directory.SetCreationTimeUtc(d, DateTime.UtcNow.AddDays(-400));
         var left = CleanupMeasurer.Leftovers([Path.Join(_root, "AppData")], ["Notion Labs, Inc", "Notion"], 1000, TimeSpan.FromDays(180), _now);
         Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
     }
