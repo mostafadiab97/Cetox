@@ -2,7 +2,7 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.2.0 — Look: Windows status, new look (in review)
+## 0.2.0 — Look: Windows status, new look (2026-12-10)
 
 - **New look** (D-026..D-031): left menu with icons, rounded cards, tiles, bars for amounts; light and dark follow
   Windows, high contrast uses the Windows colours. Colours are placeholders until the brand is chosen.
@@ -16,6 +16,8 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 - **Report**: a summary for IT at the top; Windows status included; "Hide file names" (D-022); company names
   (domain, organisation, VPN) never included.
 - Space: summary tiles, folder rows with bars, the top folder opens by itself, biggest files in two-line rows.
+- A cold code review found 16 points; 13 are fixed (for example: Defender definition updates hid failed Windows
+  updates, error codes did not reach the report, a proxy name could). Details: `docs/reviews/2026-12-10-code-review-0.2.md`.
 
 - Fixed: after one scan, pressing **Scan** again did nothing (owner, 0.1.0 test 3). Cause: the finished scan's stop
   switch was thrown away but still remembered, and the next scan failed when it tried to flip it.
