@@ -49,3 +49,4 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-029 | 2026-12-09 | Amounts (Q26 A) | Bars, never rings or gauges | C |
 | D-030 | 2026-12-09 | Space page (Q27 A) | Sorted folder list with bars now; a map view later | C |
 | D-031 | 2026-12-09 | Element style (Q28 A) | Rounded cards, solid flat fills, outline icons; neutral surfaces, one accent, three status colours always with icon and word; colours chosen last with the brand | C |
+| D-032 | 2026-12-10 | Program names in crash lines (Q30 A) | The report keeps program names in crash lines ("OUTLOOK.EXE crashed 3 times"), like the startup list | C |
