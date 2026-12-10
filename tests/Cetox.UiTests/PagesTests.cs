@@ -126,9 +126,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         Thread.Sleep(wait);
         if (id == "TabSpace")
         {
-            var status = window.FindFirstDescendant(cf => cf.ByAutomationId("ScanStatus"));
-            var until = DateTime.UtcNow.AddSeconds(90);
-            while (DateTime.UtcNow < until && status is not null && TextOf(status).StartsWith("Scanning", StringComparison.Ordinal)) Thread.Sleep(500);
+            // The Scan button is off while a scan runs; photograph the finished result (or go on after 120 s).
+            var scan = Find(window, "Scan").AsButton();
+            var until = DateTime.UtcNow.AddSeconds(120);
+            while (DateTime.UtcNow < until && !scan.IsEnabled) Thread.Sleep(500);
+            Thread.Sleep(500);
         }
     }
 
