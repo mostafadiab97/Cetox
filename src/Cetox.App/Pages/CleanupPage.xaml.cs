@@ -57,13 +57,13 @@ public partial class CleanupPage : UserControl
         StopButton.IsEnabled = true;
         var found = new List<CleanupItem>();
         var next = 0;
-        Status.Text = t.CleanupLooking(Name(t, CleanupCatalog.All[0].Id));
+        Status.Text = t.CleanupLooking(PlaceName(t, CleanupCatalog.All[0].Id));
         var progress = new Progress<CleanupItem>(item =>
         {
             if (_cancel != mine) return;
             found.Add(item);
             next++;
-            Status.Text = next < CleanupCatalog.All.Count ? t.CleanupLooking(Name(t, CleanupCatalog.All[next].Id)) : "";
+            Status.Text = next < CleanupCatalog.All.Count ? t.CleanupLooking(PlaceName(t, CleanupCatalog.All[next].Id)) : "";
             Show(found);
         });
         try
@@ -92,7 +92,7 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    private static string Name(TextSet t, string id) => t.CleanupPlaces.TryGetValue(id, out var w) ? w.Name : id;
+    private static string PlaceName(TextSet t, string id) => t.CleanupPlaces.TryGetValue(id, out var w) ? w.Name : id;
 
     private void Show(IReadOnlyList<CleanupItem> items)
     {
