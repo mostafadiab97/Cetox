@@ -178,6 +178,8 @@ public static class CleanupProbe
         return names;
     }
 
+    /// <summary>SHQUERYRBINFO: 24 bytes with natural alignment on x64 (Cetox ships for win-x64 only; on x86 the
+    /// header packs it to 20 bytes and this layout would need Pack = 1).</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct RecycleBinInfo
     {

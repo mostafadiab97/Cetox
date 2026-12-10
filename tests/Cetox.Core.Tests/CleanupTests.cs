@@ -21,6 +21,7 @@ public sealed class CleanupTests : IDisposable
         Array.Fill(data, fill);
         File.WriteAllBytes(path, data);
         File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+        File.SetCreationTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
         return path;
     }
 
@@ -83,6 +84,23 @@ public sealed class CleanupTests : IDisposable
         var set = Assert.Single(sets);
         Assert.Equal(2, set.Paths.Count);
         Assert.Equal(200_000, set.Extra);
+    }
+
+    [Fact]
+    public void A_file_reached_through_two_nested_roots_is_not_its_own_duplicate()
+    {
+        Make(@"Docs\Pictures\photo.raw", 200_000, fill: 3);
+        var sets = CleanupMeasurer.Duplicates([Path.Join(_root, "Docs"), Path.Join(_root, @"Docs\Pictures")], 100_000);
+        Assert.Empty(sets);
+        Assert.Single(CleanupMeasurer.OuterRoots([Path.Join(_root, "Docs"), Path.Join(_root, @"Docs\Pictures"), @"\\server\share"]));
+    }
+
+    [Fact]
+    public void A_folder_unpacked_recently_with_old_file_times_is_not_a_leftover()
+    {
+        var path = Make(@"AppData2\SomeTool\pkg.js", 5000, daysOld: 400);
+        File.SetCreationTimeUtc(path, DateTime.UtcNow); // unpacked today, file time from the archive (npm: 1985)
+        Assert.Empty(CleanupMeasurer.Leftovers([Path.Join(_root, "AppData2")], [], 1000, TimeSpan.FromDays(180), _now));
     }
 
     [Fact]

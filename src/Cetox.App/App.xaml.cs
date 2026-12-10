@@ -58,11 +58,14 @@ public partial class App : Application
             return;
         }
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
+        if (Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
         if (Array.IndexOf(args, "--watch") >= 0)
         {
             var drives = WindowsProbe.ReadDrives();
             State.RecordDrives(drives);
-            if (!drives.Any(d => Cetox.Core.Watch.SpaceWarning.IsBelow(d, State.WarnPercent)))
+            // Only the Windows drive opens the window: a full USB backup disk is no reason to pop up at every sign-in.
+            var system = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
+            if (!drives.Any(d => d.Name.Equals(system, StringComparison.OrdinalIgnoreCase) && Cetox.Core.Watch.SpaceWarning.IsBelow(d, State.WarnPercent)))
             {
                 Shutdown(0);
                 return;

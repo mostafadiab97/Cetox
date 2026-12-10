@@ -55,8 +55,8 @@ public static class CleanupCatalog
             [@"{AppData}\Microsoft\Teams\Cache", @"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
         new("vscode-cache", CleanupGroup.Apps, CleanupRisk.Safe,
             [@"{AppData}\Code\Cache", @"{AppData}\Code\CachedData", @"{AppData}\Code\Code Cache", @"{AppData}\Code\CachedExtensionVSIXs"]),
-        new("chat-media-cache", CleanupGroup.Apps, CleanupRisk.Safe,
-            [@"{AppData}\discord\Cache", @"{AppData}\Slack\Cache", @"{LocalAppData}\Spotify\Data"]),
+        new("chat-media-cache", CleanupGroup.Apps, CleanupRisk.Safe, [@"{AppData}\discord\Cache", @"{AppData}\Slack\Cache"]),
+        new("spotify-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst, [@"{LocalAppData}\Spotify\Data"]), // may hold offline songs
 
         // Developer caches: downloaded again by the next build (slower once, needs internet).
         new("package-caches", CleanupGroup.Developer, CleanupRisk.CheckFirst,
@@ -64,6 +64,7 @@ public static class CleanupCatalog
              @"{UserProfile}\.gradle\caches", @"{UserProfile}\.m2\repository", @"{UserProfile}\.cargo\registry\cache"]),
         new("embedded-tool-caches", CleanupGroup.Developer, CleanupRisk.CheckFirst,
             [@"{UserProfile}\STM32Cube\Repository", @"{LocalAppData}\Arduino15\staging"]),
+        // Note: .m2 also holds artifacts built here with "mvn install"; the words say so.
 
         // Cloud
         new(OneDrive, CleanupGroup.Cloud, CleanupRisk.CheckFirst, [], Scanner: OneDrive),

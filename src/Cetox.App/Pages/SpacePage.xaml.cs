@@ -132,8 +132,7 @@ public partial class SpacePage : UserControl
         if (e.OriginalSource is TreeViewItem { DataContext: FolderItem item }) item.LoadChildren(Texts.Current);
     }
 
-    /// <summary>Opens the folder of the selected file or tree row in Explorer (the Shell opens it; Cetox starts no
-    /// command window, L-01).</summary>
+    /// <summary>One day of the free-space chart.</summary>
     public sealed record HistoryBar(double Height, Brush Brush, string Spoken)
     {
         public override string ToString() => Spoken;
@@ -172,6 +171,8 @@ public partial class SpacePage : UserControl
         HistoryRow.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Opens the folder of the selected file or tree row in Explorer (the Shell opens it; Cetox starts no
+    /// command window, L-01).</summary>
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
         var folder = Files.SelectedItem is FileRow f ? f.Folder

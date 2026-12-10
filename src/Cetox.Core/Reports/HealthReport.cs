@@ -18,7 +18,8 @@ public sealed record ReportInput(
     string? UserProfile,
     bool HideFileNames = false,
     IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null,
-    IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null);
+    IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null,
+    bool CleanupStopped = false);
 
 /// <summary>
 /// The text behind "Copy report". Built only from what it is given: no PC name or user name, and the user's own folder
@@ -67,6 +68,7 @@ public static class HealthReport
         {
             // Sizes per place; for "your files" the biggest entries, with the user folder masked and names hidden on request.
             sb.AppendLine(t.CleanupReportHeading);
+            if (input.CleanupStopped) sb.AppendLine(t.CleanupReportStopped);
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;

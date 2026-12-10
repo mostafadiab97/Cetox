@@ -24,9 +24,13 @@ public sealed class AppState
 
     public event Action? CleanupChanged;
 
-    public void SetCleanup(IReadOnlyList<Cetox.Core.Cleanup.CleanupItem> items)
+    /// <summary>The last look was stopped before the end (the report says so; review 0.3, 14).</summary>
+    public bool CleanupStopped { get; private set; }
+
+    public void SetCleanup(IReadOnlyList<Cetox.Core.Cleanup.CleanupItem> items, bool stopped)
     {
         Cleanup = items;
+        CleanupStopped = stopped;
         CleanupChanged?.Invoke();
     }
 
@@ -85,5 +89,5 @@ public sealed class AppState
     public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup));
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped));
 }

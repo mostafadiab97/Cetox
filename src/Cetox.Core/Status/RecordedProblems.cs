@@ -79,9 +79,10 @@ public static partial class RecordedProblems
             case ProblemKind.UpdateFailed:
                 return (e, kind, e.Detail);
             case ProblemKind.DiskError or ProblemKind.DiskWarning when DiskNumber(e.Detail) is { } n:
+                // A disk that is not connected now (an unplugged USB stick or card) is only worth a look (review 0.3, 7).
                 var disk = disks?.FirstOrDefault(d => d.Number == n);
                 var subject = disk is null ? $"#{n}" : disk.Name;
-                return (e, disk?.Removable == true ? ProblemKind.DiskWarning : kind, subject);
+                return (e, disk is null || disk.Removable ? ProblemKind.DiskWarning : kind, subject);
             default:
                 return (e, kind, null);
         }

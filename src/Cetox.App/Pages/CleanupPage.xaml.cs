@@ -86,7 +86,7 @@ public partial class CleanupPage : UserControl
                 LookButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
                 _cancel = null;
-                App.State.SetCleanup(found);
+                App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
             }
             mine.Dispose();
         }

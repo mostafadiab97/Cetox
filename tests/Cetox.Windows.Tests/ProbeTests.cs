@@ -91,9 +91,37 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
+    public void A_locked_history_file_is_never_replaced_by_an_empty_one()
+    {
+        var store = new HistoryStore(_folder);
+        var h = new Cetox.Core.Watch.SpaceHistory();
+        h.Record([new Cetox.Core.DriveFacts("C:", 100, 40)], DateTimeOffset.Now);
+        Assert.True(store.Save(h));
+        using (new FileStream(store.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Empty(store.Load().Points);
+            Assert.True(store.ReadFailed);
+            Assert.False(store.Save(new Cetox.Core.Watch.SpaceHistory()));
+        }
+        Assert.Single(store.Load().Points);
+    }
+
+    [Fact]
+    public void A_junction_place_is_not_walked()
+    {
+        var target = Path.Join(_folder, "target");
+        Directory.CreateDirectory(target);
+        File.WriteAllBytes(Path.Join(target, "a.bin"), new byte[1000]);
+        var link = Path.Join(_folder, "link");
+        try { Directory.CreateSymbolicLink(link, target); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { return; } // needs developer mode or admin
+        Assert.Equal(0, Cetox.Core.Cleanup.CleanupMeasurer.Walk(link, null, null, CancellationToken.None).Bytes);
+    }
+
+    [Fact]
     public void The_sign_in_check_is_one_visible_startup_entry_that_unticking_removes()
     {
-        var was = SignInCheck.IsOn();
+        var was = SignInCheck.Current(); // restored exactly afterwards: the test must not change the runner's own setting
         try
         {
             Assert.True(SignInCheck.Set(true, @"C:\Example\Cetox.exe"));
@@ -104,7 +132,8 @@ public sealed class SettingsTests : IDisposable
         }
         finally
         {
-            if (!was) SignInCheck.Set(false, "");
+            if (was is null) SignInCheck.Set(false, "");
+            else Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")!.SetValue(SignInCheck.ValueName, was);
         }
     }
 

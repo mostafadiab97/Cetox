@@ -16,10 +16,16 @@ public sealed class HistoryStore(string folder)
     public string FilePath => Path.Join(folder, "history.json");
 
     public static HistoryStore ForCurrentUser() =>
-        new(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox"));
+        // Local, not roaming: the history belongs to this PC; a roaming profile would mix two PCs' "C:" (finding 3).
+        new(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox"));
+
+    /// <summary>True when the file exists but could not be read (locked by a virus scan or the sign-in check). Saving is
+    /// then refused, so 400 days of history are never replaced by an empty one (review 0.3, finding 2).</summary>
+    public bool ReadFailed { get; private set; }
 
     public SpaceHistory Load()
     {
+        ReadFailed = false;
         try
         {
             if (!File.Exists(FilePath)) return new SpaceHistory();
@@ -33,12 +39,14 @@ public sealed class HistoryStore(string folder)
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            ReadFailed = true;
         }
         return new SpaceHistory();
     }
 
     public bool Save(SpaceHistory history)
     {
+        if (ReadFailed) return false;
         var temp = FilePath + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
         try
         {
@@ -74,10 +82,19 @@ public static class SignInCheck
     public const string ValueName = "Cetox PC space check";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    public static bool IsOn()
+    public static bool IsOn() => Current() is not null;
+
+    /// <summary>The stored command, or null when the check is off.</summary>
+    public static string? Current()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(ValueName) is string;
+        return key?.GetValue(ValueName) as string;
+    }
+
+    /// <summary>At start: if the check is on but points at another place (a moved portable copy), point it here again.</summary>
+    public static void Repair(string exePath)
+    {
+        if (Current() is { } command && !command.StartsWith($"\"{exePath}\"", StringComparison.OrdinalIgnoreCase)) Set(true, exePath);
     }
 
     /// <summary>Turns the check on or off. Returns false when Windows refused (policy, no access).</summary>

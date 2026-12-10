@@ -53,13 +53,20 @@ public sealed class SpaceHistory
         Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept));
     }
 
-    /// <summary>Keeps the folder sizes of a finished scan (an incomplete scan would show false shrinking).</summary>
+    /// <summary>Folders whose scans are kept; the oldest folder's scans go first.</summary>
+    public const int RootsKept = 20;
+
+    /// <summary>Keeps the folder sizes of a scan that ran to the end. A stopped scan would show false shrinking;
+    /// unreadable folders are fine (they count 0 in every scan, so the difference stays honest; review 0.3, finding 1).</summary>
     public void Record(SpaceScanResult scan)
     {
-        if (scan.Root.Incomplete) return;
+        if (scan.Cancelled) return;
         Scans.Add(Snapshot(scan));
         var mine = Scans.Where(s => SameRoot(s.Root, scan.Root.FullPath)).OrderBy(s => s.Time).ToList();
         foreach (var old in mine.Take(Math.Max(0, mine.Count - ScansKeptPerRoot))) Scans.Remove(old);
+        var roots = Scans.GroupBy(s => s.Root.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Max(s => s.Time)).Skip(RootsKept).SelectMany(g => g).ToList();
+        foreach (var old in roots) Scans.Remove(old);
     }
 
     public static ScanSnapshot Snapshot(SpaceScanResult scan)
@@ -91,7 +98,8 @@ public sealed class SpaceHistory
     public static IReadOnlyList<Growth> Grew(ScanSnapshot before, ScanSnapshot after)
     {
         var grew = after.Folders
-            .Select(kv => new Growth(kv.Key, before.Folders.TryGetValue(kv.Key, out var b) ? b : 0, kv.Value))
+            // A folder missing before was under the snapshot limit, not empty: count it from that limit (finding 12).
+            .Select(kv => new Growth(kv.Key, before.Folders.TryGetValue(kv.Key, out var b) ? b : SnapshotMin, kv.Value))
             .Where(g => g.Delta >= GrowthMin)
             .ToList();
         return grew.Where(g => !grew.Any(c => c.Path.StartsWith(g.Path + "\\", StringComparison.OrdinalIgnoreCase) && c.Delta >= g.Delta * 0.8))

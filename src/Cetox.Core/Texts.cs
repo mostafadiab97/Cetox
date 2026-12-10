@@ -232,6 +232,7 @@ public sealed record TextSet
     public required string CleanupLook { get; init; }
     public required Func<string, string> CleanupLooking { get; init; }
     public required string CleanupStopped { get; init; }
+    public required string CleanupReportStopped { get; init; }
     public required Func<DateTimeOffset, string> CleanupDone { get; init; }
     public required string CleanupNothingFound { get; init; }
     public required Func<Cetox.Core.Cleanup.CleanupRisk, string> RiskWord { get; init; }
@@ -557,6 +558,7 @@ public static class Texts
         CleanupLook = "Look",
         CleanupLooking = name => $"Looking at: {name}…",
         CleanupStopped = "Stopped. The list shows the places looked at so far.",
+        CleanupReportStopped = "  (The look was stopped early: places after the last one listed were not measured.)",
         CleanupDone = when => $"Looked at {when:HH:mm}. Nothing was changed.",
         CleanupNothingFound = "Nothing found here.",
         RiskWord = r => r switch
@@ -570,7 +572,7 @@ public static class Texts
         {
             Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
             Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
-            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files (you decide)",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files (lists may overlap)",
             _ => "Needs IT (admin rights)",
         },
         CleanupGroupName = g => g switch
@@ -594,9 +596,10 @@ public static class Texts
             ["firefox-cache"] = new("Firefox cache", "Copies of web pages Firefox keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
             ["teams-cache"] = new("Microsoft Teams cache", "Files Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
             ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing: VS Code rebuilds them."),
-            ["chat-media-cache"] = new("Discord, Slack and Spotify caches", "Pictures, videos and music these apps keep.", "Loaded again when needed; Spotify offline songs download again."),
-            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet)."),
-            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again when a project needs them."),
+            ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing: loaded again when needed."),
+            ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Offline songs must be downloaded again."),
+            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) are in there too."),
+            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again; a project that points at a specific package needs it re-installed."),
             ["onedrive-local"] = new("OneDrive files kept on this PC", "Files that are also in OneDrive and not set to \"Always keep on this device\". They can be made online-only.", "They need internet to open (they download again when opened)."),
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),

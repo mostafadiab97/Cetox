@@ -78,6 +78,15 @@ public sealed class WatchTests : IDisposable
     }
 
     [Fact]
+    public void A_folder_new_in_the_snapshot_grows_from_the_snapshot_limit_not_from_zero()
+    {
+        var before = new ScanSnapshot("C:\\", DateTimeOffset.Now.AddDays(-1), new() { ["A"] = 500L << 20 });
+        var after = new ScanSnapshot("C:\\", DateTimeOffset.Now, new() { ["A"] = 500L << 20, ["B"] = 160L << 20 });
+        var g = Assert.Single(SpaceHistory.Grew(before, after));
+        Assert.Equal(160L - 50, g.Delta >> 20);
+    }
+
+    [Fact]
     public void A_stopped_scan_is_not_kept()
     {
         var h = new SpaceHistory();

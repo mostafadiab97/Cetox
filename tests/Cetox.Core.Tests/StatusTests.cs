@@ -221,6 +221,15 @@ public sealed class StatusTests
     }
 
     [Fact]
+    public void Disk_errors_of_a_disk_not_connected_now_are_only_worth_a_look()
+    {
+        var disks = new[] { new DiskFacts("NVMe SSD", "SSD", DiskHealth.Healthy, 0) };
+        var events = new[] { new RecordedEvent(Now.AddHours(-1), "System", "disk", 7, true, @"The device, \Device\Harddisk2\DR2, has a bad block.") };
+        var g = Assert.Single(RecordedProblems.Group(events, Now, disks));
+        Assert.Equal(ProblemKind.DiskWarning, g.Kind);
+    }
+
+    [Fact]
     public void A_store_app_update_that_failed_is_minor_and_named_without_its_store_id()
     {
         var events = new[] { new RecordedEvent(Now.AddHours(-1), "System", "Microsoft-Windows-WindowsUpdateClient", 20, true, "9NMPJ99VJBWV-Microsoft.YourPhone", "0x80073d02") };
