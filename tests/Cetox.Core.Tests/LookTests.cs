@@ -8,31 +8,22 @@ namespace Cetox.Core.Tests;
 public sealed class GlassRuleTests
 {
     [Fact]
-    public void Glass_only_on_Windows_11_22H2_with_transparency_on()
-    {
-        Assert.True(GlassRule.Use(22621, highContrast: false, transparencyEffects: true, batterySaver: false, forcedSolid: false));
-        Assert.True(GlassRule.Use(26100, false, true, false, false));
-    }
+    public void Glass_on_every_Windows_with_transparency_on() => // our own background: Windows 10 too (owner, answer A)
+        Assert.True(GlassRule.Use(highContrast: false, transparencyEffects: true, forcedSolid: false));
 
     [Theory]
-    [InlineData(19045, false, true, false, false)] // Windows 10
-    [InlineData(22000, false, true, false, false)] // Windows 11 21H2: no system backdrop
-    [InlineData(22621, true, true, false, false)]  // high contrast
-    [InlineData(22621, false, false, false, false)] // transparency effects off
-    [InlineData(22621, false, true, true, false)]  // battery saver
-    [InlineData(22621, false, true, false, true)]  // --solid
-    public void Solid_everywhere_else(int build, bool highContrast, bool transparency, bool batterySaver, bool forced) =>
-        Assert.False(GlassRule.Use(build, highContrast, transparency, batterySaver, forced));
-
-    [Fact]
-    public void Solid_over_remote_desktop() => // review 0.4, finding 2
-        Assert.False(GlassRule.Use(22621, false, true, false, false, remoteSession: true));
+    [InlineData(true, true, false)]   // high contrast
+    [InlineData(false, false, false)] // transparency effects off
+    [InlineData(false, true, true)]   // --solid
+    public void Solid_otherwise(bool highContrast, bool transparency, bool forced) =>
+        Assert.False(GlassRule.Use(highContrast, transparency, forced));
 }
 
 /// <summary>
 /// Text contrast of the colour files (owner's rule for 0.4, WCAG AA): every text colour reaches 4.5 : 1 on each solid
 /// background it sits on. See-through colours are laid over the solid colour beneath them; gradients are checked at
-/// every stop. The glass sidebar over Mica depends on the wallpaper and is not checked here (Brand measured it).
+/// every stop. The glass sidebar sits on Cetox's own background, so it is checked over the base and each colour cloud
+/// (a cloud's fading edge is treated as full strength, which is the harder case).
 /// </summary>
 public sealed class ContrastTests
 {
@@ -53,6 +44,10 @@ public sealed class ContrastTests
             ("Attention", "Card", null), ("Problem", "Card", null), ("Fine", "Card", null),
             ("Attention", "Paper", null), ("Ink", "AttentionSoft", null),
             ("BannerInk", "Banner", null), ("BannerText", "Banner", null), ("PillInk", "PillBack", "Banner"),
+            // The glass sidebar over Cetox's own background: its base and each colour cloud at full strength.
+            ("NavInk", "SidebarGlass", "BackdropBase"), ("NavInk", "SidebarGlass", "Backdrop1"),
+            ("NavInk", "SidebarGlass", "Backdrop2"), ("NavInk", "SidebarGlass", "Backdrop3"),
+            ("Ink", "SidebarGlass", "BackdropBase"), ("Ink", "SidebarGlass", "Backdrop3"),
         ];
         var data = new TheoryData<string, string, string, string?>();
         foreach (var mode in new[] { "Light", "Dark" })
@@ -89,7 +84,8 @@ public sealed class ContrastTests
             var key = (string?)el.Attribute(X + "Key");
             if (key is null) continue;
             if (el.Name.LocalName == "SolidColorBrush") result[key] = [Parse((string)el.Attribute("Color")!)];
-            else if (el.Name.LocalName == "LinearGradientBrush") result[key] = el.Elements().Select(s => Parse((string)s.Attribute("Color")!)).ToList();
+            else if (el.Name.LocalName is "LinearGradientBrush" or "RadialGradientBrush")
+                result[key] = el.Elements().Select(s => Parse((string)s.Attribute("Color")!)).ToList();
         }
         return result;
     }
@@ -110,6 +106,7 @@ public sealed class ContrastTests
         return new Opaque(At(0), At(2), At(4), At(6));
     }
 
+    // The colour beneath counts as opaque: a cloud's fading edge keeps its own colour, which is the harder case.
     private static Opaque Over(Opaque top, Opaque under) =>
         top.A >= 1 ? top : new Opaque(1, top.A * top.R + (1 - top.A) * under.R, top.A * top.G + (1 - top.A) * under.G, top.A * top.B + (1 - top.A) * under.B);
 

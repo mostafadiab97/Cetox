@@ -30,17 +30,18 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Theme** (`App/Theme/`): `Tokens.xaml` (sizes, spacing, fonts, icons), `Styles.xaml` (how every element looks),
   and one colour file per mode (`Light`, `Dark`, `HighContrast`, same keys, checked by a test). Windows' app mode picks
   light or dark; high contrast always wins; `--theme light|dark` forces one (tests). Pages never write a colour.
-- **Glass** (`App/Glass.cs`, rule in `Core/Look/GlassRule.cs`, D-039): the window keeps **Windows' own title bar**
-  (caption buttons, snap, keyboard and screen-reader names stay Windows' own; no custom chrome). With glass on, Cetox
-  sets the documented DWM attributes: system backdrop `DWMSBT_MAINWINDOW` (Mica), dark title text in Dark
-  (`DWMWA_USE_IMMERSIVE_DARK_MODE`), and extends the frame into the whole window (`DwmExtendFrameIntoClientArea`,
-  -1) with a transparent WPF background, so Mica shows behind the title bar and through the see-through sidebar
-  brush (`SidebarGlass`); pages and cards stay solid. Glass is on only on Windows 11 build 22621+, with transparency
-  effects on, battery saver off, no high contrast and no `--solid`. Otherwise everything is solid and, on Windows 11,
-  the title bar takes the solid sidebar colour (`DWMWA_CAPTION_COLOR`). The choice is made again when Windows sends a
-  settings, power or composition change. The window's UI Automation item status says `glass` or `solid` (UI test).
-  Why not an extended custom title bar: it would need our own caption buttons and hit-testing, which loses Windows'
-  snap layouts and costs accessibility work for no visible gain, since Mica already reaches the system title bar.
+- **Glass** (`App/Glass.cs`, rule in `Core/Look/GlassRule.cs`, D-039; owner 2026-12-10, answer A): two layers
+  **inside the window**: at the bottom Cetox's own soft background (`Backdrop` grid in `MainWindow.xaml`: a base colour
+  and three soft colour clouds, keys `BackdropBase`, `Backdrop1..3`), on top the see-through sidebar brush
+  (`SidebarGlass`); pages and cards stay solid. Nothing shows the desktop and Windows' Mica is not used: the window is
+  opaque, the look is the same on every PC, Windows 10 included, and the contrast test can check the menu text over
+  the glass. Solid (background layer hidden, solid sidebar) with high contrast (also when switched on while Cetox is
+  open), with transparency effects off in Windows, or with `--solid`; re-checked on every Windows settings change.
+  The window keeps **Windows' own title bar** (caption buttons, snap layouts, keyboard and screen-reader names); on
+  Windows 11 it takes the mode's solid sidebar colour (`DWMWA_CAPTION_COLOR`) and dark title text in Dark
+  (`DWMWA_USE_IMMERSIVE_DARK_MODE`); on Windows 10 it stays Windows' default. A custom title bar was not chosen: it
+  needs our own caption buttons and hit-testing, loses Windows' snap layouts and costs accessibility work. The
+  window's UI Automation item status says `glass` or `solid` (UI test).
 - **Overview findings** (`Core/Overview/Findings.cs`): at most three "Worth a look" cards, most serious first, facts only.
 - **Windows status** (`Core/Status/`, `Windows/StatusProbe.cs`): facts read without admin rights (null = not known),
   turned into lines by pure rules (tested without Windows). Recorded problems: a short list of event-log entries that

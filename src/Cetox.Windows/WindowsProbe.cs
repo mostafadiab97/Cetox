@@ -78,24 +78,6 @@ public static class WindowsProbe
         }
     }
 
-    /// <summary>Battery saver (energy saver) is on (GetSystemPowerStatus; no rights needed).</summary>
-    public static bool BatterySaverOn() => GetSystemPowerStatus(out var status) && status.SystemStatusFlag == 1;
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct PowerStatus
-    {
-        public byte ACLineStatus;
-        public byte BatteryFlag;
-        public byte BatteryLifePercent;
-        public byte SystemStatusFlag;
-        public uint BatteryLifeTime;
-        public uint BatteryFullLifeTime;
-    }
-
-    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
-    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-    private static extern bool GetSystemPowerStatus(out PowerStatus status);
-
     public static IReadOnlyList<DriveFacts> ReadDrives()
     {
         var list = new List<DriveFacts>();

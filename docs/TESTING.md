@@ -12,10 +12,10 @@ tests in CI). Feedback by step number: "test 3 failed: …".
    (Settings → Personalization → Colors → Choose your mode) and start Cetox again. *Expected:* the light tile as the
    icon everywhere; Dark is blue-slate with the light tile in the sidebar and the glowing coconut on About; Light is
    sky-blue with the dark tile and the blue coconut.
-   On Windows 11 the title bar and sidebar let the wallpaper colour show through softly; pages and cards are solid.
-   All text easy to read in both.
-3. Turn off Settings → Personalization → Colors → **Transparency effects** while Cetox is open. *Expected:* the title
-   bar and sidebar turn solid at once, same colours; turn it back on and the glass returns.
+   The menu looks like frosted glass over soft blue clouds, the same whatever your wallpaper; pages and cards are
+   solid. All text easy to read in both.
+3. Turn off Settings → Personalization → Colors → **Transparency effects** while Cetox is open. *Expected:* the menu
+   turns solid at once, same colours; turn it back on and the glass returns.
 4. On **About**, set the warning level above your C: (for example 25 %), then open **Overview** without pressing
    anything else. *Expected:* C: already shows "Below your warning level of 25 %". Set it back.
 5. On **Space**, scan C:, copy a big file into Downloads, scan again; then **Report**. *Expected:* "Today: … free"

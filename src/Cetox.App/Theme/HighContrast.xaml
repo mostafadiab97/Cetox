@@ -8,6 +8,10 @@
   <SolidColorBrush x:Key="Card" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="CardLine" Color="{x:Static SystemColors.WindowTextColor}" />
   <SolidColorBrush x:Key="Tile" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="BackdropBase" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="Backdrop1" Color="Transparent" />
+  <SolidColorBrush x:Key="Backdrop2" Color="Transparent" />
+  <SolidColorBrush x:Key="Backdrop3" Color="Transparent" />
   <SolidColorBrush x:Key="Ink" Color="{x:Static SystemColors.WindowTextColor}" />
   <SolidColorBrush x:Key="Muted" Color="{x:Static SystemColors.WindowTextColor}" />
   <SolidColorBrush x:Key="Label" Color="{x:Static SystemColors.WindowTextColor}" />

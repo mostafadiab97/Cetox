@@ -1,5 +1,6 @@
 <!-- How every element looks (D-031 rounded cards, outline icons, one accent, three status colours; D-039 glass look v3:
-     solid content and cards, see-through sidebar over Mica when glass is on, gradients only on bars and the About banner).
+     solid content and cards, see-through sidebar over Cetox's own background when glass is on, gradients only on that
+     background, bars and the About banner).
      Colours come from the mode file loaded beside this one, always through DynamicResource, so the same styles serve
      light, dark and high contrast. Pages use these keys and never write a colour or size themselves. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -356,7 +357,7 @@
               <ColumnDefinition Width="{StaticResource NavWidth}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <!-- Sidebar: solid, or see-through over Mica when glass is on (App swaps the Sidebar key, Glass.cs). -->
+            <!-- Sidebar: solid, or see-through over Cetox's own background when glass is on (Glass.cs swaps the Sidebar key). -->
             <Border Grid.Column="0" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource CardLine}"
                     BorderThickness="0,0,1,0" Padding="12,16,12,16">
               <DockPanel>

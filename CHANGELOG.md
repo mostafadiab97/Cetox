@@ -6,12 +6,15 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 
 Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
 
-- **Glass look** (D-039, Brand's glass look v3): on Windows 11 22H2 and later, Windows' Mica shows behind the title
-  bar and through the sidebar; pages and cards stay solid, so text never sits on the wallpaper. Windows 10,
-  transparency effects off, battery saver and high contrast get the same colours solid.
+- **Glass look** (D-039, Brand's glass look v3; owner 2026-12-10: "crystal clear and light"): the menu is frosted
+  glass over Cetox's own soft blue background, drawn inside the window, so it looks the same on every PC, Windows 10
+  included; the desktop wallpaper is never used or changed. Pages and cards stay solid and easy to read. High
+  contrast and "Transparency effects" off in Windows give the same colours solid. On Windows 11 the title bar takes
+  the menu colour.
 - **Colours:** Light is sky-blue glass, Dark the blue-slate of Brand's version 1. "Worth a look" in Dark is
   `#F7BA5E`. "Fine" stays as in 0.3.1; the Dark "Problem" red is one step lighter (`#F6A096`), because 0.3.1's red
-  reaches only 3.98:1 on the new, lighter cards. Every text colour is checked automatically for 4.5:1.
+  reaches only 3.98:1 on the new, lighter cards, and the Dark selected-menu text likewise (`#BDF1FB`). Every text
+  colour is checked automatically for 4.5:1, the menu text also over the glass.
 - **Logos** (owner): the light tile is the app, taskbar, Start, title bar and installer icon, and the sidebar logo in
   Dark; the dark tile is the sidebar logo in Light. High contrast: light tile on a dark theme, dark tile on a light one.
 - **About** starts with a banner: the owner's coconut without a tile (blue in Light, glowing in Dark, from his

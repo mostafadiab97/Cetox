@@ -51,11 +51,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
         Assert.NotNull(window);
         window.SetForeground();
-        // "glass" where Windows offers Mica and transparency is on, else "solid" (Glass.cs); --solid is always solid.
+        // "glass" when transparency effects are on in Windows, else "solid" (Glass.cs); --solid is always solid.
         var look = window.Properties.ItemStatus.ValueOrDefault ?? "";
         output.WriteLine($"{theme}{(solid ? " --solid" : "")}: look = {look}");
         if (solid) Assert.Equal("solid", look);
-        // CI sets CETOX_EXPECT_GLASS=1 on its Windows 11-class runner, so a glass run that silently fell back to solid
+        // CI sets CETOX_EXPECT_GLASS=1 (transparency effects are on there), so a glass run that silently fell back to solid
         // fails instead of passing as "glass covered" (review 0.4, finding 3).
         else if (Environment.GetEnvironmentVariable("CETOX_EXPECT_GLASS") == "1") Assert.Equal("glass", look);
         var name = solid ? theme + "-solid" : theme;
