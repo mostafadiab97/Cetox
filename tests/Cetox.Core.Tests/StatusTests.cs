@@ -115,8 +115,10 @@ public sealed class StatusTests
         Assert.Contains($"[{T.StateAttention}] {T.CheckRestart}: {T.RestartPending}", text, StringComparison.Ordinal);
         Assert.Contains(T.CheckJoin, text, StringComparison.Ordinal);
         // The summary at the top lists what needs attention before the details.
-        Assert.True(text.IndexOf(T.ReportSummaryHeading, StringComparison.Ordinal) < text.IndexOf(T.WindowsHeading, StringComparison.Ordinal));
-        Assert.True(text.IndexOf(T.RestartPending, StringComparison.Ordinal) < text.IndexOf(T.WindowsHeading, StringComparison.Ordinal));
+        var windowsSection = text.IndexOf(Environment.NewLine + T.WindowsHeading + Environment.NewLine, StringComparison.Ordinal);
+        Assert.True(windowsSection > 0);
+        Assert.True(text.IndexOf(T.ReportSummaryHeading, StringComparison.Ordinal) < windowsSection);
+        Assert.True(text.IndexOf(T.RestartPending, StringComparison.Ordinal) < windowsSection);
     }
 
     [Fact]
