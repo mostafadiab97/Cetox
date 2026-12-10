@@ -20,3 +20,7 @@ owner's earlier project: `docs/process/lessons-adopted.md`.
 WPF exposes the selected page to UI Automation only through a ContentPresenter named `PART_SelectedContentHost`. A
 custom TabControl template without that name still draws the page, but screen readers, FlaUI and Axe.Windows see an
 empty tab; the accessibility check then passes because it sees nothing. Keep the name in `NavTabControl`.
+
+## A text replacement that silently did nothing (0.2)
+A scripted edit of `Texts.cs` used `str.replace` without checking that the old text was found; one sentence kept its
+old wording and only the owner's report showed it. Every scripted replacement asserts that it matched.

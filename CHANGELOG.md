@@ -2,6 +2,13 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.3.0 — in progress (0.3 and 0.4 together, D-033)
+
+- Owner's 0.2.0 test (2026-12-10): all 5 steps passed, self-test all passed. His report showed what to sharpen next:
+  disk errors do not say which disk (a removable drive is not the system disk), Store app updates that failed
+  because the app was open (0x80073d02) count as much as a failed Windows update, the sign-in error text was not the
+  intended one, and "time since restart" gives restart advice even when it is fine.
+
 ## 0.2.0 — Look: Windows status, new look (2026-12-10)
 
 - **New look** (D-026..D-031): left menu with icons, rounded cards, tiles, bars for amounts; light and dark follow
