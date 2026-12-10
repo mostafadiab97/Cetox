@@ -13,12 +13,30 @@ namespace Cetox.Windows;
 /// </summary>
 public static class StatusProbe
 {
-    /// <summary>Everything for the status page, read off the window's thread (WMI and the logs take a moment).</summary>
-    public static Task<StatusFacts> ReadAllAsync() => Task.Run(() =>
+    /// <summary>A reader that has not answered after this long counts as "not known", so one stuck source (a broken
+    /// WMI, a hanging Windows Update service) never holds up the page (review 0.2, finding 5).</summary>
+    public static readonly TimeSpan ReaderLimit = TimeSpan.FromSeconds(20);
+
+    /// <summary>Everything for the status page: the readers run side by side, off the window's thread.</summary>
+    public static async Task<StatusFacts> ReadAllAsync()
     {
-        var (join, name) = ReadJoin();
-        return new StatusFacts(ReadSecurity(), ReadUpdates(), ReadHardware(), join, name, ReadRecordedEvents(), DateTimeOffset.Now);
-    });
+        var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null));
+        var updates = Limited(ReadUpdates, new UpdateFacts(null, null, TimeSpan.FromMilliseconds(Environment.TickCount64)));
+        var hardware = Limited(ReadHardware, new HardwareFacts([], null, []));
+        var join = Limited(ReadJoin, (JoinKind.Unknown, (string?)null));
+        var events = Limited(ReadRecordedEvents, (IReadOnlyList<RecordedEvent>)[]);
+        await Task.WhenAll(security, updates, hardware, join, events).ConfigureAwait(false);
+        return new StatusFacts(security.Result, updates.Result, hardware.Result, join.Result.Item1, join.Result.Item2, events.Result, DateTimeOffset.Now);
+    }
+
+    private static async Task<T> Limited<T>(Func<T> read, T unknown)
+    {
+        var work = Task.Run(read);
+        var done = await Task.WhenAny(work, Task.Delay(ReaderLimit)).ConfigureAwait(false);
+        if (done != work) { _ = work.ContinueWith(t => t.Exception, TaskScheduler.Default); return unknown; } // keep its error observed
+        try { return await work.ConfigureAwait(false); }
+        catch (Exception) { return unknown; } // a reader that fails is "not known", never a crash
+    }
 
     // ---------- Security ----------
 
@@ -88,6 +106,11 @@ public static class StatusProbe
         return list;
     }
 
+    /// <summary>True when another firewall product is on (it turns Windows Firewall off on purpose).</summary>
+    private static bool OtherFirewallOn() =>
+        Query(@"root\SecurityCenter2", "SELECT productState FROM FirewallProduct")
+            .Any(o => o["productState"] is uint state && ((state >> 8) & 0xFF) is 0x10 or 0x11);
+
     private static bool? Firewall()
     {
         bool? all = true;
@@ -100,7 +123,7 @@ public static class StatusProbe
             if (value is not int on) return null;
             if (on == 0) all = false;
         }
-        return all;
+        return all == false && OtherFirewallOn() ? true : all;
     }
 
     // ---------- Updates ----------
@@ -122,12 +145,13 @@ public static class StatusProbe
                     int count = searcher.GetTotalHistoryCount();
                     if (count > 0)
                     {
-                        dynamic history = searcher.QueryHistory(0, Math.Min(count, 50));
+                        dynamic history = searcher.QueryHistory(0, Math.Min(count, 400));
                         DateTimeOffset? newest = null;
                         for (var i = 0; i < (int)history.Count; i++)
                         {
                             dynamic entry = history.Item(i);
                             if ((int)entry.Operation != 1 || (int)entry.ResultCode != 2) continue; // install, succeeded
+                            if (!UpdateHistory.Counts(entry.Title as string)) continue;          // not a definition update
                             var when = new DateTimeOffset(DateTime.SpecifyKind((DateTime)entry.Date, DateTimeKind.Utc));
                             if (newest is null || when > newest) newest = when;
                         }
@@ -268,7 +292,7 @@ public static class StatusProbe
                     {
                         list.Add(new RecordedEvent(
                             e.TimeCreated is { } t ? new DateTimeOffset(t) : DateTimeOffset.MinValue,
-                            group.Key, e.ProviderName ?? "", e.Id, e.Level is 1 or 2, Detail(e)));
+                            group.Key, e.ProviderName ?? "", e.Id, e.Level is 1 or 2, Detail(e), Code(e)));
                     }
                 }
             }
@@ -291,11 +315,27 @@ public static class StatusProbe
                 case ("Application Error", 1000) or ("Application Hang", 1002):
                     return e.Properties.Count > 0 ? e.Properties[0].Value as string : null;
                 case ("Microsoft-Windows-WindowsUpdateClient", 20):
-                    return e.Properties.Select(p => p.Value as string).FirstOrDefault(v => v is not null && v.Contains("KB", StringComparison.Ordinal));
+                    // The update's title (driver updates have no KB number): the longest text that is not a code or id.
+                    return e.Properties.Select(p => p.Value as string)
+                        .Where(v => v is not null && UpdateHistory.AsCode(v) is null && !Guid.TryParse(v, out _))
+                        .OrderByDescending(v => v!.Length).FirstOrDefault();
                 default:
                     var text = e.FormatDescription() ?? string.Join(" ", e.Properties.Select(p => p.Value?.ToString()));
                     return text.Length > 300 ? text[..300] : text;
             }
+        }
+        catch (EventLogException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>An error code kept in the entry's data (failed updates); others carry theirs in the message.</summary>
+    private static string? Code(EventRecord e)
+    {
+        try
+        {
+            return e.ProviderName == "Microsoft-Windows-WindowsUpdateClient" && e.Properties.Count > 0 ? UpdateHistory.AsCode(e.Properties[0].Value) : null;
         }
         catch (EventLogException)
         {

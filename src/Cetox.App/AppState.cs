@@ -14,7 +14,31 @@ public sealed class AppState
     public SpaceScanResult? LastScan { get; set; }
     public IReadOnlyList<StartupItem>? Startup { get; set; }
     public IReadOnlyList<AppUsage>? Running { get; set; }
-    public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status { get; set; }
+    public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status { get; private set; }
+
+    /// <summary>The opt-in network lines, kept apart so a new status reading never drops them from the report.</summary>
+    public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Network { get; set; }
+
+    /// <summary>Raised (on the window's thread) after each new Windows status reading.</summary>
+    public event Action? StatusChanged;
+
+    private Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>>? _statusRead;
+
+    /// <summary>One shared reading for the Overview and the status page: a second caller waits for the running read
+    /// instead of starting another (review 0.2, finding 9). <paramref name="again"/> starts a fresh one.</summary>
+    public Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>> LoadStatusAsync(bool again)
+    {
+        if (again || _statusRead is null || _statusRead.IsFaulted) _statusRead = ReadStatusAsync();
+        return _statusRead;
+    }
+
+    private async Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>> ReadStatusAsync()
+    {
+        var facts = await StatusProbe.ReadAllAsync();
+        Status = Cetox.Core.Status.StatusPageModel.Build(Texts.Current, facts, WindowsProbe.ReadWindows());
+        StatusChanged?.Invoke();
+        return Status;
+    }
     public SettingsStore Settings { get; } = SettingsStore.ForCurrentUser();
     public Updater Updater { get; } = new();
 
@@ -23,5 +47,6 @@ public sealed class AppState
 
     public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
-        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames, Status));
+        LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []]));
 }

@@ -15,7 +15,7 @@ public partial class OverviewPage : UserControl
 {
     public event Action<string>? ScanRequested;
     public event Action<FindingTarget>? OpenRequested;
-    public event Action? StatusRead;
+
 
     public sealed record FindingRow(Finding Finding, string Title, string Detail, string Action, Style ChipStyle, Geometry Icon,
         Brush IconBrush, Style ButtonStyle)
@@ -31,6 +31,7 @@ public partial class OverviewPage : UserControl
     }
 
     private bool _measuring;
+    private bool _lookAgain;
 
     public OverviewPage()
     {
@@ -51,6 +52,7 @@ public partial class OverviewPage : UserControl
         AutomationProperties.SetName(StartupTile, t.TileStartup);
         AutomationProperties.SetName(WindowsTile, t.TileWindows);
         Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
+        App.State.StatusChanged += ShowFindings; // a reading from either page updates the cards
         ShowQuickFacts();
     }
 
@@ -146,10 +148,8 @@ public partial class OverviewPage : UserControl
         try
         {
             // The Windows status takes a few seconds (WMI, event logs); its card joins "Worth a look" when ready.
-            var facts = await StatusProbe.ReadAllAsync();
-            App.State.Status = Cetox.Core.Status.StatusPageModel.Build(t, facts, WindowsProbe.ReadWindows());
-            ShowFindings();
-            StatusRead?.Invoke();
+            await App.State.LoadStatusAsync(again: _lookAgain);
+            _lookAgain = false;
         }
         catch (Exception)
         {
@@ -165,6 +165,7 @@ public partial class OverviewPage : UserControl
     private async void OnLookAgain(object sender, RoutedEventArgs e)
     {
         App.State.Startup = null;
+        _lookAgain = true;
         ShowQuickFacts();
         await RefreshAsync();
     }

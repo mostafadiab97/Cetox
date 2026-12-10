@@ -2,11 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace Cetox.Core.Status;
 
-public enum ProblemKind { BlueScreen, UnexpectedShutdown, DiskError, UpdateFailed, TpmError, SignInError, AppCrash, AppHang }
+public enum ProblemKind { BlueScreen, UnexpectedShutdown, DiskError, DiskWarning, UpdateFailed, TpmError, SignInError, AppCrash, AppHang }
 
 /// <summary>One entry read from a Windows event log. <see cref="Detail"/> is the useful part of its data: the program
-/// that crashed, the update that failed, or the message text (an error code is taken from it).</summary>
-public sealed record RecordedEvent(DateTimeOffset Time, string Log, string Provider, int Id, bool IsError, string? Detail);
+/// that crashed, the update that failed, or the message text (an error code is taken from it). <see cref="Code"/> is an
+/// error code read from the entry's own data (failed updates carry it there, not in the text).</summary>
+public sealed record RecordedEvent(DateTimeOffset Time, string Log, string Provider, int Id, bool IsError, string? Detail, string? Code = null);
 
 /// <summary>Problems of one kind (and, for crashes, one program) in the period looked at.</summary>
 public sealed record ProblemGroup(ProblemKind Kind, string? Subject, int Count, DateTimeOffset Last, string? ErrorCode);
@@ -40,10 +41,14 @@ public static partial class RecordedProblems
     {
         ("Microsoft-Windows-Kernel-Power", 41) => ProblemKind.UnexpectedShutdown,
         ("Microsoft-Windows-WER-SystemErrorReporting", 1001) => ProblemKind.BlueScreen,
-        ("disk", 7 or 51 or 153) or ("Ntfs" or "Microsoft-Windows-Ntfs", 55) => ProblemKind.DiskError,
+        ("disk", 7) or ("Ntfs" or "Microsoft-Windows-Ntfs", 55) => ProblemKind.DiskError,
+        // 51 and 153 also appear when a USB stick is pulled out or a read is retried: worth a look, not a problem.
+        ("disk", 51 or 153) => ProblemKind.DiskWarning,
         ("Microsoft-Windows-WindowsUpdateClient", 20) => ProblemKind.UpdateFailed,
         ("Microsoft-Windows-TPM-WMI" or "TPM", _) when e.IsError => ProblemKind.TpmError,
-        ("Microsoft-Windows-AAD", _) when e.IsError => ProblemKind.SignInError,
+        // Work-account (Entra) logs have routine errors on healthy PCs; only crypto/TPM key errors (0x8009xxxx, like
+        // the owner's 0x80090027) stop sign-in to work apps.
+        ("Microsoft-Windows-AAD", _) when e.IsError && IsKeyError(e) => ProblemKind.SignInError,
         ("Application Error", 1000) => ProblemKind.AppCrash,
         ("Application Hang", 1002) => ProblemKind.AppHang,
         _ => null,
@@ -56,7 +61,7 @@ public static partial class RecordedProblems
             .Where(x => x.Kind is not null)
             .GroupBy(x => (x.Kind!.Value, Subject: x.Kind is ProblemKind.AppCrash or ProblemKind.AppHang or ProblemKind.UpdateFailed ? x.Event.Detail : null))
             .Select(g => new ProblemGroup(g.Key.Value, g.Key.Subject, g.Count(), g.Max(x => x.Event.Time),
-                g.Select(x => ErrorCode(x.Event.Detail)).FirstOrDefault(c => c is not null)))
+                g.Select(x => x.Event.Code ?? ErrorCode(x.Event.Detail)).FirstOrDefault(c => c is not null)))
             .OrderBy(g => g.Kind).ThenByDescending(g => g.Count)
             .ToList();
 
@@ -72,10 +77,14 @@ public static partial class RecordedProblems
     public static string? ErrorCode(string? text) =>
         text is null ? null : HexCode().Match(text) is { Success: true } m ? m.Value.ToLowerInvariant() : null;
 
-    [GeneratedRegex(@"0x[0-9A-Fa-f]{8}")]
+    private static bool IsKeyError(RecordedEvent e) =>
+        (e.Code ?? ErrorCode(e.Detail))?.StartsWith("0x8009", StringComparison.Ordinal) == true
+        || (e.Detail?.Contains("TPM", StringComparison.OrdinalIgnoreCase) ?? false);
+
+    [GeneratedRegex(@"0x[0-9A-Fa-f]{8}(?![0-9A-Fa-f])")]
     private static partial Regex HexCode();
 
     public static StatusCheck ToCheck(TextSet t, ProblemGroup g) =>
         new(CheckArea.Problems, t.ProblemTitle(g.Kind, g.Subject, g.Count), Severity(g), t.ProblemExplain(g.Kind),
-            t.ProblemDetail(g.Last, g.ErrorCode, t.ProblemAdvice(g.Kind)));
+            t.ProblemDetail(g.Last, g.ErrorCode, t.ProblemAdvice(g.Kind)), ReportNote: t.ProblemReportNote(g.Last, g.ErrorCode));
 }

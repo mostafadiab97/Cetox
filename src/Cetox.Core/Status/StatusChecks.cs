@@ -8,8 +8,10 @@ public enum CheckState { Fine, Attention, Problem, Unknown }
 public enum CheckArea { Security, Updates, Hardware, SignIn, Problems, Network }
 
 /// <summary>One line on the Windows status page: what was checked, how it came out, and one plain sentence.</summary>
-/// <summary><see cref="Private"/>: the summary names the company (domain or organisation), so reports leave it out (P-002).</summary>
-public sealed record StatusCheck(CheckArea Area, string Title, CheckState State, string Summary, string? Detail = null, bool Private = false);
+/// <summary><see cref="Private"/>: the summary names the company (domain or organisation), so reports leave it out (P-002).
+/// <see cref="ReportNote"/>: extra facts for IT in the report (when, error code), never names.</summary>
+public sealed record StatusCheck(CheckArea Area, string Title, CheckState State, string Summary, string? Detail = null, bool Private = false,
+    string? ReportNote = null);
 
 // Raw facts read from Windows (Cetox.Windows fills them). Null always means "could not be read", never "no".
 
@@ -70,7 +72,7 @@ public static class StatusEvaluator
         var active = s.Antivirus.Where(a => a.Enabled == true).ToList();
         if (s.Antivirus.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);
-        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(active[0].Name));
+        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(active.First(a => a.UpToDate == false).Name));
         else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(a => a.Name))));
         yield return s.FirewallAllProfilesOn switch
         {
@@ -165,9 +167,13 @@ public static class WindowsSupport
         (w.EditionId?.StartsWith("Server", StringComparison.OrdinalIgnoreCase) ?? false)
         || (w.ProductName?.Contains("Server", StringComparison.OrdinalIgnoreCase) ?? false);
 
+    /// <summary>Long-term (LTSC) editions ("EnterpriseS", "IoTEnterpriseS") have their own, much longer dates.</summary>
+    public static bool IsLtsc(WindowsFacts w) => w.EditionId?.EndsWith("S", StringComparison.Ordinal) == true
+        && (w.EditionId.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) || w.EditionId.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase));
+
     public static DateOnly? EndOfUpdates(WindowsFacts w)
     {
-        if (!int.TryParse(w.Build, out var build) || w.DisplayVersion is null || IsServer(w)) return null;
+        if (!int.TryParse(w.Build, out var build) || w.DisplayVersion is null || IsServer(w) || IsLtsc(w)) return null;
         if (build < 22000) return Windows10End;
         return Windows11.TryGetValue(w.DisplayVersion, out var dates) ? (IsEnterpriseLike(w.EditionId) ? dates.Enterprise : dates.HomePro) : null;
     }
@@ -213,7 +219,13 @@ public static class StatusPageModel
 }
 
 /// <summary>Read only when the user presses "Check network" (opt-in: it contacts the internet).</summary>
-public sealed record NetworkFacts(string? ActiveAdapter, string? Vpn, bool? UsesProxy, TimeSpan? DnsTime, bool? InternetReached, string? InternetError);
+public enum AdapterKind { WiFi, Ethernet, Mobile, Other }
+
+/// <summary>Why the internet test failed, as a fixed reason: raw error messages can hold the company's proxy name.</summary>
+public enum InternetFailure { NoAnswer, CannotConnect, FilteredOrLoginPage, Other }
+
+public sealed record NetworkFacts(AdapterKind? ActiveAdapter, string? Vpn, bool? UsesProxy, TimeSpan? DnsTime, bool? InternetReached,
+    InternetFailure? Failure = null);
 
 public static class NetworkEvaluator
 {
@@ -223,7 +235,7 @@ public static class NetworkEvaluator
     public static IEnumerable<StatusCheck> Checks(TextSet t, NetworkFacts n)
     {
         yield return n.ActiveAdapter is { } a
-            ? new(CheckArea.Network, t.CheckAdapter, CheckState.Fine, t.AdapterUp(a))
+            ? new(CheckArea.Network, t.CheckAdapter, CheckState.Fine, t.AdapterUp(t.AdapterName(a)))
             : new(CheckArea.Network, t.CheckAdapter, CheckState.Problem, t.NoAdapter);
         yield return new(CheckArea.Network, t.CheckVpn, CheckState.Fine, n.Vpn is { } v ? t.VpnOn(v) : t.VpnOff, Private: n.Vpn is not null);
         yield return n.UsesProxy switch
@@ -241,8 +253,30 @@ public static class NetworkEvaluator
         yield return n.InternetReached switch
         {
             true => new(CheckArea.Network, t.CheckInternet, CheckState.Fine, t.InternetFine),
-            false => new(CheckArea.Network, t.CheckInternet, CheckState.Problem, t.InternetFailed(n.InternetError ?? t.Unknown)),
+            false => new(CheckArea.Network, t.CheckInternet, CheckState.Problem, t.InternetFailed(t.FailureReason(n.Failure ?? InternetFailure.Other))),
             null => new(CheckArea.Network, t.CheckInternet, CheckState.Unknown, t.CouldNotRead),
         };
     }
+}
+
+/// <summary>Which Windows Update history entries count for "last update installed".</summary>
+public static class UpdateHistory
+{
+    /// <summary>Defender definition updates install several times a day; counting them would hide months of failed
+    /// Windows updates (review 0.2, finding 1).</summary>
+    public static bool Counts(string? title) =>
+        title is not null
+        && !title.Contains("KB2267602", StringComparison.OrdinalIgnoreCase)
+        && !title.Contains("Security Intelligence", StringComparison.OrdinalIgnoreCase)
+        && !title.Contains("Definition Update", StringComparison.OrdinalIgnoreCase)
+        && !title.Contains("Antimalware Platform", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>An error code as Windows shows it ("0x800f0922") from a number or text found in an event's data.</summary>
+    public static string? AsCode(object? value) => value switch
+    {
+        uint u when u != 0 => $"0x{u:x8}",
+        int i when i != 0 => $"0x{(uint)i:x8}",
+        string s => RecordedProblems.ErrorCode(s),
+        _ => null,
+    };
 }

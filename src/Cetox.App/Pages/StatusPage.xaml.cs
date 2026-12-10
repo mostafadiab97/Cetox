@@ -37,6 +37,7 @@ public partial class StatusPage : UserControl
         NetworkIntro.Text = t.NetworkIntro;
         NetworkButton.Content = t.CheckNetworkButton;
         AutomationProperties.SetName(NetworkRows, t.AreaNetwork);
+        App.State.StatusChanged += () => { if (_loaded && App.State.Status is { } now) Show(now); };
     }
 
     /// <summary>Reads the checks the first time the page opens (they take a moment).</summary>
@@ -44,23 +45,19 @@ public partial class StatusPage : UserControl
     {
         if (_loaded) return;
         _loaded = true;
-        if (App.State.Status is { } ready) Show(ready); // already read by the Overview
-        else await LoadAsync();
+        await LoadAsync(again: false); // shares the Overview's reading if it is still running
     }
 
-    private async void OnRefresh(object sender, RoutedEventArgs e) => await LoadAsync();
+    private async void OnRefresh(object sender, RoutedEventArgs e) => await LoadAsync(again: true);
 
-    public async Task LoadAsync()
+    public async Task LoadAsync(bool again)
     {
         var t = Texts.Current;
         RefreshButton.IsEnabled = false;
         Summary.Text = t.StatusReading;
         try
         {
-            var facts = await StatusProbe.ReadAllAsync();
-            var checks = StatusPageModel.Build(t, facts, WindowsProbe.ReadWindows());
-            App.State.Status = checks;
-            Show(checks);
+            Show(await App.State.LoadStatusAsync(again));
         }
         catch (Exception ex)
         {
@@ -112,8 +109,7 @@ public partial class StatusPage : UserControl
             NetworkRows.ItemsSource = checks.Select(ToRow).ToList();
             NetworkRows.Visibility = Visibility.Visible;
             NetworkStatus.Text = "";
-            // The report includes the network lines once they were checked.
-            App.State.Status = (App.State.Status ?? []).Where(c => c.Area != CheckArea.Network).Concat(checks).ToList();
+            App.State.Network = checks; // the report includes the network lines once they were checked
         }
         catch (Exception ex)
         {

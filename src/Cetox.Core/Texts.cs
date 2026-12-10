@@ -220,6 +220,9 @@ public sealed record TextSet
     public required Func<int, int, string> FindingStatusTitle { get; init; }
     public required string OpenAction { get; init; }
     public required string ReportSummaryHeading { get; init; }
+    public required Func<DateTimeOffset, string?, string> ProblemReportNote { get; init; }
+    public required Func<Cetox.Core.Status.AdapterKind, string> AdapterName { get; init; }
+    public required Func<Cetox.Core.Status.InternetFailure, string> FailureReason { get; init; }
     public required string ReportNothingFlagged { get; init; }
     public required string NetworkIntro { get; init; }
     public required string CheckNetworkButton { get; init; }
@@ -448,6 +451,7 @@ public static class Texts
             Cetox.Core.Status.ProblemKind.BlueScreen => $"Blue screen (stop error) {Times(count)}",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => $"Turned off without shutting down {Times(count)}",
             Cetox.Core.Status.ProblemKind.DiskError => $"Disk errors {Times(count)}",
+            Cetox.Core.Status.ProblemKind.DiskWarning => $"Disk read retries {Times(count)}",
             Cetox.Core.Status.ProblemKind.UpdateFailed => $"An update failed to install {Times(count)}" + (subject is null ? "" : $": {subject}"),
             Cetox.Core.Status.ProblemKind.TpmError => $"Security chip (TPM) errors {Times(count)}",
             Cetox.Core.Status.ProblemKind.SignInError => $"Work account sign-in errors {Times(count)}",
@@ -459,6 +463,7 @@ public static class Texts
             Cetox.Core.Status.ProblemKind.BlueScreen => "Windows stopped with an error and restarted.",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "The PC lost power, froze or was held off with the power button.",
             Cetox.Core.Status.ProblemKind.DiskError => "Windows had trouble reading or writing a disk.",
+            Cetox.Core.Status.ProblemKind.DiskWarning => "Windows had to retry reading a disk. This also happens when a USB stick is pulled out.",
             Cetox.Core.Status.ProblemKind.UpdateFailed => "Windows Update tried and failed.",
             Cetox.Core.Status.ProblemKind.TpmError => "The chip that protects sign-in keys reported errors. Sign-in to work apps can fail.",
             Cetox.Core.Status.ProblemKind.SignInError => "Getting a sign-in token for the work account failed.",
@@ -470,6 +475,7 @@ public static class Texts
             Cetox.Core.Status.ProblemKind.BlueScreen => "If it happens again, copy the report to IT.",
             Cetox.Core.Status.ProblemKind.UnexpectedShutdown => "If you did not turn it off yourself, tell IT.",
             Cetox.Core.Status.ProblemKind.DiskError => "Back up your files and tell IT.",
+            Cetox.Core.Status.ProblemKind.DiskWarning => "If you did not pull out a USB drive, back up your files and keep an eye on it.",
             Cetox.Core.Status.ProblemKind.UpdateFailed => "Restart and run Windows Update again; if it fails again, tell IT.",
             Cetox.Core.Status.ProblemKind.TpmError or Cetox.Core.Status.ProblemKind.SignInError => "Copy the report to IT; the error code helps them.",
             _ => "Update the program; if it keeps happening, tell IT.",
@@ -484,6 +490,21 @@ public static class Texts
         },
         OpenAction = "Open",
         ReportSummaryHeading = "Summary (worth a look and problems first)",
+        ProblemReportNote = (last, code) => $"last {last:yyyy-MM-dd HH:mm}" + (code is null ? "" : $", error code {code}"),
+        AdapterName = kind => kind switch
+        {
+            Cetox.Core.Status.AdapterKind.WiFi => "Wi-Fi",
+            Cetox.Core.Status.AdapterKind.Ethernet => "a network cable (Ethernet)",
+            Cetox.Core.Status.AdapterKind.Mobile => "mobile broadband",
+            _ => "another kind of connection",
+        },
+        FailureReason = reason => reason switch
+        {
+            Cetox.Core.Status.InternetFailure.NoAnswer => "no answer within 8 seconds.",
+            Cetox.Core.Status.InternetFailure.CannotConnect => "the connection was refused or the name was not found.",
+            Cetox.Core.Status.InternetFailure.FilteredOrLoginPage => "a login page or a filter answered instead (hotel or guest Wi-Fi?).",
+            _ => "the request failed.",
+        },
         ReportNothingFlagged = "Nothing flagged by the checks that ran.",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",

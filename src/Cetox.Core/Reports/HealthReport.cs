@@ -39,7 +39,7 @@ public static class HealthReport
         var flagged = input.Drives.Where(IsLow).Select(d => $"  [{t.StateAttention}] {d.Name} {DriveLine(t, d)}")
             .Concat((input.Status ?? []).Where(c => c.State is Cetox.Core.Status.CheckState.Problem or Cetox.Core.Status.CheckState.Attention)
                 .OrderBy(c => c.State == Cetox.Core.Status.CheckState.Problem ? 0 : 1)
-                .Select(c => c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}" : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}"))
+                .Select(c => StatusLine(t, c)))
             .ToList();
         sb.AppendLine(t.ReportSummaryHeading);
         if (flagged.Count == 0) sb.AppendLine($"  {t.ReportNothingFlagged}");
@@ -67,7 +67,7 @@ public static class HealthReport
             // Every check with its state in words; lines that name the company keep only the state (P-002).
             sb.AppendLine(t.StatusHeading);
             foreach (var c in status)
-                sb.AppendLine(c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}" : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}");
+                sb.AppendLine(StatusLine(t, c));
             sb.AppendLine();
         }
 
@@ -116,6 +116,12 @@ public static class HealthReport
         }
         return sb.ToString();
     }
+
+    /// <summary>One status line of the report: state, check, summary and the note for IT; private lines keep only the
+    /// state (they name the company).</summary>
+    public static string StatusLine(TextSet t, Cetox.Core.Status.StatusCheck c) =>
+        c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}"
+        : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})");
 
     public static string StateWord(TextSet t, Cetox.Core.Status.CheckState s) => s switch
     {

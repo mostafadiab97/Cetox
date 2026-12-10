@@ -122,7 +122,7 @@ public sealed class StatusTests
     [Fact]
     public void Network_checks_in_plain_words_and_the_vpn_name_stays_out_of_reports()
     {
-        var n = new NetworkFacts("Wi-Fi", "Contoso VPN Adapter", true, TimeSpan.FromMilliseconds(900), false, "no answer within 8 seconds");
+        var n = new NetworkFacts(AdapterKind.WiFi, "Contoso VPN Adapter", true, TimeSpan.FromMilliseconds(900), false, InternetFailure.NoAnswer);
         var checks = NetworkEvaluator.Checks(T, n).ToList();
         Assert.Equal(CheckState.Fine, checks[0].State);
         Assert.True(checks[1].Private);
@@ -130,16 +130,78 @@ public sealed class StatusTests
         Assert.Equal(CheckState.Problem, checks[4].State);
         var text = HealthReport.Build(T, new ReportInput("0.2.0", Now, Win("25H2"), [], null, null, null, null, false, checks));
         Assert.DoesNotContain("Contoso", text, StringComparison.Ordinal);
-        Assert.Contains("no answer within 8 seconds", text, StringComparison.Ordinal);
+        Assert.Contains(T.FailureReason(InternetFailure.NoAnswer), text, StringComparison.Ordinal);
     }
 
     [Fact]
     public void No_connection_and_no_name_lookup_are_problems()
     {
-        var checks = NetworkEvaluator.Checks(T, new NetworkFacts(null, null, false, null, null, null)).ToList();
+        var checks = NetworkEvaluator.Checks(T, new NetworkFacts(null, null, false, null, null)).ToList();
         Assert.Equal(CheckState.Problem, checks[0].State);
         Assert.Equal(CheckState.Problem, checks[3].State);
         Assert.Equal(CheckState.Unknown, checks[4].State);
+    }
+
+    [Theory]
+    [InlineData("EnterpriseS", "19044")]   // Windows 10 LTSC 2021
+    [InlineData("IoTEnterpriseS", "26100")] // Windows 11 IoT LTSC 2024
+    public void Long_term_editions_are_not_judged_by_the_yearly_dates(string edition, string build) =>
+        Assert.Equal(CheckState.Unknown, WindowsSupport.Check(T, Win(build == "19044" ? "21H2" : "24H2", build, edition), Now).State);
+
+    [Fact]
+    public void Disk_retries_are_worth_a_look_and_routine_sign_in_errors_are_ignored()
+    {
+        var events = new[]
+        {
+            new RecordedEvent(Now.AddHours(-1), "System", "disk", 153, false, null),
+            new RecordedEvent(Now.AddHours(-1), RecordedProblems.AadLog, "Microsoft-Windows-AAD", 1098, true, "Error: 0xCAA20003 network"),
+        };
+        var groups = RecordedProblems.Group(events, Now);
+        var g = Assert.Single(groups);
+        Assert.Equal(ProblemKind.DiskWarning, g.Kind);
+        Assert.Equal(CheckState.Attention, RecordedProblems.Severity(g));
+    }
+
+    [Fact]
+    public void Three_crashes_of_one_program_are_worth_a_look()
+    {
+        var events = Enumerable.Range(1, 3).Select(i => new RecordedEvent(Now.AddHours(-i), "Application", "Application Error", 1000, true, "app.exe"));
+        Assert.Equal(CheckState.Attention, RecordedProblems.Severity(Assert.Single(RecordedProblems.Group(events, Now))));
+    }
+
+    [Fact]
+    public void Error_codes_come_whole_from_data_or_text()
+    {
+        Assert.Null(RecordedProblems.ErrorCode("address 0xfffff80312345678"));
+        Assert.Equal("0x80090027", RecordedProblems.ErrorCode("failed with 0x80090027."));
+        Assert.Equal("0x800f0922", UpdateHistory.AsCode(0x800f0922u));
+        Assert.Equal("0x800f0922", UpdateHistory.AsCode(unchecked((int)0x800f0922)));
+        Assert.Null(UpdateHistory.AsCode(0u));
+    }
+
+    [Theory]
+    [InlineData("Security Intelligence Update for Microsoft Defender Antivirus - KB2267602 (Version 1.421.1)", false)]
+    [InlineData("2026-11 Cumulative Update for Windows 11 Version 25H2 (KB5070000)", true)]
+    [InlineData("Intel Corporation - Display - 31.0.101.5000", true)]
+    [InlineData(null, false)]
+    public void Definition_updates_do_not_count_as_windows_updates(string? title, bool counts) =>
+        Assert.Equal(counts, UpdateHistory.Counts(title));
+
+    [Fact]
+    public void The_report_carries_the_error_code_and_when_for_it()
+    {
+        var events = new[] { new RecordedEvent(Now.AddHours(-2), "System", "Microsoft-Windows-WindowsUpdateClient", 20, true, "Intel - Display", "0x800f0922") };
+        var check = RecordedProblems.ToCheck(T, Assert.Single(RecordedProblems.Group(events, Now)));
+        var text = HealthReport.Build(T, new ReportInput("0.2.0", Now, Win("25H2"), [], null, null, null, null, false, [check]));
+        Assert.Contains("error code 0x800f0922", text, StringComparison.Ordinal);
+        Assert.Contains("Intel - Display", check.Title, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_out_of_date_antivirus_is_the_one_named()
+    {
+        var facts = new SecurityFacts(true, "2.0", true, OnOff.On, [new AntivirusFacts("Fresh AV", true, true), new AntivirusFacts("Stale AV", true, false)], true);
+        Assert.Contains("Stale AV", StatusEvaluator.Security(T, facts).Single(c => c.Title == T.CheckAntivirus).Summary, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -19,7 +19,9 @@ public static class NetworkProbe
 
     private static readonly string[] VpnWords = ["VPN", "WireGuard", "AnyConnect", "GlobalProtect", "Fortinet", "Pulse", "Zscaler", "OpenVPN", "TAP-Windows"];
 
-    public static async Task<NetworkFacts> CheckAsync(CancellationToken cancel = default)
+    public static Task<NetworkFacts> CheckAsync(CancellationToken cancel = default) => Task.Run(() => Check(cancel), cancel);
+
+    private static async Task<NetworkFacts> Check(CancellationToken cancel)
     {
         var up = NetworkInterface.GetAllNetworkInterfaces()
             .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
@@ -28,12 +30,13 @@ public static class NetworkProbe
         var vpn = up.FirstOrDefault(n => n.NetworkInterfaceType == NetworkInterfaceType.Ppp
             || VpnWords.Any(w => n.Description.Contains(w, StringComparison.OrdinalIgnoreCase)));
         var adapter = up.Where(n => n != vpn && n.GetIPProperties().GatewayAddresses.Count > 0)
-            .Select(n => n.NetworkInterfaceType switch
+            .Select(n => (AdapterKind?)(n.NetworkInterfaceType switch
             {
-                NetworkInterfaceType.Wireless80211 => "Wi-Fi",
-                NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => "Ethernet",
-                _ => n.Name,
-            }).FirstOrDefault();
+                NetworkInterfaceType.Wireless80211 => AdapterKind.WiFi,
+                NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => AdapterKind.Ethernet,
+                NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2 => AdapterKind.Mobile,
+                _ => AdapterKind.Other, // never the adapter's own name: the user can rename it
+            })).FirstOrDefault();
 
         TimeSpan? dns = null;
         try
@@ -49,21 +52,27 @@ public static class NetworkProbe
         }
 
         bool? reached;
-        string? error = null;
+        InternetFailure? failure = null;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) }; // uses the Windows proxy settings
             var text = await http.GetStringAsync(new Uri(TestUrl), cancel).ConfigureAwait(false);
             reached = text.StartsWith(TestAnswer, StringComparison.Ordinal);
-            if (reached == false) error = "a login page or filter answered instead";
+            if (reached == false) failure = InternetFailure.FilteredOrLoginPage;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (TaskCanceledException)
         {
             reached = false;
-            error = ex is TaskCanceledException ? "no answer within 8 seconds" : ex.Message;
+            failure = InternetFailure.NoAnswer;
+        }
+        catch (HttpRequestException ex)
+        {
+            // A fixed reason, never ex.Message: with a proxy it names the company's proxy server (review 0.2, finding 4).
+            reached = false;
+            failure = ex.InnerException is System.Net.Sockets.SocketException ? InternetFailure.CannotConnect : InternetFailure.Other;
         }
 
-        return new NetworkFacts(adapter, vpn?.Description, UsesProxy(), dns, reached, error);
+        return new NetworkFacts(adapter, vpn?.Description, UsesProxy(), dns, reached, failure);
     }
 
     /// <summary>A proxy or automatic proxy script set in the Windows settings of this user.</summary>
@@ -81,9 +90,10 @@ public static class NetworkProbe
         }
         finally
         {
-            if (config.AutoConfigUrl != IntPtr.Zero) Marshal.FreeHGlobal(config.AutoConfigUrl);
-            if (config.Proxy != IntPtr.Zero) Marshal.FreeHGlobal(config.Proxy);
-            if (config.ProxyBypass != IntPtr.Zero) Marshal.FreeHGlobal(config.ProxyBypass);
+            // WinHTTP hands these strings out with GlobalAlloc; GlobalFree is the documented pair.
+            if (config.AutoConfigUrl != IntPtr.Zero) GlobalFree(config.AutoConfigUrl);
+            if (config.Proxy != IntPtr.Zero) GlobalFree(config.Proxy);
+            if (config.ProxyBypass != IntPtr.Zero) GlobalFree(config.ProxyBypass);
         }
     }
 
@@ -95,6 +105,9 @@ public static class NetworkProbe
         public IntPtr Proxy;
         public IntPtr ProxyBypass;
     }
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GlobalFree(IntPtr memory);
 
     [DllImport("winhttp.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
