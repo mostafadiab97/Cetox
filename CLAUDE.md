@@ -20,7 +20,8 @@ Lessons from the owner's earlier project are in `docs/process/lessons-adopted.md
   decision. Technical decisions: decide and explain in one or two sentences.
 - Verify before "done": run the check, read its result, say what was and was not verified. Three failed fixes of one
   problem: stop and rethink.
-- The owner tests releases, not branches: every change ends in a release with a checklist of at most 5 steps.
+- The owner tests releases, not branches: every change ends in a release with a checklist of at most 5 steps
+  (up to 10 for a grouped release, D-033).
 - Exact links for anything to download, install or approve; say when a download expires.
 - Bug report: reproduce in an automatic test, fix, explain the cause in 1-2 sentences, release.
 - Start working in the first reply when a request is clear; show drafts early; never overpromise.
@@ -57,7 +58,7 @@ checked downloads; in-product self-test with "Copy results"; caches versioned; l
 
 ## Release loop
 Branch per version → freeze → helper review → bump version (milestone = minor, fix = patch) → update
-`docs/TESTING.md` (≤5 steps), `CHANGELOG.md`, `docs/STATUS.md`, roadmap → run everything → merge → CI green →
+`docs/TESTING.md` (≤5 steps; ≤10 grouped), `CHANGELOG.md`, `docs/STATUS.md`, roadmap → run everything → merge → CI green →
 release published → short report to the owner. Public releases only after the owner tested and approved.
 
 ## Layout and commands

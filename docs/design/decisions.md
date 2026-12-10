@@ -50,3 +50,5 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-030 | 2026-12-09 | Space page (Q27 A) | Sorted folder list with bars now; a map view later | C |
 | D-031 | 2026-12-09 | Element style (Q28 A) | Rounded cards, solid flat fills, outline icons; neutral surfaces, one accent, three status colours always with icon and word; colours chosen last with the brand | C |
 | D-032 | 2026-12-10 | Program names in crash lines (Q30 A) | The report keeps program names in crash lines ("OUTLOOK.EXE crashed 3 times"), like the startup list | C |
+| D-033 | 2026-12-10 | Grouped releases (Q31 A) | Publish 0.2.0 now; 0.3 and 0.4 ship together as one release with a checklist of up to 10 steps; 0.5 (first deleting version) stays alone; later action versions may be grouped. Replaces the 5-step limit for grouped releases | C |
+| D-034 | 2026-12-10 | Publish 0.2.0 (Q31 A) | Owner approved publishing 0.2.0 in the public repository | C |
