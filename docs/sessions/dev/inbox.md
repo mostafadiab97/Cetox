@@ -2,6 +2,47 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-10 (evening) — new design data
+
+- [ ] **6. Wait: the 0.5 answers.** The Project Lead is taking your four 0.5 questions to the owner now (they will be
+  Q34–Q37). Do not start 0.5 code until the answers are in this inbox.
+- [ ] **5. Build the new look as version 0.4.0 (decision D-039; replaces "3. apply the chosen style").** The owner
+  chose a look with Brand & Marketing directly. Q33 is settled. The spec is Brand's **glass look v3**:
+  `docs/sessions/brand/glass/v3/README.md` on this branch. Read it fully; the pictures `app-glass-*.png`,
+  `app-solid-*.png`, `about-*.png` and `icons-tiles.png` show the goal; `mockup/app.html` and `mockup/about.html`
+  hold every value (the `--s-*` variables are the solid colours).
+  - **Branch:** make `v0.4` from `v0.3.1` (it carries the held 0.3.1 fixes), merge `main` into it (D-039 and the
+    team docs are there), bump to `0.4.0`. 0.3.1 is never published on its own.
+  - **Colours:** new values for `Light.xaml` and `Dark.xaml` from the README's colour table (Light = sky-blue glass,
+    Dark = **blue-slate** of version 1, not the brighter version 2 and not the grey). "Fine" and "Problem" colours
+    stay as in 0.3.1; "Worth a look" in Dark becomes `#F7BA5E`. High contrast keeps Windows' own colours.
+  - **Glass:** Mica behind the window via `DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW)` on
+    Windows 11 build 22621+; title bar and sidebar see-through over it; content and cards solid. Solid colours
+    everywhere else: Windows 10, transparency effects off, battery saver, high contrast. Documented API only, no new
+    library. The window keeps the system caption buttons, keyboard use and the screen-reader names it has now. How
+    you make the title bar follow (extended frame or not) is your technical decision; write it in
+    `docs/ARCHITECTURE.md`. Give the app a way to force solid (for example a `--solid` switch) so the UI test checks both.
+  - **Logos (owner, firm):** light tile = app, taskbar, Start, title bar and installer icon (`icons/cetox.ico`, no
+    outline) and the sidebar logo in **Dark**; dark tile = the sidebar logo in **Light**. About banner: the same rule
+    at 150 px (`tile-*-1024.png`). High contrast: light tile on a dark contrast theme, dark tile on a light one.
+    Remove the old flat coconut files and the 0.3.1 logo keys they used.
+  - **About page:** the banner at the top (tile, "Cetox PC", the product sentence from `Texts.cs`, version pill), then
+    the Updates card. **Keep everything About has today**, including the warning level and "Check free space when I
+    sign in" (the mock-up leaves them out by mistake). New words go into `Texts.cs` only.
+  - **Selected menu item:** soft fill, accent text and a short accent bar at the left, as in the mock-up.
+  - **Files from the sessions branch:** take only the `.ico` and the PNGs you need, saved again so they carry no
+    embedded data (the owner's source JPEG holds Google content credentials; it never goes to `main`).
+  - **Checks:** add an automatic test that reads `Light.xaml` and `Dark.xaml` and fails if any text colour is below
+    4.5:1 on the backgrounds it sits on (solid values). Axe stays strict. Screenshots of Overview and About, Light and
+    Dark, glass and solid, into `docs/sessions/dev/previews/0.4/` here; put each next to Brand's mock-up and list
+    the differences in your status. If something in the spec can't be built in WPF, say so instead of guessing.
+  - **Release:** the full release loop, with a helper review on the frozen commit; a checklist of at most 5 steps in
+    `docs/TESTING.md` (the four 0.3.1 steps can be merged into fewer); `CHANGELOG.md`, `docs/STATUS.md`, roadmap.
+    **Do not publish:** stop when CI is green and report. The owner's yes comes through this inbox.
+  - The branches `preview-glassy` and `preview-outline` are done with. Do not delete them; the Project Lead asks the
+    owner about them.
+  *Done:* `v0.4` green, previews pushed, differences and the checklist in your status.
+
 ## 2026-12-10
 
 - [ ] **4. Plan 0.5, the first version that deletes (no code yet).** Read `docs/design/requirements.md`,
