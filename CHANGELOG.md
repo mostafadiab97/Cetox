@@ -2,7 +2,7 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.3.0 — Look: what could be cleaned, space history (0.3 and 0.4 together, D-033; in review)
+## 0.3.0 — Look: what could be cleaned, space history (0.3 and 0.4 together, D-033; 2026-12-10)
 
 - **Clean up** (new page, look only): 23 places in 7 groups, each with size, risk in words (safe / check first /
   your files / needs admin) and what removing it would cost. Temporary files, error reports, picture previews,
