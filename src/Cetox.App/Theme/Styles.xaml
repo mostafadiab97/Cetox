@@ -292,8 +292,16 @@
             <Border Grid.Column="0" Background="{DynamicResource Sidebar}" Padding="14,24,14,16">
               <DockPanel>
                 <!-- The product name; its text is set from Texts in code (Tag). -->
-                <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Tag}" FontFamily="{StaticResource DisplayFont}" FontSize="20"
-                           FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="12,0,0,22" />
+                <!-- Logo (a Border with an image brush: decorative, so screen readers skip it) and the product name. -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,22">
+                  <Border Width="36" Height="36" VerticalAlignment="Center">
+                    <Border.Background>
+                      <ImageBrush ImageSource="{DynamicResource Logo}" Stretch="Uniform" />
+                    </Border.Background>
+                  </Border>
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource DisplayFont}" FontSize="20"
+                             FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
                 <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
               </DockPanel>
             </Border>

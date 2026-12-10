@@ -25,4 +25,6 @@
   <SolidColorBrush x:Key="FineSoft" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="NeutralSoft" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="Focus" Color="{x:Static SystemColors.HotTrackColor}" />
+  <!-- High contrast uses the user's own colours; the light coconut shows best on most of them. -->
+  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-on-dark.png" />
 </ResourceDictionary>

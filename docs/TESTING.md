@@ -3,7 +3,7 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
-## Manual test checklist — v0.3.1 (fixes from the 0.3.0 test)
+## Manual test checklist — v0.3.1 (fixes from the 0.3.0 test, new logo and colours)
 
 1. In Cetox 0.3.0: **About** → **Check for updates** → **Update and restart**. *Expected:* About shows 0.3.1.
 2. On **About**, set the warning level above your C: (for example 25 %), then open **Overview** without pressing
@@ -12,6 +12,10 @@ tests in CI). Feedback by step number: "test 3 failed: …".
    "Free space on C:" shows less free space after the second scan.
 4. Close and reopen Cetox, open **Report** without pressing **Look** on Clean up. *Expected:* the line "What could be
    cleaned: not looked at since Cetox was opened". Then **Clean up** → **Look**, back to **Report**: the sizes are listed.
+5. Look at the taskbar, the Start menu entry and the window in Windows dark mode, then switch Windows to light mode
+   (Settings → Personalization → Colors → Choose your mode) and start Cetox again. *Expected:* the light coconut as the
+   icon everywhere; in dark mode navy and cyan with the light coconut in the sidebar; in light mode pale blue-grey and
+   navy with the dark coconut. All text easy to read in both.
 
 ## Previous checklist — v0.3.0 (grouped release 0.3 + 0.4, up to 10 steps, D-033)
 

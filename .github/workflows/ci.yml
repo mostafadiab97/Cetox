@@ -102,7 +102,7 @@ jobs:
           case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           dotnet tool install -g vpk --version "$VPK_VERSION"
-          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --outputDir releases
+          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --outputDir releases
           ls -la releases
 
       - name: Keep the installer for the release job (main, release versions only)
