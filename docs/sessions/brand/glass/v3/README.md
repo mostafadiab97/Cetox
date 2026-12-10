@@ -3,7 +3,7 @@
 ## Owner's answers (2026-12-10)
 
 1. **Small app icon:** A, with a thin dark outline **around the tile** (owner's correction: the outline is for the
-   tile, not the coconut). Done: the light tile has a thin dark outline (#1C3660) at every size; the coconut is
+   tile, not the coconut). Done: the light tile has a dark outline (#1C3660) **one pixel wide at every size** (owner: as thin as possible); the coconut is
    exactly as in his image.
 2. **Larger source image:** given (`icons/owner-coconut-source.jpg`, 1408 × 704: left = dark tile, right = light tile).
 3. **Dark mode:** the blue-slate of version 1 (`../app-glass-dark.png`), not the brighter blue of version 2.

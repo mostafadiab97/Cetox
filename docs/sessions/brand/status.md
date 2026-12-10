@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 22:30 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 22:40 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
@@ -44,7 +44,9 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
 - Branch `sessions`, 22:15: commit `c36e938` adding `docs/sessions/brand/glass/v3/` and updating `brand-sheet.md`.
-- Branch `sessions`, now: one commit updating v3 to the tile outline (new `tile-light-outlined-*` files, new
+- Branch `sessions`, now: one commit making the tile outline one pixel wide at every size (owner: as thin as
+  possible): new outlined tiles, `cetox.ico`, pictures, README, this status. Nothing deleted or published.
+- Branch `sessions`, 22:30: commit `78a54b6` updating v3 to the tile outline (new `tile-light-outlined-*` files, new
   `cetox.ico`, re-rendered pictures, README) and this status. Nothing deleted or published.
 
 ## Needs the owner
