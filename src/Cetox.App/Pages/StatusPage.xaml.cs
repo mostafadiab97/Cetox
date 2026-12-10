@@ -14,9 +14,14 @@ public partial class StatusPage : UserControl
     public sealed record Row(string Title, string Summary, string? Detail, string StateWord, Style ChipStyle, Geometry Icon, Brush IconBrush)
     {
         public string Spoken => $"{Title}: {StateWord}. {Summary}";
+
+        public override string ToString() => Spoken; // what screen readers say for the row
     }
 
-    public sealed record Area(string Name, IReadOnlyList<Row> Rows);
+    public sealed record Area(string Name, IReadOnlyList<Row> Rows)
+    {
+        public override string ToString() => Name;
+    }
 
     private bool _loaded;
 

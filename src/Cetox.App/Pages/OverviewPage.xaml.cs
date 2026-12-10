@@ -21,9 +21,14 @@ public partial class OverviewPage : UserControl
         Brush IconBrush, Style ButtonStyle)
     {
         public string Spoken => $"{Title}. {Detail}";
+
+        public override string ToString() => Spoken; // what screen readers say for the card
     }
 
-    public sealed record DriveRow(string Name, double UsedPercent, string FreeText, Style BarStyle, string Spoken);
+    public sealed record DriveRow(string Name, double UsedPercent, string FreeText, Style BarStyle, string Spoken)
+    {
+        public override string ToString() => Spoken;
+    }
 
     private bool _measuring;
 

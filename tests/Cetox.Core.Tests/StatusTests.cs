@@ -23,6 +23,10 @@ public sealed class StatusTests
         Assert.Equal(expected, WindowsSupport.Check(T, Win(version, edition: edition), Now).State);
 
     [Fact]
+    public void Windows_Server_is_not_judged_by_windows_11_dates() =>
+        Assert.Equal(CheckState.Unknown, WindowsSupport.Check(T, new WindowsFacts("Windows Server 2025 Datacenter", "24H2", "26100", 1, "ServerDatacenter"), Now).State);
+
+    [Fact]
     public void Windows_10_is_past_its_end()
     {
         Assert.Equal(new DateOnly(2025, 10, 14), WindowsSupport.EndOfUpdates(Win("22H2", "19045")));

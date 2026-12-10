@@ -160,9 +160,14 @@ public static class WindowsSupport
             || editionId.StartsWith("Education", StringComparison.OrdinalIgnoreCase)
             || editionId.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Windows Server has its own (longer) support dates, which Cetox does not track.</summary>
+    public static bool IsServer(WindowsFacts w) =>
+        (w.EditionId?.StartsWith("Server", StringComparison.OrdinalIgnoreCase) ?? false)
+        || (w.ProductName?.Contains("Server", StringComparison.OrdinalIgnoreCase) ?? false);
+
     public static DateOnly? EndOfUpdates(WindowsFacts w)
     {
-        if (!int.TryParse(w.Build, out var build) || w.DisplayVersion is null) return null;
+        if (!int.TryParse(w.Build, out var build) || w.DisplayVersion is null || IsServer(w)) return null;
         if (build < 22000) return Windows10End;
         return Windows11.TryGetValue(w.DisplayVersion, out var dates) ? (IsEnterpriseLike(w.EditionId) ? dates.Enterprise : dates.HomePro) : null;
     }
