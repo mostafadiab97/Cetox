@@ -2,7 +2,20 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.2.0 — in progress (new look, Windows status; includes the planned 0.1.1 fixes)
+## 0.2.0 — Look: Windows status, new look (in review)
+
+- **New look** (D-026..D-031): left menu with icons, rounded cards, tiles, bars for amounts; light and dark follow
+  Windows, high contrast uses the Windows colours. Colours are placeholders until the brand is chosen.
+- **Overview** rebuilt: "This PC" with a factual line (no verdict), Worth a look (up to three cards), At a glance
+  (memory, heaviest app, startup apps, Windows), drives with bars.
+- **Windows status** (new page): TPM, Secure Boot, BitLocker, antivirus, firewall; Windows version support (Microsoft's
+  dates), last update, restart waiting, time since restart; disk health, battery wear, devices with problems; how the
+  PC signs in; **problems Windows recorded** in the last 14 days in plain words (blue screens, unexpected shutdowns,
+  disk errors, failed updates, TPM and work-account sign-in errors with their codes, crashing programs).
+  All without admin rights. **Check network** (opt-in): connection, VPN, proxy, name lookup, internet.
+- **Report**: a summary for IT at the top; Windows status included; "Hide file names" (D-022); company names
+  (domain, organisation, VPN) never included.
+- Space: summary tiles, folder rows with bars, the top folder opens by itself, biggest files in two-line rows.
 
 - Fixed: after one scan, pressing **Scan** again did nothing (owner, 0.1.0 test 3). Cause: the finished scan's stop
   switch was thrown away but still remembered, and the next scan failed when it tried to flip it.

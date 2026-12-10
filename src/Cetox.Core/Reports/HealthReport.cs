@@ -35,6 +35,17 @@ public static class HealthReport
         sb.AppendLine($"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
         sb.AppendLine();
 
+        // For a ticket: what needs attention comes first, so IT sees it without reading everything (FR-22).
+        var flagged = input.Drives.Where(IsLow).Select(d => $"  [{t.StateAttention}] {d.Name} {DriveLine(t, d)}")
+            .Concat((input.Status ?? []).Where(c => c.State is Cetox.Core.Status.CheckState.Problem or Cetox.Core.Status.CheckState.Attention)
+                .OrderBy(c => c.State == Cetox.Core.Status.CheckState.Problem ? 0 : 1)
+                .Select(c => c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}" : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}"))
+            .ToList();
+        sb.AppendLine(t.ReportSummaryHeading);
+        if (flagged.Count == 0) sb.AppendLine($"  {t.ReportNothingFlagged}");
+        foreach (var line in flagged) sb.AppendLine(line);
+        sb.AppendLine();
+
         var w = input.Windows;
         sb.AppendLine(t.WindowsHeading);
         sb.AppendLine($"  {t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}");

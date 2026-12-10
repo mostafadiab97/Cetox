@@ -4,9 +4,9 @@ Cetox PC is one Windows desktop program in three layers. Each layer may only use
 
 | Layer | Project | What it holds | May use |
 | --- | --- | --- | --- |
-| Window | `src/Cetox.App` (WPF) | Pages, theme, command line, updater (Velopack) | Windows, Core |
-| Windows readers | `src/Cetox.Windows` | Registry, drives, startup list, running processes, settings file, self-test | Core |
-| Core | `src/Cetox.Core` (net10.0) | Space scanner, report builder, startup/usage calculations, size format, all screen texts | .NET only |
+| Window | `src/Cetox.App` (WPF) | Pages, theme (`Theme/`), command line, updater (Velopack) | Windows, Core |
+| Windows readers | `src/Cetox.Windows` | Registry, drives, startup list, running processes, Windows status (WMI, event logs, TPM, join), opt-in network check, settings file, self-test | Core |
+| Core | `src/Cetox.Core` (net10.0) | Space scanner, report builder, Overview findings, status rules (`Status/`), Windows support dates, startup/usage calculations, size format, all screen texts | .NET only |
 
 Rule of thumb: anything that can be tested without Windows lives in Core and has unit tests there.
 
@@ -27,8 +27,15 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   packages under `%LOCALAPPDATA%\Cetox`; they stay on the PC and are never part of the report. Updates are not
   code-signed yet, so their integrity rests on the GitHub account.
 - **Texts** (`Core/Texts.cs`): every word on screen, one `TextSet` per language (English now, Arabic later).
-- **Theme** (`App/Theme.xaml`, `ThemeHighContrast.xaml`): every colour and size; the high-contrast file is used when
-  Windows high contrast is on.
+- **Theme** (`App/Theme/`): `Tokens.xaml` (sizes, spacing, fonts, icons), `Styles.xaml` (how every element looks),
+  and one colour file per mode (`Light`, `Dark`, `HighContrast`, same keys, checked by a test). Windows' app mode picks
+  light or dark; high contrast always wins; `--theme light|dark` forces one (tests). Pages never write a colour.
+- **Overview findings** (`Core/Overview/Findings.cs`): at most three "Worth a look" cards, most serious first, facts only.
+- **Windows status** (`Core/Status/`, `Windows/StatusProbe.cs`): facts read without admin rights (null = not known),
+  turned into lines by pure rules (tested without Windows). Recorded problems: a short list of event-log entries that
+  mean a real problem, grouped, with error codes; never the raw message (it can hold names). Lines that name the
+  company (domain, organisation, VPN) are marked private and reports leave their text out.
+- **Network** (`Windows/NetworkProbe.cs`): opt-in; one name lookup and Microsoft's connectivity test page.
 
 ## Tests
 
@@ -38,5 +45,5 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 | Windows readers, settings, self-test | `tests/Cetox.Windows.Tests` | every push (Windows runner) |
 | Performance (50,000 generated files) | `PerformanceTests.cs`, `Category=Performance` | every push, alone |
 | End to end: report and self-test of the published exe | `ci.yml` | every push |
-| Pages, screenshots, accessibility (Axe.Windows fails the build) | `tests/Cetox.UiTests` | every push |
+| Pages in light and dark, screenshots, accessibility (Axe.Windows fails the build), behaviour checks | `tests/Cetox.UiTests` | every push |
 | Real drive scan (C:\ of the runner, ~1.2 M files) | `ci.yml` | main and manual runs |

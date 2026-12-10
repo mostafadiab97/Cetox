@@ -219,6 +219,8 @@ public sealed record TextSet
     public required string ShowDetails { get; init; }
     public required Func<int, int, string> FindingStatusTitle { get; init; }
     public required string OpenAction { get; init; }
+    public required string ReportSummaryHeading { get; init; }
+    public required string ReportNothingFlagged { get; init; }
     public required string NetworkIntro { get; init; }
     public required string CheckNetworkButton { get; init; }
     public required string NetworkChecking { get; init; }
@@ -481,6 +483,8 @@ public static class Texts
             _ => attention == 0 ? $"Windows status: {problems} problems" : $"Windows status: {problems} problems, {attention} worth a look",
         },
         OpenAction = "Open",
+        ReportSummaryHeading = "Summary (worth a look and problems first)",
+        ReportNothingFlagged = "Nothing flagged by the checks that ran.",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",
         NetworkChecking = "Checking the network…",

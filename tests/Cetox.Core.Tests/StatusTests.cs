@@ -114,6 +114,9 @@ public sealed class StatusTests
         Assert.DoesNotContain("CONTOSO", text, StringComparison.Ordinal);
         Assert.Contains($"[{T.StateAttention}] {T.CheckRestart}: {T.RestartPending}", text, StringComparison.Ordinal);
         Assert.Contains(T.CheckJoin, text, StringComparison.Ordinal);
+        // The summary at the top lists what needs attention before the details.
+        Assert.True(text.IndexOf(T.ReportSummaryHeading, StringComparison.Ordinal) < text.IndexOf(T.WindowsHeading, StringComparison.Ordinal));
+        Assert.True(text.IndexOf(T.RestartPending, StringComparison.Ordinal) < text.IndexOf(T.WindowsHeading, StringComparison.Ordinal));
     }
 
     [Fact]

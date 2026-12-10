@@ -62,11 +62,13 @@ release published → short report to the owner. Public releases only after the 
 
 ## Layout and commands
 - `src/Cetox.Core` (net10.0, no Windows calls: models, scanner, report, texts), `src/Cetox.Windows` (probes that read
-  Windows: registry, drives, startup, processes, settings, self-test), `src/Cetox.App` (WPF window, Velopack updater).
+  Windows: registry, drives, startup, processes, settings, self-test), `src/Cetox.App` (WPF window, Velopack updater, theme in `src/Cetox.App/Theme/`: tokens, styles,
+  one colour file per mode).
   Tests: `tests/Cetox.Core.Tests`, `tests/Cetox.Windows.Tests` (xUnit), `tests/Cetox.UiTests` (FlaUI + Axe.Windows,
   runs the published exe; needs `CETOX_EXE`). Version in `Directory.Build.props`. Map: `docs/ARCHITECTURE.md`.
 - `Cetox.exe --report <file> [--scan <folder>]` writes the report without a window; `--selftest <file>` runs the
-  self-test (exit code 1 on a failure); `--scan <folder>` alone opens the window and scans.
+  self-test (exit code 1 on a failure); `--scan <folder>` alone opens the window and scans; `--theme light|dark`
+  forces a colour mode (tests).
 - `node tools/check-privacy.mjs` and `node tools/check-no-scripts.mjs` run in CI before the build.
 - `dotnet build Cetox.sln -c Release`, `dotnet test --filter "Category!=Performance"`. WPF and NuGet packages build
   only on the Windows runner (the cloud container cannot reach NuGet); `dotnet build src/Cetox.Core` works locally.
