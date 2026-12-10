@@ -12,8 +12,9 @@ public partial class AboutPage : UserControl
     {
         InitializeComponent();
         var t = Texts.Current;
-        Heading.Text = t.AboutHeading;
+        ProductName.Text = t.AppTitle;
         AboutText.Text = t.AboutText;
+        LooksOnly.Text = t.LooksOnly;
         Version.Text = t.VersionLine(AppState.AppVersion);
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;

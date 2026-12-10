@@ -15,6 +15,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Glass.Attach(this, dark: App.Mode == "Dark", highContrast: App.Mode == "HighContrast", forcedSolid: App.ForcedSolid);
         // Small screens (a laptop at 125 %, the 1024x768 CI runner): never open larger than the free screen area.
         var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, area.Width);
@@ -46,7 +47,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Menu entry: an outline icon and the page name. The icon follows the entry's text colour, so it
-    /// turns light on the selected (dark) pill. The name is also given to screen readers.</summary>
+    /// takes the accent colour on the selected entry. The name is also given to screen readers.</summary>
     private void NavHeader(TabItem tab, string iconKey, string text)
     {
         var icon = new Path { Style = (Style)FindResource("IconStyle"), Data = (Geometry)FindResource(iconKey), Margin = new Thickness(0, 0, 12, 0) };

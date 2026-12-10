@@ -1,30 +1,59 @@
-<!-- Dark colours. Every Cetox colour has one key, and every mode file has every key (a test compares them).
-     Palette taken from the coconut logo (D-037): the dark half of the logo image for Dark, the light half for Light; styles live in Styles.xaml. -->
+<!-- Dark colours: blue-slate (D-039, Brand's glass look v3, the slate of version 1). Every Cetox colour has one key, and
+     every mode file has every key (a test compares them; another checks text contrast). Styles live in Styles.xaml.
+     Values with an alpha (#AARRGGBB) sit on a solid colour named in the comment; the contrast test composites them.
+     The soft status colours are the mock-up's 16 % tints worked out on the card colour, so they stay solid. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <SolidColorBrush x:Key="Paper" Color="#0C142B" />
-  <SolidColorBrush x:Key="Sidebar" Color="#08101F" />
-  <SolidColorBrush x:Key="Card" Color="#121D3A" />
-  <SolidColorBrush x:Key="CardLine" Color="#24345E" />
-  <SolidColorBrush x:Key="Tile" Color="#17254A" />
-  <SolidColorBrush x:Key="Ink" Color="#EAF6FB" />
-  <SolidColorBrush x:Key="Muted" Color="#A8BCD4" />
-  <SolidColorBrush x:Key="Line" Color="#1D2A4D" />
-  <SolidColorBrush x:Key="Accent" Color="#3FC6E8" />
+  <!-- Surfaces: content, sidebar (solid; SidebarGlass over Mica when glass is on), cards, tiles. -->
+  <SolidColorBrush x:Key="Paper" Color="#213A5E" />
+  <SolidColorBrush x:Key="Sidebar" Color="#25345A" />
+  <SolidColorBrush x:Key="SidebarGlass" Color="#8034446C" />
+  <SolidColorBrush x:Key="Card" Color="#2E4573" />
+  <SolidColorBrush x:Key="CardLine" Color="#3D5584" />
+  <SolidColorBrush x:Key="Tile" Color="#2E4573" />
+  <!-- Text: main, second, section labels, menu. -->
+  <SolidColorBrush x:Key="Ink" Color="#F3F8FC" />
+  <SolidColorBrush x:Key="Muted" Color="#C3CFE0" />
+  <SolidColorBrush x:Key="Label" Color="#CBD6E6" />
+  <SolidColorBrush x:Key="NavInk" Color="#E2EAF4" />
+  <SolidColorBrush x:Key="Line" Color="#3D5584" />
+  <!-- Actions. Button2 (on Paper or Card) and Hover are see-through on purpose. -->
+  <SolidColorBrush x:Key="Accent" Color="#4CCBEA" />
   <SolidColorBrush x:Key="OnAccent" Color="#0C142B" />
-  <SolidColorBrush x:Key="Hover" Color="#1E2D55" />
-  <SolidColorBrush x:Key="NavSelected" Color="#3FC6E8" />
-  <SolidColorBrush x:Key="OnNavSelected" Color="#0C142B" />
-  <SolidColorBrush x:Key="BarBack" Color="#24345E" />
+  <SolidColorBrush x:Key="Button2" Color="#14FFFFFF" />
+  <SolidColorBrush x:Key="Button2Line" Color="#38FFFFFF" />
+  <SolidColorBrush x:Key="Hover" Color="#14FFFFFF" />
+  <!-- Selected menu item: soft fill (on Sidebar), accent text, accent bar at the left (Accent). -->
+  <SolidColorBrush x:Key="NavSelected" Color="#2E4CCBEA" />
+  <SolidColorBrush x:Key="OnNavSelected" Color="#A8ECFA" />
+  <!-- Bars: fill on track (track on Card). -->
+  <SolidColorBrush x:Key="BarBack" Color="#24FFFFFF" />
   <SolidColorBrush x:Key="BarFill" Color="#5CCFEA" />
-  <SolidColorBrush x:Key="Attention" Color="#F5B04A" />
-  <SolidColorBrush x:Key="AttentionSoft" Color="#3A2E17" />
-  <SolidColorBrush x:Key="Problem" Color="#F38B80" />
-  <SolidColorBrush x:Key="ProblemSoft" Color="#3D1E28" />
+  <!-- Status: always with an icon and a word, never colour alone. Fine as in 0.3.1; Problem one step lighter (below). -->
+  <SolidColorBrush x:Key="Attention" Color="#F7BA5E" />
+  <SolidColorBrush x:Key="AttentionSoft" Color="#4E566C" />
+  <!-- Problem: 0.3.1's #F38B80 is only 3.98 : 1 on the new card; the nearest lighter red that passes 4.5 : 1. -->
+  <SolidColorBrush x:Key="Problem" Color="#F6A096" />
+  <SolidColorBrush x:Key="ProblemSoft" Color="#4E5075" />
   <SolidColorBrush x:Key="Fine" Color="#6FD39A" />
-  <SolidColorBrush x:Key="FineSoft" Color="#12322F" />
-  <SolidColorBrush x:Key="NeutralSoft" Color="#1D2A4D" />
+  <SolidColorBrush x:Key="FineSoft" Color="#385C79" />
+  <SolidColorBrush x:Key="NeutralSoft" Color="#3F547E" />
   <SolidColorBrush x:Key="Focus" Color="#81EAFF" />
-  <!-- Sidebar logo (owner, D-037): the light-tile half of the image (dark coconut) in Dark, the dark-tile half in Light. -->
-  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-dark-coconut.png" />
+  <!-- About banner (the one decorative place): diagonal gradient, soft glow behind the tile, version pill. -->
+  <LinearGradientBrush x:Key="Banner" StartPoint="0,0" EndPoint="1,1">
+    <GradientStop Color="#2F4A78" Offset="0" />
+    <GradientStop Color="#2A426E" Offset="0.5" />
+    <GradientStop Color="#22395F" Offset="1" />
+  </LinearGradientBrush>
+  <RadialGradientBrush x:Key="BannerGlow">
+    <GradientStop Color="#3D4CCBEA" Offset="0" />
+    <GradientStop Color="#004CCBEA" Offset="1" />
+  </RadialGradientBrush>
+  <SolidColorBrush x:Key="BannerInk" Color="#F3F8FC" />
+  <SolidColorBrush x:Key="BannerText" Color="#DCE6F2" />
+  <SolidColorBrush x:Key="PillBack" Color="#2E4CCBEA" />
+  <SolidColorBrush x:Key="PillInk" Color="#E6FAFF" />
+  <!-- Logos (owner, D-039): in Dark the light tile, in the sidebar (36 px) and on the About banner (150 px). -->
+  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/tile-light-108.png" />
+  <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/tile-light-450.png" />
 </ResourceDictionary>

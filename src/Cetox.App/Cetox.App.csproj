@@ -7,7 +7,7 @@
     <AssemblyName>Cetox</AssemblyName>
     <RootNamespace>Cetox.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- The light-tile half of the owner's image, the dark coconut (D-037); the same file is the installer icon (ci.yml, the icon option of vpk pack). -->
+    <!-- The light tile, no outline (owner, D-039): app, taskbar, Start, title bar; the same file is the installer icon (ci.yml, the icon option of vpk pack). -->
     <ApplicationIcon>Assets\cetox.ico</ApplicationIcon>
     <StartupObject>Cetox.App.Program</StartupObject>
     <!-- Publishing: self-contained folder (no .NET install, no admin), NOT single-file: single-file WPF unpacks
@@ -28,8 +28,10 @@
     <Page Include="App.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\logo-light-coconut.png" />
-    <Resource Include="Assets\logo-dark-coconut.png" />
+    <Resource Include="Assets\tile-light-108.png" />
+    <Resource Include="Assets\tile-dark-108.png" />
+    <Resource Include="Assets\tile-light-450.png" />
+    <Resource Include="Assets\tile-dark-450.png" />
     <Resource Include="Assets\cetox.ico" />
   </ItemGroup>
   <ItemGroup>
