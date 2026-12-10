@@ -6,7 +6,9 @@
       <!-- Banner (D-039): the tile, the name, the product sentence and the version. -->
       <Border Style="{StaticResource BannerStyle}" Margin="0,0,0,24">
         <Grid>
-          <Ellipse Style="{StaticResource BannerGlowStyle}" />
+          <Canvas IsHitTestVisible="False">
+            <Ellipse Style="{StaticResource BannerGlowStyle}" />
+          </Canvas>
           <DockPanel>
             <Border DockPanel.Dock="Left" Style="{StaticResource BannerTile}" />
             <StackPanel VerticalAlignment="Center">

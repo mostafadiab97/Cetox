@@ -30,6 +30,17 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Theme** (`App/Theme/`): `Tokens.xaml` (sizes, spacing, fonts, icons), `Styles.xaml` (how every element looks),
   and one colour file per mode (`Light`, `Dark`, `HighContrast`, same keys, checked by a test). Windows' app mode picks
   light or dark; high contrast always wins; `--theme light|dark` forces one (tests). Pages never write a colour.
+- **Glass** (`App/Glass.cs`, rule in `Core/Look/GlassRule.cs`, D-039): the window keeps **Windows' own title bar**
+  (caption buttons, snap, keyboard and screen-reader names stay Windows' own; no custom chrome). With glass on, Cetox
+  sets the documented DWM attributes: system backdrop `DWMSBT_MAINWINDOW` (Mica), dark title text in Dark
+  (`DWMWA_USE_IMMERSIVE_DARK_MODE`), and extends the frame into the whole window (`DwmExtendFrameIntoClientArea`,
+  -1) with a transparent WPF background, so Mica shows behind the title bar and through the see-through sidebar
+  brush (`SidebarGlass`); pages and cards stay solid. Glass is on only on Windows 11 build 22621+, with transparency
+  effects on, battery saver off, no high contrast and no `--solid`. Otherwise everything is solid and, on Windows 11,
+  the title bar takes the solid sidebar colour (`DWMWA_CAPTION_COLOR`). The choice is made again when Windows sends a
+  settings, power or composition change. The window's UI Automation item status says `glass` or `solid` (UI test).
+  Why not an extended custom title bar: it would need our own caption buttons and hit-testing, which loses Windows'
+  snap layouts and costs accessibility work for no visible gain, since Mica already reaches the system title bar.
 - **Overview findings** (`Core/Overview/Findings.cs`): at most three "Worth a look" cards, most serious first, facts only.
 - **Windows status** (`Core/Status/`, `Windows/StatusProbe.cs`): facts read without admin rights (null = not known),
   turned into lines by pure rules (tested without Windows). Recorded problems: a short list of event-log entries that
@@ -52,5 +63,6 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 | Windows readers, settings, self-test | `tests/Cetox.Windows.Tests` | every push (Windows runner) |
 | Performance (50,000 generated files) | `PerformanceTests.cs`, `Category=Performance` | every push, alone |
 | End to end: report and self-test of the published exe | `ci.yml` | every push |
-| Pages in light and dark, screenshots, accessibility (Axe.Windows fails the build), behaviour checks | `tests/Cetox.UiTests` | every push |
+| Pages in light and dark, glass and `--solid`, screenshots, accessibility (Axe.Windows fails the build), behaviour checks | `tests/Cetox.UiTests` | every push |
+| Text contrast of the colour files (4.5 : 1, see-through colours composited, gradients at every stop) | `LookTests.cs` | every push |
 | Real drive scan (C:\ of the runner, ~1.2 M files) | `ci.yml` | main and manual runs |

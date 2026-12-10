@@ -267,9 +267,9 @@
   <Style x:Key="BannerGlowStyle" TargetType="Ellipse">
     <Setter Property="Width" Value="420" />
     <Setter Property="Height" Value="380" />
-    <Setter Property="Margin" Value="-98,-114,0,0" />
-    <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="VerticalAlignment" Value="Top" />
+    <!-- Placed on a Canvas, so the glow never makes the banner taller (0.4 first build: it did). -->
+    <Setter Property="Canvas.Left" Value="-98" />
+    <Setter Property="Canvas.Top" Value="-114" />
     <Setter Property="Fill" Value="{DynamicResource BannerGlow}" />
     <Setter Property="IsHitTestVisible" Value="False" />
   </Style>

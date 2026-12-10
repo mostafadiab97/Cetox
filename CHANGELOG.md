@@ -2,7 +2,24 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.3.1 — Fixes from the 0.3.0 test, new logo and colours (2026-12-10)
+## 0.4.0 — New look: glass, blue-slate Dark, coconut tiles (2026-12-10)
+
+Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
+
+- **Glass look** (D-039, Brand's glass look v3): on Windows 11 22H2 and later, Windows' Mica shows behind the title
+  bar and through the sidebar; pages and cards stay solid, so text never sits on the wallpaper. Windows 10,
+  transparency effects off, battery saver and high contrast get the same colours solid.
+- **Colours:** Light is sky-blue glass, Dark the blue-slate of Brand's version 1. "Worth a look" in Dark is
+  `#F7BA5E`. "Fine" stays as in 0.3.1; the Dark "Problem" red is one step lighter (`#F6A096`), because 0.3.1's red
+  reaches only 3.98:1 on the new, lighter cards. Every text colour is checked automatically for 4.5:1.
+- **Logos** (owner): the light tile is the app, taskbar, Start, title bar and installer icon, and the sidebar logo in
+  Dark; the dark tile is the sidebar logo in Light. High contrast: light tile on a dark theme, dark tile on a light one.
+- **About** starts with a banner: the tile, "Cetox PC", the product sentence and the version. Then Updates, then the
+  space warnings (unchanged), then "Cetox only looks".
+- **Menu:** the selected page has a soft fill, accent text and a short accent bar at the left. Buttons have square
+  corners like the mock-up; tiles have a thin line like cards.
+
+## 0.3.1 — Fixes from the 0.3.0 test, new logo and colours (2026-12-10, not published; part of 0.4.0)
 
 - Overview follows a new warning level at once (before: only after "Look again"). Owner's step 6.
 - Space history shows today's free space under "Free space on C:", updated after every scan; the chart itself still
