@@ -27,7 +27,7 @@ Checked: all text at least 5.1 : 1 (glass and solid). High-contrast mode uses Wi
 
 ## Logo: always on a tile (owner, 2026-12-10)
 
-The coconut is never shown as a cut-out; it always sits on a rounded-square tile.
+The coconut always sits on a rounded-square tile, except in the About banner (owner, 2026-12-10).
 
 | Place | Tile |
 | --- | --- |
@@ -37,8 +37,10 @@ The coconut is never shown as a cut-out; it always sits on a rounded-square tile
 
 - **Smallest sizes:** app icon 16 px (title bar at 100 % zoom). No outline (owner, 2026-12-10). Sidebar logo 36 px. Below 16 px, use the name only.
 - **Space around it:** at least a quarter of the tile's width on every side.
-- **About page banner:** tile at 150 px with the name "Cetox PC" beside it; dark tile in Light mode, light tile in
-  Dark mode (`glass/v3/about-glass-*.png`). It's the only place where the logo is shown large.
+- **About page banner:** the coconut without a tile (about 190 px) with the name "Cetox PC" beside it: the blue
+  coconut in Light mode, the glowing one in Dark mode (`glass/v3/about-glass-*.png`). It's the only place where the
+  logo is shown large, and the only place without a tile.
+- **Files for the Dev team:** `assets/` (see its README).
 - Pictures and files: `glass/v3/icons-tiles.png`, `glass/v3/icons/` (app icon: `cetox.ico`).
 
 ## Do and don't

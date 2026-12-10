@@ -32,8 +32,8 @@ team to build. Versions 1 and 2 stay in the folders above for the record.
 | --- | --- |
 | Desktop shortcut, taskbar, Start, title bar, installer | light tile (`cetox.ico`) |
 | Sidebar logo, app in Dark mode | light tile (`tile-light-256.png`, shown at 36 px) |
-| About banner, app in Dark mode | light tile (`tile-light-1024.png`, shown at 150 px) |
-| About banner, app in Light mode | dark tile (`tile-dark-1024.png`, shown at 150 px) |
+| About banner, app in Dark mode | glowing coconut, **no tile** (`coconut-glow-512.png`, about 190 px) |
+| About banner, app in Light mode | blue coconut, **no tile** (`coconut-blue-512.png`, about 190 px) |
 | Sidebar logo, app in Light mode | dark tile (`tile-dark-256.png`, shown at 36 px) |
 
 **Light tile on a light taskbar:** about 11–12 % of the icon reaches 3 : 1 (on a dark taskbar about 99 %). It reads
@@ -41,19 +41,19 @@ by its blue coconut. Microsoft asks for half; the owner accepted this for the lo
 
 ## About page banner (owner, 2026-12-10: "show the coconut and the name")
 
-The top of the About page is a large banner: the tile (150 px, soft shadow), "Cetox PC" in 46 px bold, the
+The top of the About page is a large banner: the owner's coconut without a tile (about 190 px; the owner sent
+transparent PNGs, 2026-12-10), "Cetox PC" in 46 px bold, the
 product sentence ("An honest PC health tool: …", the app's own text) and a small version pill. Below it: the
 Updates card (status, "Check for updates", the start-up check switch) and the "Cetox only looks" line.
 
 | | Light | Dark |
 | --- | --- | --- |
-| Tile | dark tile | light tile |
+| Coconut | blue coconut, soft shadow | glowing coconut (glow is in the picture) |
 | Banner background | `#F3F9FF` → `#DCEEFF` → `#CBE6FB` (diagonal), soft blue glow behind the tile | `#2F4A78` → `#2A426E` → `#22395F`, soft cyan glow |
 | Name / sentence | `#0E2747` / `#34506F` | `#F3F8FC` / `#DCE6F2` |
 | Version pill | text `#0F4F9E` on `rgba(30,130,230,.11)` | text `#E6FAFF` on `rgba(76,203,234,.18)` |
 
-Readability on the banner, measured next to the text: lowest 5.3 : 1 (Light) and 4.65 : 1 (Dark, the version
-pill). All pass 4.5 : 1. The banner uses a soft gradient and glow. It's the one decorative place in the app.
+Readability on the banner, measured next to the text: lowest 5.4 : 1 (Light) and 4.9 : 1 (Dark). All pass 4.5 : 1. The banner uses a soft gradient and glow. It's the one decorative place in the app.
 
 ## Colours (final proposal)
 
@@ -76,6 +76,8 @@ All pass 4.5 : 1. With solid content, text never sits on the wallpaper. Only the
 thick enough even on a bright wallpaper (checked in v2).
 
 ## For the Project Lead and the Dev team
+
+- **Ready-to-use files and a which-file-where table: `../../assets/README.md`.**
 
 - New decision needed (replaces D-031's "solid flat fills, no gradients, no glow" and D-037's colours and logo
   rules): glass title bar and sidebar over Mica, solid content, the colours above, tile logos by the rules above.

@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 23:10 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 23:40 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
@@ -11,6 +11,10 @@ and without transparency; the tile icons; and short research on how Apple does i
 for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
+- Owner sent transparent PNGs of both coconuts for the banners. Done: `assets/` for the Dev team (coconut
+  cut-outs in one shared frame, 64–590 px; final tiles; `cetox.ico`; the source images without embedded metadata;
+  a which-file-where README). The About banner mock-ups now use the coconut without a tile (readability 4.9 : 1 or
+  better).
 - Owner: remove the tile outline, and show the coconut + name as a banner on the About page. Done: plain light
   tile everywhere and a new `cetox.ico`; About page mock-ups in Light and Dark (`glass/v3/about-*.png`), checked
   for readability (lowest 4.65 : 1).
@@ -47,7 +51,9 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
 - Branch `sessions`, 22:15: commit `c36e938` adding `docs/sessions/brand/glass/v3/` and updating `brand-sheet.md`.
-- Branch `sessions`, now: one commit removing the outline (plain `cetox.ico`, re-rendered pictures), adding the
+- Branch `sessions`, now: one commit adding `docs/sessions/brand/assets/` (about 6 MB) and updating the About
+  pictures, `glass/v3/README.md`, `brand-sheet.md` and this status. Nothing deleted or published.
+- Branch `sessions`, 23:10: commit `41ef59d` removing the outline (plain `cetox.ico`, re-rendered pictures), adding the
   About page banner mock-ups (`about-*.png`, `mockup/about.html`), and updating the README, brand sheet and this
   status. Nothing deleted or published.
 - Branch `sessions`, 22:40: commit `d5b4535` making the tile outline one pixel wide at every size (owner: as thin as
@@ -75,6 +81,7 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
    are sharp? Until then the mock-up icons are made from the 512 px cut-outs.
 
 ## Notes for other chats
+- Dev team: final logo files and where each goes: `assets/README.md`.
 - Project Lead: please record the owner's look and logo choices (`glass/v3/README.md`) as a decision replacing
   D-031's fill rule and D-037's colours and logo rules, and give the Dev team the build task.
 - Project Lead: the owner's message settles Q33 (tiles, glass) and changes D-037 (tile rules) and D-031 (fills). The
