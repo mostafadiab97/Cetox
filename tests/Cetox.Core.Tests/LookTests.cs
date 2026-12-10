@@ -23,6 +23,10 @@ public sealed class GlassRuleTests
     [InlineData(22621, false, true, false, true)]  // --solid
     public void Solid_everywhere_else(int build, bool highContrast, bool transparency, bool batterySaver, bool forced) =>
         Assert.False(GlassRule.Use(build, highContrast, transparency, batterySaver, forced));
+
+    [Fact]
+    public void Solid_over_remote_desktop() => // review 0.4, finding 2
+        Assert.False(GlassRule.Use(22621, false, true, false, false, remoteSession: true));
 }
 
 /// <summary>
@@ -41,7 +45,7 @@ public sealed class ContrastTests
     {
         (string Text, string Back, string? Under)[] pairs =
         [
-            ("Ink", "Paper", null), ("Muted", "Paper", null), ("Label", "Paper", null),
+            ("Ink", "Paper", null), ("Muted", "Paper", null), ("Label", "Paper", null), ("Label", "Card", null),
             ("Ink", "Card", null), ("Muted", "Card", null), ("Ink", "Tile", null), ("Muted", "Tile", null),
             ("Ink", "Sidebar", null), ("NavInk", "Sidebar", null), ("NavInk", "Hover", "Sidebar"),
             ("OnNavSelected", "NavSelected", "Sidebar"), ("OnAccent", "Accent", null),

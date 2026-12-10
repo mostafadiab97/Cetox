@@ -60,20 +60,34 @@ internal sealed class Glass
         var hwnd = new WindowInteropHelper(_window).Handle;
         if (HwndSource.FromHwnd(hwnd) is not { CompositionTarget: { } target }) return;
         var build = Environment.OSVersion.Version.Build;
-        var on = GlassRule.Use(build, _highContrast, WindowsProbe.TransparencyEffectsOn(), WindowsProbe.BatterySaverOn(), _forcedSolid);
+        // High contrast switched on while Cetox is open also means solid (review 0.4, finding 1).
+        var highContrast = _highContrast || SystemParameters.HighContrast;
+        var on = GlassRule.Use(build, highContrast, WindowsProbe.TransparencyEffectsOn(), WindowsProbe.BatterySaverOn(), _forcedSolid,
+            remoteSession: SystemParameters.IsRemoteSession);
+        if (_on == on) return;
+        var resources = Application.Current.Resources;
+        if (!highContrast) SetAttribute(hwnd, DwmwaUseImmersiveDarkMode, _dark ? 1u : 0u); // title bar text and buttons
+        if (on)
+        {
+            // Ask Windows for Mica first; only when both calls succeed does the window become see-through, so a refused
+            // backdrop can never leave a black window (review 0.4, finding 2).
+            var all = new Margins(-1);
+            var backdrop = (uint)DwmsbtMainWindow;
+            if (DwmExtendFrameIntoClientArea(hwnd, ref all) != 0 || DwmSetWindowAttribute(hwnd, DwmwaSystemBackdropType, ref backdrop, sizeof(uint)) != 0)
+            {
+                on = false;
+                var none = new Margins(0);
+                _ = DwmExtendFrameIntoClientArea(hwnd, ref none); // undo the half-done request before staying solid
+            }
+        }
         if (_on == on) return;
         _on = on;
-        var resources = Application.Current.Resources;
-        if (!_highContrast) SetAttribute(hwnd, DwmwaUseImmersiveDarkMode, _dark ? 1u : 0u); // title bar text and buttons
         if (on)
         {
             resources["Sidebar"] = Application.Current.FindResource("SidebarGlass");
             _window.Background = Brushes.Transparent;
             target.BackgroundColor = Colors.Transparent;
-            var all = new Margins(-1);
-            _ = DwmExtendFrameIntoClientArea(hwnd, ref all);
             SetAttribute(hwnd, DwmwaCaptionColor, DwmwaColorDefault);
-            SetAttribute(hwnd, DwmwaSystemBackdropType, DwmsbtMainWindow);
         }
         else
         {
@@ -85,7 +99,7 @@ internal sealed class Glass
             _ = DwmExtendFrameIntoClientArea(hwnd, ref none);
             if (build >= GlassRule.FirstMicaBuild) SetAttribute(hwnd, DwmwaSystemBackdropType, DwmsbtNone);
             // Windows 11 (22000+) lets the title bar take a colour; high contrast keeps Windows' own.
-            if (build >= 22000 && !_highContrast) SetAttribute(hwnd, DwmwaCaptionColor, (uint)(solid.R | solid.G << 8 | solid.B << 16));
+            if (build >= 22000 && !highContrast) SetAttribute(hwnd, DwmwaCaptionColor, (uint)(solid.R | solid.G << 8 | solid.B << 16));
         }
         AutomationProperties.SetItemStatus(_window, on ? "glass" : "solid");
     }

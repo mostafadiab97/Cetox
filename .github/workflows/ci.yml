@@ -87,6 +87,8 @@ jobs:
           # A mid-sized folder: the runner's disk is sometimes very slow for minutes (seen 2026-12-10), which made
           # scans of all of Program Files flaky; the behaviour checked is the same.
           CETOX_SCAN_FOLDER: C:\Program Files\dotnet
+          # The runner (build 26100) shows Mica: the glass runs must report "glass" (0.4).
+          CETOX_EXPECT_GLASS: '1'
         run: |
           dotnet test tests/Cetox.UiTests -c Release --no-build --logger "console;verbosity=detailed"
 

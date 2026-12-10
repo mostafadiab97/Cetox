@@ -55,6 +55,9 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var look = window.Properties.ItemStatus.ValueOrDefault ?? "";
         output.WriteLine($"{theme}{(solid ? " --solid" : "")}: look = {look}");
         if (solid) Assert.Equal("solid", look);
+        // CI sets CETOX_EXPECT_GLASS=1 on its Windows 11-class runner, so a glass run that silently fell back to solid
+        // fails instead of passing as "glass covered" (review 0.4, finding 3).
+        else if (Environment.GetEnvironmentVariable("CETOX_EXPECT_GLASS") == "1") Assert.Equal("glass", look);
         var name = solid ? theme + "-solid" : theme;
 
         var problems = new List<string>();

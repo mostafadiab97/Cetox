@@ -148,4 +148,13 @@ public sealed class CleanupTests : IDisposable
             @"C:\Users\someone"));
         Assert.Contains(T.CleanupReportNotLooked, text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Report_says_when_the_look_was_stopped_before_any_place() // review 0.4, finding 5
+    {
+        var text = HealthReport.Build(T, new ReportInput("0.4.0", _now, new WindowsFacts("Windows 11 Pro", "26H2", "26300", 1), [], null, null, null,
+            @"C:\Users\someone", Cleanup: [], CleanupStopped: true));
+        Assert.Contains(T.CleanupReportHeading, text, StringComparison.Ordinal);
+        Assert.Contains(T.CleanupReportStopped, text, StringComparison.Ordinal);
+    }
 }
