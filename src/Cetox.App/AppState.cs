@@ -64,7 +64,7 @@ public sealed class AppState
     public int WarnPercent => Settings.Load().WarnBelowPercent is { } p && Cetox.Core.Watch.SpaceWarning.Choices.Contains(p) ? p : Cetox.Core.Watch.SpaceWarning.DefaultPercent;
 
     /// <summary>Notes today's free space of every drive.</summary>
-    public void RecordDrives(IReadOnlyList<Cetox.Core.Reports.DriveFacts> drives)
+    public void RecordDrives(IReadOnlyList<Cetox.Core.DriveFacts> drives)
     {
         History.Record(drives, DateTimeOffset.Now);
         _historyStore.Save(History);

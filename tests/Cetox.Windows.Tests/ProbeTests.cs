@@ -82,7 +82,7 @@ public sealed class SettingsTests : IDisposable
     {
         var store = new HistoryStore(_folder);
         var h = new Cetox.Core.Watch.SpaceHistory();
-        h.Record([new Cetox.Core.Reports.DriveFacts("C:", 100, 40)], DateTimeOffset.Now);
+        h.Record([new Cetox.Core.DriveFacts("C:", 100, 40)], DateTimeOffset.Now);
         Assert.True(store.Save(h));
         Assert.Single(store.Load().Points);
         File.WriteAllText(store.FilePath, "{ not json");
