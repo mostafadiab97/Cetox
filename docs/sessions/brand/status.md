@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 23:40 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-11, 01:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
@@ -11,6 +11,10 @@ and without transparency; the tile icons; and short research on how Apple does i
 for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
+- Owner sent the logo as separate parts for a possible animation later. Done: `assets/parts/` (coconut,
+  straw and umbrella in glow and blue styles, each with only its own glow, plus `layout.json`), a metadata-free copy of
+  the source, and the idea note `ideas/icon-animation.md` (where it could play, Windows' animation setting, sound
+  options and licence). Not planned yet; no question for the owner until he decides.
 - Owner sent transparent PNGs of both coconuts for the banners. Done: `assets/` for the Dev team (coconut
   cut-outs in one shared frame, 64–590 px; final tiles; `cetox.ico`; the source images without embedded metadata;
   a which-file-where README). The About banner mock-ups now use the coconut without a tile (readability 4.9 : 1 or
@@ -51,7 +55,9 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - Branch `sessions`, 21:45: commit `ceacb1e` adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
   owner's source image, HTML) and updating this status. Nothing deleted or published.
 - Branch `sessions`, 22:15: commit `c36e938` adding `docs/sessions/brand/glass/v3/` and updating `brand-sheet.md`.
-- Branch `sessions`, now: one commit adding `docs/sessions/brand/assets/` (about 6 MB) and updating the About
+- Branch `sessions`, now: one commit adding `assets/parts/` (about 0.7 MB), `assets/source/owner-coconut-parts.png`
+  and `ideas/icon-animation.md`, and updating `assets/README.md` and this status. Nothing deleted or published.
+- Branch `sessions`, 23:40: commit `9b0765d` adding `docs/sessions/brand/assets/` (about 6 MB) and updating the About
   pictures, `glass/v3/README.md`, `brand-sheet.md` and this status. Nothing deleted or published.
 - Branch `sessions`, 23:10: commit `41ef59d` removing the outline (plain `cetox.ico`, re-rendered pictures), adding the
   About page banner mock-ups (`about-*.png`, `mockup/about.html`), and updating the README, brand sheet and this
@@ -79,6 +85,10 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
    (no work, blurry straw and umbrella).
 4. **Original image:** can the owner add his original high-resolution coconut image (both tiles), so the final icons
    are sharp? Until then the mock-up icons are made from the 512 px cut-outs.
+
+## Ideas for later
+- Animated coconut (owner's idea): straw and umbrella move a little, with a glass-clink sound. Parts ready; see
+  `ideas/icon-animation.md`. Needs his decision on where it plays and on sound when he wants it.
 
 ## Notes for other chats
 - Dev team: final logo files and where each goes: `assets/README.md`.

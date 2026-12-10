@@ -1,0 +1,42 @@
+{
+  "source": "owner-parts.png (1493 x 640)",
+  "note": "x, y = top-left of each part in the source image, pixels",
+  "parts": {
+    "straw-glow": {
+      "x": 255,
+      "y": 69,
+      "width": 308,
+      "height": 441
+    },
+    "straw-blue": {
+      "x": 1012,
+      "y": 93,
+      "width": 257,
+      "height": 393
+    },
+    "coconut-glow": {
+      "x": 0,
+      "y": 160,
+      "width": 435,
+      "height": 429
+    },
+    "coconut-blue": {
+      "x": 756,
+      "y": 192,
+      "width": 379,
+      "height": 367
+    },
+    "umbrella-glow": {
+      "x": 525,
+      "y": 182,
+      "width": 228,
+      "height": 282
+    },
+    "umbrella-blue": {
+      "x": 1271,
+      "y": 202,
+      "width": 197,
+      "height": 240
+    }
+  }
+}

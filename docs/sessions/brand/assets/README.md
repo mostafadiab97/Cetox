@@ -24,7 +24,10 @@ or the glowing coconut. Light backgrounds get the dark tile or the blue coconut.
   is for the glow.
 - `tiles/tile-light-*.png`, `tiles/tile-dark-*.png`: rounded-square tiles at 16–1024 px (transparent corners).
 - `tiles/cetox.ico`: the app icon.
-- `source/`: the owner's original images (`owner-coconuts-transparent.png`, 1408 × 704 with both coconuts;
+- `parts/`: the logo as separate pieces (coconut, straw and umbrella; glow and blue styles) for a possible animation
+  later. `parts/layout.json` gives each piece's place in the original picture. Not used in the app yet; see
+  `../ideas/icon-animation.md`.
+- `source/`: the owner's original images (also `owner-coconut-parts.png`, the pieces picture) (`owner-coconuts-transparent.png`, 1408 × 704 with both coconuts;
   `owner-coconut-tiles.png`, both tiles). Use these if a size is ever missing. They're saved without the AI tool's
   embedded content-credential metadata; the pixels are unchanged.
 
