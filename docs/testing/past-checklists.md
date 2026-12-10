@@ -2,6 +2,23 @@
 
 Older manual checklists, newest first.
 
+## v0.1.0
+
+1. Open `https://github.com/<owner>/cetox/releases/tag/v0.1.0` and download **Cetox-win-Setup.exe** under "Assets",
+   then run it. *Expected:* Cetox PC installs into your user folder without asking for admin rights and opens. Windows
+   may show **"Windows protected your PC"**: **More info** → **Run anyway**. Note any antivirus or policy message word for word.
+2. Answer the question at the top ("check for new versions when it starts?"), then look at **Overview**.
+   *Expected:* the same Windows edition, version and build as Settings → System → About; free space per drive close
+   to Settings → System → Storage. A drive under 10 % free shows a warning.
+3. Press **See what fills C:** and wait for the scan (a few minutes is normal). *Expected:* the biggest folders and
+   files of C: appear; folders you may not open are counted, not an error. Press **Stop** once on a second scan:
+   it stops and says the sizes cover only what was scanned.
+4. Open **Startup apps** and **Running apps**. *Expected:* the startup list matches Task Manager → Startup apps
+   (Store apps are not listed yet); the running list shows the programs using the most memory.
+5. On **Report**, press **Run self-test**, then **Copy report** and paste it into the chat. On **About**, press
+   **Check for updates**. *Expected:* every self-test line passes; the report shows your user folder as
+   %USERPROFILE% and holds no PC or user name; the update check says you have the newest version.
+
 ## v0.0.1 (smoke test)
 
 

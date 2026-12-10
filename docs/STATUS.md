@@ -7,5 +7,4 @@
   and dark (screenshots, Axe.Windows 0 errors, second scan, separate copy buttons, opt-in network check).
 - **Not yet in place:** never-do hook, helper-agent definitions (`docs/AGENT-WORKFLOW.md`), third-party notices file,
   Store-app and scheduled-task startup entries.
-- **Next:** 0.3.0: cleanable items with size, risk and plain explanation (FR-08, FR-09), space history and early
-  warnings (FR-02), plus the four sharpenings from the owner's 0.2.0 report.
+- **Next:** helper review of 0.3 → version 0.3.0 → owner's yes → owner runs the 0.3.0 checklist (10 steps).

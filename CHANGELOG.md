@@ -2,7 +2,20 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.3.0 — in progress (0.3 and 0.4 together, D-033)
+## 0.3.0 — Look: what could be cleaned, space history (0.3 and 0.4 together, D-033; in review)
+
+- **Clean up** (new page, look only): 23 places in 7 groups, each with size, risk in words (safe / check first /
+  your files / needs admin) and what removing it would cost. Temporary files, error reports, picture previews,
+  Chrome/Edge/Firefox caches (never passwords, sign-ins or history), Teams, VS Code, Discord/Slack/Spotify caches,
+  developer caches (npm, pip, NuGet, Gradle, Maven, Cargo, STM32Cube, Arduino), OneDrive files that could be
+  online-only, Windows leftovers for IT (Windows.old, update downloads, memory dumps, hibernation file), Recycle
+  Bin, old downloads, big old files, duplicates (contents compared) and possible leftovers of removed programs.
+  Nothing is removed in this version.
+- **Space history**: free space per drive per day; "what grew" between two scans of the same folder; an early
+  warning when a drive loses 5 GB or more in a week; your own warning level (5 to 25 %); an opt-in check at sign-in
+  (one visible startup entry; Cetox opens only when a drive is below your level).
+- Overview: a card when 1 GB or more could be cleaned safely; the warning level drives the low-space card.
+- Report: "What could be cleaned" with sizes; your files with hidden names when ticked.
 
 - Owner's 0.2.0 test (2026-12-10): all 5 steps passed, self-test all passed. His report showed what to sharpen next:
   disk errors do not say which disk (a removable drive is not the system disk), Store app updates that failed

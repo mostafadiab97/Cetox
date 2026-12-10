@@ -3,7 +3,31 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
-## Manual test checklist — v0.2.0
+## Manual test checklist — v0.3.0 (grouped release 0.3 + 0.4, up to 10 steps, D-033)
+
+1. In Cetox 0.2.0: **About** → **Check for updates** → **Update and restart** in the bar at the top. *Expected:*
+   Cetox restarts as 0.3.0; the menu has a new **Clean up** page.
+2. Open **Clean up** and press **Look** (a few minutes is normal; duplicates take longest). *Expected:* the line under
+   the buttons names each place as it is looked at, then "Looked at … Nothing was changed."; four totals (safe, check
+   first, your files, needs IT) and cards per group, each row with size, risk in words and "If removed: …".
+3. Check two rows against Windows: the **Recycle Bin** size against the Recycle Bin's own properties, and one browser
+   cache you use. *Expected:* close to what Windows shows; passwords, sign-ins and history are not listed anywhere.
+4. Look at **Your files** (old downloads, big old files, duplicates). *Expected:* the paths listed are yours and make
+   sense; a duplicate set lists the same file twice in different places. Nothing was moved or deleted.
+5. On **Overview**: *Expected:* if the safe total is 1 GB or more, a card "About … could be cleaned safely"; your
+   drives as before.
+6. On **About**, set **Warn me when a drive has less free space than** to a level above your C: (for example 25 %).
+   *Expected:* the Overview at once shows C: as worth a look with "Below your warning level of 25 %". Set it back.
+7. Tick **Check free space when I sign in**, open **Startup apps**. *Expected:* "Cetox PC space check" is listed.
+   Sign out and in once: with a level above your C:, Cetox opens by itself; otherwise it stays closed. Untick it.
+8. On **Space**, scan C: twice (copy a big file into Downloads between the two scans if you like). *Expected:* a card
+   "Free space on C:, last 30 days" (fills from the second day) and "What grew since the scan of …" naming the folder.
+9. On **Windows status**. *Expected:* disk errors now say which disk; Store app updates that failed show as Fine
+   ("A Store app update failed …"); the sign-in line reads "The work account's sign-in key could not be used …".
+10. On **Report**, tick **Hide file names**, **Copy report**, paste it into the chat. *Expected:* a section "What could
+    be cleaned" with sizes; your files shown as "(.iso file)" and similar; no company, PC or user name.
+
+## Previous checklist — v0.2.0
 
 1. Cetox should offer the update itself: open Cetox 0.1.0, go to **About** and press **Check for updates**, then
    **Update and restart** in the bar at the top. *Expected:* Cetox restarts as 0.2.0 with the new look (left menu, cards); light or dark
@@ -19,23 +43,6 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 5. On **Report**, tick **Hide file names**, press **Copy report** and paste it into the chat; then **Run self-test**
    and **Copy self-test results**. *Expected:* the report starts with a summary of what needs attention, file names
    show as "(.mp4 file)" and similar, no company, PC or user name appears; each button copies only its own text.
-
-## Previous checklist — v0.1.0
-
-1. Open `https://github.com/<owner>/cetox/releases/tag/v0.1.0` and download **Cetox-win-Setup.exe** under "Assets",
-   then run it. *Expected:* Cetox PC installs into your user folder without asking for admin rights and opens. Windows
-   may show **"Windows protected your PC"**: **More info** → **Run anyway**. Note any antivirus or policy message word for word.
-2. Answer the question at the top ("check for new versions when it starts?"), then look at **Overview**.
-   *Expected:* the same Windows edition, version and build as Settings → System → About; free space per drive close
-   to Settings → System → Storage. A drive under 10 % free shows a warning.
-3. Press **See what fills C:** and wait for the scan (a few minutes is normal). *Expected:* the biggest folders and
-   files of C: appear; folders you may not open are counted, not an error. Press **Stop** once on a second scan:
-   it stops and says the sizes cover only what was scanned.
-4. Open **Startup apps** and **Running apps**. *Expected:* the startup list matches Task Manager → Startup apps
-   (Store apps are not listed yet); the running list shows the programs using the most memory.
-5. On **Report**, press **Run self-test**, then **Copy report** and paste it into the chat. On **About**, press
-   **Check for updates**. *Expected:* every self-test line passes; the report shows your user folder as
-   %USERPROFILE% and holds no PC or user name; the update check says you have the newest version.
 
 ## Where things are
 

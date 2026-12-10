@@ -36,6 +36,13 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   mean a real problem, grouped, with error codes; never the raw message (it can hold names). Lines that name the
   company (domain, organisation, VPN) are marked private and reports leave their text out.
 - **Network** (`Windows/NetworkProbe.cs`): opt-in; one name lookup and Microsoft's connectivity test page.
+- **Cleanup** (`Core/Cleanup/`, `Windows/CleanupProbe.cs`): a catalog of places (paths with tokens and "*"), each with
+  a group and a risk level; measured like the space scanner (no links followed, cloud-only files skipped). Special
+  readers: Recycle Bin, OneDrive local copies, old downloads, big old files, duplicates (size → hash of 64 KB → hash
+  of the file), possible leftovers. 0.3 only measures.
+- **Space history** (`Core/Watch/`, `Windows/HistoryStore.cs`): `%APPDATA%\Cetox\history.json` (format version 1):
+  one free-space point per drive per day (400 days) and folder sizes of the last 10 finished scans per folder.
+  `--watch` (opt-in, one HKCU Run value) records and opens the window only below the user's warning level.
 
 ## Tests
 
