@@ -7,8 +7,13 @@ Lessons from the owner's earlier project are in `docs/process/lessons-adopted.md
 ## Roles
 - **Product owner (the owner):** decides *what* is built, tests every release on his Windows PC, final say on
   everything; his accounts, money and anything public always need his explicit yes.
-- **Project Lead (AI chat):** plans, coordinates, decides technical and creative questions after discussing them;
-  writes code at first, splits work into team chats later (sessions branch, inbox/status files).
+- **Project Lead (AI chat):** plans, coordinates, talks to the owner, decides technical and creative questions after
+  discussing them; writes the instructions for the team chats; does not write product code any more (D-038).
+- **Team chats (D-038):** **Dev team** (`dev`: code, tests, CI, releases), **Brand & Marketing** (`brand`: name, logo,
+  colours, icons, store and website texts; drafts only, never publishes). **Film studio** comes later. They talk
+  through `docs/sessions/` on the branch `sessions` (rules: `docs/sessions/README.md` there). A team chat reads its
+  inbox at the start and whenever the owner says "read your inbox file: docs/sessions/<topic>/inbox.md on the
+  sessions branch", and updates its status at milestones.
 - **Product:** an honest Windows PC health tool: find what makes the PC heavy, explain it, fix what is safe
   (`docs/design/requirements.md`, `docs/design/roadmap.md`). For colleagues and friends first. The owner prefers short
   explanations with technical analogies. **Never write personal data into the repository** (P-002, D-021): no names,
