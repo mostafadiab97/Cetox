@@ -25,6 +25,6 @@
   <SolidColorBrush x:Key="FineSoft" Color="#12322F" />
   <SolidColorBrush x:Key="NeutralSoft" Color="#1D2A4D" />
   <SolidColorBrush x:Key="Focus" Color="#81EAFF" />
-  <!-- The logo shown in the sidebar: the light coconut on dark colours, the dark coconut on light ones. -->
-  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-on-dark.png" />
+  <!-- Sidebar logo (owner, D-037): the light-tile half of the image (dark coconut) in Dark, the dark-tile half in Light. -->
+  <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/logo-dark-coconut.png" />
 </ResourceDictionary>

@@ -9,8 +9,8 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
   needs two days. Owner's step 8.
 - The report says "not looked at since Cetox was opened" when Clean up has not been run, instead of leaving the
   section out without a word (Clean up results live only while Cetox is open). Owner's step 10 report had no section.
-- New logo and icon (D-037): the owner's coconut. The light coconut is the app, taskbar and installer icon and
-  shows in the sidebar in Dark; the dark coconut shows in Light. Dark and Light colours now come from the logo image
+- New logo and icon (D-037): the owner's coconut. The dark coconut (light-tile half) is the app, taskbar and
+  installer icon and shows in the sidebar in Dark; the light coconut (dark-tile half) shows in Light. Dark and Light colours now come from the logo image
   (navy and cyan; pale blue-grey and navy); text contrast checked, at least 4.5:1 everywhere.
 - Owner's 0.3.0 test: steps 1–5, 7, 9 passed; 6 passed after "Look again"; 8 partly (history row did not show a
   change); report pasted without the cleanup section. Decisions D-035 (folder names stay), D-036 (publish 0.3.0).

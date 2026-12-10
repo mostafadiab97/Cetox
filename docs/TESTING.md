@@ -13,9 +13,9 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 4. Close and reopen Cetox, open **Report** without pressing **Look** on Clean up. *Expected:* the line "What could be
    cleaned: not looked at since Cetox was opened". Then **Clean up** → **Look**, back to **Report**: the sizes are listed.
 5. Look at the taskbar, the Start menu entry and the window in Windows dark mode, then switch Windows to light mode
-   (Settings → Personalization → Colors → Choose your mode) and start Cetox again. *Expected:* the light coconut as the
-   icon everywhere; in dark mode navy and cyan with the light coconut in the sidebar; in light mode pale blue-grey and
-   navy with the dark coconut. All text easy to read in both.
+   (Settings → Personalization → Colors → Choose your mode) and start Cetox again. *Expected:* the dark coconut as the
+   icon everywhere; in dark mode navy and cyan with the dark coconut in the sidebar; in light mode pale blue-grey and
+   navy with the light coconut. All text easy to read in both.
 
 ## Previous checklist — v0.3.0 (grouped release 0.3 + 0.4, up to 10 steps, D-033)
 
