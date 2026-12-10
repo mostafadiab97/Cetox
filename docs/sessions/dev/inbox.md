@@ -2,6 +2,21 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-10 (night) — 0.5 answers (D-040)
+
+- [ ] **7. Update the 0.5 plan with the owner's answers (replaces "6. Wait").** Do this after the 0.4.0 build (item 5)
+  is green; 0.4.0 comes first.
+  - **Q34 A:** 0.5 cleans only the "Safe" places.
+  - **Q35 A, outside C:** the holding area is pre-selected and lives on a **fixed drive other than C:** (never a
+    removable or network drive), so the space on C: really comes free. Moving to another drive is copy + delete:
+    delete the original only after the copy is checked, skip and report locked files, survive a full target drive.
+    If there is no such drive with enough room, pre-select the Recycle Bin and say why on screen (Project Lead's
+    rule; the owner can change it). The user can still pick any of the three ways.
+  - **Q36 A:** batches are kept 7 days; when Cetox opens it lists expired batches and removes them after one click.
+  - **Q37 A:** the action log keeps full file paths, only on this PC, never in the report or any file in the repo.
+  Update `docs/reviews/2026-12-10-plan-0.5.md` on `v0.5` (how each answer is built and tested), list anything still
+  open under "Needs the owner", then start with the Recycle Bin and cross-drive move spike.
+
 ## 2026-12-10 (evening) — new design data
 
 - [ ] **6. Wait: the 0.5 answers.** The Project Lead is taking your four 0.5 questions to the owner now (they will be
