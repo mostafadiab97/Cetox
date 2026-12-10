@@ -72,8 +72,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private void A_second_scan_runs(Window window)
     {
         window.FindFirstDescendant(cf => cf.ByAutomationId("TabSpace")).AsTabItem().Select();
-        var statusBox = window.FindFirstDescendant(cf => cf.ByAutomationId("ScanStatus"));
-        var scan = window.FindFirstDescendant(cf => cf.ByAutomationId("Scan")).AsButton();
+        var statusBox = Find(window, "ScanStatus");
+        var scan = Find(window, "Scan").AsButton();
         WaitUntil(() => scan.IsEnabled && TextOf(statusBox).StartsWith("Done", StringComparison.Ordinal), 120);
         var first = TextOf(statusBox);
         scan.Invoke();
@@ -86,15 +86,23 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private static void Report_and_self_test_are_copied_separately(Window window)
     {
         window.FindFirstDescendant(cf => cf.ByAutomationId("TabReport")).AsTabItem().Select();
-        var report = window.FindFirstDescendant(cf => cf.ByAutomationId("ReportText"));
+        var report = Find(window, "ReportText");
         WaitUntil(() => TextOf(report).Length > 0, 10);
         var before = TextOf(report);
-        window.FindFirstDescendant(cf => cf.ByAutomationId("RunSelfTest")).AsButton().Invoke();
-        var copySelfTest = window.FindFirstDescendant(cf => cf.ByAutomationId("CopySelfTest")).AsButton();
+        Find(window, "RunSelfTest").AsButton().Invoke();
+        var copySelfTest = Find(window, "CopySelfTest").AsButton();
         WaitUntil(() => copySelfTest.IsEnabled, 60);
-        var selfTest = window.FindFirstDescendant(cf => cf.ByAutomationId("SelfTestText"));
+        var selfTest = Find(window, "SelfTestText");
         Assert.Contains("passed", TextOf(selfTest), StringComparison.Ordinal);
         Assert.Equal(before, TextOf(report)); // the report box still shows the report
+    }
+
+    /// <summary>Finds an element by its id, waiting up to 10 s: a page's controls appear only after its tab is shown.</summary>
+    private static AutomationElement Find(Window window, string id)
+    {
+        AutomationElement? found = null;
+        WaitUntil(() => (found = window.FindFirstDescendant(cf => cf.ByAutomationId(id))) is not null, 10);
+        return found!;
     }
 
     /// <summary>A read-only text box's text: its value, else its name (bound to the text), never null.</summary>
