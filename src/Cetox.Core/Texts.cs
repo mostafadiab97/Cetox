@@ -252,6 +252,8 @@ public sealed record TextSet
     public required string FindingDropDetail { get; init; }
     public required Func<string, string> HistoryHeading { get; init; }
     public required string HistoryEmpty { get; init; }
+    public required Func<string, string> HistoryToday { get; init; }
+    public required string CleanupReportNotLooked { get; init; }
     public required Func<DateOnly, string, string> HistoryBar { get; init; }
     public required Func<DateTimeOffset, string> GrewHeading { get; init; }
     public required string GrewNothing { get; init; }
@@ -624,6 +626,8 @@ public static class Texts
         FindingDropDetail = "At this pace the drive fills up soon. A scan shows what grew.",
         HistoryHeading = drive => $"Free space on {drive}, last 30 days",
         HistoryEmpty = "Cetox notes free space each day it runs; the chart fills from the second day.",
+        HistoryToday = free => $"Today: {free} free (updated after every scan).",
+        CleanupReportNotLooked = "What could be cleaned: not looked at since Cetox was opened (Clean up, then Look).",
         HistoryBar = (day, free) => $"{day:d MMM}: {free} free",
         GrewHeading = since => $"What grew since the scan of {since:d MMM, HH:mm}",
         GrewNothing = "No folder grew by 100 MB or more since the last scan.",

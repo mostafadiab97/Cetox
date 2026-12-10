@@ -84,6 +84,12 @@ public static class HealthReport
             }
             sb.AppendLine();
         }
+        else if (input.Cleanup is null)
+        {
+            // Results live only while Cetox is open; say so instead of leaving the section out without a word.
+            sb.AppendLine(t.CleanupReportNotLooked);
+            sb.AppendLine();
+        }
 
         if (input.Status is { Count: > 0 } status)
         {

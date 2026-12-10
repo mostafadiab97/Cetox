@@ -146,7 +146,8 @@ public partial class SpacePage : UserControl
         var drive = Path.GetPathRoot(root)?.TrimEnd('\\') ?? root;
         var days = history.Daily(drive, 30, DateTimeOffset.Now);
         HistoryHeading.Text = t.HistoryHeading(drive);
-        HistoryEmpty.Text = days.Count < 2 ? t.HistoryEmpty : "";
+        var today = days.Count > 0 && days[^1].Day == DateOnly.FromDateTime(DateTime.Now) ? t.HistoryToday(SizeFormat.Bytes(days[^1].Free)) : "";
+        HistoryEmpty.Text = days.Count < 2 ? $"{today} {t.HistoryEmpty}".Trim() : today;
         var most = days.Count == 0 ? 1 : Math.Max(1, days.Max(d => d.Total));
         var level = App.State.WarnPercent;
         HistoryBars.ItemsSource = days.Select(d => new HistoryBar(

@@ -53,6 +53,7 @@ public partial class AboutPage : UserControl
         var settings = store.Load();
         settings.WarnBelowPercent = percent;
         WarningsResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved;
+        App.State.NotifyWarnLevel();
     }
 
     /// <summary>Adds or removes the sign-in check (one value in this user's startup list).</summary>

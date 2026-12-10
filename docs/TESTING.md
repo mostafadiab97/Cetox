@@ -3,7 +3,17 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
-## Manual test checklist — v0.3.0 (grouped release 0.3 + 0.4, up to 10 steps, D-033)
+## Manual test checklist — v0.3.1 (fixes from the 0.3.0 test)
+
+1. In Cetox 0.3.0: **About** → **Check for updates** → **Update and restart**. *Expected:* About shows 0.3.1.
+2. On **About**, set the warning level above your C: (for example 25 %), then open **Overview** without pressing
+   anything else. *Expected:* C: already shows "Below your warning level of 25 %". Set it back.
+3. On **Space**, scan C:, copy a big file into Downloads, scan again. *Expected:* the line "Today: … free" under
+   "Free space on C:" shows less free space after the second scan.
+4. Close and reopen Cetox, open **Report** without pressing **Look** on Clean up. *Expected:* the line "What could be
+   cleaned: not looked at since Cetox was opened". Then **Clean up** → **Look**, back to **Report**: the sizes are listed.
+
+## Previous checklist — v0.3.0 (grouped release 0.3 + 0.4, up to 10 steps, D-033)
 
 1. In Cetox 0.2.0: **About** → **Check for updates** → **Update and restart** in the bar at the top. *Expected:*
    Cetox restarts as 0.3.0; the menu has a new **Clean up** page.
@@ -26,23 +36,6 @@ tests in CI). Feedback by step number: "test 3 failed: …".
    ("A Store app update failed …"); the sign-in line reads "The work account's sign-in key could not be used …".
 10. On **Report**, tick **Hide file names**, **Copy report**, paste it into the chat. *Expected:* a section "What could
     be cleaned" with sizes; your files shown as "(.iso file)" and similar; no company, PC or user name.
-
-## Previous checklist — v0.2.0
-
-1. Cetox should offer the update itself: open Cetox 0.1.0, go to **About** and press **Check for updates**, then
-   **Update and restart** in the bar at the top. *Expected:* Cetox restarts as 0.2.0 with the new look (left menu, cards); light or dark
-   follows your Windows setting (Settings → Personalization → Colors → app mode). If no update is offered, install
-   **Cetox-win-Setup.exe** from `https://github.com/<owner>/cetox/releases/tag/v0.2.0` instead.
-2. Look at **Overview**. *Expected:* "Worth a look" shows at most three cards (a drive under 10 % free, many startup
-   apps, a Windows status card after a few seconds); the four tiles and the drive bars match the PC.
-3. Open **Windows status** and wait a few seconds. *Expected:* security, updates, disks/battery/devices, sign-in and
-   recorded problems, each line with Fine / Worth a look / Problem / Not known in words. If the TPM error you saw
-   (0x80090027) happened in the last 14 days, it appears with its error code. Then press **Check network**.
-4. On **Space**, scan C:, then press **Scan** a second time. *Expected:* the second scan runs (0.1.0 bug); the summary
-   line can be selected and copied; the folder list opens at the top with bars.
-5. On **Report**, tick **Hide file names**, press **Copy report** and paste it into the chat; then **Run self-test**
-   and **Copy self-test results**. *Expected:* the report starts with a summary of what needs attention, file names
-   show as "(.mp4 file)" and similar, no company, PC or user name appears; each button copies only its own text.
 
 ## Where things are
 

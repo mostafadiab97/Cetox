@@ -2,6 +2,16 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.3.1 — Fixes from the 0.3.0 test (2026-12-10)
+
+- Overview follows a new warning level at once (before: only after "Look again"). Owner's step 6.
+- Space history shows today's free space under "Free space on C:", updated after every scan; the chart itself still
+  needs two days. Owner's step 8.
+- The report says "not looked at since Cetox was opened" when Clean up has not been run, instead of leaving the
+  section out without a word (Clean up results live only while Cetox is open). Owner's step 10 report had no section.
+- Owner's 0.3.0 test: steps 1–5, 7, 9 passed; 6 passed after "Look again"; 8 partly (history row did not show a
+  change); report pasted without the cleanup section. Decisions D-035 (folder names stay), D-036 (publish 0.3.0).
+
 ## 0.3.0 — Look: what could be cleaned, space history (0.3 and 0.4 together, D-033; 2026-12-10)
 
 - **Clean up** (new page, look only): 23 places in 7 groups, each with size, risk in words (safe / check first /
