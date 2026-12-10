@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-11, 01:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 23:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now (v3):** the owner answered: the darker small icon with a thin outline, a larger source image, version 1's
