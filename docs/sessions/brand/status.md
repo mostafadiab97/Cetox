@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-10, 21:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-10, 21:45 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 The owner asked us directly (not through the inbox) for a lighter, glassy look in both modes and for tile logos with
@@ -8,6 +8,10 @@ and without transparency; the tile icons; and short research on how Apple does i
 for the owner are below. Q33 (logo style) is answered by his message, so my Q33 draft is marked as replaced.
 
 ## Done since last update
+- **Version 2 (owner's feedback: "exactly what I wanted"; use his glassy coconut image, lighter blues):**
+  `glass/v2/` with Light and Dark mock-ups (glass and solid), tiles made from his image, a deeper-blue small icon
+  variant, colour table and readability results (`glass/v2/README.md`). All text is 4.7 : 1 or better.
+  Finding: the light tile on a light taskbar is soft (below Microsoft's 3 : 1 guidance), so there's a question below.
 - `glass/glass-proposal.md`: what the owner asked, pictures, research summary with sources, colours, readability
   checks, what it changes (D-031, D-037), the Dev team work, and the questions.
 - `glass/*.png`: app mock-ups (glass and solid, three palettes), before/after against 0.3.1, icon sheet.
@@ -27,12 +31,17 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 
 ## Changes on GitHub
 - Branch `sessions`, earlier today: commit `b0bb41f` (Q33 draft, brand sheet, name check, pictures).
-- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/` (about 4.4 MB of pictures, icons and HTML)
+- Branch `sessions`, 21:15: commit `2291c1c` adding `docs/sessions/brand/glass/` (about 4.4 MB of pictures, icons and HTML)
   and updating `brand-sheet.md`, `q33-logo-style.md` and this status. No other branch touched; nothing deleted or
   published.
+- Branch `sessions`, now: one commit adding `docs/sessions/brand/glass/v2/` (about 3.9 MB: pictures, icons, the
+  owner's source image, HTML) and updating this status. Nothing deleted or published.
 
 ## Needs the owner
-1. **Dark mode colour:** A. Blue-slate (recommended): keeps the navy and cyan, clearly lighter than now. · B. Neutral
+- **New (v2):** small app icon on light taskbars: A. light tile with a deeper-blue coconut at 16–48 px
+  (recommended) · B. exactly as the owner's image (soft on light taskbars) · C. dark tile on light taskbars (always
+  clear, breaks his rule, extra code). Also: a larger version of his image, if he has one.
+1. **Dark mode colour:** (v2 uses a lighter, brighter blue, as the owner asked) A. Blue (recommended): keeps the navy and cyan, clearly lighter than now. · B. Neutral
    grey: closest to Windows, less brand colour. Same cost.
 2. **How much glass:** A. Mica behind the window, see-through sidebar and title bar, solid content (recommended):
    readable on any wallpaper, cheap on battery. · B. See-through everywhere (Acrylic): most Mac-like, costs battery,
@@ -56,6 +65,7 @@ for the owner are below. Q33 (logo style) is answered by his message, so my Q33 
 - [x] 2026-12-10 3. Brand sheet draft
 - [x] 2026-12-10 4. Name check (report only)
 - Owner's direct request 2026-12-10: glassy, light-feeling look and tile icons → `glass/glass-proposal.md`
+- Owner's feedback 2026-12-10: his glassy coconut icons, lighter blues → `glass/v2/`
 
 ## Next
 - After the owner's answers: final colour table in `brand-sheet.md` and a spec for the Dev team (colour keys for
