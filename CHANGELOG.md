@@ -6,11 +6,12 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 
 Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
 
-- **Glass look** (D-039, Brand's glass look v3; owner 2026-12-10: "crystal clear and light"): the menu is frosted
-  glass over Cetox's own soft blue background, drawn inside the window, so it looks the same on every PC, Windows 10
-  included; the desktop wallpaper is never used or changed. Pages and cards stay solid and easy to read. High
-  contrast and "Transparency effects" off in Windows give the same colours solid. On Windows 11 the title bar takes
-  the menu colour.
+- **Glass look** (D-039, Brand's glass look v3; owner 2026-12-10: "crystal clear and light", the whole window
+  glassy): the menu, the page and the cards are frosted glass over Cetox's own soft blue background, drawn inside the
+  window, so it looks the same on every PC, Windows 10 included; the desktop wallpaper is never used or changed.
+  Every text colour stays at 4.5:1 or better over every part of that background (checked automatically). Drop-down
+  lists and the report box stay solid. High contrast and "Transparency effects" off in Windows give the same colours
+  solid. On Windows 11 the title bar takes the menu colour.
 - **Colours:** Light is sky-blue glass, Dark the blue-slate of Brand's version 1. "Worth a look" in Dark is
   `#F7BA5E`. "Fine" stays as in 0.3.1; the Dark "Problem" red is one step lighter (`#F6A096`), because 0.3.1's red
   reaches only 3.98:1 on the new, lighter cards, and the Dark selected-menu text likewise (`#BDF1FB`). Every text

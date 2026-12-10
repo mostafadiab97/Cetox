@@ -9,11 +9,11 @@ using Cetox.Windows;
 namespace Cetox.App;
 
 /// <summary>
-/// The glass look (D-039; owner 2026-12-10, answer A: Cetox's own background, not Windows' Mica). Two layers inside
-/// the window: at the bottom Cetox's own soft background (the <c>Backdrop</c> grid of MainWindow), on top the
-/// see-through sidebar brush (<c>SidebarGlass</c>); pages and cards stay solid. Nothing is see-through to the desktop:
+/// The glass look (D-039; owner 2026-12-10: Cetox's own background, not Windows' Mica, and the whole window glassy).
+/// Two layers inside the window: at the bottom Cetox's own soft background (the <c>Backdrop</c> grid of MainWindow),
+/// on top the see-through menu, page, cards and tiles (the <c>*Glass</c> keys). Nothing is see-through to the desktop:
 /// the window stays opaque, the look is the same on every PC, and Windows 10 gets it too. With glass off
-/// (<see cref="GlassRule"/>) the sidebar is solid and the background layer hidden.
+/// (<see cref="GlassRule"/>) every surface is solid and the background layer hidden.
 /// The window keeps Windows' own title bar; on Windows 11 it takes the mode's solid sidebar colour, with dark title text
 /// in Dark (documented DWM attributes). The choice is made again when Windows' settings change (transparency switch,
 /// high contrast). UI tests read the result from the window's item status: "glass" or "solid".
@@ -23,6 +23,9 @@ internal sealed class Glass
     private const int WmSettingChange = 0x001A;
     private const int DwmwaUseImmersiveDarkMode = 20, DwmwaCaptionColor = 35;
     private const int FirstCaptionColourBuild = 22000; // Windows 11
+
+    /// <summary>Surfaces that turn to glass (owner, 2026-12-10: the whole window): menu, page, cards and tiles.</summary>
+    private static readonly (string Key, string Glass)[] GlassKeys = [("Sidebar", "SidebarGlass"), ("Paper", "PaperGlass"), ("CardFace", "CardGlass")];
 
     private readonly MainWindow _window;
     private readonly bool _dark, _highContrastAtStart, _forcedSolid;
@@ -65,8 +68,11 @@ internal sealed class Glass
         var resources = Application.Current.Resources;
         // The mode file's solid sidebar colour, read before the override below hides it.
         var solid = resources.MergedDictionaries.FirstOrDefault()?["Sidebar"] as SolidColorBrush;
-        if (on) resources["Sidebar"] = Application.Current.FindResource("SidebarGlass");
-        else resources.Remove("Sidebar");
+        foreach (var (key, glass) in GlassKeys)
+        {
+            if (on) resources[key] = Application.Current.FindResource(glass);
+            else resources.Remove(key); // back to the mode file's solid colour
+        }
         _window.Backdrop.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
 
         var hwnd = new WindowInteropHelper(_window).Handle;

@@ -125,15 +125,17 @@
   </Style>
 
   <!-- Blocks -->
+  <!-- Cards and tiles use CardFace: solid, or frosted glass over the page when glass is on (Glass.cs). Popups, lists
+       that drop down and the report box keep the solid Card colour: they float over other things and must stay crisp. -->
   <Style x:Key="CardStyle" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource Card}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
     <Setter Property="Padding" Value="{StaticResource CardPadding}" />
   </Style>
   <Style x:Key="TileStyle" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource Tile}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
@@ -233,7 +235,7 @@
   <!-- A tile that opens a page ("At a glance"): looks like a tile, works like a button (keyboard, screen reader). -->
   <Style x:Key="TileButton" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-    <Setter Property="Background" Value="{DynamicResource Tile}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />

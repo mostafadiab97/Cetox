@@ -32,10 +32,11 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   light or dark; high contrast always wins; `--theme light|dark` forces one (tests). Pages never write a colour.
 - **Glass** (`App/Glass.cs`, rule in `Core/Look/GlassRule.cs`, D-039; owner 2026-12-10, answer A): two layers
   **inside the window**: at the bottom Cetox's own soft background (`Backdrop` grid in `MainWindow.xaml`: a base colour
-  and three soft colour clouds, keys `BackdropBase`, `Backdrop1..3`), on top the see-through sidebar brush
-  (`SidebarGlass`); pages and cards stay solid. Nothing shows the desktop and Windows' Mica is not used: the window is
-  opaque, the look is the same on every PC, Windows 10 included, and the contrast test can check the menu text over
-  the glass. Solid (background layer hidden, solid sidebar) with high contrast (also when switched on while Cetox is
+  and three soft colour clouds, keys `BackdropBase`, `Backdrop1..3`), on top the see-through menu, page, cards and
+  tiles (`SidebarGlass`, `PaperGlass`, `CardGlass`, swapped in for `Sidebar`, `Paper`, `CardFace`; owner 2026-12-10:
+  the whole window glassy). Popups, drop-down lists and the report box keep the solid `Card` colour. Nothing shows the
+  desktop and Windows' Mica is not used: the window is opaque, the look is the same on every PC, Windows 10 included,
+  and the contrast test checks every text colour on every glass stack over the base and each cloud. Solid (background layer hidden, solid sidebar) with high contrast (also when switched on while Cetox is
   open), with transparency effects off in Windows, or with `--solid`; re-checked on every Windows settings change.
   The window keeps **Windows' own title bar** (caption buttons, snap layouts, keyboard and screen-reader names); on
   Windows 11 it takes the mode's solid sidebar colour (`DWMWA_CAPTION_COLOR`) and dark title text in Dark

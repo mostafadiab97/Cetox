@@ -4,13 +4,17 @@
      The soft status colours are the mock-up's 16 % tints worked out on the card colour, so they stay solid. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Surfaces: content, sidebar (solid; SidebarGlass over Cetox's own background when glass is on), cards, tiles. -->
+  <!-- Surfaces: content, sidebar, cards and tiles (CardFace): solid, or their Glass keys when glass is on (Glass.cs). -->
   <SolidColorBrush x:Key="Paper" Color="#213A5E" />
   <SolidColorBrush x:Key="Sidebar" Color="#25345A" />
   <SolidColorBrush x:Key="SidebarGlass" Color="#8034446C" />
   <SolidColorBrush x:Key="Card" Color="#2E4573" />
   <SolidColorBrush x:Key="CardLine" Color="#3D5584" />
-  <SolidColorBrush x:Key="Tile" Color="#2E4573" />
+  <SolidColorBrush x:Key="CardFace" Color="#2E4573" />
+  <!-- Glass on (owner, 2026-12-10: the whole window glassy): page and cards see-through over Cetox's own background;
+       strengths chosen so every text colour keeps 4.5 : 1 over every part of that background (contrast test). -->
+  <SolidColorBrush x:Key="PaperGlass" Color="#99213A5E" />
+  <SolidColorBrush x:Key="CardGlass" Color="#B32E4573" />
   <!-- Cetox's own background (owner, 2026-12-10, Q "A"): drawn inside the window only, under the glass, the same on every
        PC (Brand's mock-up wall). Base colour and three soft colour clouds; the desktop wallpaper is never used. -->
   <SolidColorBrush x:Key="BackdropBase" Color="#1A2440" />

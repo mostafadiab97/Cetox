@@ -20,60 +20,77 @@ public sealed class GlassRuleTests
 }
 
 /// <summary>
-/// Text contrast of the colour files (owner's rule for 0.4, WCAG AA): every text colour reaches 4.5 : 1 on each solid
-/// background it sits on. See-through colours are laid over the solid colour beneath them; gradients are checked at
-/// every stop. The glass sidebar sits on Cetox's own background, so it is checked over the base and each colour cloud
-/// (a cloud's fading edge is treated as full strength, which is the harder case).
+/// Text contrast of the colour files (owner's rule for 0.4, WCAG AA): every text colour reaches 4.5 : 1 on each
+/// background it sits on. A background is a stack, top first ("CardGlass>PaperGlass>Backdrop1"): see-through layers
+/// are laid over the ones beneath, gradients are checked at every stop. With glass on, the menu, page and cards are
+/// see-through over Cetox's own background, so each glass stack is checked over its base and each colour cloud.
 /// </summary>
 public sealed class ContrastTests
 {
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+    private static readonly string[] Under = ["BackdropBase", "Backdrop1", "Backdrop2", "Backdrop3"];
 
-    /// <summary>(text, background, what the background lies on when it is see-through).</summary>
-    public static readonly TheoryData<string, string, string, string?> Pairs = Build();
+    public static readonly TheoryData<string, string, string> Pairs = Build();
 
-    private static TheoryData<string, string, string, string?> Build()
+    private static TheoryData<string, string, string> Build()
     {
-        (string Text, string Back, string? Under)[] pairs =
+        (string Text, string Stack)[] solid =
         [
-            ("Ink", "Paper", null), ("Muted", "Paper", null), ("Label", "Paper", null), ("Label", "Card", null),
-            ("Ink", "Card", null), ("Muted", "Card", null), ("Ink", "Tile", null), ("Muted", "Tile", null),
-            ("Ink", "Sidebar", null), ("NavInk", "Sidebar", null), ("NavInk", "Hover", "Sidebar"),
-            ("OnNavSelected", "NavSelected", "Sidebar"), ("OnAccent", "Accent", null),
-            ("Ink", "Button2", "Paper"), ("Ink", "Button2", "Card"), ("Ink", "Hover", "Card"),
-            ("Attention", "Card", null), ("Problem", "Card", null), ("Fine", "Card", null),
-            ("Attention", "Paper", null), ("Ink", "AttentionSoft", null),
-            ("BannerInk", "Banner", null), ("BannerText", "Banner", null), ("PillInk", "PillBack", "Banner"),
-            // The glass sidebar over Cetox's own background: its base and each colour cloud at full strength.
-            ("NavInk", "SidebarGlass", "BackdropBase"), ("NavInk", "SidebarGlass", "Backdrop1"),
-            ("NavInk", "SidebarGlass", "Backdrop2"), ("NavInk", "SidebarGlass", "Backdrop3"),
-            ("Ink", "SidebarGlass", "BackdropBase"), ("Ink", "SidebarGlass", "Backdrop3"),
+            ("Ink", "Paper"), ("Muted", "Paper"), ("Label", "Paper"), ("Attention", "Paper"),
+            ("Ink", "Card"), ("Muted", "Card"), ("Label", "Card"), ("Ink", "Hover>Card"),
+            ("Ink", "CardFace"), ("Muted", "CardFace"), ("Label", "CardFace"),
+            ("Attention", "CardFace"), ("Problem", "CardFace"), ("Fine", "CardFace"),
+            ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),
+            ("OnAccent", "Accent"), ("Ink", "Button2>Paper"), ("Ink", "Button2>CardFace"), ("Ink", "AttentionSoft"),
+            ("BannerInk", "Banner"), ("BannerText", "Banner"), ("PillInk", "PillBack>Banner"),
         ];
-        var data = new TheoryData<string, string, string, string?>();
+        (string Text, string Stack)[] glass =
+        [
+            ("Ink", "SidebarGlass"), ("NavInk", "SidebarGlass"), ("NavInk", "Hover>SidebarGlass"),
+            ("OnNavSelected", "NavSelected>SidebarGlass"),
+            ("Ink", "PaperGlass"), ("Muted", "PaperGlass"), ("Label", "PaperGlass"), ("Attention", "PaperGlass"),
+            ("Ink", "Button2>PaperGlass"),
+            ("Ink", "CardGlass>PaperGlass"), ("Muted", "CardGlass>PaperGlass"), ("Label", "CardGlass>PaperGlass"),
+            ("Attention", "CardGlass>PaperGlass"), ("Problem", "CardGlass>PaperGlass"), ("Fine", "CardGlass>PaperGlass"),
+            ("Ink", "Button2>CardGlass>PaperGlass"), ("Ink", "Hover>CardGlass>PaperGlass"),
+        ];
+        var data = new TheoryData<string, string, string>();
         foreach (var mode in new[] { "Light", "Dark" })
-            foreach (var (text, back, under) in pairs) data.Add(mode, text, back, under);
+        {
+            foreach (var (text, stack) in solid) data.Add(mode, text, stack);
+            foreach (var (text, stack) in glass)
+                foreach (var under in Under) data.Add(mode, text, stack + ">" + under);
+        }
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public void Text_reaches_4_5_to_1(string mode, string text, string back, string? under)
+    public void Text_reaches_4_5_to_1(string mode, string text, string stack)
     {
         var colours = Read(mode);
-        foreach (var t in colours[text])
-            foreach (var b in colours[back])
-                foreach (var u in under is null ? new List<Opaque> { Opaque.White } : colours[under])
-                {
-                    var surface = Over(b, u);
-                    var ratio = Ratio(Over(t, surface), surface);
-                    Assert.True(ratio >= 4.5, $"{mode}: {text} on {back}{(under is null ? "" : " over " + under)} is {ratio:0.00} : 1");
-                }
+        foreach (var surface in Surfaces(colours, stack.Split('>')))
+            foreach (var t in colours[text])
+            {
+                var ratio = Ratio(Over(t, surface), surface);
+                Assert.True(ratio >= 4.5, $"{mode}: {text} on {stack} is {ratio:0.00} : 1");
+            }
     }
 
-    private readonly record struct Opaque(double A, double R, double G, double B)
+    /// <summary>Every colour the stack can show: each combination of gradient stops, laid top over bottom. The last layer
+    /// counts as opaque (a cloud's fading edge keeps its own colour, which is the harder case).</summary>
+    private static IEnumerable<Opaque> Surfaces(Dictionary<string, List<Opaque>> colours, string[] layers)
     {
-        public static Opaque White => new(1, 1, 1, 1);
+        IEnumerable<Opaque> result = colours[layers[^1]].Select(c => c with { A = 1 });
+        for (var i = layers.Length - 2; i >= 0; i--)
+        {
+            var layer = colours[layers[i]];
+            result = result.SelectMany(under => layer.Select(top => Over(top, under))).ToList();
+        }
+        return result;
     }
+
+    private readonly record struct Opaque(double A, double R, double G, double B);
 
     private static Dictionary<string, List<Opaque>> Read(string mode)
     {
@@ -106,7 +123,6 @@ public sealed class ContrastTests
         return new Opaque(At(0), At(2), At(4), At(6));
     }
 
-    // The colour beneath counts as opaque: a cloud's fading edge keeps its own colour, which is the harder case.
     private static Opaque Over(Opaque top, Opaque under) =>
         top.A >= 1 ? top : new Opaque(1, top.A * top.R + (1 - top.A) * under.R, top.A * top.G + (1 - top.A) * under.G, top.A * top.B + (1 - top.A) * under.B);
 
