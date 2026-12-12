@@ -2,6 +2,17 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 16:40 — one more for 0.5.1 (owner)
+
+- [ ] **23. Hand pointer all over the Clean up page.** The owner sees the "hover over a button" hand pointer everywhere
+  on Clean up, not only over buttons. `Styles.xaml` sets `Cursor="Hand"` on SecondaryButton, TileButton, LookOption,
+  NavTab, CheckBox and RadioButton (lines ~185–777); some ancestor of the page content probably answers `QueryCursor`
+  with it (the pointer bubbles up the visual tree), or something sets it while a batch runs. Find which and fix it.
+  **Rule from now on (Project Lead, Windows convention):** the normal arrow over buttons, tick boxes, choices and menu
+  items; the hand only over real links. Add a test that walks the visual tree of every page and fails when an element
+  that does nothing has an ancestor with `Cursor=Hand` (or when any non-link sets it). Into 0.5.1; one checklist step:
+  move the mouse over empty parts of Clean up and Holding area: arrow.
+
 ## 2026-12-12, 16:35 — item 19: cause found from the owner's crash record → 0.5.1 now
 
 - [ ] **22. Fix the crash as 0.5.1 (it can stop a restore or a removal half-way).** Windows' record (personal paths
