@@ -54,9 +54,25 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
 
         var results = new List<FileResult>(plan.Files.Count);
         var full = false;
+        string? broken = null;
         foreach (var f in plan.Files)
         {
-            results.Add(One(plan, f, stop, ref full));
+            if (broken is not null)
+            {
+                results.Add(new(f.Path, f.Size, Outcome.Stopped, broken));
+                continue;
+            }
+            try
+            {
+                results.Add(One(plan, f, stop, ref full));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // Something Cetox did not expect: this file is reported, and the rest of the batch is left alone, so an
+                // unknown fault can never run on through the list (never fail silently).
+                results.Add(new(f.Path, f.Size, Outcome.Failed, ex.Message));
+                broken = "Cetox stopped the batch after an unexpected error";
+            }
             progress?.Report(results.Count);
         }
         var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false);

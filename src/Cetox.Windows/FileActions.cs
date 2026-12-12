@@ -90,16 +90,19 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             byte[] hash;
-            using (var input = new FileStream(source, FileAccess.Read, 1 << 16))
+            // The source is read through its handle with RandomAccess, never wrapped in a FileStream: closing a stream
+            // closes its handle, and the original must be deleted through this very handle afterwards (0.5 CI run).
             using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
                 var buffer = new byte[1 << 16];
+                long offset = 0;
                 int read;
-                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                while ((read = RandomAccess.Read(source, buffer, offset)) > 0)
                 {
                     sha.AppendData(buffer, 0, read);
                     output.Write(buffer, 0, read);
+                    offset += read;
                 }
                 output.Flush(flushToDisk: true);
                 hash = sha.GetHashAndReset();

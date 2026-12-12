@@ -112,6 +112,7 @@ public partial class CleanupPage : UserControl
     private BatchResult? _lastResult;
     private string _windowsDrive = "C:";
     private bool _filling;
+    private int _review; // increased by Back: a listing still running for an older review then shows nothing
 
     public CleanupPage()
     {
@@ -282,13 +283,16 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var places = _rows.Where(r => r.Ticked && r.CanTick).Select(r => r.Item.Location).ToList();
         if (places.Count == 0) return;
+        var mine = ++_review;
         ShowReview(state: "listing");
         ReviewSummary.Text = t.ReviewListing;
         ReviewList.ItemsSource = null;
         try
         {
             var tokens = CleanupProbe.Tokens();
-            _planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now));
+            var planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now));
+            if (mine != _review) return; // the user went back meanwhile
+            _planned = planned;
         }
         catch (Exception ex)
         {
@@ -310,6 +314,7 @@ public partial class CleanupPage : UserControl
         var largest = _planned.Max(f => f.Size);
         var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
+        if (mine != _review) return;
         _preselect = WayChooser.Preselect(drives, _windowsDrive, bytes, recycleFits);
         var holdDrives = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= WayChooser.Margin).OrderByDescending(d => d.Free).Select(d => d.Name).ToList();
 
@@ -448,6 +453,7 @@ public partial class CleanupPage : UserControl
 
     private async void OnBack(object sender, RoutedEventArgs e)
     {
+        _review++;
         var after = _lastResult is not null;
         _lastResult = null;
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked

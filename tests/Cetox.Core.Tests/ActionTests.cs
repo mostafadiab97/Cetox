@@ -376,6 +376,18 @@ public sealed class RunnerTests
         Assert.All(result.Files, r => { Assert.Equal(Outcome.Failed, r.Outcome); Assert.Equal("Access is denied.", r.Reason); });
     }
 
+    [Fact]
+    public void An_unexpected_error_stops_the_rest_of_the_batch()
+    {
+        var (runner, files, log, _) = Make();
+        files.Throw = new ObjectDisposedException("handle");
+        var result = runner.Run(Plan(3, RemoveWay.HoldingArea));
+        Assert.Equal([Outcome.Failed, Outcome.Stopped, Outcome.Stopped], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.Single(files.Touched);
+        Assert.True(result.LogComplete);
+        Assert.Equal(2, log.Lines.Count);
+    }
+
     /// <summary>Property test: with random answers, every planned file ends with exactly one outcome, and nothing that
     /// was not listed is ever touched.</summary>
     [Fact]
