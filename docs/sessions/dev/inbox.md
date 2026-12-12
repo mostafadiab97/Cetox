@@ -2,6 +2,12 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 21:00 — answers
+
+- [ ] **27. Q43 A (D-051): the hand over every clickable control itself** (buttons, tick boxes, choices, menu items,
+  links), never over empty space or the row around a control. Change the 0.5.1 pointer test to check exactly that.
+  Into 0.9.0. Also: the owner pressed Stop on the big 16:08 batch, so "not reached (stopped)" was right.
+
 ## 2026-12-12, 20:50 — owner's 0.5.1 test: 5/5 passed; notes for 0.9.0
 
 - [ ] **26. Into 0.9.0 (no patch release needed):**
