@@ -54,7 +54,10 @@ public partial class OverviewPage : UserControl
         Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
         App.State.StatusChanged += ShowFindings; // a reading from either page updates the cards
         App.State.CleanupChanged += ShowFindings;
-        App.State.WarnLevelChanged += ShowQuickFacts; // drive bars and the warning card follow the new level at once
+        // Drive bars and the warning card follow a new level at once, from the drives already read (review 0.4, finding
+        // 12: no new reading of Windows on the UI thread); a new colour mode rebuilds the rows with its colours.
+        App.State.WarnLevelChanged += ShowDrives;
+        App.ThemeChanged += ShowDrives;
         ShowQuickFacts();
     }
 
@@ -82,15 +85,20 @@ public partial class OverviewPage : UserControl
         StartupFigure.Text = on.ToString(System.Globalization.CultureInfo.CurrentCulture);
         StartupOff.Text = t.StartupOnOff(App.State.Startup.Count - on);
 
-        var drives = WindowsProbe.ReadDrives();
-        DriveList.ItemsSource = drives.Select(d => new DriveRow(
+        _drives = WindowsProbe.ReadDrives();
+        ShowDrives();
+    }
+
+    /// <summary>Drive rows and the "Worth a look" cards from the drives already read.</summary>
+    private void ShowDrives()
+    {
+        var t = Texts.Current;
+        DriveList.ItemsSource = _drives.Select(d => new DriveRow(
             d.Name,
             d.PercentFree is { } free ? 100 - free : 0,
             d.FreeBytes is { } f && d.TotalBytes is { } all ? t.DriveFreeOf(SizeFormat.Bytes(f), SizeFormat.Bytes(all)) : t.DriveUnreadable,
             (Style)FindResource(Cetox.Core.Watch.SpaceWarning.IsBelow(d, App.State.WarnPercent) ? "AttentionBar" : "BarStyle"),
             $"{d.Name} {HealthReport.DriveLine(t, d)}")).ToList();
-
-        _drives = drives;
         ShowFindings();
     }
 

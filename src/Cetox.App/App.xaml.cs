@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Cetox.Core;
+using Cetox.Core.Look;
 using Cetox.Windows;
 
 namespace Cetox.App;
@@ -11,8 +12,21 @@ public partial class App : Application
 {
     public static AppState State { get; } = new();
 
-    /// <summary>The colour mode in use: Light, Dark or HighContrast.</summary>
-    public static string Mode { get; private set; } = "Light";
+    /// <summary>The colour mode in use: Light, Dark or HighContrast (<see cref="ThemeRule"/>).</summary>
+    public static string Mode { get; private set; } = "";
+
+    /// <summary>The user's choice in the menu: System (follow Windows), Light or Dark (P-001).</summary>
+    public static ThemeChoice Choice { get; private set; }
+
+    /// <summary>Raised after the colour file changed while Cetox is open; pages that hand colours to their rows
+    /// rebuild them, the glass and the title-bar icon follow.</summary>
+    public static event Action? ThemeChanged;
+
+    /// <summary>Which coconut picture fits the mode: "blue" (Light, light contrast theme) or "glow" (Dark, dark contrast
+    /// theme). Used by the title-bar icon; the menu and About take theirs from the colour file.</summary>
+    public static string CoconutName { get; private set; } = "blue";
+
+    private static string? _forcedTheme;
 
     /// <summary>"--solid": no glass even where Windows offers it (UI tests photograph both looks).</summary>
     public static bool ForcedSolid { get; private set; }
@@ -93,27 +107,55 @@ public partial class App : Application
     private static string Arg(string[] args, int index) =>
         index + 1 < args.Length ? args[index + 1] : throw new ArgumentException(args[index] + " needs a file name.");
 
-    /// <summary>Colour mode: Windows high contrast always wins (the user's own colours, accessibility); otherwise
-    /// "--theme light|dark" (tests and screenshots), otherwise the app mode chosen in Windows settings.</summary>
+    /// <summary>First colour mode at start: reads "--theme" and "--solid" and the saved choice (order in ThemeRule).</summary>
     private void ApplyTheme(string[] args)
     {
-        var asked = Array.IndexOf(args, "--theme") is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
-        var mode = SystemParameters.HighContrast ? "HighContrast"
-            : asked is "dark" ? "Dark"
-            : asked is "light" ? "Light"
-            : WindowsProbe.AppsUseDarkMode() ? "Dark" : "Light";
-        Mode = mode;
+        _forcedTheme = Array.IndexOf(args, "--theme") is var i && i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
         ForcedSolid = Array.IndexOf(args, "--solid") >= 0;
+        Choice = ThemeRule.Parse(State.Settings.Load().Theme);
         Resources.MergedDictionaries.Clear();
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"Theme/{mode}.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary()); // the colour file, set by RefreshTheme
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Theme/Styles.xaml", UriKind.Relative) });
-        // High contrast (D-039): light tile and glowing coconut on a dark contrast theme (the file's default), dark tile
-        // and blue coconut on a light one.
-        if (mode == "HighContrast" && IsLight(SystemColors.WindowColor))
+        RefreshTheme();
+    }
+
+    /// <summary>
+    /// Works out the colour mode again (high contrast, "--theme", the user's choice, Windows' app mode) and, when it
+    /// changed, swaps the colour file: every colour is a dynamic resource, so the open window repaints at once, no
+    /// restart (owner's 0.4.0 test, step 2). Called at start, when Windows' settings change and when the user picks a
+    /// mode in the menu.
+    /// </summary>
+    public static void RefreshTheme()
+    {
+        var mode = ThemeRule.Mode(SystemParameters.HighContrast, _forcedTheme, Choice, WindowsProbe.AppsUseDarkMode());
+        if (mode == Mode) return;
+        var resources = Current.Resources;
+        resources.MergedDictionaries[0] = new ResourceDictionary { Source = new Uri($"Theme/{mode}.xaml", UriKind.Relative) };
+        resources.Remove("Logo");
+        resources.Remove("BannerLogo");
+        // High contrast (D-039, inbox 10, 11): on a light contrast theme the blue coconut, on a dark one the glowing
+        // coconut (the file's default).
+        if (mode == ThemeRule.HighContrast && IsLight(SystemColors.WindowColor))
         {
-            Resources["Logo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/tile-dark-108.png"));
-            Resources["BannerLogo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"));
+            resources["Logo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/coconut-blue-128.png"));
+            resources["BannerLogo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"));
         }
+        CoconutName = mode == ThemeRule.Light || (mode == ThemeRule.HighContrast && IsLight(SystemColors.WindowColor)) ? "blue" : "glow";
+        var first = Mode.Length == 0;
+        Mode = mode;
+        if (!first) ThemeChanged?.Invoke();
+    }
+
+    /// <summary>The user picked System, Light or Dark in the menu: remembered in settings.json and shown at once.
+    /// Returns false when the choice could not be saved (the caller says so; never silent).</summary>
+    public static bool SetChoice(ThemeChoice choice)
+    {
+        Choice = choice;
+        RefreshTheme();
+        var store = State.Settings;
+        var settings = store.Load();
+        settings.Theme = ThemeRule.Store(choice);
+        return store.Save(settings);
     }
 
     private static bool IsLight(Color c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B > 127.5;

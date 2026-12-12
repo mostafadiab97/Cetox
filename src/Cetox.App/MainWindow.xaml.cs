@@ -15,7 +15,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        Glass.Attach(this, dark: App.Mode == "Dark", highContrast: App.Mode == "HighContrast", forcedSolid: App.ForcedSolid);
+        Glass.Attach(this, forcedSolid: App.ForcedSolid);
+        TitleIcon.Attach(this);
         // Small screens (a laptop at 125 %, the 1024x768 CI runner): never open larger than the free screen area.
         var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(MinWidth, area.Width);

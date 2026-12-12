@@ -30,6 +30,7 @@ public partial class CleanupPage : UserControl
     public CleanupPage()
     {
         InitializeComponent();
+        App.ThemeChanged += () => { if (_shown is { } items) Show(items); }; // a new colour mode rebuilds the rows that carry colours (inbox 11)
         var t = Texts.Current;
         Heading.Text = t.CleanupHeading;
         Intro.Text = t.CleanupIntro;
@@ -94,8 +95,11 @@ public partial class CleanupPage : UserControl
 
     private static string PlaceName(TextSet t, string id) => t.CleanupPlaces.TryGetValue(id, out var w) ? w.Name : id;
 
+    private IReadOnlyList<CleanupItem>? _shown;
+
     private void Show(IReadOnlyList<CleanupItem> items)
     {
+        _shown = items;
         var t = Texts.Current;
         var totals = CleanupSummary.ByRisk(items);
         SafeFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.Safe]);

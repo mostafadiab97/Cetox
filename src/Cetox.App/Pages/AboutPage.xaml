@@ -13,6 +13,7 @@
             <Border DockPanel.Dock="Left" Style="{StaticResource BannerTile}" />
             <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="ProductName" Style="{StaticResource BannerName}" />
+              <TextBlock x:Name="Tagline" Style="{StaticResource BannerTagline}" AutomationProperties.AutomationId="Tagline" />
               <TextBlock x:Name="AboutText" Style="{StaticResource BannerSentence}" />
               <Border Style="{StaticResource VersionPill}">
                 <TextBlock x:Name="Version" Style="{StaticResource VersionPillText}" AutomationProperties.AutomationId="Version" />

@@ -138,3 +138,31 @@ public sealed class ContrastTests
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 }
+
+public sealed class ThemeRuleTests
+{
+    [Theory]
+    [InlineData(true, "dark", ThemeChoice.Light, false, "HighContrast")] // high contrast beats everything
+    [InlineData(false, "dark", ThemeChoice.Light, false, "Dark")]        // --theme beats the user's choice (tests)
+    [InlineData(false, "light", ThemeChoice.Dark, true, "Light")]
+    [InlineData(false, null, ThemeChoice.Light, true, "Light")]          // the user's choice beats Windows
+    [InlineData(false, null, ThemeChoice.Dark, false, "Dark")]
+    [InlineData(false, null, ThemeChoice.System, true, "Dark")]          // System follows Windows
+    [InlineData(false, null, ThemeChoice.System, false, "Light")]
+    public void Mode_follows_the_order(bool highContrast, string? forced, ThemeChoice choice, bool windowsDark, string expected) =>
+        Assert.Equal(expected, ThemeRule.Mode(highContrast, forced, choice, windowsDark));
+
+    [Theory]
+    [InlineData(null, ThemeChoice.System)]
+    [InlineData("system", ThemeChoice.System)]
+    [InlineData("Light", ThemeChoice.Light)]
+    [InlineData(" dark ", ThemeChoice.Dark)]
+    [InlineData("purple", ThemeChoice.System)] // unknown: follow Windows, never fail
+    public void Stored_choice_is_read_safely(string? stored, ThemeChoice expected) => Assert.Equal(expected, ThemeRule.Parse(stored));
+
+    [Fact]
+    public void Choice_survives_a_save_and_load()
+    {
+        foreach (var c in Enum.GetValues<ThemeChoice>()) Assert.Equal(c, ThemeRule.Parse(ThemeRule.Store(c)));
+    }
+}

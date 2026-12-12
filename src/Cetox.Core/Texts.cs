@@ -137,6 +137,13 @@ public sealed record TextSet
     // About and updates
     public required string AboutHeading { get; init; }
     public required string AboutText { get; init; }
+    /// <summary>The owner's tagline under the name on the About banner (a pun on the C: drive and the name).</summary>
+    public required string AboutTagline { get; init; }
+    /// <summary>The look switch at the bottom of the menu: the group's name and its three choices (P-001).</summary>
+    public required string LookGroup { get; init; }
+    public required string LookSystem { get; init; }
+    public required string LookLight { get; init; }
+    public required string LookDark { get; init; }
     public required Func<string, string> VersionLine { get; init; }
     public required string UpdatesHeading { get; init; }
     public required string CheckForUpdates { get; init; }
@@ -257,6 +264,9 @@ public sealed record TextSet
     public required Func<DateOnly, string, string> HistoryBar { get; init; }
     public required Func<DateTimeOffset, string> GrewHeading { get; init; }
     public required string GrewNothing { get; init; }
+    /// <summary>The "What grew" box after the first scan of a folder, when there is nothing to compare yet.</summary>
+    public required string GrewFirstHeading { get; init; }
+    public required string GrewFirstScan { get; init; }
     public required Func<string, string, string> GrewLine { get; init; }
     public required string WarningsHeading { get; init; }
     public required string WarnLevelLabel { get; init; }
@@ -416,6 +426,11 @@ public static class Texts
 
         AboutHeading = "About Cetox PC",
         AboutText = "An honest PC health tool: it finds what makes a PC heavy or broken, explains it in plain words, and changes nothing without your approval.",
+        AboutTagline = "Feeling C sick? Cetox.",
+        LookGroup = "Colour mode",
+        LookSystem = "System",
+        LookLight = "Light",
+        LookDark = "Dark",
         VersionLine = v => $"Version {v}",
         UpdatesHeading = "Updates",
         CheckForUpdates = "Check for updates",
@@ -631,6 +646,8 @@ public static class Texts
         HistoryBar = (day, free) => $"{day:d MMM}: {free} free",
         GrewHeading = since => $"What grew since the scan of {since:d MMM, HH:mm}",
         GrewNothing = "No folder grew by 100 MB or more since the last scan.",
+        GrewFirstHeading = "What grew",
+        GrewFirstScan = "First scan of this folder. Scan it again another day to see which folders grew.",
         GrewLine = (path, delta) => $"+{delta}   {path}",
         WarningsHeading = "Space warnings",
         WarnLevelLabel = "Warn me when a drive has less free space than",

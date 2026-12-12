@@ -13,6 +13,7 @@ public partial class AboutPage : UserControl
         InitializeComponent();
         var t = Texts.Current;
         ProductName.Text = t.AppTitle;
+        Tagline.Text = t.AboutTagline;
         // The page's level-1 heading: screen readers hear the page name, like on every other page (review 0.4, finding 7).
         System.Windows.Automation.AutomationProperties.SetName(ProductName, t.AboutHeading);
         AboutText.Text = t.AboutText;

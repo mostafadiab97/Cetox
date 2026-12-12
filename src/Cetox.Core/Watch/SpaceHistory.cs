@@ -135,3 +135,15 @@ public static class SpaceWarning
 
     public static bool IsBelow(DriveFacts d, int percent) => d.PercentFree is { } p && p < percent;
 }
+
+/// <summary>The line under the free-space chart (moved out of the Space page to be tested, review 0.4, finding 4).</summary>
+public static class HistoryText
+{
+    /// <summary>"Today: … free" when there is a point for today (it is updated after every scan, 0.3.1 fix), and the
+    /// note that the chart fills from the second day while there are fewer than two days.</summary>
+    public static string Summary(TextSet t, IReadOnlyList<DrivePoint> days, DateOnly today)
+    {
+        var line = days.Count > 0 && days[^1].Day == today ? t.HistoryToday(SizeFormat.Bytes(days[^1].Free)) : "";
+        return days.Count < 2 ? $"{line} {t.HistoryEmpty}".Trim() : line;
+    }
+}

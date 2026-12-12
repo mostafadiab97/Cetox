@@ -1,0 +1,21 @@
+<!-- Colour mode switch at the bottom of the menu (owner, inbox 9): System · Light · Dark, System pre-selected (P-001).
+     One group with a name for screen readers; Tab enters it once, arrow keys move and select (ThemeSwitch.xaml.cs). -->
+<UserControl x:Class="Cetox.App.ThemeSwitch"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <StackPanel>
+    <TextBlock x:Name="Label" Style="{StaticResource SectionLabel}" Margin="8,0,0,6" />
+    <GroupBox x:Name="Group" Style="{StaticResource LookGroupStyle}" AutomationProperties.AutomationId="LookGroup"
+              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle"
+              PreviewKeyDown="OnKey">
+      <UniformGrid Rows="1">
+        <RadioButton x:Name="SystemOption" GroupName="Look" Style="{StaticResource LookOption}" Checked="OnChecked"
+                     AutomationProperties.AutomationId="LookSystem" />
+        <RadioButton x:Name="LightOption" GroupName="Look" Style="{StaticResource LookOption}" Checked="OnChecked"
+                     AutomationProperties.AutomationId="LookLight" />
+        <RadioButton x:Name="DarkOption" GroupName="Look" Style="{StaticResource LookOption}" Checked="OnChecked"
+                     AutomationProperties.AutomationId="LookDark" />
+      </UniformGrid>
+    </GroupBox>
+  </StackPanel>
+</UserControl>

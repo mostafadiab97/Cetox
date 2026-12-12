@@ -11,6 +11,9 @@ public sealed class AppSettings
     /// <summary>Warn when a drive has less free space than this percentage (FR-02); null = the default (10 %).</summary>
     public int? WarnBelowPercent { get; set; }
 
+    /// <summary>Colour mode chosen in the menu: "system" (follow Windows), "light" or "dark"; null = "system".</summary>
+    public string? Theme { get; set; }
+
     /// <summary>Keys written by a newer Cetox, kept as they are.</summary>
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

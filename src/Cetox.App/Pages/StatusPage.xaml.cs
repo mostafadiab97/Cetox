@@ -28,6 +28,7 @@ public partial class StatusPage : UserControl
     public StatusPage()
     {
         InitializeComponent();
+        App.ThemeChanged += Repaint; // a new colour mode rebuilds the rows that carry colours (inbox 11)
         var t = Texts.Current;
         Heading.Text = t.StatusHeading;
         Intro.Text = t.StatusIntro;
@@ -69,8 +70,19 @@ public partial class StatusPage : UserControl
         }
     }
 
+    private IReadOnlyList<StatusCheck>? _shown;
+    private IReadOnlyList<StatusCheck>? _network;
+
+    /// <summary>A new colour mode: the rows are built again, so their status colours follow (inbox 11).</summary>
+    private void Repaint()
+    {
+        if (_shown is { } checks) Show(checks);
+        if (_network is { } network) NetworkRows.ItemsSource = network.Select(ToRow).ToList();
+    }
+
     public void Show(IReadOnlyList<StatusCheck> checks)
     {
+        _shown = checks;
         var t = Texts.Current;
         var (attention, problems) = StatusPageModel.Count(checks);
         Summary.Text = t.StatusCounts(attention, problems);
@@ -106,6 +118,7 @@ public partial class StatusPage : UserControl
         try
         {
             var checks = NetworkEvaluator.Checks(t, await NetworkProbe.CheckAsync()).ToList();
+            _network = checks;
             NetworkRows.ItemsSource = checks.Select(ToRow).ToList();
             NetworkRows.Visibility = Visibility.Visible;
             NetworkStatus.Text = "";

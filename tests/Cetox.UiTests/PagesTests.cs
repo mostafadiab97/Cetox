@@ -80,7 +80,85 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         Report_and_self_test_are_copied_separately(window);
         Network_check_runs_only_when_asked(window);
         Cleanup_look_finishes_and_changes_nothing(window);
+        Overview_follows_a_new_warning_level_at_once(window);
     }
+
+    /// <summary>0.3.1 fix, now tested (review 0.4, finding 4): a new warning level on About shows on Overview at once,
+    /// without "Look again". The CI runner's C: has about 19 % free, so 25 % puts it below the level.</summary>
+    private static void Overview_follows_a_new_warning_level_at_once(Window window)
+    {
+        window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+        var level = Find(window, "WarnLevel").AsComboBox();
+        level.Select(4); // 25 %
+        try
+        {
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabOverview")).AsTabItem().Select();
+            WaitUntil(() => window.FindAllDescendants().Any(e =>
+                (e.Properties.Name.ValueOrDefault ?? "").Contains("warning level of 25%", StringComparison.Ordinal)), 10);
+        }
+        finally
+        {
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+            Find(window, "WarnLevel").AsComboBox().Select(1); // back to 10 %
+        }
+    }
+
+    /// <summary>
+    /// Owner, inbox 9 and 11: the System · Light · Dark switch repaints at once (mouse and arrow keys), is remembered,
+    /// and the title-bar icon changes alone: the window's small icon is Cetox's own, the big one (taskbar, Alt+Tab)
+    /// stays the exe's tile.
+    /// </summary>
+    [Fact]
+    public void Look_switch_repaints_at_once_and_is_remembered()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        using var personalize = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var before = personalize.GetValue("AppsUseLightTheme");
+        UseSystemTheme();
+        try
+        {
+            SetAppsLight(personalize, true);
+            _app = Application.Launch(new ProcessStartInfo(exe));
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Thread.Sleep(1500);
+            Assert.True(Find(window, "LookSystem").AsRadioButton().IsChecked, "System is pre-selected");
+            Assert.True(SidebarBrightness(window) > 0.6, "light at start");
+
+            var hwnd = window.Properties.NativeWindowHandle.Value;
+            var small = SendMessage(hwnd, 0x007F, new IntPtr(0), IntPtr.Zero); // WM_GETICON, ICON_SMALL
+            var big = SendMessage(hwnd, 0x007F, new IntPtr(1), IntPtr.Zero);   // ICON_BIG
+            Assert.True(small != IntPtr.Zero && big != IntPtr.Zero && small != big, "title-bar icon is Cetox's own, taskbar icon unchanged");
+
+            Find(window, "LookDark").AsRadioButton().Click();
+            WaitUntil(() => SidebarBrightness(window) < 0.4, 10);
+            Assert.Contains("\"dark\"", File.ReadAllText(SettingsFile()), StringComparison.Ordinal);
+            Assert.NotEqual(small, SendMessage(hwnd, 0x007F, new IntPtr(0), IntPtr.Zero)); // the glowing coconut now
+            Assert.Equal(big, SendMessage(hwnd, 0x007F, new IntPtr(1), IntPtr.Zero));
+
+            // Arrow keys move and select: Dark → (Right, wraps) System, which follows Windows (light here).
+            Find(window, "LookDark").Focus();
+            FlaUI.Core.Input.Keyboard.Type(FlaUI.Core.WindowsAPI.VirtualKeyShort.RIGHT);
+            WaitUntil(() => Find(window, "LookSystem").AsRadioButton().IsChecked == true, 5);
+            WaitUntil(() => SidebarBrightness(window) > 0.6, 10);
+            Capture.Element(window).ToFile(Path.Join(Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out", "light-10-LookSwitch.png"));
+        }
+        finally
+        {
+            UseSystemTheme();
+            if (before is int value) personalize.SetValue("AppsUseLightTheme", value, Microsoft.Win32.RegistryValueKind.DWord);
+            else personalize.DeleteValue("AppsUseLightTheme", throwOnMissingValue: false);
+            Broadcast();
+        }
+    }
+
+    private static string SettingsFile() =>
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
 
     /// <summary>0.3: "Look" measures every place and ends with the "nothing was changed" line.</summary>
     private void Cleanup_look_finishes_and_changes_nothing(Window window)
@@ -172,7 +250,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
     private static void UseSystemTheme()
     {
-        var file = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
+        var file = SettingsFile();
         if (!File.Exists(file)) return;
         var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))?.AsObject();
         if (json is null || !json.ContainsKey("Theme")) return;

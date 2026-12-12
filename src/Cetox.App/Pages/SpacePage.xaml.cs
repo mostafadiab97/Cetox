@@ -19,6 +19,7 @@ public partial class SpacePage : UserControl
     public SpacePage()
     {
         InitializeComponent();
+        App.ThemeChanged += () => { if (_historyRoot is { } root) ShowHistory(root); }; // a new colour mode rebuilds the rows that carry colours (inbox 11)
         var t = Texts.Current;
         Heading.Text = t.SpaceHeading;
         Intro.Text = t.SpaceIntro;
@@ -139,15 +140,17 @@ public partial class SpacePage : UserControl
     }
 
     /// <summary>Free space of the scanned drive over 30 days, and what grew since the previous scan of this folder.</summary>
+    private string? _historyRoot;
+
     private void ShowHistory(string root)
     {
+        _historyRoot = root;
         var t = Texts.Current;
         var history = App.State.History;
         var drive = Path.GetPathRoot(root)?.TrimEnd('\\') ?? root;
         var days = history.Daily(drive, 30, DateTimeOffset.Now);
         HistoryHeading.Text = t.HistoryHeading(drive);
-        var today = days.Count > 0 && days[^1].Day == DateOnly.FromDateTime(DateTime.Now) ? t.HistoryToday(SizeFormat.Bytes(days[^1].Free)) : "";
-        HistoryEmpty.Text = days.Count < 2 ? $"{today} {t.HistoryEmpty}".Trim() : today;
+        HistoryEmpty.Text = Cetox.Core.Watch.HistoryText.Summary(t, days, DateOnly.FromDateTime(DateTime.Now));
         var most = days.Count == 0 ? 1 : Math.Max(1, days.Max(d => d.Total));
         var level = App.State.WarnPercent;
         HistoryBars.ItemsSource = days.Select(d => new HistoryBar(
@@ -166,8 +169,9 @@ public partial class SpacePage : UserControl
         }
         else
         {
-            GrewHeading.Text = "";
-            GrewText.Text = "";
+            // First scan of this folder: say so, instead of an empty box (seen in the 0.4 screenshots).
+            GrewHeading.Text = t.GrewFirstHeading;
+            GrewText.Text = t.GrewFirstScan;
         }
         HistoryRow.Visibility = Visibility.Visible;
     }
