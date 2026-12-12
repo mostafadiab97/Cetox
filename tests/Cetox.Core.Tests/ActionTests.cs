@@ -1,0 +1,449 @@
+using Cetox.Core.Actions;
+using Cetox.Core.Cleanup;
+using Xunit;
+
+namespace Cetox.Core.Tests;
+
+/// <summary>The independent "never touch" check (0.5 plan, section 4).</summary>
+public sealed class SafetyGuardTests
+{
+    private const string Profile = @"C:\Users\someone";
+    private static readonly SafetyGuard Guard = new(
+        [$@"{Profile}\Documents", $@"{Profile}\Desktop", $@"{Profile}\Pictures", $@"{Profile}\OneDrive", @"C:\Windows", @"C:\Program Files", @"D:\Cetox Holding"],
+        [Profile, $@"{Profile}\AppData", $@"{Profile}\AppData\Local", $@"{Profile}\AppData\Roaming"]);
+
+    private static PlannedFile F(string path, string root) => new(path, 10, DateTime.UnixEpoch, "test", root);
+
+    [Fact]
+    public void A_cache_file_inside_its_place_is_allowed() =>
+        Assert.Null(Guard.Refuse(F($@"{Profile}\AppData\Local\Temp\a\b.tmp", $@"{Profile}\AppData\Local\Temp")));
+
+    [Theory]
+    [InlineData(@"C:\Users\someone\AppData\Local\Temp\..\..\..\Documents\x.docx")] // climbs out
+    [InlineData(@"AppData\Local\Temp\x.tmp")]                                     // relative
+    [InlineData(@"\\server\share\Temp\x.tmp")]                                    // network
+    [InlineData(@"\\.\C:\Users\someone\AppData\Local\Temp\x.tmp")]                 // device path
+    [InlineData(@"C:\Users\someone\AppData\Local\Temp\.\x.tmp")]
+    [InlineData(@"C:\Users\someone\AppData\Local\Temp\x.tmp.")]                    // Windows would trim the dot
+    [InlineData(@"C:\Users\someone\AppData\Local\Temp\a:b")]                       // alternate data stream
+    [InlineData(@"C:\Users\someone\AppData\Local\Temp\DOCUME~1\x.docx")]           // short name could hide a folder
+    public void Odd_paths_are_refused(string path) =>
+        Assert.NotNull(Guard.Refuse(F(path, $@"{Profile}\AppData\Local\Temp")));
+
+    [Fact]
+    public void A_file_outside_its_place_is_refused()
+    {
+        Assert.NotNull(Guard.Refuse(F($@"{Profile}\AppData\Local\Tempest\x.tmp", $@"{Profile}\AppData\Local\Temp"))); // look-alike name
+        Assert.NotNull(Guard.Refuse(F($@"{Profile}\AppData\Local\Temp", $@"{Profile}\AppData\Local\Temp")));          // the place itself
+    }
+
+    [Theory]
+    [InlineData(@"C:\")]
+    [InlineData(@"C:\Users\someone")]
+    [InlineData(@"C:\Users\someone\AppData")]
+    [InlineData(@"c:\users\SOMEONE\appdata\local")] // case does not matter
+    public void Too_general_places_are_refused(string root) =>
+        Assert.NotNull(Guard.Refuse(F(root.TrimEnd('\\') + @"\x\y.tmp", root)));
+
+    [Theory]
+    [InlineData(@"C:\Users\someone\Documents\Cache\x.db", @"C:\Users\someone\Documents\Cache")] // a "cache" inside Documents
+    [InlineData(@"C:\Users\someone\OneDrive\Temp\x.tmp", @"C:\Users\someone\OneDrive\Temp")]
+    [InlineData(@"C:\Windows\Temp\x.tmp", @"C:\Windows\Temp")]
+    [InlineData(@"D:\Cetox Holding\b1\x.tmp", @"D:\Cetox Holding\b1")]                          // the holding area itself
+    [InlineData(@"C:\Users\someone\Stuff\Documents2\x.tmp", @"C:\Users\someone\Stuff")]          // fine path, but...
+    public void Protected_folders_are_never_touched(string path, string root)
+    {
+        var why = Guard.Refuse(F(path, root));
+        if (root.EndsWith("Stuff", StringComparison.Ordinal)) Assert.Null(why); // "Documents2" is not Documents
+        else Assert.NotNull(why);
+    }
+
+    [Fact]
+    public void A_place_that_contains_a_protected_folder_is_refused() =>
+        Assert.NotNull(Guard.Refuse(F($@"{Profile}\Downloads2\x.tmp", @"C:\Users")));
+
+    /// <summary>Every place 0.5 can clean passes the guard on an ordinary profile, so a refusal on a real PC means a
+    /// real oddity there, never a catalog mistake.</summary>
+    [Fact]
+    public void Every_safe_place_of_the_catalog_passes_the_guard_on_an_ordinary_profile()
+    {
+        var tokens = new Dictionary<string, string>
+        {
+            ["UserProfile"] = Profile, ["LocalAppData"] = $@"{Profile}\AppData\Local", ["AppData"] = $@"{Profile}\AppData\Roaming",
+            ["Temp"] = $@"{Profile}\AppData\Local\Temp", ["Windows"] = @"C:\Windows", ["SystemDrive"] = "C:", ["ProgramData"] = @"C:\ProgramData",
+        };
+        var places = CleanupCatalog.All.Where(PlanBuilder.CanPlan).ToList();
+        Assert.True(places.Count >= 8, "the Safe places of 0.5");
+        foreach (var place in places)
+            foreach (var pattern in place.Paths)
+            {
+                var root = pattern;
+                foreach (var (k, v) in tokens) root = root.Replace("{" + k + "}", v, StringComparison.OrdinalIgnoreCase);
+                root = root.Replace(@"\*\", @"\Default\", StringComparison.Ordinal);
+                Assert.Null(Guard.Refuse(F(root + @"\f_000001", root)));
+            }
+    }
+
+    [Fact]
+    public void Only_safe_places_can_be_planned()
+    {
+        foreach (var place in CleanupCatalog.All.Where(p => p.Risk != CleanupRisk.Safe || p.Scanner is not null))
+            Assert.Throws<ArgumentException>(() => PlanBuilder.Files([place], new Dictionary<string, string>(), DateTimeOffset.Now));
+    }
+}
+
+/// <summary>Which way is pre-selected (D-040 Q35 A, D-044 Q39 A).</summary>
+public sealed class WayChooserTests
+{
+    private const long Gb = 1L << 30;
+
+    [Fact]
+    public void Holding_area_on_the_fixed_drive_with_most_room()
+    {
+        var p = WayChooser.Preselect([new("C:", true, true, 50 * Gb, true), new("D:", true, true, 20 * Gb, true), new("E:", true, true, 80 * Gb, true)], "C:", 2 * Gb, true);
+        Assert.Equal(RemoveWay.HoldingArea, p.Way);
+        Assert.Equal("E:", p.HoldingDrive);
+    }
+
+    [Fact]
+    public void Only_the_Windows_drive_means_the_Recycle_Bin_and_why() =>
+        Assert.Equal(new Preselection(RemoveWay.RecycleBin, null, PreselectWhy.NoOtherDrive),
+            WayChooser.Preselect([new("C:", true, true, 50 * Gb, true)], "C:", 2 * Gb, true));
+
+    [Fact]
+    public void Removable_network_unready_or_locked_drives_never_hold()
+    {
+        DriveSpace[] drives =
+        [
+            new("C:", true, true, 50 * Gb, true), new("E:", false, true, 500 * Gb, true), // USB stick / network
+            new("F:", true, false, 500 * Gb, true), new("G:", true, true, 500 * Gb, false), // not ready / no rights
+        ];
+        var p = WayChooser.Preselect(drives, "C:", 2 * Gb, true);
+        Assert.Equal(RemoveWay.RecycleBin, p.Way);
+        Assert.Equal(PreselectWhy.NoOtherDrive, p.Why); // none of them can be used for holding
+    }
+
+    [Fact]
+    public void A_usable_drive_without_room_says_so() =>
+        Assert.Equal(PreselectWhy.OtherDrivesFull,
+            WayChooser.Preselect([new("C:", true, true, 50 * Gb, true), new("D:", true, true, 2 * Gb, true)], "C:", 2 * Gb, true).Why);
+
+    [Fact]
+    public void A_drive_must_keep_one_gigabyte_after_the_batch()
+    {
+        Assert.Null(WayChooser.HoldingDrive([new("D:", true, true, 3 * Gb - 1, true)], "C:", 2 * Gb));
+        Assert.Equal("D:", WayChooser.HoldingDrive([new("D:", true, true, 3 * Gb, true)], "C:", 2 * Gb));
+    }
+
+    [Fact]
+    public void Nothing_fits_means_nothing_pre_selected_never_permanent()
+    {
+        var p = WayChooser.Preselect([new("C:", true, true, 50 * Gb, true), new("D:", true, true, 1 * Gb, true)], "C:", 2 * Gb, recycleBinFits: false);
+        Assert.Null(p.Way);
+        Assert.Equal(PreselectWhy.NothingFits, p.Why);
+    }
+}
+
+public sealed class HoldingExpiryTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Batches_are_listed_after_seven_days_oldest_first()
+    {
+        HeldBatch[] batches =
+        [
+            new("new", "D:", Now.AddDays(-6).AddHours(-23), 1, 1),
+            new("week", "D:", Now.AddDays(-7), 2, 1),
+            new("old", "D:", Now.AddDays(-30), 3, 1),
+        ];
+        Assert.Equal(["old", "week"], HoldingExpiry.Expired(batches, Now, HoldingExpiry.DefaultDays).Select(b => b.Id).ToArray());
+    }
+
+    [Theory]
+    [InlineData(null, 7)]
+    [InlineData(0, 7)]
+    [InlineData(1, 1)]
+    [InlineData(90, 90)]
+    [InlineData(91, 7)]
+    public void Kept_days_setting_is_read_safely(int? setting, int expected) => Assert.Equal(expected, HoldingExpiry.Days(setting));
+}
+
+public sealed class ActionLogTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void A_batch_without_its_closing_line_is_found_and_broken_lines_are_skipped()
+    {
+        var plan = RunnerTests.Plan(3, RemoveWay.HoldingArea) with { Id = "b1" };
+        var done = RunnerTests.Plan(1, RemoveWay.Permanent) with { Id = "b2" };
+        string[] lines =
+        [
+            ActionLogFormat.Started(plan, Now),
+            ActionLogFormat.Started(done, Now),
+            ActionLogFormat.Finished(new BatchResult("b2", RemoveWay.Permanent, [], true, true), Now),
+            "{\"v\":1,\"type\":\"star", // cut by a power cut
+        ];
+        var open = Assert.Single(ActionLogFormat.Unfinished(lines));
+        Assert.Equal("b1", open.Batch);
+        Assert.Equal(3, open.Files!.Count);
+        Assert.Equal(@"D:", open.Drive);
+    }
+
+    [Fact]
+    public void Reconcile_tells_untouched_held_and_removed_files_apart()
+    {
+        var plan = RunnerTests.Plan(3, RemoveWay.HoldingArea);
+        var started = ActionLogFormat.Parse([ActionLogFormat.Started(plan, Now)])[0];
+        var onDisk = new HashSet<string> { plan.Files[0].Path, "held:" + plan.Files[1].Path };
+        var r = ActionLogFormat.Reconcile(started, onDisk.Contains, p => "held:" + p);
+        Assert.Equal([Outcome.Stopped, Outcome.Done, Outcome.Done], r.Select(x => x.Outcome).ToArray());
+        Assert.Equal("held:" + plan.Files[1].Path, r[1].HeldAt);
+        Assert.Null(r[2].HeldAt);
+    }
+}
+
+/// <summary>The runner with fake file operations: every safety rule of the plan's table that Core can prove.</summary>
+public sealed class RunnerTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+    private static readonly SafetyGuard Guard = new([@"C:\Users\someone\Documents"], [@"C:\Users\someone"]);
+
+    internal static CleanupPlan Plan(int n, RemoveWay way, bool confirmed = true) => new(
+        "b", way, way == RemoveWay.HoldingArea ? "D:" : null,
+        Enumerable.Range(0, n).Select(i => new PlannedFile($@"C:\Users\someone\AppData\Local\Temp\f{i}.tmp", 100 + i, DateTime.UnixEpoch, "user-temp",
+            @"C:\Users\someone\AppData\Local\Temp")).ToList(), Now, confirmed);
+
+    private sealed class Log(bool canWrite = true, bool canClose = true) : IActionLog
+    {
+        public readonly List<string> Lines = [];
+        public List<string>? Events;
+
+        public bool Append(string line)
+        {
+            var ok = Lines.Count == 0 ? canWrite : canClose;
+            if (ok) { Lines.Add(line); Events?.Add("log"); }
+            return ok;
+        }
+
+        public IReadOnlyList<string> ReadAll() => Lines;
+    }
+
+    /// <summary>Per path: what each call answers (in order); records every path touched.</summary>
+    private sealed class Files : IFileActions
+    {
+        public readonly Dictionary<string, Queue<ActResult>> Answers = new(StringComparer.Ordinal);
+        public readonly HashSet<string> ChangedPaths = new(StringComparer.Ordinal);
+        public readonly List<string> Touched = [];
+        public readonly List<string> Events = [];
+        public Exception? Throw;
+
+        public bool Unchanged(PlannedFile file) => !ChangedPaths.Contains(file.Path);
+
+        public ActResult Delete(PlannedFile file) => Act("delete", file);
+
+        public ActResult Recycle(PlannedFile file) => Act("recycle", file);
+
+        public ActResult Hold(PlannedFile file, string batchId, string drive) => Act($"hold {batchId} {drive}", file) is { Kind: ActKind.Done } r
+            ? r with { HeldAt = $@"{drive}\Cetox Holding\{batchId}\x" } : Act("hold-again", file);
+
+        private ActResult Act(string what, PlannedFile file)
+        {
+            if (what == "hold-again") return _last;
+            Touched.Add(file.Path);
+            Events.Add(what);
+            if (Throw is { } ex) throw ex;
+            _last = Answers.TryGetValue(file.Path, out var q) && q.Count > 0 ? q.Dequeue() : new ActResult(ActKind.Done);
+            return _last;
+        }
+
+        private ActResult _last;
+    }
+
+    private static (ActionRunner Runner, Files Files, Log Log, List<int> Sleeps) Make(bool canWrite = true, bool canClose = true)
+    {
+        var files = new Files();
+        var log = new Log(canWrite, canClose) { Events = files.Events };
+        var sleeps = new List<int>();
+        return (new ActionRunner(files, log, Guard, () => Now, sleeps.Add), files, log, sleeps);
+    }
+
+    [Fact]
+    public void An_unconfirmed_batch_touches_nothing()
+    {
+        var (runner, files, log, _) = Make();
+        Assert.Throws<InvalidOperationException>(() => runner.Run(Plan(3, RemoveWay.Permanent, confirmed: false)));
+        Assert.Empty(files.Touched);
+        Assert.Empty(log.Lines);
+    }
+
+    [Fact]
+    public void The_whole_list_is_logged_before_the_first_file()
+    {
+        var (runner, files, log, _) = Make();
+        var result = runner.Run(Plan(3, RemoveWay.Permanent));
+        Assert.Equal("log", files.Events[0]);
+        Assert.Equal("log", files.Events[^1]);
+        Assert.Equal(3, ActionLogFormat.Parse(log.Lines)[0].Files!.Count);
+        Assert.True(result.LogComplete);
+        Assert.Equal(3, result.Count(Outcome.Done));
+    }
+
+    [Fact]
+    public void No_log_no_action_for_example_on_a_full_disk()
+    {
+        var (runner, files, _, _) = Make(canWrite: false);
+        var result = runner.Run(Plan(3, RemoveWay.Permanent));
+        Assert.False(result.Started);
+        Assert.Empty(files.Touched);
+        Assert.All(result.Files, r => Assert.Equal(Outcome.Stopped, r.Outcome));
+    }
+
+    [Fact]
+    public void A_closing_line_that_cannot_be_written_is_reported()
+    {
+        var (runner, _, _, _) = Make(canClose: false);
+        var result = runner.Run(Plan(2, RemoveWay.Permanent));
+        Assert.True(result.Started);
+        Assert.False(result.LogComplete);
+    }
+
+    [Fact]
+    public void Files_changed_since_the_review_are_left_alone()
+    {
+        var (runner, files, _, _) = Make();
+        var plan = Plan(3, RemoveWay.Permanent);
+        files.ChangedPaths.Add(plan.Files[1].Path);
+        var result = runner.Run(plan);
+        Assert.Equal(Outcome.SkippedChanged, result.Files[1].Outcome);
+        Assert.DoesNotContain(plan.Files[1].Path, files.Touched);
+    }
+
+    [Fact]
+    public void A_file_in_use_is_retried_twice_then_left_alone()
+    {
+        var (runner, files, _, sleeps) = Make();
+        var plan = Plan(2, RemoveWay.Permanent);
+        files.Answers[plan.Files[0].Path] = new([new(ActKind.InUse), new(ActKind.InUse), new(ActKind.InUse)]);
+        files.Answers[plan.Files[1].Path] = new([new(ActKind.InUse), new(ActKind.Done)]);
+        var result = runner.Run(plan);
+        Assert.Equal(Outcome.SkippedInUse, result.Files[0].Outcome);
+        Assert.Equal(Outcome.Done, result.Files[1].Outcome); // free on the second try
+        Assert.Equal([200, 200, 200], sleeps.ToArray());
+    }
+
+    [Fact]
+    public void A_full_holding_drive_stops_the_rest_untouched()
+    {
+        var (runner, files, _, _) = Make();
+        var plan = Plan(4, RemoveWay.HoldingArea);
+        files.Answers[plan.Files[1].Path] = new([new(ActKind.DiskFull, "D: is full")]);
+        var result = runner.Run(plan);
+        Assert.Equal([Outcome.Done, Outcome.SkippedNoRoom, Outcome.SkippedNoRoom, Outcome.SkippedNoRoom], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.Equal(2, files.Touched.Count);
+        Assert.StartsWith(@"D:\Cetox Holding\b\", result.Files[0].HeldAt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Stop_leaves_the_rest_alone()
+    {
+        var (runner, files, _, _) = Make();
+        using var stop = new CancellationTokenSource();
+        var plan = Plan(5, RemoveWay.RecycleBin);
+        var result = runner.Run(plan, stop.Token, new SyncProgress(done => { if (done == 2) stop.Cancel(); }));
+        Assert.Equal([Outcome.Done, Outcome.Done, Outcome.Stopped, Outcome.Stopped, Outcome.Stopped], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.Equal(2, files.Touched.Count);
+    }
+
+    [Fact]
+    public void The_guard_stops_a_bad_entry_before_any_file_operation()
+    {
+        var (runner, files, _, _) = Make();
+        var bad = new PlannedFile(@"C:\Users\someone\Documents\thesis.docx", 5, DateTime.UnixEpoch, "user-temp", @"C:\Users\someone\Documents");
+        var plan = Plan(1, RemoveWay.Permanent) with { Files = [bad] };
+        var result = runner.Run(plan);
+        Assert.Equal(Outcome.SkippedGuard, Assert.Single(result.Files).Outcome);
+        Assert.Empty(files.Touched);
+    }
+
+    [Fact]
+    public void Windows_errors_become_failed_results_with_their_reason()
+    {
+        var (runner, files, _, _) = Make();
+        files.Throw = new UnauthorizedAccessException("Access is denied.");
+        var result = runner.Run(Plan(2, RemoveWay.Permanent));
+        Assert.All(result.Files, r => { Assert.Equal(Outcome.Failed, r.Outcome); Assert.Equal("Access is denied.", r.Reason); });
+    }
+
+    [Fact]
+    public void An_unexpected_error_stops_the_rest_of_the_batch()
+    {
+        var (runner, files, log, _) = Make();
+        files.Throw = new ObjectDisposedException("handle");
+        var result = runner.Run(Plan(3, RemoveWay.HoldingArea));
+        Assert.Equal([Outcome.Failed, Outcome.Stopped, Outcome.Stopped], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.Single(files.Touched);
+        Assert.True(result.LogComplete);
+        Assert.Equal(2, log.Lines.Count);
+    }
+
+    /// <summary>Property test: with random answers, every planned file ends with exactly one outcome, and nothing that
+    /// was not listed is ever touched.</summary>
+    [Fact]
+    public void Every_file_has_one_outcome_and_nothing_unlisted_is_touched()
+    {
+        var random = new Random(5);
+        for (var round = 0; round < 200; round++)
+        {
+            var (runner, files, _, _) = Make();
+            var plan = Plan(random.Next(0, 30), (RemoveWay)random.Next(0, 3));
+            foreach (var f in plan.Files)
+            {
+                if (random.Next(6) == 0) files.ChangedPaths.Add(f.Path);
+                files.Answers[f.Path] = new(Enumerable.Range(0, 3).Select(_ => new ActResult((ActKind)random.Next(0, 5), "x")));
+            }
+            var result = runner.Run(plan);
+            Assert.Equal(plan.Files.Select(f => f.Path).ToArray(), result.Files.Select(r => r.Path).ToArray());
+            Assert.True(files.Touched.All(t => plan.Files.Any(f => f.Path == t)), "only listed files are touched");
+        }
+    }
+
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+}
+
+public sealed class HoldingModelTests
+{
+    [Fact]
+    public void A_manifest_survives_a_round_trip_and_a_broken_one_is_not_trusted()
+    {
+        var m = new HoldingManifest(1, "b1", "D:", new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero), HoldingManifest.Held,
+            [new(@"C:\a\x.tmp", @"D:\Cetox Holding\b1\files\C\a\x.tmp", 10)]);
+        var back = HoldingManifest.FromJson(m.ToJson());
+        Assert.NotNull(back);
+        Assert.Equal(m.BatchId, back!.BatchId);
+        Assert.Equal(m.Files.Single(), back.Files.Single());
+        Assert.Null(HoldingManifest.FromJson("{\"Version\":1,\"BatchId\":\"b1\""));           // cut short
+        Assert.Null(HoldingManifest.FromJson(m.ToJson().Replace("\"Version\": 1", "\"Version\": 9", StringComparison.Ordinal))); // newer Cetox
+    }
+
+    [Fact]
+    public void A_taken_name_gets_restored_and_a_number()
+    {
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\a\cache.db", @"C:\a\cache (restored).db" };
+        Assert.Equal(@"C:\a\cache (restored 2).db", RestoreNames.Free(@"C:\a\cache.db", taken.Contains));
+        Assert.Equal(@"C:\a\free.db", RestoreNames.Free(@"C:\a\free.db", taken.Contains));
+        Assert.Equal(@"C:\a.b\noext (restored)", RestoreNames.Free(@"C:\a.b\noext", _ => _ == @"C:\a.b\noext"));
+    }
+
+    [Fact]
+    public void Restore_and_remove_notes_do_not_count_as_unfinished_batches()
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+        string[] lines = [ActionLogFormat.Note("restore-started", "b1", now, [@"C:\a\x.tmp"])];
+        Assert.Empty(ActionLogFormat.Unfinished(lines));
+    }
+}

@@ -1,11 +1,12 @@
 # Status
 
-- **Current version:** 0.4.0 (built 2026-12-10 on `v0.4`, waiting for the owner's yes to publish): the glass look (D-039) with the 0.3.1 fixes; 0.3.1 is not published on its own. Released before: 0.3.0 (= 0.3 + 0.4, D-033).
-- **Phase:** scan and report features first (0.1–0.4), actions after (0.5+) (D-017).
-- **Owner's last report (2026-12-10):** 0.3.0 steps 1–5, 7, 9 passed; 6 needed "Look again"; 8 history row showed no change; report had no cleanup section (fixed in 0.3.1).
-- **Tests (CI, windows-latest):** unit (with the glass rule and text contrast of Light and Dark), 12 Windows, 1 performance,
-  end-to-end report and self-test, page test in light and dark, glass and solid (screenshots, Axe.Windows 0 errors,
-  second scan, separate copy buttons, opt-in network check).
+- **Current version:** 0.5.0 (built 2026-12-12 on `v0.5`, waiting for the owner's yes to publish): safe cleaning (FR-10..13, D-040, D-044) and the look notes of the 0.4.0 test (D-045). Released before: 0.4.0 (2026-12-10), 0.3.0.
+- **Phase:** actions (0.5+): 0.5 is the first version that removes files (Safe places only) (D-017).
+- **Owner's last report (2026-12-12):** 0.4.0 all 5 steps passed; Cetox did not follow Windows' light/dark change until restarted (fixed in 0.5.0, with a test); coconut everywhere inside the app (done).
+- **Tests (CI, windows-latest):** unit (with the 0.5 safety rules on fake file operations, the glass rule, text
+  contrast), Windows (with the 0.5 file operations on real files on C: and D:), 2 performance (scan; 20,000 files held
+  and restored), end-to-end report and self-test, UI: pages in light and dark, glass and solid, live mode change, the
+  mode switch, and a full cleaning in a sandbox profile (Axe.Windows 0 errors).
 - **Not yet in place:** never-do hook, helper-agent definitions (`docs/AGENT-WORKFLOW.md`), third-party notices file,
   Store-app and scheduled-task startup entries.
-- **Next:** owner's yes → publish 0.4.0 → owner runs its checklist (5 steps). Then 0.5 (first deleting version, alone; plan on `v0.5`, D-040).
+- **Next:** owner's yes → publish 0.5.0 → owner runs its checklist (10 steps). Then 0.9.0 = 0.6–0.9 (D-046).

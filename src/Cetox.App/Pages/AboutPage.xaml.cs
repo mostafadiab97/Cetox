@@ -32,6 +32,10 @@ public partial class AboutPage : UserControl
         foreach (var p in Cetox.Core.Watch.SpaceWarning.Choices) WarnLevel.Items.Add(new ComboBoxItem { Content = t.WarnLevelChoice(p), Tag = p });
         WarnLevel.SelectedIndex = Array.IndexOf(Cetox.Core.Watch.SpaceWarning.Choices, App.State.WarnPercent);
         SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
+        HoldingDaysLabel.Text = t.HoldingDaysLabel;
+        System.Windows.Automation.AutomationProperties.SetName(HoldingDays, t.HoldingDaysLabel);
+        foreach (var d in DayChoices) HoldingDays.Items.Add(new ComboBoxItem { Content = t.HoldingDaysChoice(d), Tag = d });
+        HoldingDays.SelectedIndex = Math.Max(0, Array.IndexOf(DayChoices, App.State.HoldingDays));
         _filling = false;
         if (Updater.Repository is null)
         {
@@ -39,6 +43,18 @@ public partial class AboutPage : UserControl
             CheckButton.IsEnabled = false;
             Result.Text = t.NoUpdateSource;
         }
+    }
+
+    private static readonly int[] DayChoices = [1, 3, 7, 14, 30, 90];
+
+    private void OnHoldingDays(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || HoldingDays.SelectedItem is not ComboBoxItem { Tag: int days }) return;
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.HoldingDays = days;
+        WarningsResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved; // never fail silently
+        App.State.NotifyHolding();
     }
 
     private void OnAutoChanged(object sender, RoutedEventArgs e)

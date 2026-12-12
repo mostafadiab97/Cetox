@@ -1,21 +1,57 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Cetox.Core;
+using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
 using Cetox.Core.Reports;
 using Cetox.Windows;
 
 namespace Cetox.App.Pages;
 
-/// <summary>What could be cleaned (0.3): measures the catalog places and explains each. Removes nothing.</summary>
+/// <summary>
+/// Clean up (0.3 look, 0.5 act). Look measures the catalog places. Safe places that hold something get a tick box;
+/// Review lists every file of the ticked places (the plan: nothing else is ever touched), offers the three ways with one
+/// pre-selected (Q35 A, Q39 A; never "permanent"), and the action button names what it does. The runner works off the
+/// window's thread with Stop; the result says what was done and what was left alone and why. Below: the holding area
+/// (restore, remove, the expired list removed with one click, Q36 A) and the log (Q37 A).
+/// </summary>
 public partial class CleanupPage : UserControl
 {
-    public sealed record Row(string Name, string Explain, string Loss, string SizeText, string RiskWord, string Detail, Style ChipStyle,
-        Geometry Icon, Brush IconBrush)
+    /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (only Safe places with files can be ticked).</summary>
+    public sealed class Row(CleanupItem item, string name, string explain, string loss, string sizeText, string riskWord, string detail,
+        Style chipStyle, Geometry icon, Brush iconBrush, bool canTick, string tickName) : INotifyPropertyChanged
     {
+        private bool _ticked;
+
+        public CleanupItem Item { get; } = item;
+        public string Name { get; } = name;
+        public string Explain { get; } = explain;
+        public string Loss { get; } = loss;
+        public string SizeText { get; } = sizeText;
+        public string RiskWord { get; } = riskWord;
+        public string Detail { get; } = detail;
+        public Style ChipStyle { get; } = chipStyle;
+        public Geometry Icon { get; } = icon;
+        public Brush IconBrush { get; } = iconBrush;
+        public bool CanTick { get; } = canTick;
+        public Visibility TickVisibility => CanTick ? Visibility.Visible : Visibility.Collapsed;
+        public string TickName { get; } = tickName;
+        public string TickId => "Tick-" + Item.Location.Id;
+
+        public bool Ticked
+        {
+            get => _ticked;
+            set { _ticked = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ticked))); }
+        }
+
         public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}";
+
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         public override string ToString() => Spoken;
     }
@@ -25,24 +61,109 @@ public partial class CleanupPage : UserControl
         public override string ToString() => Name;
     }
 
+    /// <summary>One held batch with its buttons and the inline "remove for good?" question.</summary>
+    public sealed class HeldRow(HoldingManifest batch, string line) : INotifyPropertyChanged
+    {
+        private bool _confirm;
+
+        public HoldingManifest Batch { get; } = batch;
+        public string Line { get; } = line;
+        public string RestoreText => Texts.Current.Restore;
+        public string RemoveText => Texts.Current.RemoveNow;
+        public string RestoreName => $"{Texts.Current.Restore}: {Line}";
+        public string RemoveName => $"{Texts.Current.RemoveNow}: {Line}";
+        public string ConfirmText => Texts.Current.RemoveConfirm(Batch.Files.Count, SizeFormat.Bytes(Batch.Bytes));
+        public string RemoveYesText => Texts.Current.RemoveYes;
+        public string KeepText => Texts.Current.Keep;
+        public string RemoveYesName => $"{Texts.Current.RemoveYes}: {Line}";
+        public string KeepName => $"{Texts.Current.Keep}: {Line}";
+
+        public bool Confirm
+        {
+            get => _confirm;
+            set { _confirm = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ConfirmVisibility))); }
+        }
+
+        public Visibility ConfirmVisibility => Confirm ? Visibility.Visible : Visibility.Collapsed;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public override string ToString() => Line;
+    }
+
+    /// <summary>Programs whose caches a place holds: when one runs, its files in use are left alone (L-03), and the
+    /// review says so in advance. Process names as Windows lists them; the shown name.</summary>
+    private static readonly Dictionary<string, (string Process, string Shown)[]> AppsOf = new()
+    {
+        ["chrome-cache"] = [("chrome", "Chrome")],
+        ["edge-cache"] = [("msedge", "Edge")],
+        ["firefox-cache"] = [("firefox", "Firefox")],
+        ["vscode-cache"] = [("Code", "VS Code")],
+        ["chat-media-cache"] = [("Discord", "Discord"), ("slack", "Slack")],
+        ["internet-cache"] = [("msedge", "Edge")],
+    };
+
     private CancellationTokenSource? _cancel;
+    private CancellationTokenSource? _work;
+    private IReadOnlyList<CleanupItem>? _shown;
+    private List<Row> _rows = [];
+    private IReadOnlyList<PlannedFile> _planned = [];
+    private Preselection? _preselect;
+    private BatchResult? _lastResult;
+    private string _windowsDrive = "C:";
+    private bool _filling;
+    private int _review; // increased by Back: a listing still running for an older review then shows nothing
 
     public CleanupPage()
     {
         InitializeComponent();
         App.ThemeChanged += () => { if (_shown is { } items) Show(items); }; // a new colour mode rebuilds the rows that carry colours (inbox 11)
+        App.State.HoldingChanged += () => _ = ShowHoldingAsync();
         var t = Texts.Current;
         Heading.Text = t.CleanupHeading;
         Intro.Text = t.CleanupIntro;
-        LooksOnly.Text = t.LooksOnlyNote;
+        ActNote.Text = t.CleanupActNote;
         LookButton.Content = t.CleanupLook;
         StopButton.Content = t.Stop;
+        ReviewButton.Content = t.ReviewButton;
         SafeLabel.Text = t.RiskTile(CleanupRisk.Safe);
         CheckLabel.Text = t.RiskTile(CleanupRisk.CheckFirst);
         YoursLabel.Text = t.RiskTile(CleanupRisk.YourFiles);
         AdminLabel.Text = t.RiskTile(CleanupRisk.AdminOnly);
         AutomationProperties.SetName(Groups, t.CleanupHeading);
+        HoldingHeading.Text = t.HoldingHeading;
+        HoldingEmpty.Text = t.HoldingEmpty;
+        ConflictLabel.Text = t.RestoreConflictLabel;
+        AutomationProperties.SetName(ConflictChoice, t.RestoreConflictLabel);
+        ConflictChoice.Items.Add(new ComboBoxItem { Content = t.RestoreKeepBoth, Tag = RestoreConflict.KeepBoth });
+        ConflictChoice.Items.Add(new ComboBoxItem { Content = t.RestoreSkip, Tag = RestoreConflict.Skip });
+        ConflictChoice.SelectedIndex = 0;
+        AutomationProperties.SetName(HeldList, t.HoldingHeading);
+        LogButton.Content = t.ShowLog;
+        AutomationProperties.SetName(LogText, t.ShowLog);
+        ExpiredRemove.Content = t.RemoveExpired;
+        ReviewHeading.Text = t.ReviewHeading;
+        SaveListButton.Content = t.SaveList;
+        AutomationProperties.SetName(ReviewList, t.ReviewHeading);
+        WayHeading.Text = t.WayHeading;
+        AutomationProperties.SetName(WayGroup, t.WayHeading);
+        WayPermanentText.Text = t.WayPermanent;
+        RememberWay.Content = t.RememberWay;
+        DriveLabel.Text = t.HoldingDriveLabel;
+        AutomationProperties.SetName(DriveChoice, t.HoldingDriveLabel);
+        BackButton.Content = t.Back;
+        WorkStop.Content = t.Stop;
+        ShowWhichButton.Content = t.ShowWhich;
+        UndoButton.Content = t.RestoreBatch;
+        ResultHeading.Text = t.ResultHeading;
+        AutomationProperties.SetName(ResultText, t.ResultHeading);
+        AutomationProperties.SetName(WorkBar, t.ResultHeading);
+        _windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
+        UpdateTicked();
+        Loaded += async (_, _) => await ShowHoldingAsync();
     }
+
+    // ----- Look -----------------------------------------------------------------------------------------------------
 
     private async void OnLook(object sender, RoutedEventArgs e) => await LookAsync();
 
@@ -56,6 +177,7 @@ public partial class CleanupPage : UserControl
         _cancel = mine;
         LookButton.IsEnabled = false;
         StopButton.IsEnabled = true;
+        ReviewButton.IsEnabled = false;
         var found = new List<CleanupItem>();
         var next = 0;
         Status.Text = t.CleanupLooking(PlaceName(t, CleanupCatalog.All[0].Id));
@@ -88,6 +210,7 @@ public partial class CleanupPage : UserControl
                 StopButton.IsEnabled = false;
                 _cancel = null;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
+                UpdateTicked();
             }
             mine.Dispose();
         }
@@ -95,26 +218,27 @@ public partial class CleanupPage : UserControl
 
     private static string PlaceName(TextSet t, string id) => t.CleanupPlaces.TryGetValue(id, out var w) ? w.Name : id;
 
-    private IReadOnlyList<CleanupItem>? _shown;
-
     private void Show(IReadOnlyList<CleanupItem> items)
     {
         _shown = items;
         var t = Texts.Current;
+        var ticked = _rows.Where(r => r.Ticked).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
         var totals = CleanupSummary.ByRisk(items);
         SafeFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.Safe]);
         CheckFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.CheckFirst]);
         YoursFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.YourFiles]);
         AdminFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.AdminOnly]);
         Tiles.Visibility = Visibility.Visible;
+        _rows = [];
         Groups.ItemsSource = items.Where(i => !i.IsEmpty)
             .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
-            .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(ToRow).ToList()))
+            .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList()))
             .ToList();
         Groups.Visibility = Visibility.Visible; // an empty list has no size (accessibility check)
+        UpdateTicked();
     }
 
-    private Row ToRow(CleanupItem i)
+    private Row ToRow(CleanupItem i, IReadOnlySet<string> ticked)
     {
         var t = Texts.Current;
         var words = t.CleanupPlaces.TryGetValue(i.Location.Id, out var w) ? w : new CleanupText(i.Location.Id, "", "");
@@ -133,7 +257,438 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
-        return new Row(words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
-            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush));
+        var canTick = PlanBuilder.CanPlan(i.Location) && i.Bytes > 0;
+        var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
+            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
+        {
+            Ticked = canTick && ticked.Contains(i.Location.Id),
+        };
+        _rows.Add(row);
+        return row;
+    }
+
+    private void OnTick(object sender, RoutedEventArgs e) => UpdateTicked();
+
+    private void UpdateTicked()
+    {
+        var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
+        TickedText.Text = ticked.Count == 0 ? "" : Texts.Current.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
+        ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
+    }
+
+    // ----- Review -----------------------------------------------------------------------------------------------------
+
+    private async void OnReview(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var places = _rows.Where(r => r.Ticked && r.CanTick).Select(r => r.Item.Location).ToList();
+        if (places.Count == 0) return;
+        var mine = ++_review;
+        ShowReview(state: "listing");
+        ReviewHeading.Text = t.ReviewHeading;
+        ReviewSummary.Text = t.ReviewListing;
+        ReviewList.ItemsSource = null;
+        try
+        {
+            var tokens = CleanupProbe.Tokens();
+            var planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now));
+            if (mine != _review) return; // the user went back meanwhile
+            _planned = planned;
+        }
+        catch (Exception ex)
+        {
+            ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
+            return;
+        }
+        if (_planned.Count == 0)
+        {
+            ReviewSummary.Text = t.ReviewNothing;
+            ShowReview(state: "empty");
+            return;
+        }
+        var bytes = _planned.Sum(f => f.Size);
+        ReviewSummary.Text = t.ReviewSummary(_planned.Count, SizeFormat.Bytes(bytes), places.Count);
+        ReviewList.ItemsSource = ListLines(t, places, _planned);
+
+        // Which ways can take this batch, and which one is pre-selected (D-040, D-044).
+        var drivesOfFiles = _planned.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase).ToList();
+        var largest = _planned.Max(f => f.Size);
+        var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
+            drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
+        if (mine != _review) return;
+        _preselect = WayChooser.Preselect(drives, _windowsDrive, bytes, recycleFits);
+        var holdDrives = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= WayChooser.Margin).OrderByDescending(d => d.Free).Select(d => d.Name).ToList();
+
+        _filling = true;
+        DriveChoice.Items.Clear();
+        foreach (var d in holdDrives) DriveChoice.Items.Add(d);
+        DriveChoice.SelectedItem = _preselect.HoldingDrive ?? holdDrives.FirstOrDefault();
+        DriveRow.Visibility = holdDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        WayHolding.IsEnabled = holdDrives.Count > 0;
+        WayRecycle.IsEnabled = recycleFits;
+        WayRecycleText.Text = recycleFits ? t.WayRecycle : t.WayRecycleNone;
+        WhyText.Text = _preselect.Why switch
+        {
+            PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
+            PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(bytes)),
+            PreselectWhy.NothingFits => t.WhyNothingFits,
+            _ => "",
+        };
+        WhyText.Visibility = WhyText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        var remembered = App.State.Settings.Load().RemoveWay;
+        var way = remembered switch
+        {
+            "holding" when holdDrives.Count > 0 => RemoveWay.HoldingArea,
+            "recycle" when recycleFits => RemoveWay.RecycleBin,
+            _ => _preselect.Way,
+        };
+        WayHolding.IsChecked = way == RemoveWay.HoldingArea;
+        WayRecycle.IsChecked = way == RemoveWay.RecycleBin;
+        WayPermanent.IsChecked = false; // never pre-selected
+        RememberWay.IsChecked = remembered is "holding" or "recycle";
+        _filling = false;
+        UpdateHoldingText();
+
+        var open = places.SelectMany(p => AppsOf.TryGetValue(p.Id, out var apps) ? apps : Array.Empty<(string Process, string Shown)>())
+            .Where(a => Running(a.Process)).Select(a => a.Shown).Distinct().ToList();
+        AppsOpen.Text = open.Count == 0 ? "" : Texts.Current.AppOpenNote(string.Join(", ", open));
+        AppsOpen.Visibility = open.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        ShowReview(state: "review");
+    }
+
+    /// <summary>The list the user reviews: per place a heading line, then size and path of every file.</summary>
+    private static List<string> ListLines(TextSet t, IReadOnlyList<CleanupLocation> places, IReadOnlyList<PlannedFile> files)
+    {
+        var lines = new List<string>(files.Count + places.Count);
+        foreach (var place in places)
+        {
+            var mine = files.Where(f => f.PlaceId == place.Id).ToList();
+            if (mine.Count == 0) continue;
+            lines.Add($"{PlaceName(t, place.Id)} · {mine.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size))}");
+            lines.AddRange(mine.Select(f => $"   {SizeFormat.Bytes(f.Size),10}   {f.Path}"));
+        }
+        return lines;
+    }
+
+    private static bool Running(string process)
+    {
+        try
+        {
+            var found = Process.GetProcessesByName(process);
+            foreach (var p in found) p.Dispose();
+            return found.Length > 0;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private void OnWay(object sender, RoutedEventArgs e) => UpdateAct();
+
+    private void OnDrive(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling) return;
+        UpdateHoldingText();
+    }
+
+    private string? HoldDrive => DriveChoice.SelectedItem as string;
+
+    private void UpdateHoldingText()
+    {
+        var t = Texts.Current;
+        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, _windowsDrive, App.State.HoldingDays) : t.WayHoldingNone;
+        UpdateAct();
+    }
+
+    private RemoveWay? ChosenWay =>
+        WayHolding.IsChecked == true ? RemoveWay.HoldingArea : WayRecycle.IsChecked == true ? RemoveWay.RecycleBin
+        : WayPermanent.IsChecked == true ? RemoveWay.Permanent : null;
+
+    private void UpdateAct()
+    {
+        var t = Texts.Current;
+        var size = SizeFormat.Bytes(_planned.Sum(f => f.Size));
+        ActButton.Content = ChosenWay switch
+        {
+            RemoveWay.HoldingArea when HoldDrive is { } d => t.ActHolding(size, d),
+            RemoveWay.RecycleBin => t.ActRecycle(size),
+            RemoveWay.Permanent => t.ActPermanent(size),
+            _ => t.ActChoose,
+        };
+        ActButton.IsEnabled = ChosenWay is RemoveWay.RecycleBin or RemoveWay.Permanent || (ChosenWay == RemoveWay.HoldingArea && HoldDrive is not null);
+    }
+
+    private void ShowReview(string state)
+    {
+        MainView.Visibility = Visibility.Collapsed;
+        ReviewView.Visibility = Visibility.Visible;
+        var review = state == "review";
+        WayPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        ActButton.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        SaveListButton.Visibility = review || state == "result" ? Visibility.Visible : Visibility.Collapsed;
+        WorkPanel.Visibility = state == "work" ? Visibility.Visible : Visibility.Collapsed;
+        WorkStop.Visibility = state == "work" ? Visibility.Visible : Visibility.Collapsed;
+        BackButton.Visibility = state == "work" ? Visibility.Collapsed : Visibility.Visible;
+        ResultPanel.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
+        ResultHeading.Visibility = Visibility.Collapsed; // the page heading says "Done"
+        ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
+        UndoButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.HoldingArea } r && r.Count(Outcome.Done) > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (review) UpdateAct();
+    }
+
+    private void OnSaveList(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-list.txt", DefaultExt = ".txt", Filter = "Text|*.txt" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            File.WriteAllLines(dialog.FileName, ReviewList.Items.Cast<object>().Select(o => o.ToString() ?? ""));
+            ReviewSummary.Text = Texts.Current.ListSaved(dialog.FileName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ReviewSummary.Text = Texts.Current.MeasureFailed(ex.Message); // never fail silently
+        }
+    }
+
+    private async void OnBack(object sender, RoutedEventArgs e)
+    {
+        _review++;
+        var after = _lastResult is not null;
+        _lastResult = null;
+        if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
+        ReviewView.Visibility = Visibility.Collapsed;
+        MainView.Visibility = Visibility.Visible;
+        if (after) await LookAsync(); // the sizes changed: look again
+    }
+
+    // ----- Act --------------------------------------------------------------------------------------------------------
+
+    private async void OnAct(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        if (ChosenWay is not { } way || _planned.Count == 0) return;
+        if (RememberWay.IsChecked == true || App.State.Settings.Load().RemoveWay is not null)
+        {
+            var store = App.State.Settings;
+            var settings = store.Load();
+            settings.RemoveWay = RememberWay.IsChecked == true ? way switch
+            {
+                RemoveWay.HoldingArea => "holding",
+                RemoveWay.RecycleBin => "recycle",
+                _ => settings.RemoveWay, // "delete permanently" is never remembered (D-044)
+            } : null;
+            store.Save(settings);
+        }
+        var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
+        // The plan is exactly the reviewed list, confirmed by this button (FR-10).
+        var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true);
+        var freeBefore = FreeSpace(plan);
+        ShowReview(state: "work");
+        WorkBar.Maximum = plan.Files.Count;
+        WorkBar.Value = 0;
+        WorkText.Text = t.Working(0, plan.Files.Count);
+        _work = new CancellationTokenSource();
+        var stop = _work.Token;
+        var progress = new Progress<int>(done => { WorkBar.Value = done; WorkText.Text = t.Working(done, plan.Files.Count); });
+        string? notStarted = null;
+        BatchResult? result = null;
+        try
+        {
+            result = await Task.Run<BatchResult?>(() =>
+            {
+                var holding = App.State.Holding;
+                if (drive is not null && !holding.Begin(plan)) { notStarted = t.NotStartedHolding(drive); return null; }
+                var runner = new ActionRunner(new FileActions(new ShellRecycleBin()), App.State.ActionLog, Protection.Guard());
+                var r = runner.Run(plan, stop, progress);
+                if (drive is not null) holding.Finish(r, drive, plan.Made);
+                return r;
+            });
+        }
+        catch (Exception ex)
+        {
+            notStarted = t.MeasureFailed(ex.Message); // never fail silently
+        }
+        _work.Dispose();
+        _work = null;
+        _lastResult = result;
+        ShowResult(t, plan, result, notStarted, freeBefore);
+        App.State.NotifyHolding();
+    }
+
+    private void OnWorkStop(object sender, RoutedEventArgs e) => _work?.Cancel();
+
+    private static Dictionary<string, long> FreeSpace(CleanupPlan plan)
+    {
+        var free = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in plan.Files.Select(f => f.Path[..2]).Distinct(StringComparer.OrdinalIgnoreCase))
+            try { free[d] = new DriveInfo(d + "\\").AvailableFreeSpace; } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return free;
+    }
+
+    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore)
+    {
+        var lines = new List<string>();
+        if (notStarted is not null) lines.Add(notStarted);
+        else if (result is { Started: false }) lines.Add(t.NotStartedLog);
+        else if (result is not null)
+        {
+            var done = result.Count(Outcome.Done);
+            var size = SizeFormat.Bytes(result.Bytes(Outcome.Done));
+            lines.Add(result.Way switch
+            {
+                RemoveWay.HoldingArea => t.ResultHeld(done, size, plan.HoldingDrive ?? ""),
+                RemoveWay.RecycleBin => t.ResultRecycled(done, size),
+                _ => t.ResultDeleted(done, size),
+            });
+            foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
+                if (result.Count(o) is var n and > 0) lines.Add(t.ResultLeft(o, n));
+            foreach (var (d, before) in freeBefore)
+                try { lines.Add(t.FreedMeasured(d, new DriveInfo(d + "\\").AvailableFreeSpace - before)); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+            if (!result.LogComplete) lines.Add(t.LogIncomplete);
+        }
+        ResultText.Text = string.Join(Environment.NewLine, lines);
+        ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
+        ReviewSummary.Text = "";
+        // The review list now shows what happened to each file, problems first (Show which).
+        ReviewList.ItemsSource = result is null ? null : WhichLines(t, result, problemsOnly: true);
+        _showAll = false;
+        ShowWhichButton.Content = t.ShowWhich;
+        ShowReview(state: "result");
+    }
+
+    private bool _showAll;
+
+    private static List<string> WhichLines(TextSet t, BatchResult result, bool problemsOnly) =>
+        result.Files.Where(f => !problemsOnly || f.Outcome != Outcome.Done)
+            .OrderBy(f => f.Outcome == Outcome.Done)
+            .Select(f => $"{(f.Outcome == Outcome.Done ? t.WayName(result.Way) : t.ResultLeft(f.Outcome, 1).Split(':')[0])}   {f.Path}{(f.Reason is { } r ? "   (" + r + ")" : "")}")
+            .ToList();
+
+    private void OnShowWhich(object sender, RoutedEventArgs e)
+    {
+        if (_lastResult is not { } result) return;
+        _showAll = !_showAll;
+        ReviewList.ItemsSource = WhichLines(Texts.Current, result, problemsOnly: !_showAll);
+        ShowWhichButton.Content = _showAll ? Texts.Current.HideWhich : Texts.Current.ShowWhich;
+    }
+
+    private async void OnUndo(object sender, RoutedEventArgs e)
+    {
+        if (_lastResult is not { } result) return;
+        var batch = (await Task.Run(() => App.State.Holding.Batches())).FirstOrDefault(m => m.BatchId == result.BatchId);
+        if (batch is null) return;
+        var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
+        UndoButton.IsEnabled = false;
+        BackButton.IsEnabled = false;
+        var before = ResultText.Text;
+        var progress = new Progress<int>(n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count));
+        var back = await Task.Run(() => App.State.Holding.Restore(batch, conflict, progress: progress));
+        ResultText.Text = before + Environment.NewLine + Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
+        UndoButton.Visibility = Visibility.Collapsed;
+        UndoButton.IsEnabled = true;
+        BackButton.IsEnabled = true;
+        App.State.NotifyHolding();
+    }
+
+    // ----- Holding area and log ---------------------------------------------------------------------------------------
+
+    private async Task ShowHoldingAsync()
+    {
+        var t = Texts.Current;
+        var (batches, expired) = await Task.Run(() => (App.State.Holding.Batches(), App.State.ExpiredHeld()));
+        HeldList.ItemsSource = batches.Select(b => new HeldRow(b, t.HoldingBatchLine(b.Made, b.Drive, b.Files.Count, SizeFormat.Bytes(b.Bytes)))).ToList();
+        HeldList.Visibility = batches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HoldingEmpty.Visibility = batches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ConflictRow.Visibility = batches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _expired = expired;
+        ExpiredText.Text = expired.Count == 0 ? "" : t.ExpiredCard(expired.Count, SizeFormat.Bytes(expired.Sum(b => b.Bytes)), App.State.HoldingDays);
+        ExpiredCard.Visibility = expired.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (App.State.Reconciled is { Count: > 0 } found)
+        {
+            var all = found.SelectMany(f => f.Results).ToList();
+            ReconciledNote.Text = t.Reconciled(DateTimeOffset.Now, all.Count(r => r.Outcome == Outcome.Done), all.Count(r => r.Outcome != Outcome.Done));
+            ReconciledNote.Visibility = Visibility.Visible;
+            App.State.Reconciled = []; // shown once
+        }
+        if (LogText.Visibility == Visibility.Visible) LogText.Text = LogSummary(t);
+    }
+
+    private IReadOnlyList<HoldingManifest> _expired = [];
+
+    private async void OnExpiredRemove(object sender, RoutedEventArgs e)
+    {
+        var listed = _expired; // exactly the listed batches (Q36 A), even if another expires meanwhile
+        if (listed.Count == 0) return;
+        ExpiredRemove.IsEnabled = false;
+        var total = listed.Sum(b => b.Files.Count);
+        var removed = await Task.Run(() => App.State.Holding.Remove(listed, Working(total)));
+        ExpiredRemove.IsEnabled = true;
+        HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
+        App.State.NotifyHolding();
+    }
+
+    /// <summary>"Working: n of total files…" in the holding area's result line while a restore or removal runs.</summary>
+    private Progress<int> Working(int total) => new(n => HoldingResult.Text = Texts.Current.Working(n, total));
+
+    private static HeldRow? RowOf(object sender) => (sender as FrameworkElement)?.DataContext as HeldRow;
+
+    private async void OnRestoreHeld(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is not { } row) return;
+        var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
+        HeldList.IsEnabled = false;
+        var back = await Task.Run(() => App.State.Holding.Restore(row.Batch, conflict, progress: Working(row.Batch.Files.Count)));
+        HeldList.IsEnabled = true;
+        HoldingResult.Text = Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
+        App.State.NotifyHolding();
+    }
+
+    private void OnRemoveHeld(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is { } row) row.Confirm = true;
+    }
+
+    private void OnRemoveHeldNo(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is { } row) row.Confirm = false;
+    }
+
+    private async void OnRemoveHeldYes(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is not { } row) return;
+        HeldList.IsEnabled = false;
+        var removed = await Task.Run(() => App.State.Holding.Remove([row.Batch], Working(row.Batch.Files.Count)));
+        HeldList.IsEnabled = true;
+        HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
+        App.State.NotifyHolding();
+    }
+
+    private void OnShowLog(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var show = LogText.Visibility != Visibility.Visible;
+        LogText.Text = show ? LogSummary(t) : "";
+        LogText.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        LogButton.Content = show ? t.HideLog : t.ShowLog;
+    }
+
+    /// <summary>The log shown inside Cetox (no other program is started, L-01): one line per batch, newest first.</summary>
+    private static string LogSummary(TextSet t)
+    {
+        var lines = ActionLogFormat.Parse(App.State.ActionLog.ReadAll());
+        var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        var shown = lines.Where(l => l.Type is "finished" or "reconciled").Reverse().Take(200).Select(l =>
+        {
+            var results = l.Results ?? [];
+            var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : l.Note ?? "";
+            if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
+            var done = results.Count(r => r.Outcome == Outcome.Done);
+            return t.LogLine(l.Time, what, results.Count, $"{done:N0} ✓ · {results.Count - done:N0} —");
+        }).ToList();
+        return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);
     }
 }

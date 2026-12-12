@@ -1,7 +1,7 @@
 # Roadmap
 
 Confirmed 2026-12-07 (D-012); rearranged 2026-12-07 at the owner's request (D-017): **every scan and report feature
-comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing on the PC changes until 0.5.
+comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing on the PC changes until 0.5. 0.5.0 (safe cleaning) built 2026-12-12; 0.6–0.9 ship together as 0.9.0 (D-046).
 
 | Version | Theme | Contents | Why in this order |
 | --- | --- | --- | --- |

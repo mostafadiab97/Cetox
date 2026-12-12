@@ -37,7 +37,7 @@ public sealed class ContrastTests
         (string Text, string Stack)[] solid =
         [
             ("Ink", "Paper"), ("Muted", "Paper"), ("Label", "Paper"), ("Attention", "Paper"),
-            ("Ink", "Card"), ("Muted", "Card"), ("Label", "Card"), ("Ink", "Hover>Card"),
+            ("Ink", "Card"), ("Muted", "Card"), ("Label", "Card"), ("Ink", "Hover>Card"), ("Ink", "NavSelected>Card"),
             ("Ink", "CardFace"), ("Muted", "CardFace"), ("Label", "CardFace"),
             ("Attention", "CardFace"), ("Problem", "CardFace"), ("Fine", "CardFace"),
             ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("Label", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),

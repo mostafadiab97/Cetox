@@ -254,6 +254,73 @@ public sealed record TextSet
     public required string FindingCleanupDetail { get; init; }
     public required string CleanupReportHeading { get; init; }
     public required string LooksOnlyNote { get; init; }
+
+    // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
+    public required string CleanupActNote { get; init; }
+    public required Func<string, string> TickPlace { get; init; }
+    public required string ReviewButton { get; init; }
+    public required Func<int, string, string> TickedSummary { get; init; }
+    public required string ReviewHeading { get; init; }
+    public required string ReviewListing { get; init; }
+    public required Func<int, string, int, string> ReviewSummary { get; init; }
+    public required string ReviewNothing { get; init; }
+    public required string SaveList { get; init; }
+    public required Func<string, string> ListSaved { get; init; }
+    public required string WayHeading { get; init; }
+    public required Func<string, string, int, string> WayHolding { get; init; }
+    public required string WayHoldingNone { get; init; }
+    public required string WayRecycle { get; init; }
+    public required string WayRecycleNone { get; init; }
+    public required string WayPermanent { get; init; }
+    public required string WhyNoOtherDrive { get; init; }
+    public required Func<string, string> WhyOtherDrivesFull { get; init; }
+    public required string WhyNothingFits { get; init; }
+    public required string RememberWay { get; init; }
+    public required string HoldingDriveLabel { get; init; }
+    public required Func<string, string> AppOpenNote { get; init; }
+    public required Func<string, string, string> ActHolding { get; init; }
+    public required Func<string, string> ActRecycle { get; init; }
+    public required Func<string, string> ActPermanent { get; init; }
+    public required string ActChoose { get; init; }
+    public required string Back { get; init; }
+    public required Func<int, int, string> Working { get; init; }
+    public required string ResultHeading { get; init; }
+    public required Func<int, string, string, string> ResultHeld { get; init; }
+    public required Func<int, string, string> ResultRecycled { get; init; }
+    public required Func<int, string, string> ResultDeleted { get; init; }
+    public required Func<Cetox.Core.Actions.Outcome, int, string> ResultLeft { get; init; }
+    public required Func<string, long, string> FreedMeasured { get; init; }
+    public required string ShowWhich { get; init; }
+    public required string HideWhich { get; init; }
+    public required string RestoreBatch { get; init; }
+    public required string LogIncomplete { get; init; }
+    public required string NotStartedLog { get; init; }
+    public required Func<string, string> NotStartedHolding { get; init; }
+    public required string HoldingHeading { get; init; }
+    public required string HoldingEmpty { get; init; }
+    public required Func<DateTimeOffset, string, int, string, string> HoldingBatchLine { get; init; }
+    public required string Restore { get; init; }
+    public required string RemoveNow { get; init; }
+    public required Func<int, string, string> RemoveConfirm { get; init; }
+    public required string RemoveYes { get; init; }
+    public required string Keep { get; init; }
+    public required string RestoreConflictLabel { get; init; }
+    public required string RestoreKeepBoth { get; init; }
+    public required string RestoreSkip { get; init; }
+    public required Func<int, int, string> RestoredResult { get; init; }
+    public required Func<int, int, string> RemovedResult { get; init; }
+    public required Func<int, string, int, string> ExpiredCard { get; init; }
+    public required string RemoveExpired { get; init; }
+    public required string ShowLog { get; init; }
+    public required string HideLog { get; init; }
+    public required string LogEmpty { get; init; }
+    public required Func<Cetox.Core.Actions.RemoveWay, string> WayName { get; init; }
+    public required Func<DateTimeOffset, string, int, string, string> LogLine { get; init; }
+    public required Func<DateTimeOffset, int, int, string> Reconciled { get; init; }
+    public required string HoldingDaysLabel { get; init; }
+    public required Func<int, string> HoldingDaysChoice { get; init; }
+    public required Func<int, string> FindingHeldTitle { get; init; }
+    public required Func<string, int, string> FindingHeldDetail { get; init; }
     // Space history and warnings (0.4)
     public required Func<string, string, string> FindingDropTitle { get; init; }
     public required string FindingDropDetail { get; init; }
@@ -637,6 +704,86 @@ public static class Texts
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
         LooksOnlyNote = "This version only looks. Removing, with your approval and a choice of Recycle Bin or holding area, comes in a later version.",
+        CleanupActNote = "Places marked Safe can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how.",
+        TickPlace = name => $"Clean {name}",
+        ReviewButton = "Review…",
+        TickedSummary = (places, size) => places == 1 ? $"1 place ticked, {size}" : $"{places} places ticked, {size}",
+        ReviewHeading = "Review before anything is removed",
+        ReviewListing = "Listing the files…",
+        ReviewSummary = (files, size, places) => $"{files:N0} files, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone.",
+        ReviewNothing = "These places hold no files that can be removed now.",
+        SaveList = "Save list as text…",
+        ListSaved = file => $"List saved: {file}",
+        WayHeading = "How to remove them",
+        WayHolding = (drive, windowsDrive, days) => $"Holding area on drive {drive} — the space on {windowsDrive} comes free now, and you can restore everything for {days} days.",
+        WayHoldingNone = "Holding area: no other fixed drive has room for this batch.",
+        WayRecycle = "Recycle Bin: you can restore from Windows' Recycle Bin; the space comes free when the bin is emptied.",
+        WayRecycleNone = "Recycle Bin: it has no room for this batch, so Windows would delete part of it for good.",
+        WayPermanent = "Delete permanently: the space comes free now; there is no way back.",
+        WhyNoOtherDrive = "This PC has no other fixed drive for a holding area, so the Recycle Bin is pre-selected.",
+        WhyOtherDrivesFull = size => $"No other fixed drive has {size} free and a reserve left, so the Recycle Bin is pre-selected.",
+        WhyNothingFits = "Neither a holding area nor the Recycle Bin can take this batch. Choose a way yourself, or tick fewer places.",
+        RememberWay = "Remember my choice (holding area or Recycle Bin)",
+        HoldingDriveLabel = "Drive for the holding area",
+        AppOpenNote = app => $"{app} is open: files it is using will be left alone. Close it first to clean more.",
+        ActHolding = (size, drive) => $"Move {size} to the holding area on {drive}",
+        ActRecycle = size => $"Move {size} to the Recycle Bin",
+        ActPermanent = size => $"Delete {size} permanently",
+        ActChoose = "Choose a way first",
+        Back = "Back",
+        Working = (done, total) => $"Working: {done:N0} of {total:N0} files…",
+        ResultHeading = "Done",
+        ResultHeld = (n, size, drive) => $"Moved {n:N0} files ({size}) to the holding area on drive {drive}.",
+        ResultRecycled = (n, size) => $"In the Recycle Bin: {n:N0} files, {size}. To undo, open the Recycle Bin and choose Restore.",
+        ResultDeleted = (n, size) => $"Deleted: {n:N0} files, {size}.",
+        ResultLeft = (o, n) => o switch
+        {
+            Cetox.Core.Actions.Outcome.SkippedChanged => $"Changed since the review, left alone: {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedInUse => $"In use by another program, left alone: {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGuard => $"Refused by Cetox's own safety check, left alone: {n:N0}. This should not happen: please send the report.",
+            Cetox.Core.Actions.Outcome.SkippedNoRoom => $"The holding drive became full, left alone: {n:N0}",
+            Cetox.Core.Actions.Outcome.Stopped => $"Not reached before Stop, left alone: {n:N0}",
+            _ => $"Windows refused, left alone: {n:N0}",
+        },
+        FreedMeasured = (drive, delta) => delta >= 0
+            ? $"{drive} has {SizeFormat.Bytes(delta)} more free space now (measured)."
+            : $"Free space on {drive} went down by {SizeFormat.Bytes(-delta)} while Cetox worked (other programs write to the disk too).",
+        ShowWhich = "Show which",
+        HideWhich = "Hide the list",
+        RestoreBatch = "Restore this batch",
+        LogIncomplete = "The closing line of the action log could not be written; the full list was written before the first file.",
+        NotStartedLog = "Nothing was removed: Cetox could not write its action log first. Is the disk full?",
+        NotStartedHolding = drive => $"Nothing was removed: Cetox could not prepare the holding area on {drive}.",
+        HoldingHeading = "Holding area",
+        HoldingEmpty = "Nothing is in the holding area.",
+        HoldingBatchLine = (made, drive, files, size) => $"{made.ToLocalTime():d MMM, HH:mm} · {drive} · {files:N0} files · {size}",
+        Restore = "Restore",
+        RemoveNow = "Remove now",
+        RemoveConfirm = (files, size) => $"Remove {files:N0} files ({size}) for good?",
+        RemoveYes = "Remove for good",
+        Keep = "Keep",
+        RestoreConflictLabel = "When a new file has the same name",
+        RestoreKeepBoth = "Keep both (restored copy renamed)",
+        RestoreSkip = "Leave that file held",
+        RestoredResult = (done, left) => left == 0 ? $"Restored: {done:N0} files." : $"Restored: {done:N0} files. Still held: {left:N0} (see the reasons in the log).",
+        RemovedResult = (done, left) => left == 0 ? $"Removed for good: {done:N0} files." : $"Removed for good: {done:N0} files. Still held: {left:N0}.",
+        ExpiredCard = (batches, size, days) => $"{(batches == 1 ? "1 batch" : $"{batches} batches")} in the holding area {(batches == 1 ? "is" : "are")} older than {days} days ({size}).",
+        RemoveExpired = "Remove them",
+        ShowLog = "Show log",
+        HideLog = "Hide log",
+        LogEmpty = "Nothing has been removed yet.",
+        WayName = w => w switch
+        {
+            Cetox.Core.Actions.RemoveWay.HoldingArea => "Holding area",
+            Cetox.Core.Actions.RemoveWay.RecycleBin => "Recycle Bin",
+            _ => "Deleted permanently",
+        },
+        LogLine = (time, what, files, outcome) => $"{time.ToLocalTime():d MMM yyyy, HH:mm} · {what} · {files:N0} files · {outcome}",
+        Reconciled = (time, done, left) => $"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {done:N0} files were removed, {left:N0} were left alone. The log has the details.",
+        HoldingDaysLabel = "Keep files in the holding area for",
+        HoldingDaysChoice = d => d == 1 ? "1 day" : $"{d} days",
+        FindingHeldTitle = batches => batches == 1 ? "1 batch in the holding area is due" : $"{batches} batches in the holding area are due",
+        FindingHeldDetail = (size, days) => $"Kept for {days} days: {size}. Review them on Clean up and remove them with one click.",
         FindingDropTitle = (drive, lost) => $"{drive} lost {lost} of free space in a week",
         FindingDropDetail = "At this pace the drive fills up soon. A scan shows what grew.",
         HistoryHeading = drive => $"Free space on {drive}, last 30 days",

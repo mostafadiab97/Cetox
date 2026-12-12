@@ -28,6 +28,28 @@ public sealed class AppState
     public event Action? WarnLevelChanged;
     public void NotifyWarnLevel() => WarnLevelChanged?.Invoke();
 
+    /// <summary>The action log of this PC (Q37 A) and the holding area on its drives (0.5).</summary>
+    public ActionLogFile ActionLog { get; } = ActionLogFile.ForCurrentUser();
+
+    public HoldingStore Holding => new(ActionLog);
+
+    /// <summary>Raised after a batch, a restore or a removal, so the Overview and the Clean up page redraw.</summary>
+    public event Action? HoldingChanged;
+    public void NotifyHolding() => HoldingChanged?.Invoke();
+
+    public int HoldingDays => Cetox.Core.Actions.HoldingExpiry.Days(Settings.Load().HoldingDays);
+
+    /// <summary>Held batches older than the kept days, read on demand (a few small files).</summary>
+    public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld()
+    {
+        var all = Holding.Batches();
+        var due = Cetox.Core.Actions.HoldingExpiry.Expired(all.Select(m => m.Batch), DateTimeOffset.Now, HoldingDays).Select(b => b.Id).ToHashSet();
+        return all.Where(m => due.Contains(m.BatchId)).ToList();
+    }
+
+    /// <summary>Batches Cetox stopped in the middle of, worked out at start (shown once on Clean up).</summary>
+    public IReadOnlyList<(string Batch, IReadOnlyList<Cetox.Core.Actions.FileResult> Results)> Reconciled { get; set; } = [];
+
     /// <summary>The last look was stopped before the end (the report says so; review 0.3, 14).</summary>
     public bool CleanupStopped { get; private set; }
 

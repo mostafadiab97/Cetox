@@ -22,9 +22,14 @@ public static class Findings
 
     public static IReadOnlyList<Finding> Build(TextSet t, IReadOnlyList<DriveFacts> drives, IReadOnlyList<StartupItem>? startup,
         IReadOnlyList<StatusCheck>? status = null, IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? cleanup = null,
-        int warnPercent = Cetox.Core.Watch.SpaceWarning.DefaultPercent, Cetox.Core.Watch.SpaceHistory? history = null, DateTimeOffset? now = null)
+        int warnPercent = Cetox.Core.Watch.SpaceWarning.DefaultPercent, Cetox.Core.Watch.SpaceHistory? history = null, DateTimeOffset? now = null,
+        IReadOnlyList<Cetox.Core.Actions.HeldBatch>? expiredHeld = null, int heldDays = Cetox.Core.Actions.HoldingExpiry.DefaultDays)
     {
         var list = new List<Finding>();
+        // Held batches past their days (Q36 A): pointed out first, removed only after one click on Clean up.
+        if (expiredHeld is { Count: > 0 })
+            list.Add(new Finding(FindingLevel.Attention, t.FindingHeldTitle(expiredHeld.Count),
+                t.FindingHeldDetail(SizeFormat.Bytes(expiredHeld.Sum(b => b.Bytes)), heldDays), FindingTarget.Cleanup, t.ReviewAction, null));
         if (history is not null)
         {
             // Early warning (FR-02): free space falling fast, before the drive is below the warning level.

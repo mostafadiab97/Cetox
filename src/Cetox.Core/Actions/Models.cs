@@ -1,0 +1,68 @@
+namespace Cetox.Core.Actions;
+
+/// <summary>How a batch is removed (FR-11, P-001): the user picks one per batch; one is pre-selected (D-040, D-044).</summary>
+public enum RemoveWay
+{
+    /// <summary>Moved to Cetox's holding area on another fixed drive: restorable for the kept days, space on C: freed now.</summary>
+    HoldingArea,
+    /// <summary>Windows' Recycle Bin: restorable from Windows; space comes free when the bin is emptied.</summary>
+    RecycleBin,
+    /// <summary>Deleted at once. Never pre-selected.</summary>
+    Permanent,
+}
+
+/// <summary>One file of a batch, exactly as the user saw it in the review list.</summary>
+/// <param name="Path">Full Windows path.</param>
+/// <param name="Size">Bytes at review time.</param>
+/// <param name="ChangedUtc">Last write time (UTC) at review time.</param>
+/// <param name="PlaceId">The catalog place it belongs to.</param>
+/// <param name="Root">The place's folder: the file must lie strictly inside it.</param>
+public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, string PlaceId, string Root);
+
+/// <summary>
+/// A batch: the files the user saw listed and the way chosen. Nothing outside <see cref="Files"/> is ever touched.
+/// <see cref="Confirmed"/> is set only by the review sheet's action button; the runner refuses anything else.
+/// </summary>
+public sealed record CleanupPlan(string Id, RemoveWay Way, string? HoldingDrive, IReadOnlyList<PlannedFile> Files,
+    DateTimeOffset Made, bool Confirmed = false)
+{
+    public long Bytes => Files.Sum(f => f.Size);
+
+    /// <summary>A short id: date and time plus four random hex digits, safe as a folder name.</summary>
+    public static string NewId(DateTimeOffset now) =>
+        now.UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "-" +
+        Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(2)).ToLowerInvariant();
+}
+
+/// <summary>What happened to one file. Every planned file ends with exactly one (never fail silently).</summary>
+public enum Outcome
+{
+    /// <summary>Removed in the chosen way (held, in the Recycle Bin or deleted).</summary>
+    Done,
+    /// <summary>Different from the review (size, time, gone, now a link): left alone.</summary>
+    SkippedChanged,
+    /// <summary>Open in another program after two short retries: left alone, never forced (L-03).</summary>
+    SkippedInUse,
+    /// <summary>Refused by the safety guard: a bug in Cetox if it ever happens; left alone and reported.</summary>
+    SkippedGuard,
+    /// <summary>The holding drive became full: this and the rest of the batch left alone (L-04).</summary>
+    SkippedNoRoom,
+    /// <summary>The user pressed Stop before this file: left alone.</summary>
+    Stopped,
+    /// <summary>Windows refused for another reason (given): left alone as far as Cetox can tell.</summary>
+    Failed,
+}
+
+public sealed record FileResult(string Path, long Size, Outcome Outcome, string? Reason = null, string? HeldAt = null);
+
+/// <summary>The result of a batch. <see cref="LogComplete"/> is false when the closing log line could not be written
+/// (the user is told; the opening line with the full list was written before the first file).</summary>
+public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<FileResult> Files, bool Started, bool LogComplete)
+{
+    public int Count(Outcome o) => Files.Count(f => f.Outcome == o);
+    public long Bytes(Outcome o) => Files.Where(f => f.Outcome == o).Sum(f => f.Size);
+
+    /// <summary>Nothing was done because the opening log line could not be written (for example a full disk).</summary>
+    public static BatchResult NotStarted(CleanupPlan plan) =>
+        new(plan.Id, plan.Way, plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Stopped, "log")).ToList(), Started: false, LogComplete: false);
+}
