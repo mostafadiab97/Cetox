@@ -2,6 +2,24 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 16:25 — owner's 0.5.0 test: 10/10 passed, one crash, one wish
+
+- [ ] **19. Crash: Cetox closed by itself in step 9** (Holding area → Remove now → Remove for good, 16:12). The removal
+  itself finished (log: "removed from the holding area · 6 files · 6 ✓ · 0 —"). Find the cause: read the code path,
+  reproduce in an automatic test, fix, explain the cause in 1–2 sentences. The owner is asked for the Windows event
+  (".NET Runtime" / "Application Error" at 16:12); if he sends it, the Project Lead passes it on here with personal
+  paths removed. **If the cause can leave files half-moved or lose a log line, fix it as 0.5.1 at once** and say so;
+  otherwise it goes into 0.9.0. Also make a crash never pass silently: unhandled exceptions are written to a local
+  log (no personal data in anything that leaves the PC) and Cetox says on the next start that it closed unexpectedly.
+- [ ] **20. Log lines must say why files were not done.** The owner's log: "Holding area D: · 21,021 files · 2,312 ✓ ·
+  18,709 —" then "Recycle Bin · 15 files · 10 ✓ · 5 —". Most likely files in use (Chrome was open), but the line
+  does not say. Show the reasons in the line or one click away (in use, access denied, changed since review …), and
+  check that the result screen of that batch said the same. If 18,709 skipped files are not all "in use", treat it
+  as a bug.
+- [ ] **21. Holding area to the top (owner).** The Holding area card is buried at the bottom of Clean up. Move it to
+  the top of the page when it holds anything (empty: a short line, or hidden); keep keyboard order and screen-reader
+  order the same as the visual order. Into 0.9.0 (or 0.5.1 if item 19 makes one).
+
 ## 2026-12-12, 13:15 — protect updates (owner, Q41 A, D-048)
 
 - [ ] **17. First, before more 0.9 work: safer updates, released inside 0.9.0** (or sooner as 0.5.1 if it is ready

@@ -11,7 +11,7 @@ Updated: 2026-12-10, evening
 
 ## Open with the owner
 
-- Owner tested 0.4.0 (2026-12-12): 5/5 passed; notes go into 0.4.1.
+- Owner tested 0.5.0 (2026-12-12): 10/10 passed; crash after "Remove for good", unexplained skipped files, holding area card to the top (inbox 19–21).
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 - Settled: Q33 logo style, by the owner with Brand directly (D-039); Q34–Q37 for 0.5 (D-040).
 
