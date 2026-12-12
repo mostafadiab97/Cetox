@@ -40,13 +40,13 @@ public sealed class ContrastTests
             ("Ink", "Card"), ("Muted", "Card"), ("Label", "Card"), ("Ink", "Hover>Card"),
             ("Ink", "CardFace"), ("Muted", "CardFace"), ("Label", "CardFace"),
             ("Attention", "CardFace"), ("Problem", "CardFace"), ("Fine", "CardFace"),
-            ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),
+            ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("Label", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),
             ("OnAccent", "Accent"), ("Ink", "Button2>Paper"), ("Ink", "Button2>CardFace"), ("Ink", "AttentionSoft"),
             ("BannerInk", "Banner"), ("BannerText", "Banner"), ("PillInk", "PillBack>Banner"),
         ];
         (string Text, string Stack)[] glass =
         [
-            ("Ink", "SidebarGlass"), ("NavInk", "SidebarGlass"), ("NavInk", "Hover>SidebarGlass"),
+            ("Ink", "SidebarGlass"), ("NavInk", "SidebarGlass"), ("Label", "SidebarGlass"), ("NavInk", "Hover>SidebarGlass"),
             ("OnNavSelected", "NavSelected>SidebarGlass"),
             ("Ink", "PaperGlass"), ("Muted", "PaperGlass"), ("Label", "PaperGlass"), ("Attention", "PaperGlass"),
             ("Ink", "Button2>PaperGlass"),
