@@ -2,6 +2,23 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 09:50 — after 0.5.0: one release 0.9.0 (owner, D-046)
+
+- [ ] **15. Plan and build 0.6 + 0.7 + 0.8 + 0.9 as one release, 0.9.0.** Only after 0.5.0 is green and handed to the
+  owner (0.7 builds on the 0.5 holding area). Arabic (0.10) is postponed.
+  - Contents: the roadmap rows 0.6 (startup apps off/on, stop heavy apps, with undo), 0.7 (duplicates, uninstall
+    leftovers, caches through the holding area), 0.8 (admin actions through one Windows elevation prompt per approved
+    batch; never store or see credentials), 0.9 (official Windows switches only, with undo; organization-locked
+    settings untouched). Requirements FR-14..FR-17.
+  - Branch `v0.9`; each part on its own branch and merged into `v0.9` only when its tests are green, so a late
+    problem in one part does not hold the others. Write the plan first as `docs/reviews/2026-12-12-plan-0.9.md`; put
+    product questions under "Needs the owner" early, all at once, recommended option first.
+  - Every safety rule in `CLAUDE.md` stays: scan → report → approval → action, undo where promised, log, never fail
+    silently, antivirus-safe (no cmd/powershell, documented APIs). Helper review on the frozen commit, security
+    review included (admin actions).
+  - **Checklist of at most 20 steps** (owner, for this release), grouped by part.
+  - Do not publish; report when green.
+
 ## 2026-12-12, 09:45 — one release: 0.5.0 (owner)
 
 - [ ] **13. Change of plan (D-045): no separate 0.4.1. Items 9, 10 and 11 go into 0.5.0**, together with the 0.5 work

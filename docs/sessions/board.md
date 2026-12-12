@@ -17,4 +17,4 @@ Updated: 2026-12-10, evening
 
 ## Current versions
 
-- Released: 0.4.0 (2026-12-10, new look + 0.3.1 fixes). Next: 0.5 (first deleting version, alone, D-041).
+- Released: 0.4.0. Next: 0.5.0 (safe cleaning + 0.4.1 items, D-045), then 0.9.0 (0.6–0.9 together, D-046). Arabic postponed.
