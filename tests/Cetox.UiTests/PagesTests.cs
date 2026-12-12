@@ -133,6 +133,83 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Finds an element by its id, waiting up to 10 s: a page's controls appear only after its tab is shown.</summary>
+    /// <summary>
+    /// Owner's 0.4.0 test, step 2: with "System" chosen, Cetox must repaint at once when Windows switches between light
+    /// and dark; in 0.4.0 he had to restart it. Black-box: Windows' app mode is switched the way Settings does it (the
+    /// registry value, then the settings-change broadcast) and the window's own pixels are read. The runner's setting is
+    /// put back afterwards. Lives in this class so it never runs beside the page test.
+    /// </summary>
+    [Fact]
+    public void Follows_Windows_light_and_dark_while_open()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        using var personalize = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+        var before = personalize.GetValue("AppsUseLightTheme");
+        UseSystemTheme(); // an earlier run may have saved "Light" or "Dark" as the user's choice
+        try
+        {
+            SetAppsLight(personalize, true);
+            _app = Application.Launch(new ProcessStartInfo(exe));
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Thread.Sleep(1500);
+            Assert.True(SidebarBrightness(window) > 0.6, $"light at start: brightness {SidebarBrightness(window):0.00}");
+
+            SetAppsLight(personalize, false);
+            WaitUntil(() => SidebarBrightness(window) < 0.4, 10); // dark without a restart
+            SetAppsLight(personalize, true);
+            WaitUntil(() => SidebarBrightness(window) > 0.6, 10); // and back
+        }
+        finally
+        {
+            if (before is int value) personalize.SetValue("AppsUseLightTheme", value, Microsoft.Win32.RegistryValueKind.DWord);
+            else personalize.DeleteValue("AppsUseLightTheme", throwOnMissingValue: false);
+            Broadcast();
+        }
+    }
+
+    private static void UseSystemTheme()
+    {
+        var file = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
+        if (!File.Exists(file)) return;
+        var json = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))?.AsObject();
+        if (json is null || !json.ContainsKey("Theme")) return;
+        json.Remove("Theme");
+        File.WriteAllText(file, json.ToJsonString());
+    }
+
+    private static void SetAppsLight(Microsoft.Win32.RegistryKey personalize, bool light)
+    {
+        personalize.SetValue("AppsUseLightTheme", light ? 1 : 0, Microsoft.Win32.RegistryValueKind.DWord);
+        Broadcast();
+    }
+
+    /// <summary>What Windows' Settings app sends after changing the mode.</summary>
+    private static void Broadcast() =>
+        _ = SendMessageTimeout(new IntPtr(0xFFFF), 0x001A, IntPtr.Zero, "ImmersiveColorSet", 0x0002, 5000, out _);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr wParam, string lParam, uint flags, uint timeout, out IntPtr result);
+
+    /// <summary>Mean brightness (0..1) of the menu column, below the update bar: light look about 0.9, dark about 0.2.</summary>
+    private static double SidebarBrightness(Window window)
+    {
+        using var shot = Capture.Element(window);
+        var bitmap = shot.Bitmap;
+        double sum = 0;
+        var n = 0;
+        for (var x = 20; x < Math.Min(190, bitmap.Width); x += 10)
+            for (var y = bitmap.Height / 2; y < bitmap.Height - 20; y += 10)
+            {
+                var p = bitmap.GetPixel(x, y);
+                sum += (0.2126 * p.R + 0.7152 * p.G + 0.0722 * p.B) / 255;
+                n++;
+            }
+        return n == 0 ? 0 : sum / n;
+    }
+
     private static AutomationElement Find(Window window, string id, int seconds = 10)
     {
         AutomationElement? found = null;
