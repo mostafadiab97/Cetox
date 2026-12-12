@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cetox PC — an honest PC health tool for Windows</title>
+<meta name="description" content="Cetox PC shows what fills your C: drive and what slows your PC, explains it in plain words, and changes nothing without your approval. Free to download for Windows 10 and 11.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#E2EFFB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A2440" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Cetox PC — Feeling C sick? Cetox.">
+<meta property="og:description" content="An honest PC health tool for Windows: it finds what makes a PC heavy or broken, explains it in plain words, and changes nothing without your approval.">
+<meta property="og:type" content="website">
+<link rel="icon" href="img/favicon.ico" sizes="any">
+<link rel="icon" href="img/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<!-- Cetox PC website. __REPO__ is replaced with the repository (owner/name) when the site is published (pages.yml).
+     One file, no outside requests: no web fonts, no analytics, no cookies.
+     Colours are the app's own (brand-sheet.md, Theme/Light.xaml and Dark.xaml of 0.5.0). -->
+<style>
+  :root {
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --base: #E2EFFB; --cloud1: #A9D4FF; --cloud2: #C9E2FF; --cloud3: #B4EBF8;
+    --glass: rgba(244, 249, 254, .60); --card: rgba(255, 255, 255, .72); --line: #D6E4F2; --bar: rgba(232, 244, 255, .72);
+    --ink: #0E2747; --muted: #46607F; --label: #36506F;
+    --accent: #1A6BC9; --on-accent: #FFFFFF; --accent-soft: rgba(30, 130, 230, .11); --accent-ink: #0F4F9E;
+    --button2: rgba(255, 255, 255, .66); --button2-line: #6683A9;
+    --fine: #17723A; --fine-soft: #DDF1E3; --attention: #A84B05; --attention-soft: #FCE9D2;
+    --shadow: 0 1px 2px rgba(30, 100, 190, .06), 0 10px 30px rgba(30, 100, 190, .10);
+    --focus: #1A6BC9; --solid: #F4F9FE;
+    --coconut-light: block; --coconut-dark: none;
+  }
+  /* Dark: the app's blue-slate. Follows Windows/the browser unless the visitor picks Light or Dark at the top. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --base: #1A2440; --cloud1: #2B4C8C; --cloud2: #3B3F86; --cloud3: #1E6B86;
+      --glass: rgba(33, 58, 94, .60); --card: rgba(46, 69, 115, .72); --line: #3D5584; --bar: rgba(37, 52, 90, .72);
+      --ink: #F3F8FC; --muted: #C3CFE0; --label: #CBD6E6;
+      --accent: #4CCBEA; --on-accent: #0C142B; --accent-soft: rgba(76, 203, 234, .18); --accent-ink: #BDF1FB;
+      --button2: rgba(255, 255, 255, .08); --button2-line: #8EA3C4;
+      --fine: #6FD39A; --fine-soft: #385C79; --attention: #F7BA5E; --attention-soft: #4E566C;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 10px 30px rgba(0, 0, 0, .22);
+      --focus: #81EAFF; --solid: #213A5E;
+      --coconut-light: none; --coconut-dark: block;
+    }
+  }
+  :root[data-theme="dark"] {
+    --base: #1A2440; --cloud1: #2B4C8C; --cloud2: #3B3F86; --cloud3: #1E6B86;
+    --glass: rgba(33, 58, 94, .60); --card: rgba(46, 69, 115, .72); --line: #3D5584; --bar: rgba(37, 52, 90, .72);
+    --ink: #F3F8FC; --muted: #C3CFE0; --label: #CBD6E6;
+    --accent: #4CCBEA; --on-accent: #0C142B; --accent-soft: rgba(76, 203, 234, .18); --accent-ink: #BDF1FB;
+    --button2: rgba(255, 255, 255, .08); --button2-line: #8EA3C4;
+    --fine: #6FD39A; --fine-soft: #385C79; --attention: #F7BA5E; --attention-soft: #4E566C;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 10px 30px rgba(0, 0, 0, .22);
+    --focus: #81EAFF; --solid: #213A5E;
+    --coconut-light: none; --coconut-dark: block;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; font-family: var(--font); font-size: 17px; line-height: 1.6; color: var(--ink); background: var(--base);
+         -webkit-font-smoothing: antialiased; }
+  /* Cetox's own background, like inside the app: soft clouds that never move. */
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(60% 70% at 15% 20%, var(--cloud1) 0%, transparent 60%),
+                radial-gradient(50% 60% at 85% 30%, var(--cloud2) 0%, transparent 60%),
+                radial-gradient(60% 60% at 60% 95%, var(--cloud3) 0%, transparent 60%), var(--base); }
+  img { max-width: 100%; height: auto; display: block; }
+  a { color: var(--accent-ink); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 8px; z-index: 10; }
+  .skip:focus { left: 12px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .only-light { display: var(--coconut-light); } .only-dark { display: var(--coconut-dark); }
+  picture.only-light, picture.only-dark { display: none; }
+  img.only-light { display: var(--coconut-light); } img.only-dark { display: var(--coconut-dark); }
+
+  /* Glass: see-through with blur where the browser supports it, solid otherwise. */
+  .glass { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.3); backdrop-filter: blur(24px) saturate(1.3); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  /* Solid when the visitor's system asks for less transparency (like the app with transparency effects off). */
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .card, header.top, .file { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+
+  /* Top bar */
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--bar); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+               border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 18px; }
+  .brand img { width: 34px; height: 34px; }
+  nav.links { display: flex; gap: 4px; margin-left: 12px; }
+  nav.links a { color: var(--ink); text-decoration: none; font-size: 15px; padding: 6px 10px; border-radius: 8px; }
+  nav.links a:hover { background: var(--accent-soft); }
+  .mode { margin-left: auto; display: flex; background: var(--accent-soft); border-radius: 10px; padding: 3px; }
+  .mode button { font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--ink); padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+  .mode button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); font-weight: 600; }
+  .mode[hidden] { display: none; }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; font-size: 16px;
+         text-decoration: none; border: 1px solid transparent; }
+  .btn.primary { background: var(--accent); color: var(--on-accent); }
+  .btn.secondary { background: var(--button2); color: var(--ink); border-color: var(--button2-line); }
+  .btn.small { height: 36px; padding: 0 14px; font-size: 14px; }
+  .top .btn { margin-left: 8px; }
+
+  /* Hero */
+  .hero { padding: 64px 0 40px; }
+  .hero .card { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; padding: 44px 48px; overflow: hidden; position: relative; }
+  .hero .coconut { width: 280px; justify-self: center; }
+  .eyebrow { font-weight: 700; font-size: 15px; letter-spacing: .02em; color: var(--accent-ink); margin: 0 0 6px; }
+  h1 { font-family: var(--display); font-size: clamp(38px, 5.5vw, 60px); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 14px; }
+  .lead { font-size: 20px; color: var(--muted); margin: 0 0 24px; max-width: 34em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .fineprint { font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+
+  section { padding: 48px 0; }
+  h2 { font-family: var(--display); font-size: clamp(28px, 3.6vw, 38px); line-height: 1.15; letter-spacing: -.01em; margin: 0 0 10px; }
+  .sub { color: var(--muted); max-width: 44em; margin: 0 0 28px; font-size: 18px; }
+
+  /* Three promises */
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .three .card { padding: 24px 26px; }
+  .three h3 { margin: 10px 0 6px; font-size: 20px; }
+  .three p { margin: 0; color: var(--muted); }
+  .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); display: flex; align-items: center; justify-content: center; }
+  .icon svg { width: 22px; height: 22px; stroke: var(--accent-ink); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Screenshot frame */
+  .shot { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--card); }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+
+  /* Pages grid */
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .pages .card { padding: 18px 20px; display: grid; grid-template-columns: 40px 1fr; gap: 4px 14px; align-items: start; }
+  .pages .icon { width: 40px; height: 40px; grid-row: span 2; }
+  .pages b { font-size: 17px; }
+  .pages span { color: var(--muted); font-size: 15px; grid-column: 2; }
+
+  /* Cleaning steps */
+  .clean { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; align-items: start; }
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 12px; }
+  ol.steps li { counter-increment: s; position: relative; padding: 16px 18px 16px 62px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
+                        background: var(--accent); color: var(--on-accent); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  ol.steps b { display: block; }
+  ol.steps span { color: var(--muted); font-size: 15.5px; }
+  .ways { display: grid; gap: 8px; margin-top: 8px; }
+  .way { font-size: 15px; color: var(--muted); }
+  ol.steps .way b { color: var(--ink); display: inline; }
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 20px; margin-left: 6px; vertical-align: 1px; }
+  .tag.fine { background: transparent; color: var(--fine); border: 1px solid var(--fine); }
+  .tag.attention { background: transparent; color: var(--attention); border: 1px solid var(--attention); }
+
+  /* Never / not yet */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .two .card { padding: 26px 28px; }
+  .two h3 { margin: 0 0 10px; font-size: 21px; }
+  ul.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  ul.plain li { padding-left: 28px; position: relative; }
+  ul.plain li::before { content: ""; position: absolute; left: 6px; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-ink); }
+  ul.never li::before { border-radius: 1px; width: 14px; height: 2px; left: 3px; top: .8em; background: var(--muted); }
+  ul.plain small { color: var(--muted); }
+
+  /* Download */
+  .get .card, .privacy { padding: 32px 36px; }
+  .files { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .file { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: var(--glass); }
+  .file h3 { margin: 0 0 4px; font-size: 18px; }
+  .file p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+  .note { border-left: 3px solid var(--attention); padding: 4px 0 4px 16px; margin: 18px 0 0; font-size: 15.5px; }
+  .note b { color: var(--ink); }
+  code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: .92em; background: var(--accent-soft); padding: 1px 5px; border-radius: 5px; }
+
+  /* FAQ */
+  details { border-bottom: 1px solid var(--line); padding: 14px 4px; }
+  details:first-of-type { border-top: 1px solid var(--line); }
+  summary { font-weight: 600; cursor: pointer; font-size: 18px; list-style: none; position: relative; padding-right: 30px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; position: absolute; right: 6px; top: -2px; font-size: 22px; color: var(--accent-ink); }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin: 10px 0 2px; max-width: 48em; }
+  .faq .card { padding: 8px 28px 18px; }
+
+  footer { padding: 36px 0 48px; color: var(--muted); font-size: 14.5px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+  footer img { width: 26px; height: 26px; }
+
+  @media (max-width: 900px) {
+    nav.links { display: none; }
+    .hero .card { grid-template-columns: 1fr; padding: 32px 26px; text-align: left; }
+    .hero .coconut { width: 190px; justify-self: start; }
+    .three, .two, .clean, .files { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    .top .btn { display: none; }
+    .wrap { padding: 0 16px; }
+    .get .card, .two .card, .privacy { padding: 22px 20px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Cetox PC, back to top">
+      <img class="only-light" src="img/coconut-blue-small.webp" alt="" width="34" height="34">
+      <img class="only-dark" src="img/coconut-glow-small.webp" alt="" width="34" height="34">
+      Cetox PC
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#what">What it looks at</a>
+      <a href="#cleaning">Cleaning</a>
+      <a href="#never">Never</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <div class="mode" role="group" aria-label="Colour mode" hidden>
+      <button type="button" data-mode="system" aria-pressed="true">System</button>
+      <button type="button" data-mode="light" aria-pressed="false">Light</button>
+      <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+    </div>
+    <a class="btn primary small" href="#download">Download</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap hero" id="top">
+    <div class="card glass">
+      <div>
+        <img class="coconut only-light" src="img/coconut-blue.webp" alt="The Cetox coconut: a glass coconut with a straw and a paper umbrella" width="280" height="280">
+        <img class="coconut only-dark" src="img/coconut-glow.webp" alt="The Cetox coconut: a glowing glass coconut with a straw and a paper umbrella" width="280" height="280">
+      </div>
+      <div>
+        <p class="eyebrow">Cetox PC · for Windows 10 and 11</p>
+        <h1>Feeling C sick? Cetox.</h1>
+        <p class="lead">An honest PC health tool. It finds what makes a PC heavy or broken, explains it in plain words, and changes nothing without your approval.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Setup.exe">Download for Windows</a>
+          <a class="btn secondary" href="#cleaning">See how it cleans</a>
+        </div>
+        <p class="fineprint">Free to download · version 0.5.0 · no account, nothing to sign up for</p>
+      </div>
+    </div>
+  </div>
+
+  <section aria-labelledby="promises">
+    <div class="wrap">
+      <h2 id="promises" class="sr-only">Three promises</h2>
+      <div class="three">
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3>It looks first.</h3>
+          <p>Space, startup apps, running apps, Windows' own records. Looking never changes anything.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></div>
+          <h3>It says it plainly.</h3>
+          <p>What it saw, why it matters and what removing it would cost, in a sentence. No scores, no scare messages.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+          <h3>It asks before it touches.</h3>
+          <p>You see every file first and choose how it goes. The safe way is pre-selected, and you can bring things back.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="what" aria-labelledby="what-h">
+    <div class="wrap">
+      <h2 id="what-h">What Cetox looks at</h2>
+      <p class="sub">Eight pages, each answering one question about your PC. Everything you see comes from your own PC, read the moment you look.</p>
+      <figure>
+        <div class="shot">
+          <img class="only-light" src="img/overview-light.webp" alt="Cetox Overview page in light mode: one item worth a look, memory in use, the heaviest app, startup apps, Windows version, and free space on drives C: and D:" width="995" height="625" loading="lazy">
+          <img class="only-dark" src="img/overview-dark.webp" alt="Cetox Overview page in dark mode: one item worth a look, memory in use, the heaviest app, startup apps, Windows version, and free space on drives C: and D:" width="995" height="625" loading="lazy">
+        </div>
+        <figcaption>Overview, in the colour mode your PC uses. Screenshot from Cetox 0.5.0 on a test machine.</figcaption>
+      </figure>
+      <div class="pages" style="margin-top:28px">
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg></div><b>Overview</b><span>What's worth a look today, at a glance.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg></div><b>Space</b><span>Where your space went: biggest folders and files, and what grew.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6M18 6l-8 8M10 14l3 3-5 4H3v-5z"/></svg></div><b>Clean up</b><span>What could be removed, how big it is and what removing it would cost.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></div><b>Startup apps</b><span>Which programs start with Windows.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Running apps</b><span>Which apps use the most memory and processor right now.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><b>Windows status</b><span>Security, updates, disk health and the problems Windows recorded.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Report</b><span>Everything on one page, ready to send to whoever helps you with your PC.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></div><b>About</b><span>Updates, space warnings, and how long removed files are kept.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cleaning" aria-labelledby="clean-h">
+    <div class="wrap">
+      <h2 id="clean-h">Cleaning, the careful way</h2>
+      <p class="sub">Cetox removes only places it marks <span class="tag fine">Safe</span>: temporary files, error reports, picture previews and app caches. Nothing of yours.</p>
+      <div class="clean">
+        <ol class="steps">
+          <li class="card"><b>Look.</b><span>Cetox shows each place, its size, and what removing it would cost ("Folders show previews a little slower once").</span></li>
+          <li class="card"><b>Review every file.</b><span>Before anything is removed you get the full list, and can save it. Only those files are touched; a file that changed since is left alone.</span></li>
+          <li class="card"><b>Choose how.</b>
+            <div class="ways">
+              <span class="way"><b>Holding area</b> on another drive: space on C: comes free now, everything can be restored for 7 days.</span>
+              <span class="way"><b>Recycle Bin</b>: restore the Windows way.</span>
+              <span class="way"><b>Delete permanently</b>: never pre-selected.</span>
+            </div>
+          </li>
+          <li class="card"><b>See what really happened.</b><span>What was moved, what was left alone and why, and how much space C: actually gained, measured.</span></li>
+        </ol>
+        <figure>
+          <div class="shot"><img src="img/cleanup-light.webp" alt="Cetox Clean up page: totals for safe to clean, check first, your files and needs IT, then temporary files and picture previews, each marked Safe with what removing them would cost" width="995" height="625" loading="lazy"></div>
+          <figcaption>Clean up in Cetox 0.5.0. Your own folders (Documents, Desktop, Pictures, Downloads, OneDrive) are protected by a separate check.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="never" aria-labelledby="never-h">
+    <div class="wrap">
+      <h2 id="never-h">What Cetox never does, and what it doesn't do yet</h2>
+      <p class="sub">Most "PC cleaners" promise speed and sell fear. Cetox won't.</p>
+      <div class="two">
+        <div class="card">
+          <h3>Never</h3>
+          <ul class="plain never">
+            <li>Registry "cleaning" or "RAM boost"</li>
+            <li>A health score, red warnings or countdowns</li>
+            <li>Driver updating</li>
+            <li>Ads, or anything running in the background you didn't ask for</li>
+            <li>Touching your own documents, pictures or downloads</li>
+            <li>Forcing a file that another program is using: it's left alone and reported</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Not yet</h3>
+          <ul class="plain">
+            <li>Turning startup apps off and on, with undo <small>(next)</small></li>
+            <li>Removing duplicates and leftovers of uninstalled programs</li>
+            <li>Cleaning that needs administrator rights, through one Windows prompt per batch you approve</li>
+            <li>Official Windows switches, with undo</li>
+            <li>Arabic <small>(planned)</small></li>
+          </ul>
+          <p class="fineprint">Today Cetox shows these things; it doesn't change them. It never asks for administrator rights in this version.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" aria-labelledby="privacy-h">
+    <div class="wrap">
+      <div class="card privacy">
+        <h2 id="privacy-h" style="margin-bottom:16px">What stays on your PC: everything</h2>
+        <ul class="plain">
+          <li>No account, no tracking, nothing about you or your PC is sent anywhere.</li>
+          <li>Cetox goes online in two cases, and only if you say so. <b>Updates:</b> it asks once whether it may check for new versions when it starts; if you say yes, it contacts GitHub only for that, and asks before updating. <b>Internet check:</b> on Windows status, only when you press the button, it asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.</li>
+          <li>The report and the log of what was removed stay on your PC. You decide whether to send the report to anyone.</li>
+          <li>This website loads nothing from other sites and sets no cookies.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="get" aria-labelledby="dl-h">
+    <div class="wrap">
+      <div class="card glass">
+        <h2 id="dl-h">Download Cetox PC</h2>
+        <p class="sub" style="margin-bottom:0">Version 0.5.0 · Windows 10 (version 1809 or newer) and Windows 11, 64-bit · nothing else to install.</p>
+        <div class="files">
+          <div class="file">
+            <h3>Installer</h3>
+            <p><code>Cetox-win-Setup.exe</code> · 76 MB. Installs for your account only, without administrator rights, and can update itself.</p>
+            <a class="btn primary small" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Setup.exe">Download the installer</a>
+          </div>
+          <div class="file">
+            <h3>Portable</h3>
+            <p><code>Cetox-win-Portable.zip</code> · 69 MB. Unzip and run, nothing installed. Updates only through the installer.</p>
+            <a class="btn secondary small" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Portable.zip">Download the zip</a>
+          </div>
+        </div>
+        <p class="note"><b>The installer isn't code-signed yet.</b> Windows may show "Windows protected your PC". Choose <b>More info</b>, then <b>Run anyway</b>. To be sure the file is ours, compare its SHA-256 checksum with the one GitHub shows next to the file on the <a href="https://github.com/__REPO__/releases/latest">release page</a>.</p>
+        <p class="fineprint">All versions and their notes: <a href="https://github.com/__REPO__/releases">the releases page on GitHub</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <h2 id="faq-h">Questions people ask first</h2>
+      <div class="card">
+        <details><summary>Will Cetox make my PC faster?</summary>
+          <p>It doesn't promise that. It shows what fills your drive, what starts with Windows and what uses memory right now, so you can see where the problem is. A nearly full C: drive does slow Windows down, and freeing space there helps; Cetox tells you how much space was really gained.</p></details>
+        <details><summary>Can it delete something I need?</summary>
+          <p>It removes only places marked Safe, never your own folders, and only after you've seen the full list. The holding area keeps everything for 7 days, so you can restore it. Permanent deletion is never pre-selected.</p></details>
+        <details><summary>Does it need administrator rights?</summary>
+          <p>No. Version 0.5.0 never asks for them. Cleaning that needs them will come later, with one Windows prompt for each batch you approve.</p></details>
+        <details><summary>Why does Windows warn me when I run the installer?</summary>
+          <p>The installer isn't code-signed yet, so SmartScreen doesn't know it. Choose More info, then Run anyway, and check the SHA-256 on the release page if you want to be sure the file is ours.</p></details>
+        <details><summary>What does it cost?</summary>
+          <p>Cetox is free to download. There's no trial that ends and nothing to buy inside the app.</p></details>
+        <details><summary>Is it open source?</summary>
+          <p>The source code is public on GitHub, so you can read every line. The licence is still being finalised; until then, all rights are reserved.</p></details>
+        <details><summary>Which languages?</summary>
+          <p>English. Arabic is planned; the app is already built so that it can read right to left.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="only-light" src="img/coconut-blue-small.webp" alt="" width="26" height="26">
+    <img class="only-dark" src="img/coconut-glow-small.webp" alt="" width="26" height="26">
+    <span>Cetox PC</span>
+    <a href="https://github.com/__REPO__">Source on GitHub</a>
+    <a href="https://github.com/__REPO__/releases">Releases</a>
+    <span>© the Cetox authors</span>
+  </div>
+</footer>
+
+<script>
+  // Colour mode: System (follows Windows or the browser), Light or Dark. Works without this script too (System).
+  (function () {
+    var root = document.documentElement, group = document.querySelector('.mode');
+    function set(mode) {
+      root.setAttribute('data-theme', mode);
+      group.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
+      try { localStorage.setItem('cetox-mode', mode); } catch (e) { /* private mode: not remembered */ }
+    }
+    var saved = null;
+    try { saved = localStorage.getItem('cetox-mode'); } catch (e) {}
+    group.hidden = false;
+    set(saved === 'light' || saved === 'dark' ? saved : 'system');
+    group.addEventListener('click', function (e) { if (e.target.dataset.mode) set(e.target.dataset.mode); });
+  })();
+</script>
+</body>
+</html>
