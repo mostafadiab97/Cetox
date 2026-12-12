@@ -92,7 +92,9 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
             byte[] hash;
             // The source is read through its handle with RandomAccess, never wrapped in a FileStream: closing a stream
             // closes its handle, and the original must be deleted through this very handle afterwards (0.5 CI run).
-            using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+            // Buffered writes and one flush to the disk before the rename (write-through on every block made restoring
+            // 20,000 files to the runner's C: eight times slower than holding them, 0.5 speed test).
+            using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
                 var buffer = new byte[1 << 16];

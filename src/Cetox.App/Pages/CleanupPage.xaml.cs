@@ -285,6 +285,7 @@ public partial class CleanupPage : UserControl
         if (places.Count == 0) return;
         var mine = ++_review;
         ShowReview(state: "listing");
+        ReviewHeading.Text = t.ReviewHeading;
         ReviewSummary.Text = t.ReviewListing;
         ReviewList.ItemsSource = null;
         try
@@ -430,6 +431,7 @@ public partial class CleanupPage : UserControl
         WorkStop.Visibility = state == "work" ? Visibility.Visible : Visibility.Collapsed;
         BackButton.Visibility = state == "work" ? Visibility.Collapsed : Visibility.Visible;
         ResultPanel.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
+        ResultHeading.Visibility = Visibility.Collapsed; // the page heading says "Done"
         ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
         UndoButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.HoldingArea } r && r.Count(Outcome.Done) > 0
             ? Visibility.Visible : Visibility.Collapsed;
@@ -549,6 +551,8 @@ public partial class CleanupPage : UserControl
             if (!result.LogComplete) lines.Add(t.LogIncomplete);
         }
         ResultText.Text = string.Join(Environment.NewLine, lines);
+        ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
+        ReviewSummary.Text = "";
         // The review list now shows what happened to each file, problems first (Show which).
         ReviewList.ItemsSource = result is null ? null : WhichLines(t, result, problemsOnly: true);
         _showAll = false;
@@ -578,9 +582,15 @@ public partial class CleanupPage : UserControl
         var batch = (await Task.Run(() => App.State.Holding.Batches())).FirstOrDefault(m => m.BatchId == result.BatchId);
         if (batch is null) return;
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
-        var back = await Task.Run(() => App.State.Holding.Restore(batch, conflict));
-        ResultText.Text += Environment.NewLine + Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
+        UndoButton.IsEnabled = false;
+        BackButton.IsEnabled = false;
+        var before = ResultText.Text;
+        var progress = new Progress<int>(n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count));
+        var back = await Task.Run(() => App.State.Holding.Restore(batch, conflict, progress: progress));
+        ResultText.Text = before + Environment.NewLine + Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
         UndoButton.Visibility = Visibility.Collapsed;
+        UndoButton.IsEnabled = true;
+        BackButton.IsEnabled = true;
         App.State.NotifyHolding();
     }
 
@@ -613,10 +623,16 @@ public partial class CleanupPage : UserControl
     {
         var listed = _expired; // exactly the listed batches (Q36 A), even if another expires meanwhile
         if (listed.Count == 0) return;
-        var removed = await Task.Run(() => App.State.Holding.Remove(listed));
+        ExpiredRemove.IsEnabled = false;
+        var total = listed.Sum(b => b.Files.Count);
+        var removed = await Task.Run(() => App.State.Holding.Remove(listed, Working(total)));
+        ExpiredRemove.IsEnabled = true;
         HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
         App.State.NotifyHolding();
     }
+
+    /// <summary>"Working: n of total files…" in the holding area's result line while a restore or removal runs.</summary>
+    private Progress<int> Working(int total) => new(n => HoldingResult.Text = Texts.Current.Working(n, total));
 
     private static HeldRow? RowOf(object sender) => (sender as FrameworkElement)?.DataContext as HeldRow;
 
@@ -624,7 +640,9 @@ public partial class CleanupPage : UserControl
     {
         if (RowOf(sender) is not { } row) return;
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
-        var back = await Task.Run(() => App.State.Holding.Restore(row.Batch, conflict));
+        HeldList.IsEnabled = false;
+        var back = await Task.Run(() => App.State.Holding.Restore(row.Batch, conflict, progress: Working(row.Batch.Files.Count)));
+        HeldList.IsEnabled = true;
         HoldingResult.Text = Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
         App.State.NotifyHolding();
     }
@@ -642,7 +660,9 @@ public partial class CleanupPage : UserControl
     private async void OnRemoveHeldYes(object sender, RoutedEventArgs e)
     {
         if (RowOf(sender) is not { } row) return;
-        var removed = await Task.Run(() => App.State.Holding.Remove([row.Batch]));
+        HeldList.IsEnabled = false;
+        var removed = await Task.Run(() => App.State.Holding.Remove([row.Batch], Working(row.Batch.Files.Count)));
+        HeldList.IsEnabled = true;
         HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
         App.State.NotifyHolding();
     }

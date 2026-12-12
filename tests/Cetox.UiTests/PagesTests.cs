@@ -225,7 +225,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             var result = Find(window, "ResultText");
             WaitUntil(() => TextOf(result).Length > 0, 300);
             output.WriteLine("result: " + TextOf(result));
-            Assert.Contains("Moved to the holding area", TextOf(result), StringComparison.Ordinal);
+            Assert.Contains("to the holding area on drive", TextOf(result), StringComparison.Ordinal);
             Assert.Contains("In use by another program, left alone: 1", TextOf(result), StringComparison.Ordinal);
             Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
             Assert.True(File.Exists(fresh) && File.Exists(locked) && File.ReadAllText(precious) == "precious");

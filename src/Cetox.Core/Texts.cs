@@ -715,7 +715,7 @@ public static class Texts
         SaveList = "Save list as text…",
         ListSaved = file => $"List saved: {file}",
         WayHeading = "How to remove them",
-        WayHolding = (drive, windowsDrive, days) => $"Holding area on {drive}: the space on {windowsDrive} comes free now, and you can restore everything for {days} days.",
+        WayHolding = (drive, windowsDrive, days) => $"Holding area on drive {drive} — the space on {windowsDrive} comes free now, and you can restore everything for {days} days.",
         WayHoldingNone = "Holding area: no other fixed drive has room for this batch.",
         WayRecycle = "Recycle Bin: you can restore from Windows' Recycle Bin; the space comes free when the bin is emptied.",
         WayRecycleNone = "Recycle Bin: it has no room for this batch, so Windows would delete part of it for good.",
@@ -733,7 +733,7 @@ public static class Texts
         Back = "Back",
         Working = (done, total) => $"Working: {done:N0} of {total:N0} files…",
         ResultHeading = "Done",
-        ResultHeld = (n, size, drive) => $"Moved to the holding area on {drive}: {n:N0} files, {size}.",
+        ResultHeld = (n, size, drive) => $"Moved {n:N0} files ({size}) to the holding area on drive {drive}.",
         ResultRecycled = (n, size) => $"In the Recycle Bin: {n:N0} files, {size}. To undo, open the Recycle Bin and choose Restore.",
         ResultDeleted = (n, size) => $"Deleted: {n:N0} files, {size}.",
         ResultLeft = (o, n) => o switch
@@ -747,7 +747,7 @@ public static class Texts
         },
         FreedMeasured = (drive, delta) => delta >= 0
             ? $"{drive} has {SizeFormat.Bytes(delta)} more free space now (measured)."
-            : $"{drive} has {SizeFormat.Bytes(-delta)} less free space now: another program wrote to it meanwhile.",
+            : $"Free space on {drive} went down by {SizeFormat.Bytes(-delta)} while Cetox worked (other programs write to the disk too).",
         ShowWhich = "Show which",
         HideWhich = "Hide the list",
         RestoreBatch = "Restore this batch",

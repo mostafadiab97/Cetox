@@ -86,7 +86,7 @@ public sealed class HoldingStore(IActionLog log, Func<DateTimeOffset>? clock = n
     }
 
     /// <summary>Moves a batch's files back. Each file ends with one result; files not restored stay held and listed.</summary>
-    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null)
+    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null)
     {
         var results = new List<FileResult>();
         var stay = new List<HeldEntry>();
@@ -108,6 +108,7 @@ public sealed class HoldingStore(IActionLog log, Func<DateTimeOffset>? clock = n
                 stay.Add(f);
                 results.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed, r.Reason));
             }
+            progress?.Report(results.Count);
         }
         if (stay.Count == 0) TryDeleteFolder(BatchFolder(batch.Drive, batch.BatchId));
         else Write(batch with { Files = stay });
@@ -116,7 +117,7 @@ public sealed class HoldingStore(IActionLog log, Func<DateTimeOffset>? clock = n
     }
 
     /// <summary>Deletes the held copies of the given batches (the user clicked "Remove" or confirmed the expired list).</summary>
-    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches)
+    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null)
     {
         var results = new List<FileResult>();
         foreach (var batch in batches)
@@ -130,6 +131,7 @@ public sealed class HoldingStore(IActionLog log, Func<DateTimeOffset>? clock = n
                 var r = held is null ? fail : FileActions.DeleteOpened(held);
                 if (r.Kind == ActKind.Done || r.Kind == ActKind.Gone) mine.Add(new(f.Original, f.Size, Outcome.Done, "removed from the holding area"));
                 else { stay.Add(f); mine.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed, r.Reason)); }
+                progress?.Report(results.Count + mine.Count);
             }
             if (stay.Count == 0) TryDeleteFolder(BatchFolder(batch.Drive, batch.BatchId));
             else Write(batch with { Files = stay });
