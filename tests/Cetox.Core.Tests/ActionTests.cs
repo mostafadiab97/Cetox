@@ -186,6 +186,10 @@ public sealed class ActionLogTests
         var why = ActionLogFormat.WhyLeft(Texts.English, results);
         Assert.Equal("changed since the review 2 · in use by another program 1,500 · Windows refused 6 (Access is denied. ×4; Something rare. ×1)", why);
         Assert.Equal("", ActionLogFormat.WhyLeft(Texts.English, [R(Outcome.Done)]));
+        // Windows' own messages name each file: still counted as one reason (short review 0.5.1).
+        var named = Enumerable.Range(0, 9).Select(i => R(Outcome.Failed, $"Access to the path 'C:\\a\\f{i}.tmp' is denied.")).ToList();
+        Assert.Equal("Windows refused 9 (Access to the path '…' is denied. ×9)", ActionLogFormat.WhyLeft(Texts.English, named));
+        Assert.Equal("Windows refused 1 (no reason given ×1)", ActionLogFormat.WhyLeft(Texts.English, [R(Outcome.Failed)]));
     }
 
     private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);

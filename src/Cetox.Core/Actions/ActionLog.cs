@@ -51,7 +51,7 @@ public static class ActionLogFormat
             var part = t.LogLeft(o, these.Count);
             if (o == Outcome.Failed)
             {
-                var top = these.GroupBy(r => Short(r.Reason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(2)
+                var top = these.GroupBy(r => Short(r.Reason, t.LogNoReason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(2)
                     .Select(g => $"{g.Key} ×{g.Count():N0}");
                 part += " (" + string.Join("; ", top) + ")";
             }
@@ -59,12 +59,16 @@ public static class ActionLogFormat
         }
         return string.Join(" · ", parts);
 
-        static string Short(string? reason)
+        // Windows' messages often name the file ("Access to the path 'C:\…\a.tmp' is denied."): the quoted part is
+        // dropped, so the same reason is counted once for all files (short review 0.5.1, 1).
+        static string Short(string? reason, string none)
         {
-            var r = (reason ?? "no reason given").ReplaceLineEndings(" ").Trim();
+            var r = QuotedPart.Replace((reason ?? none).ReplaceLineEndings(" "), "'…'").Trim();
             return r.Length <= 80 ? r : r[..77] + "...";
         }
     }
+
+    private static readonly System.Text.RegularExpressions.Regex QuotedPart = new("'[^']*'", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public static string Finished(BatchResult result, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "finished", result.BatchId, now,
         result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList()), Json);

@@ -260,7 +260,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             bool Shows(string id, string start)
             {
                 try { return _app!.HasExited || TextOf(Find(window, id)).StartsWith(start, StringComparison.Ordinal); }
-                catch (System.Runtime.InteropServices.COMException) { return true; }
+                catch (Exception) { return true; } // the window is gone (COM or FlaUI error): StillRunning says so
             }
             void StillRunning(string after)
             {
@@ -378,7 +378,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             for (var y = box.Top + 48; y < box.Bottom - 8; y += 37)
                 for (var x = box.Left + 8; x < box.Right - 8; x += 53)
                 {
-                    FlaUI.Core.Input.Mouse.MoveTo(new System.Drawing.Point(x, y));
+                    FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(x, y); // a jump: MoveTo glides and took minutes per page
                     Thread.Sleep(25);
                     var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
                     if (!GetCursorInfo(ref info) || info.Cursor != hand) continue;
@@ -387,7 +387,26 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                     wrong.Add($"{tab} at ({x - box.Left},{y - box.Top}): {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
                 }
         }
-        FlaUI.Core.Input.Mouse.MoveTo(new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15));
+        // Also the centre of every button, tick box, choice, tab and list box the grid may have missed (short review 0.5.1).
+        foreach (var tab in new[] { "TabOverview", "TabCleanup", "TabAbout" })
+        {
+            Find(window, tab).AsTabItem().Select();
+            Thread.Sleep(800);
+            var box = window.BoundingRectangle;
+            foreach (var e in window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button).Or(cf.ByControlType(ControlType.CheckBox))
+                         .Or(cf.ByControlType(ControlType.RadioButton)).Or(cf.ByControlType(ControlType.TabItem)).Or(cf.ByControlType(ControlType.ComboBox))))
+            {
+                if (e.Properties.IsOffscreen.ValueOrDefault) continue;
+                var r = e.BoundingRectangle;
+                var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
+                if (r.Width == 0 || !box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
+                FlaUI.Core.Input.Mouse.Position = centre;
+                Thread.Sleep(40);
+                var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
+                if (GetCursorInfo(ref info) && info.Cursor == hand) wrong.Add($"{tab}: {e.ControlType} '{e.Name}' ({e.AutomationId})");
+            }
+        }
+        FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15);
         foreach (var w in wrong.Take(40)) output.WriteLine("hand pointer: " + w);
         Assert.True(wrong.Count == 0, $"the hand pointer showed at {wrong.Count} points that are not links (see the output)");
     }

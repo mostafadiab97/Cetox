@@ -7,7 +7,8 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 
 1. In Cetox 0.5.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.5.1
    ("Version 0.5.1" on **About**).
-2. **Clean up**. *Expected:* the **Holding area** is at the top of the page. Move the mouse slowly over empty parts of
+2. **Clean up**. *Expected:* the **Holding area** is at the top of the page (with the keyboard, Tab now reaches it
+   before **Look**). Move the mouse slowly over empty parts of
    the page, the tick boxes, the buttons and the holding area. *Expected:* the normal arrow everywhere, never the hand.
 3. Your step 9 again: tick **Temporary files**, **Review**, move them to the holding area, **Back**; in the **Holding
    area**, press **Restore** on that batch, then hold them again and press **Remove now** → **Remove for good**.

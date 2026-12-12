@@ -129,6 +129,7 @@ public sealed record TextSet
     public required string CrashCopied { get; init; }
     public required string CrashDismiss { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> LogLeft { get; init; }
+    public required string LogNoReason { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
     public required string ReportTitle { get; init; }
@@ -491,9 +492,10 @@ public static class Texts
         HiddenFileName = ext => $"({ext} file)",
         HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",
-        CrashNotice = when => $"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. Files that were being cleaned have been checked again.",
+        CrashNotice = when => $"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. If it was cleaning, see Clean up for what was done.",
+        LogNoReason = "no reason given",
         CrashCopy = "Copy details",
-        CrashCopied = "Copied. The details may contain folder names from this PC: check them before you send them to anyone.",
+        CrashCopied = "Copied. Your user name, PC name and user folder are replaced by placeholders; check the text before you send it to anyone.",
         CrashDismiss = "OK",
         LogLeft = (o, n) => o switch
         {

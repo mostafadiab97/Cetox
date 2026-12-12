@@ -706,8 +706,9 @@ public partial class CleanupPage : UserControl
         if (listed.Count == 0) return;
         ExpiredRemove.IsEnabled = false;
         var total = listed.Sum(b => b.Files.Count);
-        var removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say);
-        ExpiredRemove.IsEnabled = true;
+        IReadOnlyList<FileResult>? removed;
+        try { removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say); }
+        finally { ExpiredRemove.IsEnabled = true; } // also after an error (short review 0.5.1)
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
         App.State.NotifyHolding();
@@ -723,8 +724,9 @@ public partial class CleanupPage : UserControl
         if (RowOf(sender) is not { } row) return;
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
-        var back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say);
-        HeldList.IsEnabled = true;
+        IReadOnlyList<FileResult>? back;
+        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        finally { HeldList.IsEnabled = true; }
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult);
         App.State.NotifyHolding();
@@ -744,8 +746,9 @@ public partial class CleanupPage : UserControl
     {
         if (RowOf(sender) is not { } row) return;
         HeldList.IsEnabled = false;
-        var removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say);
-        HeldList.IsEnabled = true;
+        IReadOnlyList<FileResult>? removed;
+        try { removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        finally { HeldList.IsEnabled = true; }
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
         App.State.NotifyHolding();

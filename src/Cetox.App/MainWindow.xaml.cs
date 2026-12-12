@@ -75,12 +75,14 @@ public partial class MainWindow : Window
     }
 
     private string _crashDetails = "";
+    private DateTimeOffset _crashWhen;
 
     private void ShowUnseenCrash()
     {
         if (CrashLog.ForCurrentUser().TakeUnseen() is not { } crash) return;
         var t = Texts.Current;
         _crashDetails = crash.Details;
+        _crashWhen = crash.When;
         CrashText.Text = t.CrashNotice(crash.When);
         CrashCopy.Content = t.CrashCopy;
         CrashDismiss.Content = t.CrashDismiss;
@@ -92,7 +94,7 @@ public partial class MainWindow : Window
         try
         {
             Clipboard.SetText(_crashDetails.Length > 0 ? _crashDetails : CrashText.Text);
-            CrashText.Text += " " + Texts.Current.CrashCopied;
+            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied; // set, not appended again
         }
         catch (System.Runtime.InteropServices.ExternalException) { } // the clipboard is busy: the button can be pressed again
     }

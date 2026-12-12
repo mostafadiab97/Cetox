@@ -695,6 +695,15 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain("shown, not a crash", details, StringComparison.Ordinal); // the last record only
         Assert.Null(log.TakeUnseen()); // told once
         Assert.Contains("shown, not a crash", File.ReadAllText(log.FilePath), StringComparison.Ordinal);
+
+        // No user name, PC name or user folder in the record (P-002), so "Copy details" can be shared.
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        log.Write(new IOException($"Access to the path '{Path.Join(profile, "AppData", "x.tmp")}' is denied on {Environment.MachineName} for {Environment.UserName}."), "0.5.1", closing: true);
+        var scrubbed = log.TakeUnseen().GetValueOrDefault().Details;
+        Assert.Contains("<user folder>", scrubbed, StringComparison.Ordinal);
+        Assert.DoesNotContain(profile, scrubbed, StringComparison.OrdinalIgnoreCase);
+        if (Environment.MachineName.Length >= 3) Assert.DoesNotContain(Environment.MachineName, scrubbed, StringComparison.OrdinalIgnoreCase);
+        if (Environment.UserName.Length >= 3) Assert.DoesNotContain(Environment.UserName, scrubbed, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

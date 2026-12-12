@@ -84,6 +84,7 @@ jobs:
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
 
       - name: Pages, screenshots and accessibility (Axe.Windows)
+        timeout-minutes: 20 # a hung screen test fails instead of blocking the runner
         env:
           CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
           CETOX_SCREENSHOTS: ${{ github.workspace }}\e2e-out

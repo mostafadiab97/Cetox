@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Clean up (FR-08..FR-13): Look measures; Safe places get a tick box; Review lists every file and the way to remove
        them (holding area, Recycle Bin, permanent; one pre-selected); the action button names what will happen; the
-       result says what was done and what was left alone. Below: the holding area and the log (0.5). -->
+       result says what was done and what was left alone. The holding area and the log come first on the page (0.5.1). -->
   <Grid>
     <ScrollViewer x:Name="MainView" VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
