@@ -1,48 +1,51 @@
 # dev — status
-Updated: 2026-12-12, 18:35 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-12, 21:40 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.5.1 is ready for the owner: green, reviewed, not published.** Branch `v0.5.1` at `9e97bf2` (code `bb42549`, CI
-run 48994202156: 389 unit, 55 Windows, 8 screen tests, all green). Version 0.5.1. Checklist: `docs/TESTING.md` on
-`v0.5.1`, 5 steps (your step 9 is step 3). Publishing waits for the owner's yes through my inbox.
+**0.9.0 planning done; building starts with safer updates.** Plan: `docs/reviews/2026-12-12-plan-0.9.md` on the new
+branch `v0.9` (from `main` = 0.5.1). It has six parts, each on its own branch, merged into `v0.9` only when green. The
+order: safer updates → the owner's 0.5.1 notes → startup apps → deeper cleanup → admin actions → Windows switches.
+Seven product questions are below; parts that depend on an answer wait for it, the rest go ahead.
 
-**The crash, in plain words:** the holding area's Restore and Remove counted their progress on a background helper,
-and that helper tried to write the count into the window. Windows forbids that, and Cetox ended. It struck right
-after the first file, so a long restore or removal could stop half-way (nothing lost, but the work was cut). The
-counter is now always made by the window itself, in one place, so this cannot come back. A screen test presses
-these buttons and checks Cetox is still open. On the old code the window vanished; now it passes.
-
-Preview: `docs/sessions/dev/previews/0.5.1/cleanup-holding-on-top.png`.
+**In plain words:**
+- **Safer updates:** every release waits for your click on GitHub. Cetox shows what is new before "Update now",
+  never installs an older version without asking, and later checks a signature that only your PC can make.
+- **Startup apps:** off and on with the same switch Windows' own Settings use, so you can undo from there too.
+- **Admin cleaning:** one Windows prompt per batch you approved; Cetox never sees a password.
 ## Done since last update
-- **22/19 crash:** fixed. A crash record is kept in `crash.log` in Cetox's app folder (on the PC only). User name, PC
-  name and user folder are replaced by placeholders, so "Copy details" is safe to share. The next start says
-  "Cetox closed unexpectedly …".
-- **20 reasons in the log:** e.g. "in use by another program 18,600 · changed since the review 100 · Windows refused
-  9 (Access to the path '…' is denied. ×9)". The same reason with different file names is counted once.
-- **21 holding area at the top** of Clean up (keyboard and screen-reader order follow).
-- **23 arrow pointer:** 6 styles set the hand; all removed. Test: the real mouse is moved over a grid on every page and
-  over every button, tick box, choice and tab, and Windows must show the arrow. A tick box row spans the whole width
-  of a place, which is why the hand showed "everywhere".
-- Short review: no blocker, 3 should-fix + 5 nits, all fixed
-  (`docs/reviews/2026-12-12-code-review-0.5.1.md` on `v0.5.1`).
-## Evidence
-- Run 48988435286 (`48f6582`, the test alone): failed as intended (the window vanished after Restore in the holding
-  area).
-- Run 48994202156 (`bb42549`): every step green. The sandbox test holds, restores (Undo and the holding area's own
-  Restore), removes for good, deletes and recycles, and Cetox stays open. The pointer test passes. Axe: 0 errors.
-- Speed (20,000 files C: → D:): held 18 s, restored 213 s (runner disks vary: 170–282 s over today's runs).
-- Not automated: a real full disk, a real power cut, Windows 10, 150 % scaling.
+- 0.5.1 handed over; the Project Lead published it after your yes (5/5 steps passed).
+- `release` environment: the owner confirmed it exists, with himself as required reviewer. It goes into the release
+  job in part 0, so the next release (0.9.0) is the first that waits for your click.
+- Plan 0.9.0 written (inbox 15, 17, 18, 25, 26, 27).
 ## Changes on GitHub
-- New branch `v0.5.1` (from `main`): 7 pushes. CI runs 48988435286 (failed on purpose), 48989513038 (cancelled by
-  me: the first pointer test was too slow, replaced), 48991605266 and 48992740778 (failed: test fixes), 48994202156
-  (green).
-- `sessions`: this status, preview.
-- No releases, tags, branch deletions or visibility changes.
+- New branch `v0.9` (from `main`): the plan (docs only, `[skip ci]`).
+- `sessions`: this status.
 ## Needs the owner
-1. **Publish 0.5.1?** **A (recommended):** yes. You update from 0.5.0 inside Cetox and run the 5 steps (about 15
-   minutes). **B:** wait. Cost: the crash stays in 0.5.0 (it can stop a restore or removal half-way). Your yes reaches
-   me through my inbox.
-2. **Inbox 17 (protect updates):** I cannot see GitHub's environment settings from here. Please confirm once the
-   `release` environment exists (Settings → Environments → New environment "release" → Required reviewers: you).
+Answers through my inbox. Details and costs are in the plan, under "Needs the owner".
+
+44. **Heavy apps: may Cetox end an app that has no window?**
+    - **A (recommended):** no. Cetox only asks apps to close the normal way, and offers "Turn off at startup" for
+      background apps.
+    - **B:** yes, after a warning (unsaved work may be lost).
+45. **Duplicates: which copy stays by default?** Nothing is ticked either way.
+    - **A (recommended):** the copy in Documents, Pictures, Music or Videos stays, otherwise the oldest.
+    - **B:** no default; you pick in every group.
+46. **Leftovers of uninstalled apps:**
+    - **A (recommended):** removed to the holding area only (kept 30 days), never permanently.
+    - **B:** list only in 0.9.
+47. **Windows leftovers (`Windows.old`, 10–30 GB):**
+    - **A (recommended):** Cetox explains them and opens Windows' own "Temporary files" page.
+    - **B:** Cetox removes them itself through the admin prompt.
+48. **Windows switches:**
+    - **A (recommended):** four (animations, tips, power mode, background permission per app).
+    - **B:** animations and tips only.
+49. **Temp files of running tools:**
+    - **A (recommended):** leave a temp sub-folder alone if anything in it changed in 24 h, or if it is named after a
+      running program.
+    - **B:** only the 24 h rule.
+    - **C:** today's rule.
+50. **Update signature, if the key is lost:**
+    - **A (recommended):** two keys (main on your PC, backup offline on a USB stick).
+    - **B:** one key; if it is lost, everyone installs the next version by hand.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
@@ -57,7 +60,11 @@ Preview: `docs/sessions/dev/previews/0.5.1/cleanup-holding-on-top.png`.
 - [x] 2026-12-12 21. Holding area at the top: 0.5.1
 - [x] 2026-12-12 22. 0.5.1: built, reviewed, green, handed over (above)
 - [x] 2026-12-12 23. Arrow pointer, with a hover test: 0.5.1
+- [x] 2026-12-12 24. 0.5.1 published by the Project Lead (not published again)
+- [x] 2026-12-12 25. Licence stays; SignPath dropped; our own signature designed in the plan (Q50)
+- [ ] 2026-12-12 26. Copy and scroll log, "already gone": in 0.9.0 (part E)
+- [ ] 2026-12-12 27. Hand over clickable controls, test changed accordingly: in 0.9.0 (part E)
 
 ## Next
-- 0.9.0: plan first (`docs/reviews/2026-12-12-plan-0.9.md` on `v0.9`), with safer updates (17) and running tools'
-  temp files (18) in it; product questions all at once under "Needs the owner".
+- Part 0 (safer updates) on `v0.9-updates`, then part E. Startup apps after that; the parts waiting for Q44–Q50 start
+  when the answers come.
