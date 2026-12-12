@@ -171,6 +171,23 @@ public sealed class HoldingExpiryTests
 
 public sealed class ActionLogTests
 {
+    /// <summary>Owner's 0.5.0 test (inbox 20): the log line says why files were not done.</summary>
+    [Fact]
+    public void The_log_line_says_why_files_were_not_done()
+    {
+        static ActionLogFormat.ResultLine R(Outcome o, string? reason = null) => new(@"C:\a\x", 1, o, reason, null);
+        var results = new List<ActionLogFormat.ResultLine>();
+        results.AddRange(Enumerable.Repeat(R(Outcome.Done), 3));
+        results.AddRange(Enumerable.Repeat(R(Outcome.SkippedInUse, "in use"), 1500));
+        results.AddRange(Enumerable.Repeat(R(Outcome.SkippedChanged), 2));
+        results.AddRange(Enumerable.Repeat(R(Outcome.Failed, "Access is denied."), 4));
+        results.Add(R(Outcome.Failed, "The disk is write-protected."));
+        results.Add(R(Outcome.Failed, "Something rare."));
+        var why = ActionLogFormat.WhyLeft(Texts.English, results);
+        Assert.Equal("changed since the review 2 · in use by another program 1,500 · Windows refused 6 (Access is denied. ×4; Something rare. ×1)", why);
+        Assert.Equal("", ActionLogFormat.WhyLeft(Texts.English, [R(Outcome.Done)]));
+    }
+
     private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]

@@ -22,6 +22,52 @@
         </Border>
         <TextBlock x:Name="ReconciledNote" Style="{StaticResource WarnStyle}" Margin="0,0,0,12" TextWrapping="Wrap" Visibility="Collapsed"
                    AutomationProperties.AutomationId="ReconciledNote" />
+        <!-- Holding area (FR-12): batches with Restore and Remove now, the restore choice, and the log. At the top of the page
+             (owner, inbox 21): what Cetox holds for the user comes first; keyboard and screen-reader order follow. -->
+        <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,0,0,0" />
+        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+          <StackPanel>
+            <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
+            <DockPanel x:Name="ConflictRow" Margin="0,0,0,10">
+              <ComboBox x:Name="ConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
+              <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            </DockPanel>
+            <ItemsControl x:Name="HeldList" Focusable="False" AutomationProperties.AutomationId="HeldList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Margin="0,6" AutomationProperties.Name="{Binding Line}">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="{Binding RestoreText}" Style="{StaticResource SecondaryButton}" Click="OnRestoreHeld"
+                                AutomationProperties.Name="{Binding RestoreName}" AutomationProperties.AutomationId="HeldRestore" />
+                        <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="8,0,0,0"
+                                AutomationProperties.Name="{Binding RemoveName}" AutomationProperties.AutomationId="HeldRemove" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding Line}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Visibility="{Binding ConfirmVisibility}" Margin="0,8,0,0">
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="{Binding RemoveYesText}" Style="{StaticResource PrimaryButton}" Click="OnRemoveHeldYes"
+                                AutomationProperties.Name="{Binding RemoveYesName}" AutomationProperties.AutomationId="HeldRemoveYes" />
+                        <Button Content="{Binding KeepText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeldNo" Margin="8,0,0,0"
+                                AutomationProperties.Name="{Binding KeepName}" />
+                      </StackPanel>
+                      <TextBlock Text="{Binding ConfirmText}" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
+            <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnShowLog"
+                    AutomationProperties.AutomationId="ShowLog" />
+            <TextBox x:Name="LogText" Style="{StaticResource SelectableText}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource SmallSize}"
+                     TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                     AutomationProperties.AutomationId="LogText" />
+          </StackPanel>
+        </Border>
+
 
         <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
           <Button x:Name="LookButton" Style="{StaticResource PrimaryButton}" Click="OnLook" AutomationProperties.AutomationId="CleanupLook" />
@@ -99,50 +145,6 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <!-- Holding area (FR-12): batches with Restore and Remove now, the restore choice, and the log. -->
-        <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,8,0,0" />
-        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
-          <StackPanel>
-            <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
-            <DockPanel x:Name="ConflictRow" Margin="0,0,0,10">
-              <ComboBox x:Name="ConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
-              <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
-            </DockPanel>
-            <ItemsControl x:Name="HeldList" Focusable="False" AutomationProperties.AutomationId="HeldList">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Margin="0,6" AutomationProperties.Name="{Binding Line}">
-                    <DockPanel>
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="{Binding RestoreText}" Style="{StaticResource SecondaryButton}" Click="OnRestoreHeld"
-                                AutomationProperties.Name="{Binding RestoreName}" AutomationProperties.AutomationId="HeldRestore" />
-                        <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="8,0,0,0"
-                                AutomationProperties.Name="{Binding RemoveName}" AutomationProperties.AutomationId="HeldRemove" />
-                      </StackPanel>
-                      <TextBlock Text="{Binding Line}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Visibility="{Binding ConfirmVisibility}" Margin="0,8,0,0">
-                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="{Binding RemoveYesText}" Style="{StaticResource PrimaryButton}" Click="OnRemoveHeldYes"
-                                AutomationProperties.Name="{Binding RemoveYesName}" AutomationProperties.AutomationId="HeldRemoveYes" />
-                        <Button Content="{Binding KeepText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeldNo" Margin="8,0,0,0"
-                                AutomationProperties.Name="{Binding KeepName}" />
-                      </StackPanel>
-                      <TextBlock Text="{Binding ConfirmText}" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                    </DockPanel>
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
-            <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnShowLog"
-                    AutomationProperties.AutomationId="ShowLog" />
-            <TextBox x:Name="LogText" Style="{StaticResource SelectableText}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource SmallSize}"
-                     TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260" VerticalScrollBarVisibility="Auto"
-                     AutomationProperties.AutomationId="LogText" />
-          </StackPanel>
-        </Border>
       </StackPanel>
     </ScrollViewer>
 

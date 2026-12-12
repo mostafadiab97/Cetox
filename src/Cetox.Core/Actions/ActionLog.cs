@@ -35,6 +35,37 @@ public static class ActionLogFormat
     public static string Started(CleanupPlan plan, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "started", plan.Id, now,
         plan.Way, plan.HoldingDrive, plan.Files.Select(f => new PlannedLine(f.Path, f.Size)).ToList()), Json);
 
+    /// <summary>
+    /// Why files were not done, for the log shown in Cetox (owner's 0.5.0 test, inbox 20): a count per reason in a
+    /// fixed order, e.g. "in use by another program 18,600 · changed since the review 100 · Windows refused 9 (Access
+    /// is denied. ×9)". For "Windows refused" the two most frequent messages are named. Empty when every file was done.
+    /// </summary>
+    public static string WhyLeft(TextSet t, IEnumerable<ResultLine> results)
+    {
+        var left = results.Where(r => r.Outcome != Outcome.Done).ToList();
+        var parts = new List<string>();
+        foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
+        {
+            var these = left.Where(r => r.Outcome == o).ToList();
+            if (these.Count == 0) continue;
+            var part = t.LogLeft(o, these.Count);
+            if (o == Outcome.Failed)
+            {
+                var top = these.GroupBy(r => Short(r.Reason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(2)
+                    .Select(g => $"{g.Key} ×{g.Count():N0}");
+                part += " (" + string.Join("; ", top) + ")";
+            }
+            parts.Add(part);
+        }
+        return string.Join(" · ", parts);
+
+        static string Short(string? reason)
+        {
+            var r = (reason ?? "no reason given").ReplaceLineEndings(" ").Trim();
+            return r.Length <= 80 ? r : r[..77] + "...";
+        }
+    }
+
     public static string Finished(BatchResult result, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "finished", result.BatchId, now,
         result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList()), Json);
 

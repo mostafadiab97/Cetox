@@ -124,6 +124,11 @@ public sealed record TextSet
     public required Func<string, string> HiddenFileName { get; init; }
     public required string HiddenFileNameNoType { get; init; }
     public required string CopyResults { get; init; }
+    public required Func<DateTimeOffset, string> CrashNotice { get; init; }
+    public required string CrashCopy { get; init; }
+    public required string CrashCopied { get; init; }
+    public required string CrashDismiss { get; init; }
+    public required Func<Cetox.Core.Actions.Outcome, int, string> LogLeft { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
     public required string ReportTitle { get; init; }
@@ -486,6 +491,19 @@ public static class Texts
         HiddenFileName = ext => $"({ext} file)",
         HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",
+        CrashNotice = when => $"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. Files that were being cleaned have been checked again.",
+        CrashCopy = "Copy details",
+        CrashCopied = "Copied. The details may contain folder names from this PC: check them before you send them to anyone.",
+        CrashDismiss = "OK",
+        LogLeft = (o, n) => o switch
+        {
+            Cetox.Core.Actions.Outcome.SkippedChanged => $"changed since the review {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedInUse => $"in use by another program {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGuard => $"refused by the safety check {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedNoRoom => $"holding drive full {n:N0}",
+            Cetox.Core.Actions.Outcome.Stopped => $"not reached (stopped) {n:N0}",
+            _ => $"Windows refused {n:N0}",
+        },
         Passed = "passed",
         Failed = "failed",
         ReportTitle = "Cetox PC report",

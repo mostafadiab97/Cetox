@@ -256,6 +256,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 Looked(window);
                 WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is not null, 30);
             }
+            // True when the text shows, or when the window is gone (then StillRunning says so in plain words).
+            bool Shows(string id, string start)
+            {
+                try { return _app!.HasExited || TextOf(Find(window, id)).StartsWith(start, StringComparison.Ordinal); }
+                catch (System.Runtime.InteropServices.COMException) { return true; }
+            }
             void StillRunning(string after)
             {
                 Thread.Sleep(2000); // a crash on a worker thread ends the process a moment later
@@ -264,7 +270,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             }
             HoldTemp();
             Find(window, "HeldRestore").AsButton().Invoke();
-            WaitUntil(() => _app!.HasExited || TextOf(Find(window, "HoldingResult")).StartsWith("Restored:", StringComparison.Ordinal), 120);
+            WaitUntil(() => Shows("HoldingResult", "Restored:"), 120);
             StillRunning("Restore in the holding area");
             Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
 
@@ -272,7 +278,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "HeldRemove").AsButton().Invoke();
             WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRemoveYes")) is { IsOffscreen: false }, 10);
             Find(window, "HeldRemoveYes").AsButton().Invoke();
-            WaitUntil(() => _app!.HasExited || TextOf(Find(window, "HoldingResult")).StartsWith("Removed for good:", StringComparison.Ordinal), 120);
+            WaitUntil(() => Shows("HoldingResult", "Removed for good:"), 120);
             StillRunning("Remove for good in the holding area");
             Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
             MakeTempFiles(); // for the permanent delete below
@@ -343,6 +349,65 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var look = Find(window, "CleanupLook").AsButton();
         WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
     }
+
+    /// <summary>
+    /// Owner's 0.5.0 note (inbox 23): the hand pointer showed all over Clean up. Windows convention from now on: the
+    /// normal arrow over buttons, tick boxes, choices, tabs and empty space; the hand only over real links. Black-box:
+    /// the real mouse is moved over a grid of points on every page (and on Clean up after a look, with its tick boxes
+    /// and holding area) and Windows is asked which pointer it shows.
+    /// </summary>
+    [Fact]
+    public void The_pointer_is_the_arrow_everywhere_except_over_links()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var start = new ProcessStartInfo(exe);
+        foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+        _app = Application.Launch(start);
+        var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+        Assert.NotNull(window);
+        window.SetForeground();
+        var hand = LoadCursorW(IntPtr.Zero, 32649); // IDC_HAND, the one WPF's Cursors.Hand uses
+        var wrong = new List<string>();
+        foreach (var tab in new[] { "TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout", "TabCleanup+look" })
+        {
+            Find(window, tab.Split('+')[0]).AsTabItem().Select();
+            Thread.Sleep(800);
+            if (tab.EndsWith("+look", StringComparison.Ordinal)) Look(window);
+            var box = window.BoundingRectangle;
+            for (var y = box.Top + 48; y < box.Bottom - 8; y += 37)
+                for (var x = box.Left + 8; x < box.Right - 8; x += 53)
+                {
+                    FlaUI.Core.Input.Mouse.MoveTo(new System.Drawing.Point(x, y));
+                    Thread.Sleep(25);
+                    var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
+                    if (!GetCursorInfo(ref info) || info.Cursor != hand) continue;
+                    var under = _automation.FromPoint(new System.Drawing.Point(x, y));
+                    if (under?.ControlType == ControlType.Hyperlink) continue; // real links keep the hand
+                    wrong.Add($"{tab} at ({x - box.Left},{y - box.Top}): {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
+                }
+        }
+        FlaUI.Core.Input.Mouse.MoveTo(new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15));
+        foreach (var w in wrong.Take(40)) output.WriteLine("hand pointer: " + w);
+        Assert.True(wrong.Count == 0, $"the hand pointer showed at {wrong.Count} points that are not links (see the output)");
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct CursorInfo
+    {
+        public int Size;
+        public int Flags;
+        public IntPtr Cursor;
+        public int X;
+        public int Y;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetCursorInfo(ref CursorInfo info);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr LoadCursorW(IntPtr instance, int name);
 
     /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
     private static void Looked(Window window)

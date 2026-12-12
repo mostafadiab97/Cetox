@@ -182,7 +182,6 @@
     <Setter Property="MinHeight" Value="{StaticResource ButtonHeight}" />
     <Setter Property="Padding" Value="18,0" />
     <Setter Property="Margin" Value="0,0,8,0" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -237,7 +236,6 @@
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -411,7 +409,6 @@
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Foreground" Value="{DynamicResource NavInk}" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
@@ -437,7 +434,6 @@
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <Setter Property="Foreground" Value="{DynamicResource NavInk}" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
@@ -737,7 +733,6 @@
   <Style TargetType="CheckBox">
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -774,7 +769,6 @@
   <Style TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">
       <Setter.Value>

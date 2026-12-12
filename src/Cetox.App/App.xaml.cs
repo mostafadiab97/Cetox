@@ -43,9 +43,16 @@ public partial class App : Application
         base.OnStartup(e);
         // Last safety net (review 0.1, finding 2): an unexpected error is shown and the window stays open; it never
         // closes the program silently. Errors of background tasks nobody waited for are marked as seen.
+        // An error on a background thread cannot be caught here and ends the program: it is written to crash.log first,
+        // and the next start says so (owner's 0.5.0 test, inbox 19).
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) =>
+        {
+            if (ev.ExceptionObject is Exception error) CrashLog.ForCurrentUser().Write(error, AppState.AppVersion, closing: ev.IsTerminating);
+        };
         DispatcherUnhandledException += (_, ev) =>
         {
             ev.Handled = true;
+            CrashLog.ForCurrentUser().Write(ev.Exception, AppState.AppVersion, closing: false);
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         };
         TaskScheduler.UnobservedTaskException += (_, ev) => ev.SetObserved();

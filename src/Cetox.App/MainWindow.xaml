@@ -19,6 +19,18 @@
       <Rectangle Fill="{DynamicResource Backdrop3}" />
     </Grid>
   <DockPanel>
+    <!-- Cetox closed unexpectedly last time (inbox 19): said once, with the details one click away. -->
+    <Border x:Name="CrashBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed"
+            AutomationProperties.AutomationId="CrashBanner">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="CrashCopy" Style="{StaticResource SecondaryButton}" Click="OnCrashCopy" AutomationProperties.AutomationId="CrashCopy" />
+          <Button x:Name="CrashDismiss" Style="{StaticResource SecondaryButton}" Click="OnCrashDismiss" AutomationProperties.AutomationId="CrashDismiss" />
+        </StackPanel>
+        <TextBlock x:Name="CrashText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CrashText" />
+      </DockPanel>
+    </Border>
     <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

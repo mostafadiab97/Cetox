@@ -2,6 +2,25 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.5.1 — Crash fix and the notes of the 0.5.0 test (2026-12-12)
+
+Owner's feedback on 0.5.0: all 10 steps passed; Cetox closed by itself after "Remove for good" in the holding area
+(step 9); the log did not say why files were not done; the holding area should be at the top; the hand pointer showed
+all over Clean up.
+
+- **Fixed: Cetox closed by itself after Restore or "Remove for good" in the holding area.** The progress line of those
+  two buttons was updated from a background thread, which Windows does not allow, and the program ended. That could
+  happen in the middle of a restore or removal: no file was lost (each file is copied, checked and only then deleted,
+  and the next start works out what happened), but the work stopped half-way. Now the progress line is always updated
+  by the window itself. A screen test presses these buttons and checks that Cetox is still running.
+- **A crash never passes silently:** if Cetox ever ends unexpectedly, what happened is saved in `crash.log` in Cetox's
+  app folder (on this PC only), and the next start says so, with **Copy details**.
+- **The log says why files were not done**, for example "in use by another program 18,600 · changed since the review
+  100 · Windows refused 9 (Access is denied. ×9)".
+- **Holding area at the top of Clean up.**
+- **The normal arrow pointer** over buttons, tick boxes, choices and empty space (the hand only over real links). A
+  screen test moves the mouse over every page and checks it.
+
 ## 0.5.0 — Safe cleaning, with the look items of the 0.4.0 test (2026-12-12)
 
 Owner's feedback on 0.4.0: all 5 steps passed; Cetox did not follow Windows' light/dark change until restarted; the

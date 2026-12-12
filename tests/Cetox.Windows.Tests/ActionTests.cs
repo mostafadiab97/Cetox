@@ -676,6 +676,44 @@ public sealed class ActionTests : IDisposable
         Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
     }
 
+    // ----- 0.5.1 -----
+
+    [Fact]
+    public void A_crash_is_recorded_and_told_once_at_the_next_start()
+    {
+        var log = new CrashLog(Path.Join(_root, "app"));
+        Assert.Null(log.TakeUnseen());
+        log.Write(new InvalidOperationException("shown, not a crash"), "0.5.1", closing: false);
+        Assert.Null(log.TakeUnseen()); // an error that was shown and kept Cetox open is only recorded
+        try { throw new InvalidOperationException("The calling thread cannot access this object"); }
+        catch (InvalidOperationException ex) { log.Write(ex, "0.5.1", closing: true); }
+        var seen = log.TakeUnseen();
+        Assert.True(seen.HasValue);
+        var details = seen.GetValueOrDefault().Details;
+        Assert.Contains("Cetox 0.5.1 · closed", details, StringComparison.Ordinal);
+        Assert.Contains("The calling thread cannot access this object", details, StringComparison.Ordinal);
+        Assert.DoesNotContain("shown, not a crash", details, StringComparison.Ordinal); // the last record only
+        Assert.Null(log.TakeUnseen()); // told once
+        Assert.Contains("shown, not a crash", File.ReadAllText(log.FilePath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_removal_cut_off_by_a_crash_is_worked_out_at_start()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("cut-remove-a.bin", 100, 50);
+        var b = Make("cut-remove-b.bin", 100, 51);
+        var (plan, result, store) = HoldNow(a, b);
+        _log.Append(ActionLogFormat.Note("remove-started", plan.Id, DateTimeOffset.Now, [a, b]));
+        File.Delete(result.Files[0].HeldAt!); // a was removed, then Cetox was ended
+        var found = Assert.Single(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal((a, Outcome.Done), (Assert.Single(found.Results).Path, found.Results[0].Outcome));
+        var batch = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
+        Assert.Equal(b, Assert.Single(batch.Files).Original);
+        Assert.True(File.Exists(result.Files[1].HeldAt!));
+        Assert.Empty(ActionLogFormat.UnfinishedNotes(_log.ReadAll(), "remove-started"));
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLinkW(string newName, string existing, IntPtr security);

@@ -566,9 +566,14 @@ public partial class CleanupPage : UserControl
         return (int)Math.Max(0, handed - gained);
     }
 
-    /// <summary>Runs a restore or removal under the action lock, with the window kept open meanwhile; null (and the
-    /// reason said through <paramref name="say"/>) when another Cetox window is working.</summary>
-    private static async Task<IReadOnlyList<FileResult>?> Locked(Func<IReadOnlyList<FileResult>> work, Action<string> say)
+    /// <summary>
+    /// Runs a restore or removal under the action lock, with the window kept open meanwhile; null (and the reason said
+    /// through <paramref name="say"/>) when another Cetox window is working. The progress reporter is made here, on the
+    /// window's thread, before the work moves to a background thread, so <paramref name="report"/> always runs on the
+    /// window's thread. A reporter made on a background thread updated the window from there, and Windows ended Cetox
+    /// (owner's 0.5.0 test, step 9; fixed in 0.5.1).
+    /// </summary>
+    private static async Task<IReadOnlyList<FileResult>?> Locked(Func<IProgress<int>, IReadOnlyList<FileResult>> work, Action<int> report, Action<string> say)
     {
         using var gate = ActionLock.TryTake();
         if (gate is null)
@@ -576,8 +581,9 @@ public partial class CleanupPage : UserControl
             say(Texts.Current.OtherWindowWorking);
             return null;
         }
+        var progress = new Progress<int>(report); // on the window's thread: see above
         App.State.Busy++;
-        try { return await Task.Run(work); }
+        try { return await Task.Run(() => work(progress)); }
         finally { App.State.Busy--; }
     }
 
@@ -659,8 +665,8 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         UndoButton.IsEnabled = false;
         BackButton.IsEnabled = false;
-        var progress = new Progress<int>(n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count));
-        var back = await Locked(() => App.State.Holding.Restore(batch, conflict, progress: progress), say => ResultText.Text = before + Environment.NewLine + say);
+        var back = await Locked(progress => App.State.Holding.Restore(batch, conflict, progress: progress),
+            n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count), say => ResultText.Text = before + Environment.NewLine + say);
         UndoButton.IsEnabled = true;
         BackButton.IsEnabled = true;
         if (back is null) return;
@@ -700,7 +706,7 @@ public partial class CleanupPage : UserControl
         if (listed.Count == 0) return;
         ExpiredRemove.IsEnabled = false;
         var total = listed.Sum(b => b.Files.Count);
-        var removed = await Locked(() => App.State.Holding.Remove(listed, Working(total)), say => HoldingResult.Text = say);
+        var removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say);
         ExpiredRemove.IsEnabled = true;
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
@@ -708,7 +714,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>"Working: n of total files…" in the holding area's result line while a restore or removal runs.</summary>
-    private Progress<int> Working(int total) => new(n => HoldingResult.Text = Texts.Current.Working(n, total));
+    private Action<int> Working(int total) => n => HoldingResult.Text = Texts.Current.Working(n, total);
 
     private static HeldRow? RowOf(object sender) => (sender as FrameworkElement)?.DataContext as HeldRow;
 
@@ -717,7 +723,7 @@ public partial class CleanupPage : UserControl
         if (RowOf(sender) is not { } row) return;
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
-        var back = await Locked(() => App.State.Holding.Restore(row.Batch, conflict, progress: Working(row.Batch.Files.Count)), say => HoldingResult.Text = say);
+        var back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say);
         HeldList.IsEnabled = true;
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult);
@@ -738,7 +744,7 @@ public partial class CleanupPage : UserControl
     {
         if (RowOf(sender) is not { } row) return;
         HeldList.IsEnabled = false;
-        var removed = await Locked(() => App.State.Holding.Remove([row.Batch], Working(row.Batch.Files.Count)), say => HoldingResult.Text = say);
+        var removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say);
         HeldList.IsEnabled = true;
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
@@ -765,7 +771,8 @@ public partial class CleanupPage : UserControl
             var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : l.Note ?? "";
             if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
             var done = results.Count(r => r.Outcome == Outcome.Done);
-            return t.LogLine(l.Time, what, results.Count, $"{done:N0} ✓ · {results.Count - done:N0} —");
+            var why = ActionLogFormat.WhyLeft(t, results);
+            return t.LogLine(l.Time, what, results.Count, $"{done:N0} ✓ · {results.Count - done:N0} —" + (why.Length > 0 ? ": " + why : ""));
         }).ToList();
         return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);
     }

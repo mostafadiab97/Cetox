@@ -3,6 +3,19 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.5.1 (crash fix and the notes of the 0.5.0 test; at most 5 steps)
+
+1. In Cetox 0.5.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.5.1
+   ("Version 0.5.1" on **About**).
+2. **Clean up**. *Expected:* the **Holding area** is at the top of the page. Move the mouse slowly over empty parts of
+   the page, the tick boxes, the buttons and the holding area. *Expected:* the normal arrow everywhere, never the hand.
+3. Your step 9 again: tick **Temporary files**, **Review**, move them to the holding area, **Back**; in the **Holding
+   area**, press **Restore** on that batch, then hold them again and press **Remove now** → **Remove for good**.
+   *Expected:* the progress line counts up each time, the result line says "Restored: …" and then "Removed for good:
+   …", and Cetox stays open.
+4. **Show log**. *Expected:* each line that has files not done says why, e.g. "in use by another program 1,234".
+5. Close Cetox and open it again. *Expected:* no message that Cetox closed unexpectedly (there was no crash).
+
 ## Manual test checklist — v0.5.0 (safe cleaning and the 0.4.0 look notes; grouped release, at most 10 steps, D-045)
 
 Look (3 steps)

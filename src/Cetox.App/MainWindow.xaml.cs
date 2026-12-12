@@ -5,6 +5,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Cetox.Core;
+using Cetox.Windows;
 
 namespace Cetox.App;
 
@@ -73,8 +74,34 @@ public partial class MainWindow : Window
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
     }
 
+    private string _crashDetails = "";
+
+    private void ShowUnseenCrash()
+    {
+        if (CrashLog.ForCurrentUser().TakeUnseen() is not { } crash) return;
+        var t = Texts.Current;
+        _crashDetails = crash.Details;
+        CrashText.Text = t.CrashNotice(crash.When);
+        CrashCopy.Content = t.CrashCopy;
+        CrashDismiss.Content = t.CrashDismiss;
+        CrashBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OnCrashCopy(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(_crashDetails.Length > 0 ? _crashDetails : CrashText.Text);
+            CrashText.Text += " " + Texts.Current.CrashCopied;
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { } // the clipboard is busy: the button can be pressed again
+    }
+
+    private void OnCrashDismiss(object sender, RoutedEventArgs e) => CrashBanner.Visibility = Visibility.Collapsed;
+
     private async Task OnLoadedAsync()
     {
+        ShowUnseenCrash();
         var settings = App.State.Settings.Load();
         if (Updater.Repository is null) return;
         if (settings.CheckForUpdatesAtStart is null)
