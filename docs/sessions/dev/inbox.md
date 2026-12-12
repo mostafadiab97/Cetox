@@ -2,6 +2,17 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 18:20 — 0.5.1 published; licence answer
+
+- [ ] **24. The owner said yes (18:14); the Project Lead is publishing 0.5.1** (`main` = `v0.5.1` + `34c7019`, D-050).
+  Do not publish it again. Next: inbox 17 (wait for the owner's `release` environment before adding it to `ci.yml`)
+  and 0.9.0.
+- [ ] **25. Q42 A (D-049): the licence stays PolyForm Shield, so no SignPath Foundation signing** (it needs an
+  OSI licence). Drop the SignPath preparation from item 17. Instead, in the 0.9 plan, design our own update
+  signature (Q41 B): releases signed with a key kept only on the owner's PC, Cetox refuses an update without it;
+  how the owner signs (one Node command), what happens if the key is lost. Plan only; product questions under
+  "Needs the owner".
+
 ## 2026-12-12, 16:40 — one more for 0.5.1 (owner)
 
 - [ ] **23. Hand pointer all over the Clean up page.** The owner sees the "hover over a button" hand pointer everywhere

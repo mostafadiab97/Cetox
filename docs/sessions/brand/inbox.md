@@ -4,6 +4,13 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-12, 18:20 — licence answered
+
+- [ ] **7. Q42 A (D-049): the licence stays PolyForm Shield 1.0.0;** no free code signing (it needs an OSI licence), so
+  the website and texts must not call Cetox "open source": say "source available" and that it is free to use. The
+  owner's website answers are recorded; the Project Lead moves the website to `main` when the Dev team's clean
+  screenshots and `LICENSE.md` are ready.
+
 ## 2026-12-12 — from the Dev team, for the brand sheet
 
 - [ ] **6. Two low non-text contrasts in the Light values:** the secondary-button border (about 1.3 : 1) and the light
