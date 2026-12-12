@@ -4,6 +4,13 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-12 — from the Dev team, for the brand sheet
+
+- [ ] **6. Two low non-text contrasts in the Light values:** the secondary-button border (about 1.3 : 1) and the light
+  end of the bar gradient on its track (about 1.7 : 1). Nothing depends on them alone, but propose darker values (3 : 1
+  is the usual aim for borders and bars) in `brand-sheet.md`; the Dev team takes them in a later version. Also note in
+  the sheet: inside the app every coconut is transparent (glowing in Dark, blue in Light); outside it, the white tile.
+
 ## 2026-12-10, 23:35 — owner's choices for the brand sheet
 
 - [ ] **5. Record in `brand-sheet.md`:** (a) the tagline **"Feeling C sick? Cetox."** (owner's pun on the C: drive

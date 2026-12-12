@@ -11,7 +11,8 @@ Updated: 2026-12-10, evening
 
 ## Open with the owner
 
-- Owner tests 0.4.0 (5 steps).
+- Q39: 0.5, what is pre-selected when no safe way can take a batch.
+- Owner tested 0.4.0 (2026-12-12): 5/5 passed; notes go into 0.4.1.
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 - Settled: Q33 logo style, by the owner with Brand directly (D-039); Q34–Q37 for 0.5 (D-040).
 

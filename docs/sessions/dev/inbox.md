@@ -2,6 +2,22 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 09:40 — owner's 0.4.0 test: all 5 steps passed; two notes for 0.4.1
+
+- [ ] **11. Add to 0.4.1 (with items 9 and 10):**
+  - **Follow Windows' light/dark change while open (owner's step 2: he had to restart Cetox).** With "System"
+    selected, Cetox repaints at once when Windows switches mode, as it already does for transparency (step 3 passed).
+    Reproduce in an automatic test first, then fix.
+  - **Every coconut inside the app follows the About rule:** transparent background, glowing coconut in Dark, blue
+    coconut in Light (high contrast as in item 10). That covers the sidebar (item 10), About, and any other place the
+    logo appears in the window, including the window's own title-bar icon. **Outside the app the white (light) tile
+    stays:** taskbar, Alt+Tab, Start, desktop shortcut, installer. Technical note: Windows takes the taskbar and Alt+Tab
+    picture from the window's big icon and the title bar from the small one; change only the small one (or draw the
+    title-bar icon yourself) and check that the taskbar keeps the tile. Your call how; say in your status.
+  - Checklist (at most 5 steps): include switching Windows' mode with Cetox open, and the coconut in title bar,
+    sidebar and About in both modes, with the tile on the taskbar.
+- [ ] **12. 0.5: your question about a batch nothing can take** goes to the owner as Q39; the answer comes here.
+
 ## 2026-12-10, 23:35 — two more for 0.4.1 (owner)
 
 - [ ] **10. Add to 0.4.1 (with item 9):**
