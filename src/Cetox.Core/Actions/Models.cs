@@ -53,7 +53,9 @@ public enum Outcome
     Failed,
 }
 
-public sealed record FileResult(string Path, long Size, Outcome Outcome, string? Reason = null, string? HeldAt = null);
+/// <param name="Sha256">For a file moved to the holding area: the SHA-256 (hex) of the copy Cetox checked, kept in Cetox's
+/// own list so that a restore puts back exactly that content (review 0.5, B1).</param>
+public sealed record FileResult(string Path, long Size, Outcome Outcome, string? Reason = null, string? HeldAt = null, string? Sha256 = null);
 
 /// <summary>The result of a batch. <see cref="LogComplete"/> is false when the closing log line could not be written
 /// (the user is told; the opening line with the full list was written before the first file).</summary>

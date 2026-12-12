@@ -20,8 +20,11 @@ namespace Cetox.Windows;
 /// <item>Files with more than one name (hard links) are left alone: removing one name frees nothing.</item>
 /// </list>
 /// </summary>
-public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
+/// <param name="userSid">The Windows account whose holding folder is used (review 0.5, B2); the current one by default.</param>
+public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) : IFileActions
 {
+    private readonly string _sid = userSid ?? HoldingStore.CurrentSid();
+
     public const string HoldingFolderName = "Cetox Holding";
     private const string Partial = ".cetox-partial";
 
@@ -74,18 +77,22 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
     {
         using var source = Open(file.Path, file.Size, file.ChangedUtc, read: true, out var fail, out var facts);
         if (source is null) return fail;
-        return MoveChecked(source, facts, HeldPath(drive, batchId, file.Path), drive);
+        return MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive);
     }
 
     /// <summary>
     /// The one way Cetox moves a file between drives (holding and restoring): copy to "target.cetox-partial" while
     /// hashing, flush, read the copy back and compare length and SHA-256, give it the source's times, rename it to
-    /// <paramref name="target"/> (never over an existing file), then delete the source through its open handle. Any
-    /// failure before that delete removes the partial copy and leaves the source untouched.
+    /// <paramref name="target"/> (never over an existing file, written through to the disk), then delete the source
+    /// through its open handle. Any failure before that delete removes the partial copy, if this call made it, and
+    /// leaves the source untouched.
     /// </summary>
-    public static ActResult MoveChecked(SafeFileHandle source, OpenFacts facts, string target, string targetDrive)
+    /// <param name="expectedSha256">When restoring: the fingerprint Cetox noted when it held the file. A held copy with
+    /// other content is not put back (review 0.5, B1).</param>
+    public static ActResult MoveChecked(SafeFileHandle source, OpenFacts facts, string target, string targetDrive, string? expectedSha256 = null)
     {
         var partial = target + Partial;
+        var made = false; // only a partial copy this call created is ever deleted (review 0.5, finding 7)
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -97,6 +104,7 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
             using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
+                made = true;
                 var buffer = new byte[1 << 16];
                 long offset = 0;
                 int read;
@@ -110,32 +118,44 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
                 hash = sha.GetHashAndReset();
                 if (output.Length != facts.Size) throw new IOException("the copy has a different length");
             }
+            var hex = Convert.ToHexString(hash);
+            if (expectedSha256 is not null && !string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("the held copy is not the file Cetox put there, so it was not put back");
             if (!HashOf(partial).AsSpan().SequenceEqual(hash)) throw new IOException("the copy differs from the original");
             File.SetCreationTimeUtc(partial, facts.CreatedUtc);
             File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
-            File.Move(partial, target); // never overwrites: a name already there is an error, not a loss
+            // Written through: the new name is on the disk before the original is deleted, so a power cut can never
+            // leave the only good copy under its partial name (review 0.5, finding 4). Never over an existing file.
+            if (!MoveFileExW(partial, target, MoveFileWriteThrough))
+            {
+                var code = Marshal.GetLastWin32Error();
+                throw new IOException(new Win32Exception(code).Message, unchecked((int)0x80070000) | code);
+            }
+            made = false;
+            var keep = (FileAttributes)facts.Attributes & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.NotContentIndexed);
+            if (keep != 0) try { File.SetAttributes(target, keep); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (MarkDeleted(source) is { } error)
             {
                 TryDelete(target); // the source stays; the copy goes, so nothing is kept twice
                 return new ActResult(ActKind.Failed, error);
             }
-            return new ActResult(ActKind.Done, HeldAt: target);
+            return new ActResult(ActKind.Done, HeldAt: target, Sha256: hex);
         }
         catch (IOException ex) when (IsDiskFull(ex))
         {
-            TryDelete(partial);
+            if (made) TryDelete(partial);
             return new ActResult(ActKind.DiskFull, $"{targetDrive} is full");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            TryDelete(partial);
+            if (made) TryDelete(partial);
             return new ActResult(ActKind.Failed, ex.Message);
         }
     }
 
-    /// <summary>"D:\Cetox Holding\&lt;batch&gt;\files\C\Users\…": a mirror of the original path, one folder per batch.</summary>
-    public static string HeldPath(string drive, string batchId, string original) =>
-        Path.Join(drive.TrimEnd('\\') + "\\", HoldingFolderName, batchId, "files", original[..1], original[3..]);
+    /// <summary>"D:\Cetox Holding\&lt;account&gt;\&lt;batch&gt;\files\C\Users\…": a mirror of the original path, one folder per batch.</summary>
+    public static string HeldPath(string drive, string sid, string batchId, string original) =>
+        Path.Join(HoldingStore.BatchFolder(drive, sid, batchId), "files", original[..1], original[3..]);
 
     private static byte[] HashOf(string path)
     {
@@ -144,7 +164,7 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
     }
 
     /// <summary>Size and times of an open file, read through its handle.</summary>
-    public readonly record struct OpenFacts(long Size, DateTime CreatedUtc, DateTime WrittenUtc);
+    public readonly record struct OpenFacts(long Size, DateTime CreatedUtc, DateTime WrittenUtc, uint Attributes = 0);
 
     /// <summary>Opens a file exclusively without following links and checks it is still the expected file (size and,
     /// when given, changed time). Null with the reason when it cannot be used.</summary>
@@ -173,12 +193,20 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
             return null;
         }
         var length = ((long)info.FileSizeHigh << 32) | info.FileSizeLow;
-        facts = new OpenFacts(length, FromFileTime(info.CreationTime), FromFileTime(info.LastWriteTime));
+        facts = new OpenFacts(length, FromFileTime(info.CreationTime), FromFileTime(info.LastWriteTime), info.FileAttributes);
         var changed = Changed(facts.WrittenUtc, facts.CreatedUtc);
         if ((info.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0 || (info.FileAttributes & (uint)FileAttributes.Directory) != 0
             || length != size || (changedUtc is { } expected && changed != expected))
         {
             fail = new ActResult(ActKind.Gone, "changed since the review");
+            handle.Dispose();
+            return null;
+        }
+        if (!SamePlace(handle, path))
+        {
+            // Links are not followed for the file itself, but a folder on the way could have become a junction, or the
+            // path could run through a substituted drive: the file Windows opened is not where the list says (review 0.5, 9).
+            fail = new ActResult(ActKind.Gone, "its real place is not the listed one (a link or a substituted drive)");
             handle.Dispose();
             return null;
         }
@@ -191,10 +219,32 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
         return handle;
     }
 
-    /// <summary>Marks the open file for deletion; Windows removes it when the handle closes. Null on success.</summary>
+    /// <summary>Whether the open file is the one at <paramref name="path"/>, by the path Windows reports for the handle
+    /// (short 8.3 names in the given path are expanded first).</summary>
+    private static bool SamePlace(SafeFileHandle handle, string path)
+    {
+        var buffer = new char[1024];
+        var n = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0);
+        if (n > buffer.Length) { buffer = new char[n]; n = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0); }
+        if (n == 0 || n > buffer.Length) return false;
+        var real = new string(buffer, 0, (int)n);
+        if (!real.StartsWith(@"\\?\", StringComparison.Ordinal) || real.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return false;
+        real = real[4..];
+        if (string.Equals(real, path, StringComparison.OrdinalIgnoreCase)) return true;
+        var longer = new char[1024];
+        var m = GetLongPathNameW(path, longer, longer.Length);
+        return m > 0 && m < longer.Length && string.Equals(real, new string(longer, 0, (int)m), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Marks the open file for deletion; Windows removes it when the handle closes. Null on success. A
+    /// read-only file is deleted too where Windows allows it (Windows 10 1809 and later): the user listed it.</summary>
     private static string? MarkDeleted(SafeFileHandle handle)
     {
-        var info = new FileDispositionInfo { DeleteFile = true };
+        var ex = new FileDispositionInfoEx { Flags = DispositionDelete | DispositionIgnoreReadOnly };
+        if (SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref ex, Marshal.SizeOf<FileDispositionInfoEx>())) return null;
+        var code = Marshal.GetLastWin32Error();
+        if (code is not (ErrorInvalidParameter or ErrorNotSupported or ErrorInvalidFunction)) return new Win32Exception(code).Message;
+        var info = new FileDispositionInfo { DeleteFile = true }; // older Windows: the classic way
         return SetFileInformationByHandle(handle, FileDispositionInfoClass, ref info, Marshal.SizeOf<FileDispositionInfo>())
             ? null : new Win32Exception(Marshal.GetLastWin32Error()).Message;
     }
@@ -206,13 +256,19 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
 
     private static void TryDelete(string path)
     {
-        try { File.Delete(path); }
+        try
+        {
+            if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0) File.SetAttributes(path, FileAttributes.Normal);
+            File.Delete(path);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private const uint GenericRead = 0x80000000, DeleteAccess = 0x00010000, ReadAttributes = 0x0080;
     private const uint OpenExisting = 3, OpenReparsePoint = 0x00200000, SequentialScan = 0x08000000;
-    private const int FileDispositionInfoClass = 4;
+    private const int FileDispositionInfoClass = 4, FileDispositionInfoExClass = 21;
+    private const uint DispositionDelete = 0x1, DispositionIgnoreReadOnly = 0x10, MoveFileWriteThrough = 0x8;
+    private const int ErrorInvalidFunction = 1, ErrorNotSupported = 50, ErrorInvalidParameter = 87;
     private const int ErrorFileNotFound = 2, ErrorPathNotFound = 3, ErrorSharingViolation = 32, ErrorLockViolation = 33;
     private const int ErrorHandleDiskFull = 39, ErrorDiskFull = 112;
 
@@ -221,6 +277,12 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
     {
         [MarshalAs(UnmanagedType.U1)]
         public bool DeleteFile;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileDispositionInfoEx
+    {
+        public uint Flags;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -248,6 +310,20 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int infoClass, ref FileDispositionInfo info, int size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int infoClass, ref FileDispositionInfoEx info, int size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle handle, [Out] char[] path, int length, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string shortPath, [Out] char[] longPath, int length);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool MoveFileExW(string existing, string newName, uint flags);
 }
 
 /// <summary>Puts one file in Windows' Recycle Bin (implemented with the shell's own delete, Explorer's way).</summary>

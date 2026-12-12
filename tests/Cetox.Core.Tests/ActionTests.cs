@@ -417,17 +417,83 @@ public sealed class RunnerTests
 
 public sealed class HoldingModelTests
 {
+    private const string Id = "20261212-100000-ab12";
+    private static readonly string Fingerprint = new('A', 64);
+
+    private static HoldingManifest Sound(params HeldEntry[] files) => new(1, Id, "D:", new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero),
+        HoldingManifest.Held, files.Length > 0 ? files : [new(@"C:\a\x.tmp", @"D:\Cetox Holding\S-1-5-21-1\" + Id + @"\files\C\a\x.tmp", 10, Fingerprint)]);
+
     [Fact]
     public void A_manifest_survives_a_round_trip_and_a_broken_one_is_not_trusted()
     {
-        var m = new HoldingManifest(1, "b1", "D:", new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero), HoldingManifest.Held,
-            [new(@"C:\a\x.tmp", @"D:\Cetox Holding\b1\files\C\a\x.tmp", 10)]);
+        var m = Sound();
         var back = HoldingManifest.FromJson(m.ToJson());
         Assert.NotNull(back);
         Assert.Equal(m.BatchId, back!.BatchId);
         Assert.Equal(m.Files.Single(), back.Files.Single());
         Assert.Null(HoldingManifest.FromJson("{\"Version\":1,\"BatchId\":\"b1\""));           // cut short
         Assert.Null(HoldingManifest.FromJson(m.ToJson().Replace("\"Version\": 1", "\"Version\": 9", StringComparison.Ordinal))); // newer Cetox
+    }
+
+    /// <summary>Review 0.5, B1 and S1: a crafted or damaged list is refused as a whole and never throws.</summary>
+    [Theory]
+    [InlineData(@"{""Version"":1,""BatchId"":""20261212-100000-ab12"",""Drive"":""D:"",""State"":""held"",""Files"":[null]}")]
+    [InlineData(@"{""Version"":1,""BatchId"":""20261212-100000-ab12"",""Drive"":""D:"",""State"":""held""}")]
+    [InlineData(@"{""Version"":1,""BatchId"":""..\\..\\Users\\x"",""Drive"":""D:"",""State"":""held"",""Files"":[]}")]
+    [InlineData(@"{""Version"":1,""BatchId"":""20261212-100000-ab12"",""Drive"":""D:\\x"",""State"":""held"",""Files"":[]}")]
+    [InlineData(@"{""Version"":1,""BatchId"":""20261212-100000-ab12"",""State"":""held"",""Files"":[]}")]
+    [InlineData(@"{""Version"":1,""BatchId"":""20261212-100000-ab12"",""Drive"":""D:"",""State"":""odd"",""Files"":[]}")]
+    [InlineData(@"[1,2,3]")]
+    [InlineData(@"null")]
+    public void A_crafted_or_damaged_list_is_refused(string json) => Assert.Null(HoldingManifest.FromJson(json));
+
+    [Theory]
+    [InlineData(@"C:\a\..\Users\v\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\x.exe")]
+    [InlineData(@"\\server\share\x.exe")]
+    [InlineData(@"C:\")]
+    [InlineData(@"x.exe")]
+    [InlineData(@"C:\a\file.txt:stream")]
+    [InlineData(@"C:\a\x.tmp ")]
+    [InlineData(@"c:\a\x.tmp")]
+    public void A_list_with_a_path_that_is_not_plain_is_refused(string original)
+    {
+        Assert.NotNull(Sound(new HeldEntry(original, @"D:\h", 1, Fingerprint)).Problem());
+        Assert.Null(HoldingManifest.FromJson(Sound(new HeldEntry(original, @"D:\h", 1, Fingerprint)).ToJson()));
+    }
+
+    [Fact]
+    public void A_held_list_has_sound_fingerprints_and_no_file_twice()
+    {
+        Assert.Null(Sound().Problem());
+        Assert.Null(Sound(new HeldEntry(@"C:\a\x.tmp", @"D:\h", 1)).Problem()); // listed, but Restore refuses it
+        Assert.NotNull(Sound(new HeldEntry(@"C:\a\x.tmp", @"D:\h", 1, "not-hex")).Problem());
+        Assert.NotNull(Sound(new HeldEntry(@"C:\a\x.tmp", @"D:\h", -1, Fingerprint)).Problem());
+        Assert.NotNull(Sound(new HeldEntry(@"C:\a\x.tmp", @"D:\h", 1, Fingerprint), new HeldEntry(@"C:\A\X.TMP", @"D:\h2", 1, Fingerprint)).Problem());
+        Assert.Null((Sound() with { State = HoldingManifest.Holding, Files = [new(@"C:\a\x.tmp", @"D:\h", 1)] }).Problem()); // before the move: no fingerprint yet
+        Assert.Null(HoldingManifest.FromJson(new string(' ', HoldingManifest.MaxBytes + 1)));
+    }
+
+    [Fact]
+    public void Leftovers_of_a_restore_are_recognised_by_name_only_for_their_file()
+    {
+        Assert.True(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\cache.db"));
+        Assert.True(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\cache (restored).db"));
+        Assert.True(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\cache (restored 12).db"));
+        Assert.False(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\cache (restored x).db"));
+        Assert.False(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\cache2.db"));
+        Assert.False(RestoreNames.IsNameFor(@"C:\a\cache.db", @"C:\a\other (restored).db"));
+    }
+
+    [Fact]
+    public void A_restore_or_removal_without_its_closing_line_is_found()
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+        var restore = ActionLogFormat.Note("restore-started", Id, now, [@"C:\a\x.tmp"]);
+        var closed = ActionLogFormat.Reconciled(Id, [], now, "restored");
+        Assert.Single(ActionLogFormat.UnfinishedNotes([restore], "restore-started"));
+        Assert.Empty(ActionLogFormat.UnfinishedNotes([restore, closed], "restore-started"));
+        Assert.Single(ActionLogFormat.UnfinishedNotes([restore, closed, restore], "restore-started")); // a second restore, cut off
+        Assert.Empty(ActionLogFormat.UnfinishedNotes([restore], "remove-started"));
     }
 
     [Fact]

@@ -11,7 +11,8 @@ namespace Cetox.Windows;
 /// sheet does not offer the bin when it would not fit), and every call asks the shell to warn before it would delete
 /// permanently (FOF_WANTNUKEWARNING), so it never becomes permanent without the user seeing Windows' own question.
 /// </summary>
-public sealed class ShellRecycleBin : IRecycleBin
+/// <param name="owner">The Cetox window: if Windows asks anything, its question appears in front of Cetox (review 0.5, 6).</param>
+public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
 {
     private const uint FoDelete = 3;
     private const ushort FofSilent = 0x0004, FofNoConfirmation = 0x0010, FofAllowUndo = 0x0040, FofNoErrorUi = 0x0400, FofWantNukeWarning = 0x4000;
@@ -20,6 +21,7 @@ public sealed class ShellRecycleBin : IRecycleBin
     {
         var op = new ShFileOpStruct
         {
+            hwnd = owner,
             wFunc = FoDelete,
             pFrom = path + "\0\0", // the API takes a list ended by two zeros
             fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning,
@@ -48,7 +50,7 @@ public sealed class ShellRecycleBin : IRecycleBin
         {
             var total = new DriveInfo(root).TotalSize;
             var (capacity, off) = Setting(root, total);
-            if (off || capacity <= 0) return false;
+            if (off || capacity <= 0 || SwitchedOffByPolicy()) return false;
             var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
             var used = SHQueryRecycleBinW(root, ref info) == 0 ? info.i64Size : capacity; // unknown use: assume full
             return largestFile <= capacity && used + batchBytes <= capacity;
@@ -57,6 +59,27 @@ public sealed class ShellRecycleBin : IRecycleBin
         {
             return false;
         }
+    }
+
+    /// <summary>The number of items in a drive's Recycle Bin, or null when Windows does not say. Compared before and
+    /// after a batch: if the bin gained fewer files than Cetox handed it, the user is told that Windows may have
+    /// deleted some permanently.</summary>
+    public static long? Items(string drive)
+    {
+        var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
+        return SHQueryRecycleBinW(drive.TrimEnd('\\') + "\\", ref info) == 0 ? info.i64NumItems : null;
+    }
+
+    /// <summary>The group policy "Do not move deleted files to the Recycle Bin" (for the user or the whole PC).</summary>
+    private static bool SwitchedOffByPolicy()
+    {
+        const string key = @"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer";
+        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        {
+            using var k = hive.OpenSubKey(key);
+            if (k?.GetValue("NoRecycleFiles") is int v && v != 0) return true;
+        }
+        return false;
     }
 
     private static (long Capacity, bool Off) Setting(string root, long total)

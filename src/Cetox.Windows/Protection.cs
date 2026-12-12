@@ -51,9 +51,9 @@ public static class Protection
 
     public static string? KnownFolder(Guid id)
     {
-        if (SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var ptr) != 0) return null;
-        try { return Marshal.PtrToStringUni(ptr); }
-        finally { Marshal.FreeCoTaskMem(ptr); }
+        var code = SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var ptr);
+        try { return code == 0 ? Marshal.PtrToStringUni(ptr) : null; }
+        finally { Marshal.FreeCoTaskMem(ptr); } // freed also when the call failed (documented; a null pointer is fine)
     }
 
     /// <summary>The drives as the way chooser needs them. "Fixed" means a fixed disk that is not on USB (an external disk

@@ -71,6 +71,23 @@ public static class ActionLogFormat
         return parsed.Where(l => l.Type == "started" && !closed.Contains(l.Batch)).ToList();
     }
 
+    /// <summary>"restore-started" or "remove-started" lines with no "reconciled" line for that batch after them: Cetox
+    /// stopped while restoring or removing held files (review 0.5, finding 4).</summary>
+    public static IReadOnlyList<Line> UnfinishedNotes(IEnumerable<string> lines, string type)
+    {
+        var parsed = Parse(lines);
+        var open = new List<Line>();
+        for (var i = 0; i < parsed.Count; i++)
+        {
+            var l = parsed[i];
+            if (l.Type != type) continue;
+            var closed = false;
+            for (var j = i + 1; j < parsed.Count && !closed; j++) closed = parsed[j].Type == "reconciled" && parsed[j].Batch == l.Batch;
+            if (!closed) open.Add(l);
+        }
+        return open;
+    }
+
     /// <summary>
     /// What happened to each file of an unfinished batch, from what is on the disk now: the original still there means
     /// it was not touched; for the holding area, a held copy and no original means it was held; no original and no held

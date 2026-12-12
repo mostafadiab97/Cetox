@@ -482,10 +482,19 @@ public partial class CleanupPage : UserControl
             } : null;
             store.Save(settings);
         }
+        var gate = ActionLock.TryTake(); // one Cetox window at a time works on files (review 0.5, 8)
+        if (gate is null)
+        {
+            ReviewSummary.Text = t.OtherWindowWorking;
+            return;
+        }
         var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
+        var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
         // The plan is exactly the reviewed list, confirmed by this button (FR-10).
         var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true);
         var freeBefore = FreeSpace(plan);
+        var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null;
+        var extra = new List<string>();
         ShowReview(state: "work");
         WorkBar.Maximum = plan.Files.Count;
         WorkBar.Value = 0;
@@ -495,15 +504,21 @@ public partial class CleanupPage : UserControl
         var progress = new Progress<int>(done => { WorkBar.Value = done; WorkText.Text = t.Working(done, plan.Files.Count); });
         string? notStarted = null;
         BatchResult? result = null;
+        App.State.Busy++;
         try
         {
             result = await Task.Run<BatchResult?>(() =>
             {
                 var holding = App.State.Holding;
                 if (drive is not null && !holding.Begin(plan)) { notStarted = t.NotStartedHolding(drive); return null; }
-                var runner = new ActionRunner(new FileActions(new ShellRecycleBin()), App.State.ActionLog, Protection.Guard());
+                var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
                 var r = runner.Run(plan, stop, progress);
-                if (drive is not null) holding.Finish(r, drive, plan.Made);
+                if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
+                if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
+                {
+                    extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
+                    App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
+                }
                 return r;
             });
         }
@@ -511,12 +526,58 @@ public partial class CleanupPage : UserControl
         {
             notStarted = t.MeasureFailed(ex.Message); // never fail silently
         }
+        finally
+        {
+            App.State.Busy--;
+            gate.Dispose();
+        }
         _work.Dispose();
         _work = null;
         _lastResult = result;
-        ShowResult(t, plan, result, notStarted, freeBefore);
+        ShowResult(t, plan, result, notStarted, freeBefore, extra);
         App.State.NotifyHolding();
     }
+
+    /// <summary>Items in the Recycle Bin of each drive the batch touches; null when Windows does not say for one.</summary>
+    private static Dictionary<string, long>? BinItems(CleanupPlan plan)
+    {
+        var items = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in plan.Files.Select(f => f.Path[..2]).Distinct(StringComparer.OrdinalIgnoreCase))
+            if (ShellRecycleBin.Items(d) is { } n) items[d] = n;
+            else return null;
+        return items;
+    }
+
+    /// <summary>How many fewer items the bins gained than files were handed to them (0 when all arrived).</summary>
+    private static int BinShortfall(Dictionary<string, long> before, int handed)
+    {
+        long gained = 0;
+        foreach (var (d, n) in before)
+            if (ShellRecycleBin.Items(d) is { } now) gained += now - n;
+            else return 0;
+        return (int)Math.Max(0, handed - gained);
+    }
+
+    /// <summary>Runs a restore or removal under the action lock, with the window kept open meanwhile; null (and the
+    /// reason said through <paramref name="say"/>) when another Cetox window is working.</summary>
+    private static async Task<IReadOnlyList<FileResult>?> Locked(Func<IReadOnlyList<FileResult>> work, Action<string> say)
+    {
+        using var gate = ActionLock.TryTake();
+        if (gate is null)
+        {
+            say(Texts.Current.OtherWindowWorking);
+            return null;
+        }
+        App.State.Busy++;
+        try { return await Task.Run(work); }
+        finally { App.State.Busy--; }
+    }
+
+    /// <summary>The result line of a restore or removal; "nothing done" when the log line could not be written first.</summary>
+    private static string Said(IReadOnlyList<FileResult> results, Func<int, int, string> text) =>
+        results.Count > 0 && results.All(r => r is { Outcome: Outcome.Stopped, Reason: "log" })
+            ? Texts.Current.NotStartedLog
+            : text(results.Count(r => r.Outcome == Outcome.Done), results.Count(r => r.Outcome != Outcome.Done));
 
     private void OnWorkStop(object sender, RoutedEventArgs e) => _work?.Cancel();
 
@@ -528,7 +589,7 @@ public partial class CleanupPage : UserControl
         return free;
     }
 
-    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore)
+    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore, IReadOnlyList<string> extra)
     {
         var lines = new List<string>();
         if (notStarted is not null) lines.Add(notStarted);
@@ -550,6 +611,7 @@ public partial class CleanupPage : UserControl
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             if (!result.LogComplete) lines.Add(t.LogIncomplete);
         }
+        lines.AddRange(extra);
         ResultText.Text = string.Join(Environment.NewLine, lines);
         ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
         ReviewSummary.Text = "";
@@ -579,18 +641,23 @@ public partial class CleanupPage : UserControl
     private async void OnUndo(object sender, RoutedEventArgs e)
     {
         if (_lastResult is not { } result) return;
+        var before = ResultText.Text;
         var batch = (await Task.Run(() => App.State.Holding.Batches())).FirstOrDefault(m => m.BatchId == result.BatchId);
-        if (batch is null) return;
+        if (batch is null)
+        {
+            ResultText.Text = before + Environment.NewLine + Texts.Current.UndoNotFound; // never silent (review 0.5, 1)
+            return;
+        }
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         UndoButton.IsEnabled = false;
         BackButton.IsEnabled = false;
-        var before = ResultText.Text;
         var progress = new Progress<int>(n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count));
-        var back = await Task.Run(() => App.State.Holding.Restore(batch, conflict, progress: progress));
-        ResultText.Text = before + Environment.NewLine + Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
-        UndoButton.Visibility = Visibility.Collapsed;
+        var back = await Locked(() => App.State.Holding.Restore(batch, conflict, progress: progress), say => ResultText.Text = before + Environment.NewLine + say);
         UndoButton.IsEnabled = true;
         BackButton.IsEnabled = true;
+        if (back is null) return;
+        ResultText.Text = before + Environment.NewLine + Said(back, Texts.Current.RestoredResult);
+        UndoButton.Visibility = Visibility.Collapsed;
         App.State.NotifyHolding();
     }
 
@@ -625,9 +692,10 @@ public partial class CleanupPage : UserControl
         if (listed.Count == 0) return;
         ExpiredRemove.IsEnabled = false;
         var total = listed.Sum(b => b.Files.Count);
-        var removed = await Task.Run(() => App.State.Holding.Remove(listed, Working(total)));
+        var removed = await Locked(() => App.State.Holding.Remove(listed, Working(total)), say => HoldingResult.Text = say);
         ExpiredRemove.IsEnabled = true;
-        HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
+        if (removed is null) return;
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
         App.State.NotifyHolding();
     }
 
@@ -641,9 +709,10 @@ public partial class CleanupPage : UserControl
         if (RowOf(sender) is not { } row) return;
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
-        var back = await Task.Run(() => App.State.Holding.Restore(row.Batch, conflict, progress: Working(row.Batch.Files.Count)));
+        var back = await Locked(() => App.State.Holding.Restore(row.Batch, conflict, progress: Working(row.Batch.Files.Count)), say => HoldingResult.Text = say);
         HeldList.IsEnabled = true;
-        HoldingResult.Text = Texts.Current.RestoredResult(back.Count(r => r.Outcome == Outcome.Done), back.Count(r => r.Outcome != Outcome.Done));
+        if (back is null) return;
+        HoldingResult.Text = Said(back, Texts.Current.RestoredResult);
         App.State.NotifyHolding();
     }
 
@@ -661,9 +730,10 @@ public partial class CleanupPage : UserControl
     {
         if (RowOf(sender) is not { } row) return;
         HeldList.IsEnabled = false;
-        var removed = await Task.Run(() => App.State.Holding.Remove([row.Batch], Working(row.Batch.Files.Count)));
+        var removed = await Locked(() => App.State.Holding.Remove([row.Batch], Working(row.Batch.Files.Count)), say => HoldingResult.Text = say);
         HeldList.IsEnabled = true;
-        HoldingResult.Text = Texts.Current.RemovedResult(removed.Count(r => r.Outcome == Outcome.Done), removed.Count(r => r.Outcome != Outcome.Done));
+        if (removed is null) return;
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
         App.State.NotifyHolding();
     }
 

@@ -295,6 +295,11 @@ public sealed record TextSet
     public required string RestoreBatch { get; init; }
     public required string LogIncomplete { get; init; }
     public required string NotStartedLog { get; init; }
+    public required Func<string, string> HoldingListNotSaved { get; init; }
+    public required string UndoNotFound { get; init; }
+    public required string OtherWindowWorking { get; init; }
+    public required string CloseWhileWorking { get; init; }
+    public required Func<int, string> RecycleMaybePermanent { get; init; }
     public required Func<string, string> NotStartedHolding { get; init; }
     public required string HoldingHeading { get; init; }
     public required string HoldingEmpty { get; init; }
@@ -753,6 +758,11 @@ public static class Texts
         RestoreBatch = "Restore this batch",
         LogIncomplete = "The closing line of the action log could not be written; the full list was written before the first file.",
         NotStartedLog = "Nothing was removed: Cetox could not write its action log first. Is the disk full?",
+        HoldingListNotSaved = drive => $"Cetox could not save its list of this batch. The files are safe in the holding area on drive {drive}; Cetox sets the list right the next time it starts.",
+        UndoNotFound = "Cetox could not find this batch in the holding area any more. See Holding area below.",
+        OtherWindowWorking = "Another Cetox window is working on files right now. Try again when it has finished.",
+        CloseWhileWorking = "Cetox is working on files. Press Stop, wait for the result, then close Cetox.",
+        RecycleMaybePermanent = n => $"Windows may have deleted up to {n:N0} of these files permanently instead of putting them in the Recycle Bin: the bin gained fewer files than Cetox handed it.",
         NotStartedHolding = drive => $"Nothing was removed: Cetox could not prepare the holding area on {drive}.",
         HoldingHeading = "Holding area",
         HoldingEmpty = "Nothing is in the holding area.",

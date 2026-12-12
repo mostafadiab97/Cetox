@@ -129,4 +129,16 @@ public partial class MainWindow : Window
         if (!store.Save(settings)) // never fail silently
             ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true);
     }
+
+    /// <summary>While Cetox works on files, the window stays open: the user presses Stop and waits for the result
+    /// (review 0.5, finding 10). Windows itself can still end Cetox (shutdown); the next start sets things right.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (App.State.Busy > 0)
+        {
+            e.Cancel = true;
+            MessageBox.Show(this, Texts.Current.CloseWhileWorking, Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        base.OnClosing(e);
+    }
 }

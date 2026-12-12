@@ -35,7 +35,7 @@ public sealed class ActionPerformanceTests(ITestOutputHelper output)
             files.Add(new PlannedFile(path, f.Length, FileActions.Changed(f.LastWriteTimeUtc, f.CreationTimeUtc), "perf", place));
         }
         var log = new ActionLogFile(Path.Join(root, "actions.log"));
-        var store = new HoldingStore(log);
+        var store = new HoldingStore(log, Path.Join(root, "holding"));
         var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), RemoveWay.HoldingArea, drive, files, DateTimeOffset.Now, Confirmed: true);
         try
         {
@@ -55,7 +55,7 @@ public sealed class ActionPerformanceTests(ITestOutputHelper output)
         finally
         {
             try { Directory.Delete(root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            try { Directory.Delete(HoldingStore.BatchFolder(drive, plan.Id), true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { Directory.Delete(HoldingStore.BatchFolder(drive, HoldingStore.CurrentSid(), plan.Id), true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 }

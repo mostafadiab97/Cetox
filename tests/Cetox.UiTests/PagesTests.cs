@@ -202,6 +202,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             using var other = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None); // "another program"
             var start = new ProcessStartInfo(exe);
             foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1"; // the sandbox is refused without it (review 0.5, S2)
             _app = Application.Launch(start);
             var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
             Assert.NotNull(window);
@@ -277,15 +278,20 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         finally
         {
             try { _app?.Close(); } catch (InvalidOperationException) { }
-            // Held copies of this test's sandbox files only.
+            // Held copies of this test's sandbox files only (and Cetox's own list of those batches).
+            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+            var lists = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "holding");
             foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
             {
-                var root = Path.Join(d.Name, "Cetox Holding");
+                var root = Path.Join(d.Name, "Cetox Holding", sid);
                 if (!Directory.Exists(root)) continue;
                 foreach (var batch in Directory.GetDirectories(root))
                     if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
                         .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
+                    {
                         try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                        try { File.Delete(Path.Join(lists, Path.GetFileName(batch) + ".json")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    }
             }
             try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }

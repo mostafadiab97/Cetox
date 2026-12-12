@@ -12,7 +12,7 @@ public enum ActKind
     Failed,
 }
 
-public readonly record struct ActResult(ActKind Kind, string? Reason = null, string? HeldAt = null);
+public readonly record struct ActResult(ActKind Kind, string? Reason = null, string? HeldAt = null, string? Sha256 = null);
 
 /// <summary>The file operations the runner needs; Windows implements them with documented APIs (Cetox.Windows),
 /// tests with fakes. None of them may touch anything but the one file it is given.</summary>
@@ -103,7 +103,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             }
             switch (r.Kind)
             {
-                case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt);
+                case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt, r.Sha256);
                 case ActKind.Gone: return new(f.Path, f.Size, Outcome.SkippedChanged, r.Reason);
                 case ActKind.DiskFull:
                     full = true;

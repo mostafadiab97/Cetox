@@ -31,7 +31,10 @@ public sealed class AppState
     /// <summary>The action log of this PC (Q37 A) and the holding area on its drives (0.5).</summary>
     public ActionLogFile ActionLog { get; } = ActionLogFile.ForCurrentUser();
 
-    public HoldingStore Holding => new(ActionLog);
+    public HoldingStore Holding => HoldingStore.ForCurrentUser(ActionLog);
+
+    /// <summary>Operations on files running now (a batch, a restore, a removal): the window does not close meanwhile.</summary>
+    public int Busy { get; set; }
 
     /// <summary>Raised after a batch, a restore or a removal, so the Overview and the Clean up page redraw.</summary>
     public event Action? HoldingChanged;

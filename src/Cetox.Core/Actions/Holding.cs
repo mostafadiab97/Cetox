@@ -1,22 +1,36 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace Cetox.Core.Actions;
 
-/// <summary>One file in the holding area: where it came from and where it is kept.</summary>
-public sealed record HeldEntry(string Original, string Held, long Size);
+/// <summary>One file in the holding area: where it came from, where it is kept, and what it was.</summary>
+/// <param name="Original">Where the file was, and where Restore puts it back.</param>
+/// <param name="Held">Where the copy was put. Shown and logged only: Cetox works out the place again from the batch
+/// folder and <paramref name="Original"/> before it touches anything (review 0.5, B1).</param>
+/// <param name="Sha256">SHA-256 (hex) of the checked copy; Restore puts back only that exact content.</param>
+public sealed record HeldEntry(string Original, string Held, long Size, string? Sha256 = null);
 
 /// <summary>
-/// The record of one batch in the holding area ("manifest.json" in the batch folder). Written before the first file
-/// moves (state "holding", every planned file) and again at the end (state "held", the files really held). A broken
-/// manifest is set aside, never overwritten, and the held files stay where they are.
+/// The record of one batch in the holding area. Cetox's own copy, in the user's private app folder, is the only one it
+/// trusts (review 0.5, B1); a copy for people lies next to the held files. Written before the first file moves (state
+/// "holding", every planned file) and again at the end (state "held", the files really held).
 /// </summary>
 public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files)
 {
     public const int CurrentVersion = 1;
     public const string Holding = "holding", Held = "held";
 
+    /// <summary>Larger lists are not read at all (a batch of 20,000 files is about 6 MB).</summary>
+    public const int MaxBytes = 64 << 20;
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>The batch id Cetox makes (<see cref="CleanupPlan.NewId"/>): date, time and four hex digits.</summary>
+    public static readonly Regex BatchIdPattern = new(@"^\d{8}-\d{6}-[0-9a-f]{4}$", RegexOptions.CultureInvariant);
+
+    private static readonly Regex DrivePattern = new(@"^[A-Z]:$", RegexOptions.CultureInvariant);
+    private static readonly Regex HashPattern = new(@"^[0-9A-F]{64}$", RegexOptions.CultureInvariant);
 
     public long Bytes => Files.Sum(f => f.Size);
 
@@ -24,13 +38,37 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 
-    /// <summary>Null when the text is not a readable manifest of a known version.</summary>
+    /// <summary>Null when the list is sound; otherwise why it is not used. Every path must be a full, plain Windows path
+    /// (the safety guard's rules). A held file without a fingerprint stays listed but is never put back.</summary>
+    public string? Problem()
+    {
+        if (Version is < 1 or > CurrentVersion) return "unknown version";
+        if (BatchId is null || !BatchIdPattern.IsMatch(BatchId)) return "not a Cetox batch id";
+        if (Drive is null || !DrivePattern.IsMatch(Drive)) return "not a drive";
+        if (State is not (Holding or Held)) return "unknown state";
+        if (Files is null) return "no file list";
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in Files)
+        {
+            if (f is null) return "an empty entry";
+            if (SafetyGuard.Normal(f.Original) is not { } normal || !string.Equals(normal, f.Original, StringComparison.Ordinal)) return "a path that is not plain";
+            if (normal.Length <= 3) return "a drive root";
+            if (!seen.Add(normal)) return "a file listed twice";
+            if (f.Size < 0) return "a negative size";
+            if (f.Held is null) return "no held place";
+            if (f.Sha256 is { } h && !HashPattern.IsMatch(h)) return "not a fingerprint";
+        }
+        return null;
+    }
+
+    /// <summary>Null when the text is not a sound list (<see cref="Problem"/>), never an exception.</summary>
     public static HoldingManifest? FromJson(string text)
     {
+        if (text.Length > MaxBytes) return null;
         try
         {
             var m = JsonSerializer.Deserialize<HoldingManifest>(text, Json);
-            return m is { Version: >= 1 and <= CurrentVersion, Files: not null } && !string.IsNullOrEmpty(m.BatchId) ? m : null;
+            return m is not null && m.Problem() is null ? m : null;
         }
         catch (JsonException)
         {
@@ -54,13 +92,29 @@ public static class RestoreNames
     public static string Free(string original, Func<string, bool> taken)
     {
         if (!taken(original)) return original;
-        var dot = original.LastIndexOf('.');
-        var slash = original.LastIndexOf('\\');
-        var (stem, ext) = dot > slash + 1 ? (original[..dot], original[dot..]) : (original, "");
+        var (stem, ext) = Split(original);
         for (var i = 1; ; i++)
         {
             var name = $"{stem} (restored{(i == 1 ? "" : " " + i)}){ext}";
             if (!taken(name)) return name;
         }
+    }
+
+    /// <summary>Whether <paramref name="candidate"/> is a name <see cref="Free"/> could give <paramref name="original"/>
+    /// (the original itself or one of its "(restored …)" names). Used to find Cetox's own leftovers after a crash.</summary>
+    public static bool IsNameFor(string original, string candidate)
+    {
+        if (string.Equals(original, candidate, StringComparison.OrdinalIgnoreCase)) return true;
+        var (stem, ext) = Split(original);
+        if (!candidate.StartsWith(stem + " (restored", StringComparison.OrdinalIgnoreCase) || !candidate.EndsWith(")" + ext, StringComparison.OrdinalIgnoreCase)) return false;
+        var middle = candidate[(stem.Length + " (restored".Length)..^(ext.Length + 1)];
+        return middle.Length == 0 || (middle[0] == ' ' && middle.Length > 1 && middle[1..].All(char.IsAsciiDigit));
+    }
+
+    private static (string Stem, string Ext) Split(string path)
+    {
+        var dot = path.LastIndexOf('.');
+        var slash = path.LastIndexOf('\\');
+        return dot > slash + 1 ? (path[..dot], path[dot..]) : (path, "");
     }
 }

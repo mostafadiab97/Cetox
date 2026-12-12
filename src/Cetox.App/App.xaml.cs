@@ -100,8 +100,11 @@ public partial class App : Application
             State.RecordDrives(WindowsProbe.ReadDrives());
         }
         // A cleaning that Cetox stopped in the middle (crash, power cut) is worked out from the disk first (0.5).
-        try { State.Reconciled = await Task.Run(() => State.Holding.Reconcile()); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        // Under the action lock: a second Cetox window never reconciles a batch the first one is running (review 0.5, 8).
+        using (var gate = ActionLock.TryTake())
+            if (gate is not null)
+                try { State.Reconciled = await Task.Run(() => State.Holding.Reconcile()); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
@@ -110,14 +113,17 @@ public partial class App : Application
 
     /// <summary>
     /// "--sandbox &lt;folder&gt;" (UI tests only): every user-folder token points into that folder, so the end-to-end test
-    /// cleans generated files and never the runner's real ones. Refused unless the folder holds the marker file the test
-    /// writes (".cetox-sandbox"), so it cannot be pointed at a real profile by mistake.
+    /// cleans generated files and never the runner's real ones. Refused unless all three hold (review 0.5, S2): the test
+    /// runner set CETOX_UI_TEST=1 for this process, the folder lies inside the user's own temporary folder, and it holds
+    /// the marker file the test writes (".cetox-sandbox"). A shortcut alone can never switch it on.
     /// </summary>
     private static void UseSandbox(string[] args)
     {
         var i = Array.IndexOf(args, "--sandbox");
         if (i < 0 || i + 1 >= args.Length) return;
+        if (Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;
         var folder = Path.GetFullPath(args[i + 1]);
+        if (!Cetox.Core.Actions.SafetyGuard.Inside(folder, Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\'))) return;
         if (!File.Exists(Path.Join(folder, ".cetox-sandbox"))) return;
         var real = CleanupProbe.Tokens();
         CleanupProbe.SandboxTokens = new Dictionary<string, string>(real, StringComparer.OrdinalIgnoreCase)
