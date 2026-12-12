@@ -756,10 +756,15 @@ public sealed class ActionTests : IDisposable
         var a = Make("vanishes.tmp", 100, 60);
         var plan = Plan(RemoveWay.Permanent, a);
         File.Delete(a);
-        var r = Assert.Single(Run(plan).Files);
-        Assert.Equal(Outcome.SkippedGone, r.Outcome);
-        Directory.Delete(Path.GetDirectoryName(a)!, recursive: true); // the folder too ("cannot find the path")
-        Assert.Equal(Outcome.SkippedGone, Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files).Outcome);
+        Assert.Equal(Outcome.SkippedGone, Assert.Single(Run(plan).Files).Outcome);
+        // Its whole folder gone too ("cannot find the path specified"): still already gone.
+        var folder = Path.Join(_place, "tool-session");
+        Directory.CreateDirectory(folder);
+        var b = Path.Join(folder, "work.tmp");
+        File.WriteAllBytes(b, new byte[50]);
+        var plan2 = Plan(RemoveWay.Permanent, b);
+        Directory.Delete(folder, recursive: true);
+        Assert.Equal(Outcome.SkippedGone, Assert.Single(Run(plan2).Files).Outcome);
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
