@@ -380,8 +380,10 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var lines = File.Exists(file) ? File.ReadAllLines(file) : [];
         foreach (var l in lines.Take(41)) output.WriteLine("pointer: " + l);
         Assert.NotEmpty(lines);
-        Assert.StartsWith("measured ", lines[0], StringComparison.Ordinal);
-        Assert.Equal(0, _app.ExitCode);
+        var summary = System.Text.RegularExpressions.Regex.Match(lines[0], @"^measured (\d+), wrong (\d+)$");
+        Assert.True(summary.Success, lines[0]);
+        Assert.True(int.Parse(summary.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > 1000, "too few points measured: " + lines[0]);
+        Assert.Equal("0", summary.Groups[2].Value);
         try { File.Delete(file); } catch (IOException) { }
     }
 
