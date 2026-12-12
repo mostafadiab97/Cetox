@@ -22,6 +22,20 @@ internal static class PointerCheck
         var lines = new List<string>();
         var wrong = 0;
         var measured = 0;
+        // Self-test first: with the hand set on the whole page (the 0.5.0 symptom), the check must see mistakes;
+        // otherwise it could not tell and the run fails.
+        await Settle();
+        var root = (FrameworkElement)window.Content;
+        root.Cursor = Cursors.Hand;
+        int seen = 0, ignored = 0;
+        Check(window, "self-test", [], ref seen, ref ignored);
+        root.Cursor = null;
+        lines.Add($"self-test: {seen} points with the hand on the whole page");
+        if (seen < 10)
+        {
+            wrong++;
+            lines.Add("WRONG the check cannot see a hand where it does not belong");
+        }
         foreach (var tab in window.Nav.Items.OfType<TabItem>().ToList())
         {
             window.Nav.SelectedItem = tab;
