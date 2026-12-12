@@ -1,0 +1,285 @@
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using Cetox.Core.Actions;
+using Cetox.Core.Cleanup;
+using Xunit;
+
+namespace Cetox.Windows.Tests;
+
+/// <summary>
+/// The 0.5 file operations on the runner's real disks (C: and D:), in folders the tests make and remove. Each test
+/// checks one safety rule of the 0.5 plan's table; nothing outside the test folders is touched.
+/// </summary>
+public sealed class ActionTests : IDisposable
+{
+    private readonly string _root = Path.Join(Path.GetTempPath(), "cetox-test-" + Guid.NewGuid().ToString("N")[..8]);
+    private readonly string _place;
+    private readonly ActionLogFile _log;
+    private readonly List<string> _batches = [];
+    private static readonly SafetyGuard OpenGuard = new([], []);
+
+    public ActionTests()
+    {
+        _place = Path.Join(_root, "cache");
+        Directory.CreateDirectory(_place);
+        _log = new ActionLogFile(Path.Join(_root, "actions.log"));
+    }
+
+    public void Dispose()
+    {
+        if (HoldDrive is { } drive)
+            foreach (var b in _batches)
+                try { if (Directory.Exists(HoldingStore.BatchFolder(drive, b))) Directory.Delete(HoldingStore.BatchFolder(drive, b), true); }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { Directory.Delete(_root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>The runner has a second fixed drive (D:); a PC without one skips the cross-drive tests.</summary>
+    private static string? HoldDrive => DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == DriveType.Fixed && d.IsReady
+        && !Path.GetTempPath().StartsWith(d.Name, StringComparison.OrdinalIgnoreCase))?.Name.TrimEnd('\\');
+
+    private string Make(string name, int bytes, int seed = 1)
+    {
+        var path = Path.Join(_place, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var data = new byte[bytes];
+        new Random(seed).NextBytes(data);
+        File.WriteAllBytes(path, data);
+        return path;
+    }
+
+    private PlannedFile Planned(string path)
+    {
+        var f = new FileInfo(path);
+        return new PlannedFile(f.FullName, f.Length, FileActions.Changed(f.LastWriteTimeUtc, f.CreationTimeUtc), "test", _place);
+    }
+
+    private CleanupPlan Plan(RemoveWay way, params string[] paths)
+    {
+        var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, way == RemoveWay.HoldingArea ? HoldDrive : null,
+            paths.Select(Planned).ToList(), DateTimeOffset.Now, Confirmed: true);
+        if (way == RemoveWay.HoldingArea) _batches.Add(plan.Id);
+        return plan;
+    }
+
+    private BatchResult Run(CleanupPlan plan) => new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard).Run(plan);
+
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+
+    [Fact]
+    public void Holding_moves_to_another_drive_byte_for_byte_and_restore_brings_it_back()
+    {
+        if (HoldDrive is null) return;
+        var a = Make(@"sub\a.bin", 3 << 20, 1);
+        var b = Make("b.bin", 1000, 2);
+        var (hashA, hashB) = (Hash(a), Hash(b));
+        var written = File.GetLastWriteTimeUtc(a);
+        var store = new HoldingStore(_log);
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        Assert.True(store.Begin(plan));
+        var result = Run(plan);
+        Assert.True(store.Finish(result, HoldDrive, plan.Made));
+
+        Assert.Equal(2, result.Count(Outcome.Done));
+        Assert.False(File.Exists(a));
+        var heldA = result.Files[0].HeldAt!;
+        Assert.StartsWith(HoldingStore.Root(HoldDrive), heldA, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(hashA, Hash(heldA));
+        Assert.Equal(written, File.GetLastWriteTimeUtc(heldA));
+        Assert.Empty(Directory.GetFiles(HoldingStore.BatchFolder(HoldDrive, plan.Id), "*.cetox-partial", SearchOption.AllDirectories));
+
+        var batch = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
+        Assert.Equal(2, batch.Files.Count);
+        var back = store.Restore(batch, RestoreConflict.KeepBoth);
+        Assert.All(back, r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.Equal(hashA, Hash(a));
+        Assert.Equal(hashB, Hash(b));
+        Assert.False(Directory.Exists(HoldingStore.BatchFolder(HoldDrive, plan.Id)));
+    }
+
+    [Fact]
+    public void Restoring_over_a_new_file_keeps_both_or_skips()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("a.bin", 500, 3);
+        var store = new HoldingStore(_log);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        store.Begin(plan);
+        store.Finish(Run(plan), HoldDrive, plan.Made);
+        File.WriteAllText(a, "a new file with the old name");
+        var batch = store.Batches().Single(m => m.BatchId == plan.Id);
+
+        var skipped = Assert.Single(store.Restore(batch, RestoreConflict.Skip));
+        Assert.Equal(Outcome.SkippedChanged, skipped.Outcome);
+        Assert.Equal("a new file with the old name", File.ReadAllText(a));
+
+        var kept = Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth));
+        Assert.Equal(Outcome.Done, kept.Outcome);
+        Assert.True(File.Exists(Path.Join(_place, "a (restored).bin")));
+        Assert.Equal("a new file with the old name", File.ReadAllText(a));
+    }
+
+    [Fact]
+    public void Removing_a_held_batch_deletes_only_its_copies()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("a.bin", 500, 4);
+        var store = new HoldingStore(_log);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        store.Begin(plan);
+        store.Finish(Run(plan), HoldDrive, plan.Made);
+        var batch = store.Batches().Single(m => m.BatchId == plan.Id);
+        Assert.All(store.Remove([batch]), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.False(Directory.Exists(HoldingStore.BatchFolder(HoldDrive, plan.Id)));
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
+    }
+
+    [Theory]
+    [InlineData(FileShare.None)]                          // locked
+    [InlineData(FileShare.ReadWrite | FileShare.Delete)] // open the way browsers keep their cache files open
+    public void A_file_open_in_another_program_is_left_alone(FileShare share)
+    {
+        var a = Make("open.bin", 100);
+        var plan = Plan(RemoveWay.Permanent, a);
+        using (new FileStream(a, FileMode.Open, FileAccess.ReadWrite, share))
+        {
+            var r = Assert.Single(Run(plan).Files);
+            Assert.Equal(Outcome.SkippedInUse, r.Outcome);
+        }
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public void A_file_changed_after_the_review_is_left_alone()
+    {
+        var a = Make("changed.bin", 100);
+        var plan = Plan(RemoveWay.Permanent, a);
+        File.AppendAllText(a, "more");
+        Assert.Equal(Outcome.SkippedChanged, Assert.Single(Run(plan).Files).Outcome);
+        Assert.True(File.Exists(a));
+    }
+
+    [Fact]
+    public void Links_are_never_followed()
+    {
+        var documents = Path.Join(_root, "Documents");
+        Directory.CreateDirectory(documents);
+        var precious = Path.Join(documents, "thesis.docx");
+        File.WriteAllText(precious, "precious");
+        var link = Path.Join(_place, "link");
+        try { Directory.CreateSymbolicLink(link, documents); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; } // no right to make links here
+
+        // The plan never lists files behind a link...
+        var listed = new List<string>();
+        CleanupMeasurer.Walk(_place, null, null, CancellationToken.None, (p, _, _) => listed.Add(p));
+        Assert.DoesNotContain(listed, p => p.Contains("thesis", StringComparison.OrdinalIgnoreCase));
+        // ...and a forged entry through the link is refused as "not the same file".
+        var forged = new FileInfo(precious);
+        var through = new PlannedFile(Path.Join(link, "thesis.docx"), forged.Length, FileActions.Changed(forged.LastWriteTimeUtc, forged.CreationTimeUtc), "test", _place);
+        var plan = new CleanupPlan("forged", RemoveWay.Permanent, null, [through], DateTimeOffset.Now, Confirmed: true);
+        Assert.Equal(Outcome.SkippedChanged, Assert.Single(Run(plan).Files).Outcome);
+        Assert.Equal("precious", File.ReadAllText(precious));
+    }
+
+    [Fact]
+    public void A_file_with_hard_links_is_left_alone_because_removing_it_frees_nothing()
+    {
+        var a = Make("linked.bin", 100);
+        var other = Path.Join(_root, "other-name.bin");
+        Assert.True(CreateHardLinkW(other, a, IntPtr.Zero));
+        var r = Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files);
+        Assert.Equal(Outcome.Failed, r.Outcome);
+        Assert.Contains("hard link", r.Reason, StringComparison.Ordinal);
+        Assert.True(File.Exists(a) && File.Exists(other));
+    }
+
+    [Fact]
+    public void Delete_permanently_removes_exactly_the_listed_file()
+    {
+        var a = Make("gone.bin", 100);
+        var neighbour = Make("stays.bin", 100);
+        Assert.Equal(Outcome.Done, Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files).Outcome);
+        Assert.False(File.Exists(a));
+        Assert.True(File.Exists(neighbour));
+    }
+
+    [Fact]
+    public void Recycle_Bin_takes_the_file()
+    {
+        var a = Make("recycled.bin", 100);
+        Assert.Equal(Outcome.Done, Assert.Single(Run(Plan(RemoveWay.RecycleBin, a)).Files).Outcome);
+        Assert.False(File.Exists(a));
+    }
+
+    [Fact]
+    public void Recycle_Bin_room_is_checked_cautiously()
+    {
+        var drive = Path.GetPathRoot(Path.GetTempPath())!.TrimEnd('\\');
+        Assert.True(ShellRecycleBin.Fits(drive, 1000, 1000));
+        Assert.False(ShellRecycleBin.Fits(drive, 1L << 50, 1000)); // a petabyte never fits
+        Assert.False(ShellRecycleBin.Fits("Q:", 1000, 1000));     // a drive that is not there
+    }
+
+    [Fact]
+    public void The_log_is_written_line_by_line_and_says_when_it_cannot()
+    {
+        Assert.True(_log.Append("{\"v\":1}"));
+        Assert.True(_log.Append("{\"v\":2}"));
+        Assert.Equal(2, _log.ReadAll().Count);
+        var blocker = Path.Join(_root, "not-a-folder");
+        File.WriteAllText(blocker, "");
+        Assert.False(new ActionLogFile(Path.Join(blocker, "actions.log")).Append("x")); // its folder cannot exist
+    }
+
+    [Fact]
+    public void After_a_stop_in_the_middle_the_batch_is_worked_out_from_the_disk()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("first.bin", 100, 5);
+        var b = Make("second.bin", 100, 6);
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        var store = new HoldingStore(_log);
+        store.Begin(plan);
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        Assert.Equal(ActKind.Done, new FileActions(new ShellRecycleBin()).Hold(plan.Files[0], plan.Id, HoldDrive).Kind); // then "power cut"
+
+        var found = Assert.Single(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal([Outcome.Done, Outcome.Stopped], found.Results.Select(r => r.Outcome).ToArray());
+        Assert.Equal(1, store.Batches().Single(m => m.BatchId == plan.Id).Files.Count);
+        Assert.True(File.Exists(b));
+        Assert.Empty(ActionLogFormat.Unfinished(_log.ReadAll()));
+    }
+
+    [Fact]
+    public void The_guard_of_this_PC_protects_the_users_folders_and_passes_every_safe_place()
+    {
+        var guard = Protection.Guard();
+        Assert.True(guard.ProtectedCount >= 8);
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        Assert.NotNull(guard.Refuse(new PlannedFile(Path.Join(documents, "x.docx"), 1, DateTime.UnixEpoch, "t", documents)));
+        var downloads = Protection.KnownFolder(new Guid("374DE290-123F-4565-9164-39C4925E467B"));
+        Assert.NotNull(downloads);
+        Assert.NotNull(guard.Refuse(new PlannedFile(Path.Join(downloads!, "setup.exe"), 1, DateTime.UnixEpoch, "t", downloads!)));
+        var tokens = CleanupProbe.Tokens();
+        foreach (var place in CleanupCatalog.All.Where(PlanBuilder.CanPlan))
+            foreach (var pattern in place.Paths)
+                foreach (var folder in CleanupCatalog.Expand(pattern, tokens))
+                    Assert.Null(guard.Refuse(new PlannedFile(Path.Join(folder, "f_000001"), 1, DateTime.UnixEpoch, place.Id, folder)));
+    }
+
+    [Fact]
+    public void Drives_are_read_and_the_system_disk_is_not_USB()
+    {
+        var windows = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))!.TrimEnd('\\');
+        var drives = Protection.Drives(windows);
+        var system = Assert.Single(drives, d => d.Name.Equals(windows, StringComparison.OrdinalIgnoreCase));
+        Assert.True(system.Fixed);
+        Assert.False(system.CanHold); // never the Windows drive
+        if (HoldDrive is { } d) Assert.True(HoldingStore.CanHold(d));
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CreateHardLinkW(string newName, string existing, IntPtr security);
+}

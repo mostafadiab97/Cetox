@@ -51,15 +51,19 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
 
     public ActResult Delete(PlannedFile file)
     {
-        using var opened = Open(file, read: false, out var fail);
+        using var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _);
         if (opened is null) return fail;
         return MarkDeleted(opened) is { } error ? new ActResult(ActKind.Failed, error) : new ActResult(ActKind.Done);
     }
 
+    /// <summary>Deletes a file opened with <see cref="Open"/> through its handle.</summary>
+    public static ActResult DeleteOpened(SafeFileHandle opened) =>
+        MarkDeleted(opened) is { } error ? new ActResult(ActKind.Failed, error) : new ActResult(ActKind.Done);
+
     public ActResult Recycle(PlannedFile file)
     {
         // Checked like the others first (exclusive open = not in use, same file), then handed to the shell by path.
-        using (var opened = Open(file, read: false, out var fail))
+        using (var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _))
         {
             if (opened is null) return fail;
         }
@@ -68,10 +72,20 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
 
     public ActResult Hold(PlannedFile file, string batchId, string drive)
     {
-        var target = HeldPath(drive, batchId, file.Path);
-        var partial = target + Partial;
-        using var source = Open(file, read: true, out var fail);
+        using var source = Open(file.Path, file.Size, file.ChangedUtc, read: true, out var fail, out var facts);
         if (source is null) return fail;
+        return MoveChecked(source, facts, HeldPath(drive, batchId, file.Path), drive);
+    }
+
+    /// <summary>
+    /// The one way Cetox moves a file between drives (holding and restoring): copy to "target.cetox-partial" while
+    /// hashing, flush, read the copy back and compare length and SHA-256, give it the source's times, rename it to
+    /// <paramref name="target"/> (never over an existing file), then delete the source through its open handle. Any
+    /// failure before that delete removes the partial copy and leaves the source untouched.
+    /// </summary>
+    public static ActResult MoveChecked(SafeFileHandle source, OpenFacts facts, string target, string targetDrive)
+    {
+        var partial = target + Partial;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -89,16 +103,15 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
                 }
                 output.Flush(flushToDisk: true);
                 hash = sha.GetHashAndReset();
-                if (output.Length != file.Size) throw new IOException("the copy has a different length");
+                if (output.Length != facts.Size) throw new IOException("the copy has a different length");
             }
             if (!HashOf(partial).AsSpan().SequenceEqual(hash)) throw new IOException("the copy differs from the original");
-            var original = new FileInfo(file.Path);
-            File.SetCreationTimeUtc(partial, original.CreationTimeUtc);
-            File.SetLastWriteTimeUtc(partial, original.LastWriteTimeUtc);
+            File.SetCreationTimeUtc(partial, facts.CreatedUtc);
+            File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
             File.Move(partial, target); // never overwrites: a name already there is an error, not a loss
             if (MarkDeleted(source) is { } error)
             {
-                TryDelete(target); // the original stays; our copy goes, so nothing is held twice
+                TryDelete(target); // the source stays; the copy goes, so nothing is kept twice
                 return new ActResult(ActKind.Failed, error);
             }
             return new ActResult(ActKind.Done, HeldAt: target);
@@ -106,7 +119,7 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
         catch (IOException ex) when (IsDiskFull(ex))
         {
             TryDelete(partial);
-            return new ActResult(ActKind.DiskFull, $"{drive} is full");
+            return new ActResult(ActKind.DiskFull, $"{targetDrive} is full");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -125,12 +138,17 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
         return SHA256.HashData(stream);
     }
 
-    /// <summary>Opens the file exclusively without following links and checks it is still the reviewed file.</summary>
-    private static SafeFileHandle? Open(PlannedFile file, bool read, out ActResult fail)
+    /// <summary>Size and times of an open file, read through its handle.</summary>
+    public readonly record struct OpenFacts(long Size, DateTime CreatedUtc, DateTime WrittenUtc);
+
+    /// <summary>Opens a file exclusively without following links and checks it is still the expected file (size and,
+    /// when given, changed time). Null with the reason when it cannot be used.</summary>
+    public static SafeFileHandle? Open(string path, long size, DateTime? changedUtc, bool read, out ActResult fail, out OpenFacts facts)
     {
         fail = default;
+        facts = default;
         var access = DeleteAccess | ReadAttributes | (read ? GenericRead : 0);
-        var handle = CreateFileW(file.Path, access, 0, IntPtr.Zero, OpenExisting, OpenReparsePoint | (read ? SequentialScan : 0), IntPtr.Zero);
+        var handle = CreateFileW(path, access, 0, IntPtr.Zero, OpenExisting, OpenReparsePoint | (read ? SequentialScan : 0), IntPtr.Zero);
         if (handle.IsInvalid)
         {
             var code = Marshal.GetLastWin32Error();
@@ -149,10 +167,11 @@ public sealed class FileActions(IRecycleBin recycleBin) : IFileActions
             handle.Dispose();
             return null;
         }
-        var size = ((long)info.FileSizeHigh << 32) | info.FileSizeLow;
-        var changed = Changed(FromFileTime(info.LastWriteTime), FromFileTime(info.CreationTime));
+        var length = ((long)info.FileSizeHigh << 32) | info.FileSizeLow;
+        facts = new OpenFacts(length, FromFileTime(info.CreationTime), FromFileTime(info.LastWriteTime));
+        var changed = Changed(facts.WrittenUtc, facts.CreatedUtc);
         if ((info.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0 || (info.FileAttributes & (uint)FileAttributes.Directory) != 0
-            || size != file.Size || changed != file.ChangedUtc)
+            || length != size || (changedUtc is { } expected && changed != expected))
         {
             fail = new ActResult(ActKind.Gone, "changed since the review");
             handle.Dispose();

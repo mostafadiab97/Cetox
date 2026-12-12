@@ -402,3 +402,36 @@ public sealed class RunnerTests
         public void Report(int value) => report(value);
     }
 }
+
+public sealed class HoldingModelTests
+{
+    [Fact]
+    public void A_manifest_survives_a_round_trip_and_a_broken_one_is_not_trusted()
+    {
+        var m = new HoldingManifest(1, "b1", "D:", new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero), HoldingManifest.Held,
+            [new(@"C:\a\x.tmp", @"D:\Cetox Holding\b1\files\C\a\x.tmp", 10)]);
+        var back = HoldingManifest.FromJson(m.ToJson());
+        Assert.NotNull(back);
+        Assert.Equal(m.BatchId, back!.BatchId);
+        Assert.Equal(m.Files.Single(), back.Files.Single());
+        Assert.Null(HoldingManifest.FromJson("{\"Version\":1,\"BatchId\":\"b1\""));           // cut short
+        Assert.Null(HoldingManifest.FromJson(m.ToJson().Replace("\"Version\": 1", "\"Version\": 9", StringComparison.Ordinal))); // newer Cetox
+    }
+
+    [Fact]
+    public void A_taken_name_gets_restored_and_a_number()
+    {
+        var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { @"C:\a\cache.db", @"C:\a\cache (restored).db" };
+        Assert.Equal(@"C:\a\cache (restored 2).db", RestoreNames.Free(@"C:\a\cache.db", taken.Contains));
+        Assert.Equal(@"C:\a\free.db", RestoreNames.Free(@"C:\a\free.db", taken.Contains));
+        Assert.Equal(@"C:\a.b\noext (restored)", RestoreNames.Free(@"C:\a.b\noext", _ => _ == @"C:\a.b\noext"));
+    }
+
+    [Fact]
+    public void Restore_and_remove_notes_do_not_count_as_unfinished_batches()
+    {
+        var now = new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
+        string[] lines = [ActionLogFormat.Note("restore-started", "b1", now, [@"C:\a\x.tmp"])];
+        Assert.Empty(ActionLogFormat.Unfinished(lines));
+    }
+}

@@ -1,0 +1,103 @@
+using System.Runtime.InteropServices;
+using Cetox.Core.Actions;
+
+namespace Cetox.Windows;
+
+/// <summary>
+/// The folders the safety guard protects on this PC, read where Windows itself keeps them (known folders, also when the
+/// user moved them, for example into OneDrive), and the drives a holding area may use.
+/// </summary>
+public static class Protection
+{
+    // FOLDERID values (documented, KnownFolders.h).
+    private static readonly Guid[] UserKnownFolders =
+    [
+        new("B4BFCC3A-DB2C-424C-B029-7FE99A87C641"), // Desktop
+        new("FDD39AD0-238F-46AF-ADB4-6C85480369C7"), // Documents
+        new("374DE290-123F-4565-9164-39C4925E467B"), // Downloads
+        new("4BD8D571-6D19-48D3-BE97-422220080E43"), // Music
+        new("33E28130-4E1E-4676-835A-98395C3BC3BB"), // Pictures
+        new("18989B1D-99B5-455B-841C-AB7C74E4DDFC"), // Videos
+        new("1777F761-68AD-4D8A-87BD-30B759FA33DD"), // Favorites
+        new("56784854-C6CB-462B-8169-88E350ACB882"), // Contacts
+        new("4C5C32FF-BB9D-43B0-B5B4-2D72E54EAAA4"), // Saved Games
+        new("BFB9D5E0-C6A9-404C-B2B2-AE6DB6AF4968"), // Links
+        new("7D1D3A04-DEBB-4115-95CF-2F29DA2920DA"), // Searches
+        new("A520A1A4-1780-4FF6-BD18-167343C5AF16"), // LocalAppDataLow (holds no Safe place in 0.5)
+    ];
+
+    /// <summary>The guard for this PC: the user's own folders, OneDrive, Windows and program folders, Cetox's own
+    /// folders and every holding area are protected; the profile and AppData folders can never be a place.</summary>
+    public static SafetyGuard Guard()
+    {
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var trees = new List<string>();
+        trees.AddRange(UserKnownFolders.Select(KnownFolder).OfType<string>());
+        trees.AddRange(new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).OfType<string>());
+        trees.AddRange(new[]
+        {
+            Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
+            Environment.SpecialFolder.CommonApplicationData,
+        }.Select(Environment.GetFolderPath));
+        trees.Add(Path.Join(local, "Cetox"));   // the installed app and its holding of nothing else
+        trees.Add(Path.Join(roaming, "Cetox")); // settings and history
+        trees.AddRange(DriveInfo.GetDrives().Select(d => Path.Join(d.Name, FileActions.HoldingFolderName)));
+        var users = Path.GetDirectoryName(profile);
+        var neverARoot = new[] { profile, local, roaming, users, Path.Join(profile, "AppData"), Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments) };
+        return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0));
+    }
+
+    public static string? KnownFolder(Guid id)
+    {
+        if (SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var ptr) != 0) return null;
+        try { return Marshal.PtrToStringUni(ptr); }
+        finally { Marshal.FreeCoTaskMem(ptr); }
+    }
+
+    /// <summary>The drives as the way chooser needs them. "Fixed" means a fixed disk that is not on USB (an external disk
+    /// that calls itself fixed counts as removable: held files must not leave with it, Q35 A).</summary>
+    public static IReadOnlyList<DriveSpace> Drives(string windowsDrive)
+    {
+        var list = new List<DriveSpace>();
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            var name = d.Name.TrimEnd('\\');
+            try
+            {
+                var ready = d.IsReady;
+                var fixedDisk = d.DriveType == DriveType.Fixed && !IsUsb(name);
+                var other = !name.Equals(windowsDrive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                list.Add(new DriveSpace(name, fixedDisk, ready, ready ? d.AvailableFreeSpace : 0, ready && fixedDisk && other && HoldingStore.CanHold(name)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                list.Add(new DriveSpace(name, false, false, 0, false));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>The disk's bus as Windows reports it (IOCTL_STORAGE_QUERY_PROPERTY, documented); unknown counts as USB.</summary>
+    public static bool IsUsb(string drive)
+    {
+        using var handle = CreateFileW(@"\\.\" + drive.TrimEnd('\\'), 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (handle.IsInvalid) return true;
+        var query = new byte[12]; // STORAGE_PROPERTY_QUERY: PropertyId 0 (device), QueryType 0 (standard), 4 spare bytes
+        var buffer = new byte[1024];
+        if (!DeviceIoControl(handle, 0x002D1400, query, query.Length, buffer, buffer.Length, out var got, IntPtr.Zero) || got < 32) return true;
+        var busType = BitConverter.ToInt32(buffer, 28); // STORAGE_DEVICE_DESCRIPTOR.BusType
+        return busType == 7; // BusTypeUsb
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out IntPtr path);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle device, uint code, byte[] input, int inputSize, byte[] output, int outputSize, out int returned, IntPtr overlapped);
+}

@@ -1,0 +1,109 @@
+using System.Runtime.InteropServices;
+using Cetox.Core.Actions;
+using Microsoft.Win32;
+
+namespace Cetox.Windows;
+
+/// <summary>
+/// Windows' Recycle Bin, used the way Explorer uses it: the shell's delete with "allow undo" (SHFileOperation,
+/// documented). The Recycle Bin can turn a delete into a permanent one (a file too big for it, a drive without one,
+/// the bin switched off). Cetox guards against that twice: <see cref="Fits"/> is checked before a batch (the review
+/// sheet does not offer the bin when it would not fit), and every call asks the shell to warn before it would delete
+/// permanently (FOF_WANTNUKEWARNING), so it never becomes permanent without the user seeing Windows' own question.
+/// </summary>
+public sealed class ShellRecycleBin : IRecycleBin
+{
+    private const uint FoDelete = 3;
+    private const ushort FofSilent = 0x0004, FofNoConfirmation = 0x0010, FofAllowUndo = 0x0040, FofNoErrorUi = 0x0400, FofWantNukeWarning = 0x4000;
+
+    public ActResult Recycle(string path)
+    {
+        var op = new ShFileOpStruct
+        {
+            wFunc = FoDelete,
+            pFrom = path + "\0\0", // the API takes a list ended by two zeros
+            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning,
+        };
+        var code = SHFileOperationW(ref op);
+        if (code == 0 && !op.fAnyOperationsAborted && !File.Exists(path)) return new ActResult(ActKind.Done);
+        if (!File.Exists(path)) return new ActResult(ActKind.Done); // gone into the bin even if the shell reported oddly
+        if (op.fAnyOperationsAborted) return new ActResult(ActKind.Failed, "not moved: Windows would have deleted it permanently");
+        return code is 0x20 or 0x21 ? new ActResult(ActKind.InUse) : new ActResult(ActKind.Failed, $"Windows could not move it to the Recycle Bin (code 0x{code:X})");
+    }
+
+    /// <summary>Share of a drive Windows gives its Recycle Bin when the user has not set a size: Cetox assumes the
+    /// smallest usual default, so its estimate errs on the side of "does not fit".</summary>
+    public const double AssumedShare = 0.05;
+
+    /// <summary>
+    /// Whether a batch fits the Recycle Bin of the drive it is on without Windows throwing anything away: the bin is
+    /// switched on, the batch fits next to what is already in it, and no single file is larger than the bin. The bin's
+    /// size and on/off setting are read where the Recycle Bin settings store them; when they cannot be read, the
+    /// cautious default share above is assumed.
+    /// </summary>
+    public static bool Fits(string drive, long batchBytes, long largestFile)
+    {
+        var root = drive.TrimEnd('\\') + "\\";
+        try
+        {
+            var total = new DriveInfo(root).TotalSize;
+            var (capacity, off) = Setting(root, total);
+            if (off || capacity <= 0) return false;
+            var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
+            var used = SHQueryRecycleBinW(root, ref info) == 0 ? info.i64Size : capacity; // unknown use: assume full
+            return largestFile <= capacity && used + batchBytes <= capacity;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static (long Capacity, bool Off) Setting(string root, long total)
+    {
+        var fallback = ((long)(total * AssumedShare), false);
+        var name = new char[64];
+        if (!GetVolumeNameForVolumeMountPointW(root, name, name.Length)) return fallback;
+        var volume = new string(name).TrimEnd('\0'); // \\?\Volume{guid}\
+        var start = volume.IndexOf('{');
+        var end = volume.IndexOf('}');
+        if (start < 0 || end < start) return fallback;
+        using var key = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\{volume[start..(end + 1)]}");
+        if (key is null) return fallback;
+        var off = key.GetValue("NukeOnDelete") is int n && n != 0;
+        var capacity = key.GetValue("MaxCapacity") is int mb && mb > 0 ? (long)mb << 20 : fallback.Item1;
+        return (capacity, off);
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ShFileOpStruct
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        public string pFrom;
+        public string? pTo;
+        public ushort fFlags;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        public string? lpszProgressTitle;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ShQueryRbInfo
+    {
+        public int cbSize;
+        public long i64Size;
+        public long i64NumItems;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHFileOperationW(ref ShFileOpStruct op);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHQueryRecycleBinW(string root, ref ShQueryRbInfo info);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetVolumeNameForVolumeMountPointW(string mountPoint, [Out] char[] volumeName, int length);
+}

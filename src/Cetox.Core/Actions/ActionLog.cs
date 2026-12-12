@@ -41,6 +41,10 @@ public static class ActionLogFormat
     public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note) => JsonSerializer.Serialize(
         new Line(Version, "reconciled", batch, now, Results: results.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(), Note: note), Json);
 
+    /// <summary>A line before restoring or removing held files ("restore-started", "remove-started"), listing them.</summary>
+    public static string Note(string type, string batch, DateTimeOffset now, IEnumerable<string> paths) => JsonSerializer.Serialize(
+        new Line(Version, type, batch, now, Files: paths.Select(p => new PlannedLine(p, 0)).ToList()), Json);
+
     /// <summary>Lines that are not valid JSON (a line cut by a power cut) are skipped, never fatal.</summary>
     public static IReadOnlyList<Line> Parse(IEnumerable<string> lines)
     {
