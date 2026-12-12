@@ -378,9 +378,21 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var hand = LoadCursorW(IntPtr.Zero, 32649); // IDC_HAND, the one WPF's Cursors.Hand uses
         var wrong = new List<string>();
         var clickable = new[] { ControlType.Button, ControlType.CheckBox, ControlType.RadioButton, ControlType.TabItem, ControlType.ComboBox, ControlType.Hyperlink };
+        var covered = 0;
+        var measured = 0;
+        // A point counts only when Cetox's own window is under it (another window on top would show its own pointer:
+        // one CI run had every control "without a hand" while the same code passed before).
+        bool Ours(System.Drawing.Point p)
+        {
+            var under = _automation.FromPoint(p);
+            var ours = under is not null && under.Properties.ProcessId.ValueOrDefault == _app!.ProcessId;
+            if (ours) measured++; else covered++;
+            return ours;
+        }
         bool Hand(System.Drawing.Point p, int wait)
         {
-            FlaUI.Core.Input.Mouse.Position = p; // a jump: MoveTo glides and takes minutes per page
+            FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(p.X + 1, p.Y); // a small move first, so Windows
+            FlaUI.Core.Input.Mouse.Position = p;                                    // asks the window for its pointer
             Thread.Sleep(wait);
             var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
             return GetCursorInfo(ref info) && info.Cursor == hand;
@@ -390,6 +402,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, page.Split('+')[0]).AsTabItem().Select();
             Thread.Sleep(800);
             if (page.EndsWith("+look", StringComparison.Ordinal)) Look(window);
+            window.SetForeground();
+            Thread.Sleep(200);
             var box = window.BoundingRectangle;
             var controls = window.FindAllDescendants(cf => clickable.Select(t => (ConditionBase)cf.ByControlType(t)).Aggregate((x, y) => x.Or(y)))
                 .Where(e => !e.Properties.IsOffscreen.ValueOrDefault && e.BoundingRectangle.Width > 0).ToList();
@@ -400,6 +414,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 var r = e.BoundingRectangle;
                 var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
                 if (!box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
+                if (!Ours(centre)) continue;
                 if (!Hand(centre, 40)) wrong.Add($"{page}: no hand over {e.ControlType} '{e.Name}' ({e.AutomationId})");
             }
             // 2. Everywhere else: never the hand.
@@ -407,12 +422,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 for (var x = box.Left + 8; x < box.Right - 8; x += 53)
                 {
                     var p = new System.Drawing.Point(x, y);
-                    if (rects.Any(r => r.Contains(p)) || !Hand(p, 25)) continue;
+                    if (rects.Any(r => r.Contains(p)) || !Hand(p, 25) || !Ours(p)) continue;
                     var under = _automation.FromPoint(p);
                     wrong.Add($"{page}: hand on empty space at ({x - box.Left},{y - box.Top}) over {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
                 }
         }
         FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15);
+        output.WriteLine($"pointer: {measured} points measured, {covered} covered by another window");
+        Assert.True(covered < measured / 4, $"another window covered Cetox at {covered} of {covered + measured} points");
         foreach (var w in wrong.Take(40)) output.WriteLine("pointer: " + w);
         Assert.True(wrong.Count == 0, $"{wrong.Count} pointer mistakes (see the output)");
     }
