@@ -69,15 +69,30 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   - *Runner* (`ActionRunner`): log line with the whole list first (no line, no action); per file: Stop, guard, "still
     the same file", the way, two 200 ms retries when in use; every file ends with one `Outcome`; closing log line.
   - *File operations* (`FileActions`): `CreateFile` exclusive (share 0) with `FILE_FLAG_OPEN_REPARSE_POINT`; size,
-    times, link count read with `GetFileInformationByHandle`; delete with `SetFileInformationByHandle`
-    (`FileDispositionInfo`) on that handle. Holding: copy to `.cetox-partial` while hashing, flush, read back and
-    compare SHA-256, set times, rename, then delete the original through its handle (`MoveChecked`, also used to
-    restore). Files with hard links are left alone.
-  - *Recycle Bin* (`ShellRecycleBin`): `SHFileOperation` with allow-undo and `FOF_WANTNUKEWARNING`, so Windows asks
-    before any permanent delete; room checked beforehand from the bin's own settings, else 5 % of the drive.
-  - *Holding area* (`HoldingStore`): `X:\Cetox Holding\<batch>\files\<C\…>` and `manifest.json` (atomic) on fixed,
-    non-USB drives other than the Windows drive (Q35 A); restore with keep-both or skip; removal and the expired list
-    (Q36 A) only on the user's click; crash recovery at start from the log and the disk.
+    times, link count read with `GetFileInformationByHandle`; the file's real place checked with
+    `GetFinalPathNameByHandle` (a junction on the way or a substituted drive is refused); delete with
+    `SetFileInformationByHandle` (`FileDispositionInfoEx`, read-only allowed; classic `FileDispositionInfo` on older
+    Windows) on that handle. Holding: copy to `.cetox-partial` while hashing, flush, read back and compare SHA-256,
+    set times, rename written through (`MoveFileEx`), then delete the original through its handle (`MoveChecked`,
+    also used to restore, where it also compares with the fingerprint noted at holding). Only a partial copy the
+    call made itself is ever deleted. Files with hard links are left alone.
+  - *Recycle Bin* (`ShellRecycleBin`): `SHFileOperation` with allow-undo and `FOF_WANTNUKEWARNING`, owned by the
+    Cetox window, so Windows asks in front of Cetox before any permanent delete; room checked beforehand from the
+    bin's own settings (else 5 % of the drive) and the "no Recycle Bin" group policy; the bin's item count is compared
+    before and after a batch and a shortfall is told to the user.
+  - *Holding area* (`HoldingStore`, review 0.5 B1/B2): held files in `X:\Cetox Holding\<account SID>\<batch>\files\<C\…>`
+    on fixed, non-USB NTFS drives other than the Windows drive (Q35 A). The account folder is made with protected
+    permissions (account, SYSTEM, Administrators); before every use: NTFS, no link on the way, owner is the account
+    (or Administrators/SYSTEM). Cetox's own list per batch, with a SHA-256 per file, is
+    `%LOCALAPPDATA%\Cetox\holding\<batch>.json` (atomic, three tries) and is the only list trusted; `manifest.json`
+    next to the files is a copy for people, never read. Held places are worked out from the batch folder and the
+    original path; a batch whose drive letter changed is looked for on the other fixed drives. Restore with keep-both
+    or skip; removal and the expired list (Q36 A) only on the user's click; each needs its log line first.
+  - *Crash recovery* (`HoldingStore.Reconcile`, at start under the lock): unfinished batches, lists left "holding",
+    cut-off restores and removals are worked out from the log and the disk. A partial copy is deleted while its
+    source exists, renamed into place when the source is gone and the copy is complete.
+  - *One window at a time* (`ActionLock`): a file opened without sharing in `%LOCALAPPDATA%\Cetox`; batches,
+    restores, removals and recovery take it. The window does not close while Cetox works on files.
   - *Log* (`ActionLogFile`): `%LOCALAPPDATA%\Cetox\actions.log`, JSON lines, flushed per line, 20 MB then one old
     file kept; full paths on this PC only, never in the report (Q37 A).
   - *Pre-selection* (`WayChooser`, D-040/D-044): holding area if a drive has room for the batch plus 1 GB; else the

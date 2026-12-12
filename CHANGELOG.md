@@ -30,6 +30,12 @@ coconut should look the same everywhere inside the app (D-045: these ship inside
   followed; your own folders (Documents, Desktop, Pictures, Downloads, OneDrive, …) are protected by an independent
   check; the whole list is written to the log before the first file; a crash in the middle is worked out at the next
   start; a full disk stops the batch without harm. Cetox never asks for administrator rights in 0.5.
+- Safety after the helper review (before release): the holding area is now private per Windows account (only that
+  account, the system and administrators can open it). Cetox trusts only its own list of each batch, kept in your
+  private app folder with a fingerprint of every file, and puts a file back only if it is exactly the one it held. A
+  batch is still found when the drive letter changes; a crash in the middle of a restore or removal is worked out at
+  the next start; read-only files are handled; Windows' "no Recycle Bin" policy is respected; only one Cetox window at
+  a time works on files, and the window stays open until the work is done.
 
 **Look (from the 0.4.0 test):**
 - **Colour mode** at the bottom of the menu: System · Light · Dark. System follows Windows, now also while Cetox is
