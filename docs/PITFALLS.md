@@ -29,3 +29,24 @@ old wording and only the owner's report showed it. Every scripted replacement as
 On 2026-12-10 the same scan of C:\Program Files took 2 seconds in one run and more than 5 minutes in the next (also
 headless, so not a window problem). The page test now scans C:\Program Files\dotnet. A slow scan on CI is not by
 itself a Cetox bug; compare with the other run of the same job before chasing it.
+
+## A control inside a tab control's template is hidden from screen readers (0.5)
+The colour mode switch was first placed inside the menu's TabControl template. UI Automation exposes only the tab
+items from there, so the UI test (and a screen reader) could not find it, and Axe.Windows did not complain because it
+never saw it. Anything the user must reach goes in the window itself, not into the tab control's template.
+
+## A tick box changed by keyboard or screen reader does not raise Click (0.5)
+WPF raises `Click` for a mouse click, but a toggle through UI Automation (screen readers, FlaUI) only changes
+`IsChecked`. Listen to `Checked`/`Unchecked` for anything that must follow the tick.
+
+## The Recycle Bin can turn a delete into a permanent one (0.5)
+A file larger than the bin, a bin that is full or switched off makes Windows delete for good. Cetox checks the room
+first (the bin's size from its settings, else a cautious 5 % of the drive) and always passes `FOF_WANTNUKEWARNING`, so
+Windows asks before any permanent delete instead of doing it silently.
+
+## Compiling in the cloud session (0.5)
+The cloud session cannot reach NuGet or dot.net, but Ubuntu's own archive offers `dotnet-sdk-10.0`. Cetox.Core has no
+packages, so it builds there, and its tests run against a small local stand-in for xUnit kept outside the repository.
+WPF and the Windows probes (NuGet packages) still build only on the Windows runner. The stand-in does not run the
+xUnit analyzers: CI still catches rules like "use Assert.Single".
+

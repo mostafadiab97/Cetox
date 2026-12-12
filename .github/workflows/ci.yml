@@ -55,7 +55,7 @@ jobs:
       - name: Performance test (alone)
         run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|generated|Passed!|Failed!|error"
 
-      - name: Performance test of the 0.5 file operations (alone, C: to D:)
+      - name: Performance test of the 0.5 file operations (alone, C to D)
         run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|Passed!|Failed!|error"
 
       - name: Publish (self-contained folder, win-x64)

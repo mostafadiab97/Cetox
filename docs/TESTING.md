@@ -3,7 +3,39 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
-## Manual test checklist — v0.4.0 (new look, with the 0.3.1 fixes)
+## Manual test checklist — v0.5.0 (safe cleaning and the 0.4.0 look notes; grouped release, at most 10 steps, D-045)
+
+Look (3 steps)
+
+1. In Cetox 0.4.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.5.0;
+   **About** shows the coconut, "Cetox PC", "Feeling C sick? Cetox." and "Version 0.5.0". The title bar shows the
+   coconut; the taskbar and Alt+Tab still show the white tile.
+2. Leave **Colour mode** (bottom of the menu) on **System** and switch Windows between light and dark (Settings →
+   Personalization → Colors → Choose your mode) while Cetox is open. *Expected:* Cetox repaints at once, no restart;
+   the coconut in the menu and title bar turns blue in Light and glowing in Dark.
+3. Pick **Dark** in Cetox, close it and open it again, then pick **System**. *Expected:* Dark stays after the restart;
+   System follows Windows again.
+
+Safe cleaning (7 steps)
+
+4. **Clean up** → **Look**. Tick **Temporary files** and the cache of a browser you use → **Review…**. *Expected:*
+   every file listed with its size; the holding area on another drive is pre-selected (on a PC with one drive: the
+   Recycle Bin, with the reason); **Save list as text…** saves the list.
+5. Keep that browser open and press **Move … to the holding area on …**. *Expected:* a result with the files moved,
+   "In use by another program, left alone: …" for the files the browser is using, and how much more free space C:
+   has; the browser keeps working. **Show which** lists the files left alone and why.
+6. Press **Restore this batch**. *Expected:* "Restored: …"; open the folder of one restored file in Explorer: it is
+   there.
+7. **Back** (Cetox looks again). Tick **Thumbnails** → **Review…** → choose **Recycle Bin** → act. *Expected:* the
+   thumbnails appear in Windows' Recycle Bin.
+8. Again: tick **Temporary files** → **Review…** → choose **Delete permanently**. *Expected:* the button says "Delete …
+   permanently"; the result says "Deleted: …".
+9. Hold one more batch (any Safe place → holding area). In **Holding area** press **Remove now**. *Expected:* Cetox
+   asks "Remove … for good?"; **Keep** changes nothing; **Remove now** → **Remove for good** removes it from the list.
+10. **Show log**. *Expected:* one line for each thing done in steps 5–9 (holding area, restored, Recycle Bin, deleted,
+    removed), newest first.
+
+## Earlier — v0.4.0 checklist (new look, with the 0.3.1 fixes)
 
 1. In Cetox 0.3.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.4.0;
    **About** starts with a big coconut (no tile, no box around it), "Cetox PC" and "Version 0.4.0"; below it Updates

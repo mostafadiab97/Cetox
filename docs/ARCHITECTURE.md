@@ -57,6 +57,37 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   one free-space point per drive per day (400 days) and folder sizes of the last 10 finished scans per folder.
   `--watch` (opt-in, one HKCU Run value) records and opens the window only below the user's warning level.
 
+- **Safe cleaning, 0.5** (`Core/Actions/`, `Windows/FileActions.cs`, `RecycleBin.cs`, `HoldingStore.cs`, `Protection.cs`,
+  `App/Pages/CleanupPage`; plan `docs/reviews/2026-12-10-plan-0.5.md`). Decisions in Core, tested with fake file
+  operations; file operations in Windows, tested on real files on the runner's C: and D:.
+  - *Plan* (`PlanBuilder`): every file of the ticked places, walked like the Look; only Safe catalog places (Q34 A).
+    The review list is the plan; the runner never enumerates anything itself. The action button sets `Confirmed`.
+  - *Guard* (`SafetyGuard`, list from `Protection.Guard()`): independent of the catalog. A file must lie strictly
+    inside its place; the place may not be a drive root, the profile or AppData; neither may be in or above a
+    protected folder (known folders found the way Windows keeps them, OneDrive, Windows and program folders, Cetox's
+    own folders, every holding area). Paths are checked as text ("..", UNC, device paths, streams, 8.3 names refused).
+  - *Runner* (`ActionRunner`): log line with the whole list first (no line, no action); per file: Stop, guard, "still
+    the same file", the way, two 200 ms retries when in use; every file ends with one `Outcome`; closing log line.
+  - *File operations* (`FileActions`): `CreateFile` exclusive (share 0) with `FILE_FLAG_OPEN_REPARSE_POINT`; size,
+    times, link count read with `GetFileInformationByHandle`; delete with `SetFileInformationByHandle`
+    (`FileDispositionInfo`) on that handle. Holding: copy to `.cetox-partial` while hashing, flush, read back and
+    compare SHA-256, set times, rename, then delete the original through its handle (`MoveChecked`, also used to
+    restore). Files with hard links are left alone.
+  - *Recycle Bin* (`ShellRecycleBin`): `SHFileOperation` with allow-undo and `FOF_WANTNUKEWARNING`, so Windows asks
+    before any permanent delete; room checked beforehand from the bin's own settings, else 5 % of the drive.
+  - *Holding area* (`HoldingStore`): `X:\Cetox Holding\<batch>\files\<C\…>` and `manifest.json` (atomic) on fixed,
+    non-USB drives other than the Windows drive (Q35 A); restore with keep-both or skip; removal and the expired list
+    (Q36 A) only on the user's click; crash recovery at start from the log and the disk.
+  - *Log* (`ActionLogFile`): `%LOCALAPPDATA%\Cetox\actions.log`, JSON lines, flushed per line, 20 MB then one old
+    file kept; full paths on this PC only, never in the report (Q37 A).
+  - *Pre-selection* (`WayChooser`, D-040/D-044): holding area if a drive has room for the batch plus 1 GB; else the
+    Recycle Bin with the reason; else nothing. Never "delete permanently"; "remember my choice" never remembers it.
+- **Colour mode** (`Core/Look/ThemeRule.cs`, `App.RefreshTheme`, `ThemeSwitch`): high contrast, then `--theme`, then
+  the user's System/Light/Dark, then Windows. Re-worked out on every Windows settings change; the colour file is
+  swapped while open and `ThemeChanged` lets the glass, the title-bar icon and pages with coloured rows follow.
+- **Title-bar icon** (`App/TitleIcon.cs`): only the window's small icon (`WM_SETICON`, `ICON_SMALL`) is the coconut of
+  the mode, made at the window's DPI; the big icon (taskbar, Alt+Tab) stays the exe's tile.
+
 ## Tests
 
 | Kind | Where | Runs |

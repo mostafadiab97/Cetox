@@ -2,6 +2,44 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.5.0 — Safe cleaning, with the look items of the 0.4.0 test (2026-12-12)
+
+Owner's feedback on 0.4.0: all 5 steps passed; Cetox did not follow Windows' light/dark change until restarted; the
+coconut should look the same everywhere inside the app (D-045: these ship inside 0.5.0).
+
+**Safe cleaning (the first version that removes files):**
+- On **Clean up**, places marked Safe that hold files get a tick box (Q34 A: temporary files, error reports,
+  thumbnails, internet and browser caches, VS Code and chat caches; nothing of yours).
+- **Review…** lists every file that would be touched (save it as text if you like). Nothing outside that list is ever
+  touched, and a file that changed since the list was made is left alone.
+- Three ways, one pre-selected (P-001): **holding area** on another fixed drive (Q35 A: the space on C: comes free at
+  once, everything restorable for 7 days), **Recycle Bin** (pre-selected, with the reason on screen, when no other
+  drive has room), **delete permanently** (never pre-selected, D-044). When neither safe way can take the batch,
+  nothing is pre-selected and the screen says why (Q39 A). "Remember my choice" remembers the holding area or the
+  Recycle Bin, never "delete permanently".
+- The action button says exactly what happens ("Move 2.4 GB to the holding area on D:"). Progress with **Stop**.
+- The result says what was done, what was left alone and why (in use by another program, changed since the review,
+  …), and how much free space the drive really gained (measured). Holding-area batches can be restored at once.
+- **Holding area** on Clean up: every batch with **Restore** and **Remove now** (asks first); when a new file has the
+  same name, you choose "keep both" or "leave it held". Batches older than the kept days (7 by default, set on
+  **About**) are listed when Cetox opens and removed only after one click (Q36 A).
+- **Show log**: every batch, restore and removal, shown inside Cetox. The log keeps full file paths on this PC only and
+  never goes into the report (Q37 A).
+- Safety, for the curious: files are opened exclusively and checked and deleted through the same handle; moves to the
+  holding area are copied, read back and compared (SHA-256) before the original is removed; links are never
+  followed; your own folders (Documents, Desktop, Pictures, Downloads, OneDrive, …) are protected by an independent
+  check; the whole list is written to the log before the first file; a crash in the middle is worked out at the next
+  start; a full disk stops the batch without harm. Cetox never asks for administrator rights in 0.5.
+
+**Look (from the 0.4.0 test):**
+- **Colour mode** at the bottom of the menu: System · Light · Dark. System follows Windows, now also while Cetox is
+  open (it used to need a restart); the choice is remembered.
+- **The coconut without a tile everywhere inside the app**: blue in Light, glowing in Dark, in the menu, on About and
+  in the title bar. The taskbar, Alt+Tab, Start and the installer keep the white tile.
+- **Tagline** on About: "Feeling C sick? Cetox."
+- Small fixes: the "What grew" box explains the first scan of a folder; a new warning level updates Overview without
+  re-reading Windows; tests for the two 0.3.1 fixes.
+
 ## 0.4.0 — New look: glass, blue-slate Dark, coconut tiles (2026-12-10)
 
 Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
