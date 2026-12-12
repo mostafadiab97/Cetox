@@ -1,9 +1,16 @@
 # dev — status
-Updated: 2026-12-12, 10:55 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-12, 11:20 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-0.5.0 (look items + safe cleaning) is nearly complete on `v0.5-clean`: Core, Windows file operations, screens,
-sandbox end-to-end test and speed test are green on the runner (run 48953198390). Now: one polish round in CI, then
-merge into `v0.5`, version 0.5.0, freeze and the cold helper review with security focus. Nothing published.
+0.5.0 frozen at `d1663da` on `v0.5`; CI green (run 48954938323). The cold helper review (data safety + security)
+found **2 blockers** and several should-fix points, all in the holding area and the file moves. **Not handed over.**
+Fixing now on `v0.5`, then a second review round. Nothing published.
+
+**In plain words:** the holding area trusted a list file (`manifest.json`) lying on the other drive. A crafted list on
+a USB stick or a shared drive could have made "Restore" put a file anywhere, for example a program into the Startup
+folder. And other Windows accounts on the same PC could read the held files (browser caches, crash dumps). Fix: Cetox
+keeps its own list in the user's private app folder and checks every path against it; each Windows account gets its own
+locked holding folder (only that account, the system and administrators can open it); held files are checked by a
+fingerprint (SHA-256) before they are put back.
 ## Done since last update
 - **Windows layer:** file operations (exclusive open without following links; checks and delete through the same
   handle; holding area copy → read back → SHA-256 compare → delete original), Recycle Bin (shell's own delete with a
