@@ -4,6 +4,7 @@
 - **Helper review (0.5, two rounds):** first round 2 blockers in the holding area (trusted list on the drive, shared
   folder) and should-fix points; second round on the fixes, no blocker, 6 should-fix. All fixed with tests
   (`docs/reviews/2026-12-12-code-review-0.5.md`). Green at `cc9512a` (run 48958422344).
+- **Short review (0.5.1):** no blocker; 3 should-fix and 5 nits fixed (`docs/reviews/2026-12-12-code-review-0.5.1.md`). Green at `bb42549` (run 48994202156).
 - **Phase:** actions (0.5+): 0.5 is the first version that removes files (Safe places only) (D-017).
 - **Owner's last report (2026-12-12):** 0.5.0 all 10 steps passed; Cetox closed by itself after "Remove for good" in the holding area (fixed in 0.5.1, reproduced in a screen test first); log without reasons, holding area at the bottom, hand pointer everywhere (all in 0.5.1).
 - **Tests (CI, windows-latest):** unit (with the 0.5 safety rules on fake file operations, the glass rule, text
