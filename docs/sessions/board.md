@@ -5,7 +5,7 @@ Updated: 2026-12-10, evening
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | — |
-| Dev team | `dev` | building 0.5.0 = safe cleaning + the 0.4.1 items, one release (inbox 13) | — |
+| Dev team | `dev` | planning 0.9.0 (0.6–0.9 together) | — |
 | Brand & Marketing | `brand` | glass look v3 done and accepted (D-039); next: final colour table and icons | — |
 | Film studio | `film` | later (owner, 2026-12-10) | — |
 
@@ -17,4 +17,4 @@ Updated: 2026-12-10, evening
 
 ## Current versions
 
-- Released: 0.4.0. Next: 0.5.0 (safe cleaning + 0.4.1 items, D-045), then 0.9.0 (0.6–0.9 together, D-046). Arabic postponed.
+- Released: 0.5.0 (2026-12-12). Earlier: 0.4.0. Next: done 0.5.0 (safe cleaning + 0.4.1 items, D-045), then 0.9.0 (0.6–0.9 together, D-046). Arabic postponed.

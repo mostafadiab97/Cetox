@@ -2,6 +2,11 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 12:45 — 0.5.0 published
+
+- [ ] **16. The owner said yes (12:41); the Project Lead is publishing 0.5.0** (`main` = `v0.5` + one docs commit
+  `465eeab`, D-047). Do not publish it again. The owner's checklist results will come here. Go on with 0.9.0.
+
 ## 2026-12-12, 09:50 — after 0.5.0: one release 0.9.0 (owner, D-046)
 
 - [ ] **15. Plan and build 0.6 + 0.7 + 0.8 + 0.9 as one release, 0.9.0.** Only after 0.5.0 is green and handed to the
