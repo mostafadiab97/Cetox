@@ -87,18 +87,20 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// without "Look again". The CI runner's C: has about 19 % free, so 25 % puts it below the level.</summary>
     private static void Overview_follows_a_new_warning_level_at_once(Window window)
     {
-        window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+        // Find waits for each tab (up to 10 s): a bare FindFirstDescendant can miss it for a moment while the page
+        // repaints, and the null it gave once hid the real result (0.5.1 CI run 48992740778).
+        Find(window, "TabAbout").AsTabItem().Select();
         var level = Find(window, "WarnLevel").AsComboBox();
         level.Select(4); // 25 %
         try
         {
-            window.FindFirstDescendant(cf => cf.ByAutomationId("TabOverview")).AsTabItem().Select();
+            Find(window, "TabOverview").AsTabItem().Select();
             WaitUntil(() => window.FindAllDescendants().Any(e =>
                 (e.Properties.Name.ValueOrDefault ?? "").Contains("warning level of 25%", StringComparison.Ordinal)), 10);
         }
         finally
         {
-            window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+            Find(window, "TabAbout").AsTabItem().Select();
             Find(window, "WarnLevel").AsComboBox().Select(1); // back to 10 %
         }
     }
