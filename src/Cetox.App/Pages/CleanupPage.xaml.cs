@@ -761,6 +761,24 @@ public partial class CleanupPage : UserControl
         LogText.Text = show ? LogSummary(t) : "";
         LogText.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         LogButton.Content = show ? t.HideLog : t.ShowLog;
+        CopyLog.Content = t.CopyLog;
+        CopyLog.Visibility = LogText.Visibility;
+        LogCopied.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>The same lines as shown, newest first, with the user folder, user name and PC name masked.</summary>
+    private void OnCopyLog(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(CrashLog.Scrub(LogSummary(Texts.Current)));
+            LogCopied.Text = Texts.Current.LogCopied;
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            LogCopied.Text = Texts.Current.ClipboardBusy; // never silent; the button can be pressed again
+        }
+        LogCopied.Visibility = Visibility.Visible;
     }
 
     /// <summary>The log shown inside Cetox (no other program is started, L-01): one line per batch, newest first.</summary>
@@ -774,7 +792,7 @@ public partial class CleanupPage : UserControl
             var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : l.Note ?? "";
             if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
             var done = results.Count(r => r.Outcome == Outcome.Done);
-            var why = ActionLogFormat.WhyLeft(t, results);
+            var why = ActionLogFormat.WhyLeft(t, results, File.Exists);
             return t.LogLine(l.Time, what, results.Count, $"{done:N0} ✓ · {results.Count - done:N0} —" + (why.Length > 0 ? ": " + why : ""));
         }).ToList();
         return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);

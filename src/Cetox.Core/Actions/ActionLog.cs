@@ -40,9 +40,13 @@ public static class ActionLogFormat
     /// fixed order, e.g. "in use by another program 18,600 · changed since the review 100 · Windows refused 9 (Access
     /// is denied. ×9)". For "Windows refused" the two most frequent messages are named. Empty when every file was done.
     /// </summary>
-    public static string WhyLeft(TextSet t, IEnumerable<ResultLine> results)
+    /// <param name="exists">For lines written before 0.9: a file Windows "could not find" is counted as already gone only
+    /// when it really is not there now (a too-long path gives the same message while the file is still there).</param>
+    public static string WhyLeft(TextSet t, IEnumerable<ResultLine> results, Func<string, bool>? exists = null)
     {
-        var left = results.Where(r => r.Outcome != Outcome.Done).ToList();
+        var left = results.Where(r => r.Outcome != Outcome.Done)
+            .Select(r => r.Outcome == Outcome.Failed && exists is not null && NotFound(r.Reason) && !exists(r.Path) ? r with { Outcome = Outcome.SkippedGone } : r)
+            .ToList();
         var parts = new List<string>();
         foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
         {
@@ -67,6 +71,11 @@ public static class ActionLogFormat
             return r.Length <= 80 ? r : r[..77] + "...";
         }
     }
+
+    /// <summary>Windows' "not found" messages (error 2 and 3), as stored by Cetox 0.5.</summary>
+    private static bool NotFound(string? reason) => reason is not null
+        && (reason.Contains("cannot find the path specified", StringComparison.OrdinalIgnoreCase)
+            || reason.Contains("cannot find the file specified", StringComparison.OrdinalIgnoreCase));
 
     private static readonly System.Text.RegularExpressions.Regex QuotedPart = new("'[^']*'", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 

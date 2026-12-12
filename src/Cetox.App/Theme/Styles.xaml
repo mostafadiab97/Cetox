@@ -186,7 +186,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+          <Border Cursor="Hand" x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
                   CornerRadius="{StaticResource ButtonRadius}" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
@@ -212,7 +212,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+          <Border Cursor="Hand" x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
                   CornerRadius="{StaticResource ButtonRadius}" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
@@ -240,7 +240,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{StaticResource CardRadius}"
+          <Border Cursor="Hand" x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{StaticResource CardRadius}"
                   Padding="{StaticResource TilePadding}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1">
             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
           </Border>
@@ -412,7 +412,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="Pill" Height="30" CornerRadius="6" Background="Transparent">
+          <Border Cursor="Hand" x:Name="Pill" Height="30" CornerRadius="6" Background="Transparent">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
           <ControlTemplate.Triggers>
@@ -437,7 +437,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
-          <Grid Height="{StaticResource NavItemHeight}" Margin="0,1">
+          <Grid Cursor="Hand" Height="{StaticResource NavItemHeight}" Margin="0,1">
             <Border x:Name="Pill" Padding="12,0" Background="Transparent" CornerRadius="{StaticResource NavRadius}">
               <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
             </Border>
@@ -601,7 +601,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border Background="Transparent">
+          <Border Cursor="Hand" Background="Transparent">
             <Path x:Name="Arrow" Width="10" Height="10" Stretch="Uniform" StrokeThickness="2.2" Stroke="{DynamicResource Muted}"
                   Data="M9,6 L15,12 L9,18" RenderTransformOrigin="0.5,0.5">
               <Path.RenderTransform>
@@ -667,7 +667,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="Box" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
+          <Border Cursor="Hand" x:Name="Box" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
                   CornerRadius="{StaticResource ButtonRadius}">
             <Path HorizontalAlignment="Right" Margin="0,0,14,0" Width="10" Height="10" Stretch="Uniform" StrokeThickness="2"
                   Stroke="{DynamicResource Ink}" Data="M6,9 L12,15 L18,9" />
@@ -689,7 +689,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBox">
-          <Grid>
+          <Grid Cursor="Hand">
             <ToggleButton Style="{StaticResource ComboToggle}"
                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
             <ContentPresenter Margin="16,0,36,0" VerticalAlignment="Center" IsHitTestVisible="False"
@@ -713,7 +713,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">
-          <Border x:Name="Row" Padding="12,8" CornerRadius="6" Background="Transparent">
+          <Border Cursor="Hand" x:Name="Row" Padding="12,8" CornerRadius="6" Background="Transparent">
             <ContentPresenter />
           </Border>
           <ControlTemplate.Triggers>
@@ -737,7 +737,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
-          <StackPanel Orientation="Horizontal" Background="Transparent">
+          <StackPanel Cursor="Hand" Orientation="Horizontal" Background="Transparent">
             <Border x:Name="Box" Width="20" Height="20" CornerRadius="5" BorderThickness="1.5" BorderBrush="{DynamicResource Muted}"
                     Background="{DynamicResource Card}" VerticalAlignment="Center">
               <Path x:Name="Tick" Data="M5,12.5 L10,17 L19,7" Stretch="Uniform" Margin="3.5" StrokeThickness="2.2" Stroke="{DynamicResource OnAccent}"
@@ -773,7 +773,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <DockPanel Background="Transparent">
+          <DockPanel Cursor="Hand" Background="Transparent">
             <Border x:Name="Ring" DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" BorderThickness="1.5"
                     BorderBrush="{DynamicResource Muted}" Background="{DynamicResource Card}" VerticalAlignment="Top" Margin="0,1,0,0">
               <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource Accent}" Visibility="Collapsed" />

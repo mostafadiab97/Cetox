@@ -357,82 +357,35 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// Owner's 0.5.0 note (inbox 23): the hand pointer showed all over Clean up. Windows convention from now on: the
-    /// normal arrow over buttons, tick boxes, choices, tabs and empty space; the hand only over real links. Black-box:
-    /// the real mouse is moved over a grid of points on every page (and on Clean up after a look, with its tick boxes
-    /// and holding area) and Windows is asked which pointer it shows.
+    /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
+    /// lists to pick from), never over empty space or the rows around them. Checked inside Cetox ("--pointer-check",
+    /// test-only): on every page and on Clean up after a look, WPF's own hit test says which element is under each point
+    /// and the pointer is found the way WPF finds it. The runner has no visible pointer, so Windows cannot be asked from
+    /// outside (the 0.5.1 black-box test could not tell; 0.9 CI showed it).
     /// </summary>
     [Fact]
-    public void The_pointer_is_the_arrow_everywhere_except_over_links()
+    public void The_hand_shows_over_clickable_controls_and_nowhere_else()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
+        var file = Path.Join(Path.GetTempPath(), "cetox-pointer-" + Guid.NewGuid().ToString("N")[..8] + ".txt");
         var start = new ProcessStartInfo(exe);
-        foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+        foreach (var a in new[] { "--theme", "light", "--pointer-check", file }) start.ArgumentList.Add(a);
+        start.Environment["CETOX_UI_TEST"] = "1";
         _app = Application.Launch(start);
-        var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
-        Assert.NotNull(window);
-        window.SetForeground();
-        var hand = LoadCursorW(IntPtr.Zero, 32649); // IDC_HAND, the one WPF's Cursors.Hand uses
-        var wrong = new List<string>();
-        foreach (var tab in new[] { "TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout", "TabCleanup+look" })
-        {
-            Find(window, tab.Split('+')[0]).AsTabItem().Select();
-            Thread.Sleep(800);
-            if (tab.EndsWith("+look", StringComparison.Ordinal)) Look(window);
-            var box = window.BoundingRectangle;
-            for (var y = box.Top + 48; y < box.Bottom - 8; y += 37)
-                for (var x = box.Left + 8; x < box.Right - 8; x += 53)
-                {
-                    FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(x, y); // a jump: MoveTo glides and took minutes per page
-                    Thread.Sleep(25);
-                    var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                    if (!GetCursorInfo(ref info) || info.Cursor != hand) continue;
-                    var under = _automation.FromPoint(new System.Drawing.Point(x, y));
-                    if (under?.ControlType == ControlType.Hyperlink) continue; // real links keep the hand
-                    wrong.Add($"{tab} at ({x - box.Left},{y - box.Top}): {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
-                }
-        }
-        // Also the centre of every button, tick box, choice, tab and list box the grid may have missed (short review 0.5.1).
-        foreach (var tab in new[] { "TabOverview", "TabCleanup", "TabAbout" })
-        {
-            Find(window, tab).AsTabItem().Select();
-            Thread.Sleep(800);
-            var box = window.BoundingRectangle;
-            foreach (var e in window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button).Or(cf.ByControlType(ControlType.CheckBox))
-                         .Or(cf.ByControlType(ControlType.RadioButton)).Or(cf.ByControlType(ControlType.TabItem)).Or(cf.ByControlType(ControlType.ComboBox))))
-            {
-                if (e.Properties.IsOffscreen.ValueOrDefault) continue;
-                var r = e.BoundingRectangle;
-                var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
-                if (r.Width == 0 || !box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
-                FlaUI.Core.Input.Mouse.Position = centre;
-                Thread.Sleep(40);
-                var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                if (GetCursorInfo(ref info) && info.Cursor == hand) wrong.Add($"{tab}: {e.ControlType} '{e.Name}' ({e.AutomationId})");
-            }
-        }
-        FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15);
-        foreach (var w in wrong.Take(40)) output.WriteLine("hand pointer: " + w);
-        Assert.True(wrong.Count == 0, $"the hand pointer showed at {wrong.Count} points that are not links (see the output)");
+        Assert.True(_app.WaitWhileMainHandleIsMissing(TimeSpan.FromSeconds(120)));
+        var deadline = DateTime.UtcNow.AddMinutes(6);
+        while (!_app.HasExited && DateTime.UtcNow < deadline) Thread.Sleep(500);
+        Assert.True(_app.HasExited, "the pointer check did not finish in 6 minutes");
+        var lines = File.Exists(file) ? File.ReadAllLines(file) : [];
+        foreach (var l in lines.Take(41)) output.WriteLine("pointer: " + l);
+        Assert.NotEmpty(lines);
+        var summary = System.Text.RegularExpressions.Regex.Match(lines[0], @"^measured (\d+), wrong (\d+)$");
+        Assert.True(summary.Success, lines[0]);
+        Assert.True(int.Parse(summary.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > 1000, "too few points measured: " + lines[0]);
+        Assert.Equal("0", summary.Groups[2].Value);
+        try { File.Delete(file); } catch (IOException) { }
     }
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct CursorInfo
-    {
-        public int Size;
-        public int Flags;
-        public IntPtr Cursor;
-        public int X;
-        public int Y;
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-    private static extern bool GetCursorInfo(ref CursorInfo info);
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern IntPtr LoadCursorW(IntPtr instance, int name);
 
     /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
     private static void Looked(Window window)
