@@ -51,6 +51,7 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, ev) => ev.SetObserved();
         ApplyTheme(e.Args);
         var args = e.Args;
+        UseSandbox(args);
         var report = Array.IndexOf(args, "--report");
         var selftest = Array.IndexOf(args, "--selftest");
         var scan = Array.IndexOf(args, "--scan");
@@ -98,10 +99,34 @@ public partial class App : Application
         {
             State.RecordDrives(WindowsProbe.ReadDrives());
         }
+        // A cleaning that Cetox stopped in the middle (crash, power cut) is worked out from the disk first (0.5).
+        try { State.Reconciled = await Task.Run(() => State.Holding.Reconcile()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
         if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
+    }
+
+    /// <summary>
+    /// "--sandbox &lt;folder&gt;" (UI tests only): every user-folder token points into that folder, so the end-to-end test
+    /// cleans generated files and never the runner's real ones. Refused unless the folder holds the marker file the test
+    /// writes (".cetox-sandbox"), so it cannot be pointed at a real profile by mistake.
+    /// </summary>
+    private static void UseSandbox(string[] args)
+    {
+        var i = Array.IndexOf(args, "--sandbox");
+        if (i < 0 || i + 1 >= args.Length) return;
+        var folder = Path.GetFullPath(args[i + 1]);
+        if (!File.Exists(Path.Join(folder, ".cetox-sandbox"))) return;
+        var real = CleanupProbe.Tokens();
+        CleanupProbe.SandboxTokens = new Dictionary<string, string>(real, StringComparer.OrdinalIgnoreCase)
+        {
+            ["UserProfile"] = folder,
+            ["LocalAppData"] = Path.Join(folder, "AppData", "Local"),
+            ["AppData"] = Path.Join(folder, "AppData", "Roaming"),
+            ["Temp"] = Path.Join(folder, "AppData", "Local", "Temp"),
+        };
     }
 
     private static string Arg(string[] args, int index) =>

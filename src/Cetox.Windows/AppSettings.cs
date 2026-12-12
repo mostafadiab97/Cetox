@@ -14,6 +14,13 @@ public sealed class AppSettings
     /// <summary>Colour mode chosen in the menu: "system" (follow Windows), "light" or "dark"; null = "system".</summary>
     public string? Theme { get; set; }
 
+    /// <summary>The way remembered on the review sheet: "holding" or "recycle" (P-001). "Delete permanently" is never
+    /// remembered, so it is never pre-selected (D-044).</summary>
+    public string? RemoveWay { get; set; }
+
+    /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
+    public int? HoldingDays { get; set; }
+
     /// <summary>Keys written by a newer Cetox, kept as they are.</summary>
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

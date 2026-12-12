@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -52,6 +53,9 @@ public partial class OverviewPage : UserControl
         AutomationProperties.SetName(StartupTile, t.TileStartup);
         AutomationProperties.SetName(WindowsTile, t.TileWindows);
         Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
+        // Held batches past their days (Q36 A): read off the window's thread, at start and after any cleaning.
+        Loaded += async (_, _) => await ReadExpiredAsync();
+        App.State.HoldingChanged += () => _ = ReadExpiredAsync();
         App.State.StatusChanged += ShowFindings; // a reading from either page updates the cards
         App.State.CleanupChanged += ShowFindings;
         // Drive bars and the warning card follow a new level at once, from the drives already read (review 0.4, finding
@@ -103,12 +107,26 @@ public partial class OverviewPage : UserControl
     }
 
     private IReadOnlyList<DriveFacts> _drives = [];
+    private IReadOnlyList<Cetox.Core.Actions.HeldBatch> _expiredHeld = [];
+
+    private async Task ReadExpiredAsync()
+    {
+        try
+        {
+            _expiredHeld = await Task.Run(() => App.State.ExpiredHeld().Select(m => m.Batch).ToList());
+            ShowFindings();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     /// <summary>The "Worth a look" cards; shown again when the Windows status has been read.</summary>
     private void ShowFindings()
     {
         var t = Texts.Current;
-        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History);
+        var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History,
+            expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
         FindingsLabel.Text = t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

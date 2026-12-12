@@ -54,8 +54,12 @@ public static class CleanupProbe
         return (IReadOnlyList<CleanupItem>)list;
     }, cancel);
 
+    /// <summary>Set only by "--sandbox" (UI tests): every user folder token points into a test folder.</summary>
+    public static IReadOnlyDictionary<string, string>? SandboxTokens { get; set; }
+
     public static IReadOnlyDictionary<string, string> Tokens()
     {
+        if (SandboxTokens is { } sandbox) return sandbox;
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

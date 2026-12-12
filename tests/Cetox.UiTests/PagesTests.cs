@@ -156,6 +156,165 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>
+    /// 0.5 end to end, in a generated sandbox profile (never the runner's own files): Look, tick two Safe places, Review
+    /// (every file listed, holding area pre-selected), move to the holding area on another drive, check what happened on
+    /// the disk, restore, then delete permanently and use the Recycle Bin, then read the log. A file held open by
+    /// "another program" is left alone, a fresh temp file is not listed, and a link into a "Documents" folder is never
+    /// followed. Axe.Windows scans the review and result screens.
+    /// </summary>
+    [Fact]
+    public void Cleaning_in_a_sandbox_holds_restores_deletes_and_recycles()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        var cache = Path.Join(sandbox, "AppData", "Local", "Google", "Chrome", "User Data", "Default", "Cache");
+        var documents = Path.Join(sandbox, "Documents");
+        Directory.CreateDirectory(temp);
+        Directory.CreateDirectory(cache);
+        Directory.CreateDirectory(documents);
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = DateTime.UtcNow.AddDays(-3);
+        var tempFiles = new List<string>();
+        for (var i = 0; i < 120; i++)
+        {
+            var f = Path.Join(temp, $"t{i % 6}", $"old{i}.tmp");
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            File.WriteAllBytes(f, new byte[2048 + i]);
+            File.SetCreationTimeUtc(f, old);
+            File.SetLastWriteTimeUtc(f, old);
+            tempFiles.Add(f);
+        }
+        var fresh = Path.Join(temp, "fresh.tmp"); // younger than a day: never listed
+        File.WriteAllText(fresh, "in use today");
+        var precious = Path.Join(documents, "thesis.docx");
+        File.WriteAllText(precious, "precious");
+        try { Directory.CreateSymbolicLink(Path.Join(temp, "link-to-documents"), documents); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        var cacheFiles = Enumerable.Range(0, 80).Select(i => { var f = Path.Join(cache, $"f_{i:x6}"); File.WriteAllBytes(f, new byte[4096]); return f; }).ToList();
+        var locked = cacheFiles[0];
+        var holdingBatches = new List<string>();
+        try
+        {
+            using var other = new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None); // "another program"
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+
+            Look(window);
+            Tick(window, "Tick-user-temp");
+            Tick(window, "Tick-chrome-cache");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "ReviewSummary")).Contains("files", StringComparison.Ordinal) && Find(window, "CleanupAct").IsEnabled, 60);
+            var summary = TextOf(Find(window, "ReviewSummary"));
+            output.WriteLine("review: " + summary);
+            Assert.StartsWith("200 files", summary, StringComparison.Ordinal); // 120 old temp files + 80 cache files; not the fresh one
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true, "holding area pre-selected (Q35 A)");
+            Assert.False(Find(window, "WayPermanent").AsRadioButton().IsChecked == true, "permanent never pre-selected");
+            Capture.Element(window).ToFile(Path.Join(shots, "light-11-Review.png"));
+            var problems = Scan(_app.ProcessId, "review").ToList();
+
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var result = Find(window, "ResultText");
+            WaitUntil(() => TextOf(result).Length > 0, 300);
+            output.WriteLine("result: " + TextOf(result));
+            Assert.Contains("Moved to the holding area", TextOf(result), StringComparison.Ordinal);
+            Assert.Contains("In use by another program, left alone: 1", TextOf(result), StringComparison.Ordinal);
+            Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
+            Assert.True(File.Exists(fresh) && File.Exists(locked) && File.ReadAllText(precious) == "precious");
+            Capture.Element(window).ToFile(Path.Join(shots, "light-12-Result.png"));
+            problems.AddRange(Scan(_app.ProcessId, "result"));
+
+            Find(window, "RestoreBatch").AsButton().Invoke();
+            WaitUntil(() => TextOf(result).Contains("Restored:", StringComparison.Ordinal), 120);
+            Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
+
+            // Delete permanently: the temp files only. "Back" after a cleaning looks again by itself, with nothing ticked.
+            Find(window, "CleanupBack").AsButton().Invoke();
+            Looked(window);
+            Tick(window, "Tick-user-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            Find(window, "WayPermanent").AsRadioButton().IsChecked = true;
+            Assert.StartsWith("Delete", TextOf(Find(window, "CleanupAct")), StringComparison.Ordinal);
+            Find(window, "CleanupAct").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("Deleted:", StringComparison.Ordinal), 300);
+            Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
+            Assert.True(File.Exists(fresh) && File.ReadAllText(precious) == "precious");
+
+            // Recycle Bin: the cache files (the locked one stays).
+            Find(window, "CleanupBack").AsButton().Invoke();
+            Looked(window);
+            Tick(window, "Tick-chrome-cache");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
+            Find(window, "CleanupAct").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin", StringComparison.Ordinal), 300);
+            Assert.True(File.Exists(locked));
+            Assert.Equal(1, cacheFiles.Count(File.Exists));
+
+            // The log, shown inside Cetox.
+            Find(window, "CleanupBack").AsButton().Invoke();
+            Looked(window);
+            Find(window, "ShowLog").AsButton().Invoke();
+            var log = TextOf(Find(window, "LogText"));
+            output.WriteLine("log:\n" + log);
+            Assert.Contains("Holding area", log, StringComparison.Ordinal);
+            Assert.Contains("Deleted permanently", log, StringComparison.Ordinal);
+            Assert.Contains("Recycle Bin", log, StringComparison.Ordinal);
+
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            // Held copies of this test's sandbox files only.
+            foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+            {
+                var root = Path.Join(d.Name, "Cetox Holding");
+                if (!Directory.Exists(root)) continue;
+                foreach (var batch in Directory.GetDirectories(root))
+                    if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
+                        .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
+                        try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+            try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static void Look(Window window)
+    {
+        Find(window, "CleanupLook").AsButton().Invoke();
+        var status = Find(window, "CleanupStatus");
+        var look = Find(window, "CleanupLook").AsButton();
+        WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
+    }
+
+    /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
+    private static void Looked(Window window)
+    {
+        Thread.Sleep(1000);
+        var status = Find(window, "CleanupStatus");
+        var look = Find(window, "CleanupLook").AsButton();
+        WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
+    }
+
+    private static void Tick(Window window, string id)
+    {
+        var box = Find(window, id).AsCheckBox();
+        if (box.IsChecked != true) box.Toggle();
+        WaitUntil(() => box.IsChecked == true, 5);
+    }
+
     private static string SettingsFile() =>
         Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
 
