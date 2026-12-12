@@ -5,7 +5,7 @@ Updated: 2026-12-10, evening
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | — |
-| Dev team | `dev` | planning 0.9.0 (0.6–0.9 together) | — |
+| Dev team | `dev` | 0.5.1: crash fix first (inbox 22), then 0.9.0 | — |
 | Brand & Marketing | `brand` | glass look v3 done and accepted (D-039); next: final colour table and icons | — |
 | Film studio | `film` | later (owner, 2026-12-10) | — |
 

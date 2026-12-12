@@ -2,6 +2,28 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 16:35 — item 19: cause found from the owner's crash record → 0.5.1 now
+
+- [ ] **22. Fix the crash as 0.5.1 (it can stop a restore or a removal half-way).** Windows' record (personal paths
+  and names removed): `.NET Runtime 1026, Cetox 0.5.0: System.InvalidOperationException: The calling thread cannot
+  access this object because a different thread owns it. at TextBlock.set_Text at
+  Cetox.App.Pages.CleanupPage.<>c__DisplayClass52_0.<Working>b__0(Int32 n) at System.Progress`1.InvokeHandlers ...
+  at ThreadPoolWorkQueue.Dispatch`.
+  - **Cause (Project Lead's reading, check it):** in `CleanupPage.xaml.cs`, `Working(total)` makes a `Progress<int>`
+    *inside* the lambda given to `Locked(...)` (lines ~703, 720, 741: holding area restore and remove). That lambda runs
+    on a worker thread, so the `Progress` captures no UI context and its handler runs on the thread pool; setting
+    `HoldingResult.Text` there throws, and an exception on a pool thread ends the process, at any point of the
+    restore or removal. Line ~662 makes its `Progress` on the UI thread and is fine. The owner's removal had finished
+    when it crashed; another time it may not.
+  - **Fix:** create every `Progress` on the UI thread before `Locked`/`Task.Run`; add a test that fails today (run a
+    restore and a removal with progress from a worker thread, UI test or a dispatcher test); search the whole app for
+    the same pattern (`new Progress` / `Working(` inside `Task.Run` or `Locked`).
+  - **Also in 0.5.1:** unhandled exceptions written to a local log and a note on the next start (item 19); crash
+    recovery checked after a kill in the middle of restore and removal; items 20 (why files were not done) and 21
+    (holding area on top) if they are small, otherwise 0.9.0.
+  - Release loop with a short review; checklist at most 5 steps, one of them the owner's step 9 again. **Do not
+    publish**; report when green. 0.9.0 work waits until 0.5.1 is handed over.
+
 ## 2026-12-12, 16:25 — owner's 0.5.0 test: 10/10 passed, one crash, one wish
 
 - [ ] **19. Crash: Cetox closed by itself in step 9** (Holding area → Remove now → Remove for good, 16:12). The removal
