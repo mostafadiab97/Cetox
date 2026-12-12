@@ -33,19 +33,19 @@ solid. This replaces "glass sidebar, solid content" from `glass/v3/`.
 | Cards and tiles glass · solid | white at 70 % · `#FFFFFF`, line `#D6E4F2` | `#2E4573` at 70 % · `#2E4573`, line `#3D5584` |
 | Text · second text · labels | `#0E2747` · `#46607F` · `#36506F` | `#F3F8FC` · `#C3CFE0` · `#CBD6E6` |
 | **Accent** (the one action colour) | `#1A6BC9`, white text | `#4CCBEA`, text `#0C142B` |
-| Secondary button border | **proposed `#6683A9`** (now navy at 18 %, 1.3 : 1) | **proposed `#8EA3C4`** (now white at 22 %, 1.8 : 1) |
-| Bars (fill on track) | **proposed `#2784DC` → `#1659B0`** (now `#5BC2F2` → `#1F7AE0`, light end 1.6 : 1) | `#5CCFEA` (3.5 : 1, fine) |
+| Secondary button border | **`#6683A9`** (owner's yes 2026-12-12, for a later version) (now navy at 18 %, 1.3 : 1) | **`#8EA3C4`** (owner's yes) (now white at 22 %, 1.8 : 1) |
+| Bars (fill on track) | **`#2784DC` → `#1659B0`** (owner's yes) (now `#5BC2F2` → `#1F7AE0`, light end 1.6 : 1) | `#5CCFEA` (3.5 : 1, fine) |
 | Worth a look · Problem · Fine | `#A84B05` · `#B42318` · `#17723A` | `#F7BA5E` · `#F6A096` · `#6FD39A` |
 | About banner | `#F3F9FF` → `#DCEEFF` → `#CBE6FB`, soft blue glow | `#2F4A78` → `#2A426E` → `#22395F` |
 
 **Contrast:** every text colour is at least 4.5 : 1 over every part of the background (the Dev team's test fails
 the build otherwise). Borders and bars should reach **3 : 1** against what's next to them. Two Light values didn't,
 and neither did the Dark button border; the proposals in bold fix that (measured over the base colour and all three
-clouds, glass and solid):
+clouds, glass and solid). **Owner, 2026-12-12: yes, in a later version** (picture:
+`glass/v3/compare-border-bar-values.png`):
 - border `#6683A9`: 3.2 : 1 (glass), 3.7 : 1 (solid); Dark `#8EA3C4`: 3.5 : 1.
 - bar `#2784DC` → `#1659B0`: light end 3.1 : 1, dark end 5.4 : 1; the fade stays visible.
-Nothing in the app depends on these alone (buttons have words, bars have numbers), so this is for a later version.
-Trade-off: secondary buttons get a clearly drawn outline, a little less airy than now.
+Nothing in the app depends on these alone (buttons have words, bars have numbers), so a later version is fine.
 
 ## Logo: where each coconut goes
 

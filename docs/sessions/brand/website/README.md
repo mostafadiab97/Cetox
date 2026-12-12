@@ -35,6 +35,12 @@ people ask first" list; an accessibility check in light and dark at phone and de
 - Pictures of the result: `check/light-desktop.webp`, `check/dark-desktop.webp`, `check/light-phone.webp`,
   `check/dark-phone.webp`.
 
+## Owner's choices (2026-12-12)
+
+- **When:** publish after the two fixes below (clean screenshots, licence file), not before.
+- **Address:** the free GitHub Pages address, `https://<owner>.github.io/cetox/`. An own domain may come later; it
+  can be added without changing the page.
+
 ## Before publishing
 
 1. **Clean screenshots (Dev team).** The screenshots are real 0.5.0 screens from the test machine (CI). They show

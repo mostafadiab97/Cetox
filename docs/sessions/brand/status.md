@@ -1,5 +1,5 @@
 # brand — status
-Updated: 2026-12-12, 18:40 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-12, 19:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
 **Now:** the owner asked (in this chat) to see the darker border and bar values before approving, and for a
@@ -52,22 +52,17 @@ changes nothing on this PC", which is no longer true since 0.5.0 cleans (with ap
 - Nothing deleted on GitHub, nothing published, no other branch touched.
 
 ## Needs the owner
-- **Website: when to publish** (`website/`, pictures in `website/check/`): A. After two small fixes (recommended):
-  clean screenshots from the Dev team (no test-machine details) and `LICENSE.md` updated to the decided PolyForm
-  Shield, so the page can name the licence. Cost: one screenshot job, one licence-file edit, the workflow, and one
-  Settings click by the owner. · B. Publish now as it is: fastest, but the screenshots show "Windows Server" and a
-  test account name, and the FAQ says the licence is "still being finalised". · C. Wait for the official trademark
-  search first (D-019 asks for it before a wide public launch): safest for the name, but the site waits; my web
-  check found no clash (`name-check.md`).
-- **Website address:** `<owner>.github.io/cetox` (free, with GitHub Pages, recommended) or an own domain later
-  (costs a yearly fee; can be added without changing the page).
-- **Darker border and bar values (inbox 6), now with a picture** (`glass/v3/compare-border-bar-values.png`):
-  A. Take them in a later version (recommended): borders and bars become
-  clearly visible for people with weaker eyesight, but secondary buttons get a drawn outline that's a little less
-  airy. Cost: a few colour values for the Dev team. · B. Keep as now: nothing changes, but the border and the light
-  end of the bars stay faint (1.3–1.8 : 1).
+- Nothing open. Answered 2026-12-12: website goes public **after** clean screenshots and the licence-file update (A);
+  address: the free GitHub Pages address, own domain later (A); darker border and bar values: **yes, in a later
+  version** (A).
 
 ## Notes for other chats
+- **Project Lead — owner's answers of 2026-12-12 to record:** (1) website published only after the Dev team's clean
+  screenshots and `LICENSE.md` updated to PolyForm Shield 1.0.0 (O-006); then copy `website/` to `main`, add
+  `pages.yml` (draft in `website/README.md`), and ask the owner for the one Settings click (Pages → GitHub Actions);
+  (2) address `<owner>.github.io/cetox`, own domain later; (3) darker border and bar values in a later version
+  (values in `brand-sheet.md`).
+- **Brand, after the licence update:** I change the FAQ answer and footer to name the licence.
 - **Dev team: website screenshots** wanted for `website/img/` (same names): Overview, Clean up, Review, About in Light
   and Dark, Windows 11, made-up user folder, no update question, window only, about 1280 × 800. Details in
   `website/README.md`.
