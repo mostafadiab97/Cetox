@@ -1,72 +1,96 @@
-# Cetox PC — brand sheet (draft, Brand & Marketing, 2026-12-10)
+# Cetox PC — brand sheet (Brand & Marketing; updated 2026-12-12 to 0.5.0)
 
-Sources: D-016, D-019 (name), D-031 (element style), D-037 (logo and colours), theme files on branch `v0.3.1`
-(`src/Cetox.App/Theme/Dark.xaml`, `Light.xaml`, `Tokens.xaml`). Look and logo: owner's choices of 2026-12-10, see
-`glass/v3/README.md`; waiting for the Project Lead to record them as a decision.
+Sources: D-016, D-019 (name), D-029 (bars), D-031 (element style), D-039, D-042, D-043 (glass look), D-045 (coconuts
+and tagline in 0.5.0), theme files on `v0.5` (`src/Cetox.App/Theme/Light.xaml`, `Dark.xaml`). Pictures and files:
+`glass/v3/`, `assets/`.
 
-## Name
-- Shown to people: **Cetox PC**. Program, files and repository: **Cetox** (D-019). Working name until the name check
-  and a trademark search are done (D-016, `name-check.md`).
-- Write it with a capital C and no other capitals: never "CETOX", "CeTox" or "cetox" in running text.
-- Slogan "Is your C sick?" is kept for later (D-016); not used yet — it leans towards a scare message, so test it first.
+## Name and tagline
 
-## Colours (owner's choice 2026-12-10: glass title bar and sidebar, solid content; details `glass/v3/README.md`)
+- Shown to people: **Cetox PC**. Program, files and repository: **Cetox** (D-019). Still a working name until an
+  official trademark search (D-016, `name-check.md`: no clash found on the web).
+- Capital C, no other capitals: never "CETOX", "CeTox" or "cetox" in running text.
+- **Tagline: "Feeling C sick? Cetox."** (owner, 2026-12-10). It's a pun: "C sick" sounds like "seasick", C is the
+  drive, and Cetox answers it. Shown under the name on the About banner. Later it may also go on the Microsoft Store
+  page, a website, the installer's first screen or a social-media profile. It never goes in a warning or a result:
+  there it would sound like a scare message, which the voice rules below forbid. The old "Is your C sick?" (D-016)
+  is replaced by it.
+- **English only for now.** The pun doesn't carry into Arabic: there the drive is "القرص C" and "seasick" (دوار البحر)
+  has no link to C. When Arabic comes (0.10, D-046), it needs its own line, not a translation; one idea for then:
+  «جهازك تعبان؟ Cetox.» ("Is your PC tired? Cetox."). Owner to choose at that time.
 
-| Role | Dark (blue-slate) | Light (sky-blue) |
+## Look: glass over Cetox's own background (D-042, D-043)
+
+The whole window is glass: title bar, sidebar, page, cards and tiles are see-through over a soft blue background
+that Cetox draws inside its own window. The desktop wallpaper is never used, so it looks the same on every PC,
+Windows 10 included. Nothing moves. With Windows' transparency effects off, or in high contrast, everything turns
+solid. This replaces "glass sidebar, solid content" from `glass/v3/`.
+
+| Role | Light (sky-blue) | Dark (blue-slate) |
 | --- | --- | --- |
-| Title bar and sidebar | glass `rgba(52,68,108,.50)` over Mica; solid `#25345A` | glass `rgba(232,244,255,.42)` over Mica; solid `#EAF3FC` |
-| Content (solid) | `#213A5E` | `#F4F9FE` |
-| Cards (solid) | `#2E4573`, line `#3D5584` | `#FFFFFF`, line `#E1ECF7` |
-| Ink / second text | `#F3F8FC` / `#C3CFE0` | `#0E2747` / `#46607F` |
-| **Accent** (the one action colour) | `#4CCBEA` cyan, text `#0C142B` | `#1A6BC9` blue, white text |
-| Bars | `#5CCFEA` | `#5BC2F2` → `#1F7AE0` |
-| Worth a look | `#F7BA5E` | `#A84B05` |
-| Fine · Problem | unchanged (0.3.1) | unchanged (0.3.1) |
+| Background (inside the window) | `#E2EFFB` with soft clouds `#A9D4FF`, `#C9E2FF`, `#B4EBF8` | `#1A2440` with clouds `#2B4C8C`, `#3B3F86`, `#1E6B86` |
+| Sidebar glass · solid | `#E8F4FF` at 42 % · `#EAF3FC` | `#34446C` at 50 % · `#25345A` |
+| Page glass · solid | `#F4F9FE` at 60 % · `#F4F9FE` | `#213A5E` at 60 % · `#213A5E` |
+| Cards and tiles glass · solid | white at 70 % · `#FFFFFF`, line `#D6E4F2` | `#2E4573` at 70 % · `#2E4573`, line `#3D5584` |
+| Text · second text · labels | `#0E2747` · `#46607F` · `#36506F` | `#F3F8FC` · `#C3CFE0` · `#CBD6E6` |
+| **Accent** (the one action colour) | `#1A6BC9`, white text | `#4CCBEA`, text `#0C142B` |
+| Secondary button border | **proposed `#6683A9`** (now navy at 18 %, 1.3 : 1) | **proposed `#8EA3C4`** (now white at 22 %, 1.8 : 1) |
+| Bars (fill on track) | **proposed `#2784DC` → `#1659B0`** (now `#5BC2F2` → `#1F7AE0`, light end 1.6 : 1) | `#5CCFEA` (3.5 : 1, fine) |
+| Worth a look · Problem · Fine | `#A84B05` · `#B42318` · `#17723A` | `#F7BA5E` · `#F6A096` · `#6FD39A` |
+| About banner | `#F3F9FF` → `#DCEEFF` → `#CBE6FB`, soft blue glow | `#2F4A78` → `#2A426E` → `#22395F` |
 
-Checked: all text at least 5.1 : 1 (glass and solid). High-contrast mode uses Windows' own colours.
+**Contrast:** every text colour is at least 4.5 : 1 over every part of the background (the Dev team's test fails
+the build otherwise). Borders and bars should reach **3 : 1** against what's next to them. Two Light values didn't,
+and neither did the Dark button border; the proposals in bold fix that (measured over the base colour and all three
+clouds, glass and solid):
+- border `#6683A9`: 3.2 : 1 (glass), 3.7 : 1 (solid); Dark `#8EA3C4`: 3.5 : 1.
+- bar `#2784DC` → `#1659B0`: light end 3.1 : 1, dark end 5.4 : 1; the fade stays visible.
+Nothing in the app depends on these alone (buttons have words, bars have numbers), so this is for a later version.
+Trade-off: secondary buttons get a clearly drawn outline, a little less airy than now.
 
-## Logo: always on a tile (owner, 2026-12-10)
+## Logo: where each coconut goes
 
-The coconut always sits on a rounded-square tile, except in the About banner (owner, 2026-12-10).
+**Inside the app every coconut is transparent, without a tile. Outside the app it's the white (light) tile.**
 
-| Place | Tile |
-| --- | --- |
-| Desktop shortcut, taskbar, Start, title bar, installer | **light tile** (pale blue-grey, navy coconut), always |
-| Sidebar, app in Dark mode | light tile |
-| Sidebar, app in Light mode | **dark tile** (navy, light cyan coconut) |
+| Place | Light mode | Dark mode |
+| --- | --- | --- |
+| Sidebar (36 px), title-bar icon, About banner (about 190 px) | blue coconut (`assets/coconut/coconut-blue-*.png`) | glowing coconut (`coconut-glow-*.png`) |
+| Taskbar, Alt+Tab, Start, desktop shortcut, installer | white tile (`assets/tiles/cetox.ico`) | the same |
 
-- **Smallest sizes:** app icon 16 px (title bar at 100 % zoom). No outline (owner, 2026-12-10). Sidebar logo 36 px. Below 16 px, use the name only.
-- **Space around it:** at least a quarter of the tile's width on every side.
-- **About page banner:** the coconut without a tile (about 190 px) with the name "Cetox PC" beside it: the blue
-  coconut in Light mode, the glowing one in Dark mode (`glass/v3/about-glass-*.png`). It's the only place where the
-  logo is shown large, and the only place without a tile.
-- **Files for the Dev team:** `assets/` (see its README).
-- Pictures and files: `glass/v3/icons-tiles.png`, `glass/v3/icons/` (app icon: `cetox.ico`).
+- **Smallest sizes:** 16 px for both the app icon and the transparent coconut (the title-bar icon; there the straw
+  and umbrella are only a pixel or two wide). Below 16 px, use the name only.
+- **Space around it:** at least a quarter of the coconut's (or tile's) width on every side.
+- **No outline** on the tile (owner, 2026-12-10). The coconut colours are the owner's; don't recolour them.
+- Layered pieces for a possible animation later: `assets/parts-layered/`, `ideas/icon-animation.md`.
 
 ## Do and don't
 
 | Do | Don't |
 | --- | --- |
-| Use the tile files as they are, at full opacity | Show the coconut without its tile; stretch, rotate or recolour it |
-| One accent colour for actions; status colours only for status | Use red, amber or green for decoration or to create alarm |
+| Use the coconut and tile files as they are, at full opacity | Stretch, rotate, recolour or crop into the coconut |
+| Blue coconut on light backgrounds, glowing coconut on dark ones | The glowing coconut on white, or the blue one on navy |
+| One accent colour for actions; status colours only for status | Red, amber or green for decoration or to create alarm |
 | Bars for amounts (D-029) | Rings, gauges, scores or percent "health" |
 | Windows' own font (Segoe UI Variable); figures in steady width | Other fonts, all-capital headings |
 | Outline icons, 2 px stroke (D-031) | Filled, 3-D or emoji icons |
+| Glass and the banner gradient as built | New glows, gradients or moving backgrounds elsewhere |
 | Show the real app in screenshots | Mock-ups that show features not yet released |
 
 ## Voice: how Cetox PC talks
 
-Honest, calm, short, plain words. It says what it saw, why it matters, and what it did (usually: nothing). Like a good
-mechanic: shows you the worn part, tells you the cost of waiting, lets you decide.
+Honest, calm, short, plain words. It says what it saw, why it matters, and what it will do. It does nothing without a
+yes. Like a good mechanic: it shows you the worn part, tells you the cost of waiting, and lets you decide.
 
 - **Facts first, no verdicts.** "C: has 8 GB free of 256 GB (3.1 %)" — not "Your PC is in danger!".
-- **Say what Cetox did not do.** "Cetox only looks. It changes nothing on this PC and sends nothing anywhere."
+- **Say what Cetox will and won't do.** "Cetox changes nothing without your approval and sends nothing anywhere."
 - **Explain why in one sentence.** "Below 10 % free, Windows updates can fail and the PC can slow down."
 - **Admit limits.** "Could not check", "not listed yet", "the sizes cover only what was scanned".
-- **The user decides.** Recommended choice pre-selected, never forced (P-001).
+- **The user decides.** The recommended choice is pre-selected, never forced (P-001); permanent deletion is never
+  pre-selected (D-044).
 - **Short.** One idea per sentence; any technical term explained in a few words.
+- **Playful only in the brand line.** The tagline may wink; screens, results and warnings never do.
 
-**Words we use:** worth a look, free (space), starts with Windows, could not check, changed nothing, review, remove, undo.
-**Words we never use:** boost, speed up ×%, optimise, junk, threats/infected (for files), critical/urgent (unless it is),
-health score, "your PC is at risk", "fix all", free trial, limited offer. No exclamation marks, no countdowns, no ads
-(product principles, `CLAUDE.md`).
+**Words we use:** worth a look, free (space), starts with Windows, could not check, holding area, Recycle Bin, review,
+remove, undo, with your approval.
+**Words we never use:** boost, speed up ×%, optimise, junk, threats/infected (for files), critical/urgent (unless it
+is), health score, "your PC is at risk", "fix all", free trial, limited offer. No exclamation marks, no countdowns, no
+ads (product principles, `CLAUDE.md`).
