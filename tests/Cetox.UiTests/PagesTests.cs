@@ -242,10 +242,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
             // The holding area's own Restore and Remove buttons (owner's 0.5.0 test, step 9: Cetox closed by itself,
             // because their progress lines were updated from a worker thread). Cetox must still be running after each.
-            void HoldTemp()
+            void HoldTemp(bool fromResult)
             {
-                Find(window, "CleanupBack").AsButton().Invoke();
-                Looked(window);
+                if (fromResult)
+                {
+                    Find(window, "CleanupBack").AsButton().Invoke(); // from a result screen: Back looks again by itself
+                    Looked(window);
+                }
+                else Look(window); // already on the start view (after the holding area's own Restore)
                 Tick(window, "Tick-user-temp");
                 Find(window, "CleanupReview").AsButton().Invoke();
                 WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
@@ -268,13 +272,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 Assert.False(_app!.HasExited, "Cetox closed by itself after " + after);
                 Assert.NotNull(_app!.GetMainWindow(_automation, TimeSpan.FromSeconds(10)));
             }
-            HoldTemp();
+            HoldTemp(fromResult: true);
             Find(window, "HeldRestore").AsButton().Invoke();
             WaitUntil(() => Shows("HoldingResult", "Restored:"), 120);
             StillRunning("Restore in the holding area");
             Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
 
-            HoldTemp();
+            HoldTemp(fromResult: false);
             Find(window, "HeldRemove").AsButton().Invoke();
             WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRemoveYes")) is { IsOffscreen: false }, 10);
             Find(window, "HeldRemoveYes").AsButton().Invoke();
