@@ -35,7 +35,7 @@ internal static class PointerCheck
             }
         }
         lines.Insert(0, $"measured {measured}, wrong {wrong}");
-        File.WriteAllText(file, string.Join(Environment.NewLine, lines), Encoding.UTF8);
+        System.IO.File.WriteAllText(file, string.Join(Environment.NewLine, lines), Encoding.UTF8);
         Application.Current.Shutdown(wrong == 0 && measured > 50 ? 0 : 1);
     }
 
