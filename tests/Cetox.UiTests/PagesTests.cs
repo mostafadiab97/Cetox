@@ -179,16 +179,19 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         Directory.CreateDirectory(documents);
         File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
         var old = DateTime.UtcNow.AddDays(-3);
-        var tempFiles = new List<string>();
-        for (var i = 0; i < 120; i++)
+        var tempFiles = Enumerable.Range(0, 120).Select(i => Path.Join(temp, $"t{i % 6}", $"old{i}.tmp")).ToList();
+        void MakeTempFiles()
         {
-            var f = Path.Join(temp, $"t{i % 6}", $"old{i}.tmp");
-            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
-            File.WriteAllBytes(f, new byte[2048 + i]);
-            File.SetCreationTimeUtc(f, old);
-            File.SetLastWriteTimeUtc(f, old);
-            tempFiles.Add(f);
+            for (var i = 0; i < tempFiles.Count; i++)
+            {
+                var f = tempFiles[i];
+                Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+                File.WriteAllBytes(f, new byte[2048 + i]);
+                File.SetCreationTimeUtc(f, old);
+                File.SetLastWriteTimeUtc(f, old);
+            }
         }
+        MakeTempFiles();
         var fresh = Path.Join(temp, "fresh.tmp"); // younger than a day: never listed
         File.WriteAllText(fresh, "in use today");
         var precious = Path.Join(documents, "thesis.docx");
@@ -237,9 +240,45 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => TextOf(result).Contains("Restored:", StringComparison.Ordinal), 120);
             Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
 
-            // Delete permanently: the temp files only. "Back" after a cleaning looks again by itself, with nothing ticked.
-            Find(window, "CleanupBack").AsButton().Invoke();
-            Looked(window);
+            // The holding area's own Restore and Remove buttons (owner's 0.5.0 test, step 9: Cetox closed by itself,
+            // because their progress lines were updated from a worker thread). Cetox must still be running after each.
+            void HoldTemp()
+            {
+                Find(window, "CleanupBack").AsButton().Invoke();
+                Looked(window);
+                Tick(window, "Tick-user-temp");
+                Find(window, "CleanupReview").AsButton().Invoke();
+                WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+                Find(window, "CleanupAct").AsButton().Invoke();
+                WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("to the holding area on drive", StringComparison.Ordinal), 300);
+                Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
+                Find(window, "CleanupBack").AsButton().Invoke();
+                Looked(window);
+                WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is not null, 30);
+            }
+            void StillRunning(string after)
+            {
+                Thread.Sleep(2000); // a crash on a worker thread ends the process a moment later
+                Assert.False(_app!.HasExited, "Cetox closed by itself after " + after);
+                Assert.NotNull(_app!.GetMainWindow(_automation, TimeSpan.FromSeconds(10)));
+            }
+            HoldTemp();
+            Find(window, "HeldRestore").AsButton().Invoke();
+            WaitUntil(() => _app!.HasExited || TextOf(Find(window, "HoldingResult")).StartsWith("Restored:", StringComparison.Ordinal), 120);
+            StillRunning("Restore in the holding area");
+            Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
+
+            HoldTemp();
+            Find(window, "HeldRemove").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRemoveYes")) is { IsOffscreen: false }, 10);
+            Find(window, "HeldRemoveYes").AsButton().Invoke();
+            WaitUntil(() => _app!.HasExited || TextOf(Find(window, "HoldingResult")).StartsWith("Removed for good:", StringComparison.Ordinal), 120);
+            StillRunning("Remove for good in the holding area");
+            Assert.All(tempFiles, f => Assert.False(File.Exists(f), f));
+            MakeTempFiles(); // for the permanent delete below
+
+            // Delete permanently: the temp files only (made again above), after a fresh look from the start view.
+            Look(window);
             Tick(window, "Tick-user-temp");
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);

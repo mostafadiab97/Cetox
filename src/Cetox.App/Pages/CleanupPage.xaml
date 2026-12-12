@@ -115,16 +115,16 @@
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="{Binding RestoreText}" Style="{StaticResource SecondaryButton}" Click="OnRestoreHeld"
-                                AutomationProperties.Name="{Binding RestoreName}" />
+                                AutomationProperties.Name="{Binding RestoreName}" AutomationProperties.AutomationId="HeldRestore" />
                         <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="8,0,0,0"
-                                AutomationProperties.Name="{Binding RemoveName}" />
+                                AutomationProperties.Name="{Binding RemoveName}" AutomationProperties.AutomationId="HeldRemove" />
                       </StackPanel>
                       <TextBlock Text="{Binding Line}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
                     </DockPanel>
                     <DockPanel Visibility="{Binding ConfirmVisibility}" Margin="0,8,0,0">
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="{Binding RemoveYesText}" Style="{StaticResource PrimaryButton}" Click="OnRemoveHeldYes"
-                                AutomationProperties.Name="{Binding RemoveYesName}" />
+                                AutomationProperties.Name="{Binding RemoveYesName}" AutomationProperties.AutomationId="HeldRemoveYes" />
                         <Button Content="{Binding KeepText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeldNo" Margin="8,0,0,0"
                                 AutomationProperties.Name="{Binding KeepName}" />
                       </StackPanel>
