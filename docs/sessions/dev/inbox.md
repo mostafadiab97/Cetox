@@ -2,6 +2,25 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 13:15 — protect updates (owner, Q41 A, D-048)
+
+- [ ] **17. First, before more 0.9 work: safer updates, released inside 0.9.0** (or sooner as 0.5.1 if it is ready
+  well before 0.9.0; tell me which).
+  - `ci.yml`: the release job uses `environment: release`. The owner creates that environment on GitHub with himself
+    as required reviewer, so every release waits for his click. Until he has created it, the job must still not run
+    unapproved: check in your status that the environment exists before relying on it.
+  - Update banner: show the release notes (title and body of the GitHub release, plain text, scrollable, size-limited)
+    before "Update now"; still nothing downloads before the click and nothing installs on quit (keep and test both).
+  - Never install an older version than the running one without a separate confirmation (test it).
+  - Tests prove: no download before the click, no install on quit, notes shown, older version asks.
+  - Write a short `docs/SECURITY.md`: how releases are made and approved, what the update checks, what it does not
+    (unsigned until code signing), how to report a problem. Prepare, but do not submit, what SignPath Foundation asks
+    for (code signing policy page, roles); the owner decides on applying.
+- [ ] **18. Temp files of running tools (owner asked about Claude sessions).** Today `user-temp` takes files in %TEMP%
+  not changed for 24 h, and skips locked files. In the 0.9 plan, propose how Cetox avoids taking temp files that a
+  running program still owns but has not locked (for example, skip a temp sub-folder if anything in it changed in the
+  last 24 h, or if a running process has its name). Product choice goes under "Needs the owner".
+
 ## 2026-12-12, 12:45 — 0.5.0 published
 
 - [ ] **16. The owner said yes (12:41); the Project Lead is publishing 0.5.0** (`main` = `v0.5` + one docs commit
