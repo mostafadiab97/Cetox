@@ -30,6 +30,19 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Theme** (`App/Theme/`): `Tokens.xaml` (sizes, spacing, fonts, icons), `Styles.xaml` (how every element looks),
   and one colour file per mode (`Light`, `Dark`, `HighContrast`, same keys, checked by a test). Windows' app mode picks
   light or dark; high contrast always wins; `--theme light|dark` forces one (tests). Pages never write a colour.
+- **Glass** (`App/Glass.cs`, rule in `Core/Look/GlassRule.cs`, D-039; owner 2026-12-10, answer A): two layers
+  **inside the window**: at the bottom Cetox's own soft background (`Backdrop` grid in `MainWindow.xaml`: a base colour
+  and three soft colour clouds, keys `BackdropBase`, `Backdrop1..3`), on top the see-through menu, page, cards and
+  tiles (`SidebarGlass`, `PaperGlass`, `CardGlass`, swapped in for `Sidebar`, `Paper`, `CardFace`; owner 2026-12-10:
+  the whole window glassy). Popups, drop-down lists and the report box keep the solid `Card` colour. Nothing shows the
+  desktop and Windows' Mica is not used: the window is opaque, the look is the same on every PC, Windows 10 included,
+  and the contrast test checks every text colour on every glass stack over the base and each cloud. Solid (background layer hidden, solid sidebar) with high contrast (also when switched on while Cetox is
+  open), with transparency effects off in Windows, or with `--solid`; re-checked on every Windows settings change.
+  The window keeps **Windows' own title bar** (caption buttons, snap layouts, keyboard and screen-reader names); on
+  Windows 11 it takes the mode's solid sidebar colour (`DWMWA_CAPTION_COLOR`) and dark title text in Dark
+  (`DWMWA_USE_IMMERSIVE_DARK_MODE`); on Windows 10 it stays Windows' default. A custom title bar was not chosen: it
+  needs our own caption buttons and hit-testing, loses Windows' snap layouts and costs accessibility work. The
+  window's UI Automation item status says `glass` or `solid` (UI test).
 - **Overview findings** (`Core/Overview/Findings.cs`): at most three "Worth a look" cards, most serious first, facts only.
 - **Windows status** (`Core/Status/`, `Windows/StatusProbe.cs`): facts read without admin rights (null = not known),
   turned into lines by pure rules (tested without Windows). Recorded problems: a short list of event-log entries that
@@ -52,5 +65,6 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 | Windows readers, settings, self-test | `tests/Cetox.Windows.Tests` | every push (Windows runner) |
 | Performance (50,000 generated files) | `PerformanceTests.cs`, `Category=Performance` | every push, alone |
 | End to end: report and self-test of the published exe | `ci.yml` | every push |
-| Pages in light and dark, screenshots, accessibility (Axe.Windows fails the build), behaviour checks | `tests/Cetox.UiTests` | every push |
+| Pages in light and dark, glass and `--solid`, screenshots, accessibility (Axe.Windows fails the build), behaviour checks | `tests/Cetox.UiTests` | every push |
+| Text contrast of the colour files (4.5 : 1, see-through colours composited, gradients at every stop) | `LookTests.cs` | every push |
 | Real drive scan (C:\ of the runner, ~1.2 M files) | `ci.yml` | main and manual runs |

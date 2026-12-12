@@ -54,6 +54,7 @@ public partial class OverviewPage : UserControl
         Loaded += async (_, _) => { if (!_measuring && App.State.Running is null) await RefreshAsync(); };
         App.State.StatusChanged += ShowFindings; // a reading from either page updates the cards
         App.State.CleanupChanged += ShowFindings;
+        App.State.WarnLevelChanged += ShowQuickFacts; // drive bars and the warning card follow the new level at once
         ShowQuickFacts();
     }
 

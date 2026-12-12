@@ -12,8 +12,11 @@ public partial class AboutPage : UserControl
     {
         InitializeComponent();
         var t = Texts.Current;
-        Heading.Text = t.AboutHeading;
+        ProductName.Text = t.AppTitle;
+        // The page's level-1 heading: screen readers hear the page name, like on every other page (review 0.4, finding 7).
+        System.Windows.Automation.AutomationProperties.SetName(ProductName, t.AboutHeading);
         AboutText.Text = t.AboutText;
+        LooksOnly.Text = t.LooksOnly;
         Version.Text = t.VersionLine(AppState.AppVersion);
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
@@ -53,6 +56,7 @@ public partial class AboutPage : UserControl
         var settings = store.Load();
         settings.WarnBelowPercent = percent;
         WarningsResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved;
+        App.State.NotifyWarnLevel();
     }
 
     /// <summary>Adds or removes the sign-in check (one value in this user's startup list).</summary>

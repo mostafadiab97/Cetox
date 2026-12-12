@@ -24,6 +24,10 @@ public sealed class AppState
 
     public event Action? CleanupChanged;
 
+    /// <summary>Raised when the user picks another warning level, so the Overview redraws at once.</summary>
+    public event Action? WarnLevelChanged;
+    public void NotifyWarnLevel() => WarnLevelChanged?.Invoke();
+
     /// <summary>The last look was stopped before the end (the report says so; review 0.3, 14).</summary>
     public bool CleanupStopped { get; private set; }
 

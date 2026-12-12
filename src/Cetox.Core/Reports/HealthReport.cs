@@ -64,7 +64,9 @@ public static class HealthReport
         }
         sb.AppendLine();
 
-        if (input.Cleanup is { Count: > 0 } cleanup)
+        // A look stopped before the first place reported gives an empty list: the heading and the "stopped" line still
+        // show, so the report never leaves the section out without a word (review 0.4, finding 5).
+        if (input.Cleanup is { } cleanup)
         {
             // Sizes per place; for "your files" the biggest entries, with the user folder masked and names hidden on request.
             sb.AppendLine(t.CleanupReportHeading);
@@ -82,6 +84,12 @@ public static class HealthReport
                     sb.AppendLine($"      {amount,12}  {PathPrivacy.Mask(path, input.UserProfile)}");
                 }
             }
+            sb.AppendLine();
+        }
+        else
+        {
+            // Results live only while Cetox is open; say so instead of leaving the section out without a word.
+            sb.AppendLine(t.CleanupReportNotLooked);
             sb.AppendLine();
         }
 

@@ -63,6 +63,21 @@ public static class WindowsProbe
         return key?.GetValue("AppsUseLightTheme") is int light && light == 0;
     }
 
+    /// <summary>Windows' "Transparency effects" switch (Settings → Personalization → Colors). No value means on, as in
+    /// Windows itself; a value that cannot be read counts as off, so the window stays solid.</summary>
+    public static bool TransparencyEffectsOn()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("EnableTransparency") is not int value || value != 0;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
+    }
+
     public static IReadOnlyList<DriveFacts> ReadDrives()
     {
         var list = new List<DriveFacts>();

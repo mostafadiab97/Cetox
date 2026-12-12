@@ -2,13 +2,38 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="760" HorizontalAlignment="Left">
-      <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="AboutText" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
-      <TextBlock x:Name="Version" Style="{StaticResource StrongStyle}" Margin="0,0,0,20" AutomationProperties.AutomationId="Version" />
+    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="860" HorizontalAlignment="Left">
+      <!-- Banner (D-039): the coconut, the name, the product sentence and the version. -->
+      <Border Style="{StaticResource BannerStyle}" Margin="0,0,0,24">
+        <Grid>
+          <Canvas IsHitTestVisible="False">
+            <Ellipse Style="{StaticResource BannerGlowStyle}" />
+          </Canvas>
+          <DockPanel>
+            <Border DockPanel.Dock="Left" Style="{StaticResource BannerTile}" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="ProductName" Style="{StaticResource BannerName}" />
+              <TextBlock x:Name="AboutText" Style="{StaticResource BannerSentence}" />
+              <Border Style="{StaticResource VersionPill}">
+                <TextBlock x:Name="Version" Style="{StaticResource VersionPillText}" AutomationProperties.AutomationId="Version" />
+              </Border>
+            </StackPanel>
+          </DockPanel>
+        </Grid>
+      </Border>
+      <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+        <StackPanel>
+          <CheckBox x:Name="AutoCheck" Margin="0,0,0,12" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
+            <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <!-- Space warnings (0.4, FR-02): the user's level and the opt-in check at sign-in. -->
       <TextBlock x:Name="WarningsHeading" Style="{StaticResource SectionLabel}" />
-      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+      <Border Style="{StaticResource CardStyle}">
         <StackPanel>
           <DockPanel Margin="0,0,0,12">
             <ComboBox x:Name="WarnLevel" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnWarnLevel" AutomationProperties.AutomationId="WarnLevel" />
@@ -19,16 +44,7 @@
           <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </Border>
-      <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
-      <Border Style="{StaticResource CardStyle}">
-        <StackPanel>
-          <CheckBox x:Name="AutoCheck" Margin="0,0,0,12" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
-          <StackPanel Orientation="Horizontal">
-            <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
-            <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
+      <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="0,18,0,0" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

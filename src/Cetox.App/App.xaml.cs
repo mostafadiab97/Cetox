@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Cetox.Core;
 using Cetox.Windows;
 
@@ -9,11 +11,18 @@ public partial class App : Application
 {
     public static AppState State { get; } = new();
 
+    /// <summary>The colour mode in use: Light, Dark or HighContrast.</summary>
+    public static string Mode { get; private set; } = "Light";
+
+    /// <summary>"--solid": no glass even where Windows offers it (UI tests photograph both looks).</summary>
+    public static bool ForcedSolid { get; private set; }
+
     /// <summary>
     /// Command line, used by CI as end-to-end checks on the Windows runner (each writes only the file it is given):
     /// "Cetox.exe --report &lt;file&gt;" writes the report (with the startup list and running apps);
     /// "Cetox.exe --selftest &lt;file&gt;" runs the self-test and writes its results; exit code 1 if a test failed.
     /// "--scan &lt;folder&gt;" adds a space scan of that folder: to the report, or, with the window, opens the Space page and scans.
+    /// "--theme light|dark" forces a colour mode and "--solid" turns the glass look off (tests and screenshots).
     /// </summary>
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -93,8 +102,19 @@ public partial class App : Application
             : asked is "dark" ? "Dark"
             : asked is "light" ? "Light"
             : WindowsProbe.AppsUseDarkMode() ? "Dark" : "Light";
+        Mode = mode;
+        ForcedSolid = Array.IndexOf(args, "--solid") >= 0;
         Resources.MergedDictionaries.Clear();
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"Theme/{mode}.xaml", UriKind.Relative) });
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Theme/Styles.xaml", UriKind.Relative) });
+        // High contrast (D-039): light tile and glowing coconut on a dark contrast theme (the file's default), dark tile
+        // and blue coconut on a light one.
+        if (mode == "HighContrast" && IsLight(SystemColors.WindowColor))
+        {
+            Resources["Logo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/tile-dark-108.png"));
+            Resources["BannerLogo"] = new BitmapImage(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"));
+        }
     }
+
+    private static bool IsLight(Color c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B > 127.5;
 }

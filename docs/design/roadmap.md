@@ -15,10 +15,10 @@ comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing o
 | 0.7 | Act: deeper cleanup | Duplicates, uninstall leftovers, caches (FR-15) | Builds on 0.5's holding area |
 | 0.8 | Act: admin actions | Windows leftovers, old drivers, system temp through one Windows elevation prompt per approved batch (FR-16) | Needs the approval flow proven first |
 | 0.9 | Act: Windows extras | Official switches only, with undo; organization-locked settings untouched (FR-17) | Lowest priority, highest care |
-| 0.10 | Arabic | Arabic translation, right-to-left check (text and layout prepared from 0.0.1) | Translation job, not a rebuild |
+| 0.10 | Arabic (postponed, D-046) | Arabic translation, right-to-left check (text and layout prepared from 0.0.1) | Translation job, not a rebuild |
 | 1.0 | Ready to share | Polish, user guide, installer, update and roll-back; decision on a public release | After real use by colleagues |
 
 Replaces the order of D-012/D-015: the status checks move from 0.1 to 0.2, and the error-code box from 0.3-with-actions
 to 0.3-look-only. All of them still come before any action.
 
-Progress: 0.0.1 done (passed 2026-12-07); 0.1 released 2026-12-08; 0.2 released 2026-12-10; 0.3 and 0.4 built together as 0.3.0 (D-033), released 2026-12-10.
+Progress: 0.0.1 done (passed 2026-12-07); 0.1 released 2026-12-08; 0.2 released 2026-12-10; 0.3 and 0.4 built together as 0.3.0 (D-033), released 2026-12-10. The version number 0.4.0 is used for the new look (glass, tile logos, D-039) with the 0.3.1 fixes; the "Watch" features of the 0.4 row shipped in 0.3.0.

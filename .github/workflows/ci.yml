@@ -87,6 +87,8 @@ jobs:
           # A mid-sized folder: the runner's disk is sometimes very slow for minutes (seen 2026-12-10), which made
           # scans of all of Program Files flaky; the behaviour checked is the same.
           CETOX_SCAN_FOLDER: C:\Program Files\dotnet
+          # Transparency effects are on on the runner: the glass runs must report "glass" (0.4).
+          CETOX_EXPECT_GLASS: '1'
         run: |
           dotnet test tests/Cetox.UiTests -c Release --no-build --logger "console;verbosity=detailed"
 
@@ -102,7 +104,7 @@ jobs:
           case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
           echo "version=$ver" >> "$GITHUB_OUTPUT"
           dotnet tool install -g vpk --version "$VPK_VERSION"
-          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --outputDir releases
+          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --outputDir releases
           ls -la releases
 
       - name: Keep the installer for the release job (main, release versions only)

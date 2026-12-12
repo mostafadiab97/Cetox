@@ -4,9 +4,19 @@
         xmlns:pages="clr-namespace:Cetox.App.Pages"
         Width="1180" Height="800" MinWidth="820" MinHeight="560"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Paper}"
+        Icon="pack://application:,,,/Assets/cetox.ico"
+        Background="{DynamicResource Sidebar}"
         Foreground="{DynamicResource Ink}"
         FontFamily="{StaticResource UiFont}">
+  <Grid>
+    <!-- Bottom layer: Cetox's own soft background, seen only through the glass (sidebar). Shown when glass is on
+         (Glass.cs); it is inside this window only and never touches the desktop. Decorative: no hit testing. -->
+    <Grid x:Name="Backdrop" IsHitTestVisible="False" Visibility="Collapsed">
+      <Rectangle Fill="{DynamicResource BackdropBase}" />
+      <Rectangle Fill="{DynamicResource Backdrop1}" />
+      <Rectangle Fill="{DynamicResource Backdrop2}" />
+      <Rectangle Fill="{DynamicResource Backdrop3}" />
+    </Grid>
   <DockPanel>
     <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed">
       <DockPanel>
@@ -45,4 +55,5 @@
       </TabItem>
     </TabControl>
   </DockPanel>
+  </Grid>
 </Window>

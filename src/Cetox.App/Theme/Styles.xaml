@@ -1,4 +1,6 @@
-<!-- How every element looks (D-031: rounded cards, solid flat fills, outline icons, one accent, three status colours).
+<!-- How every element looks (D-031 rounded cards, outline icons, one accent, three status colours; D-039 glass look v3:
+     solid content and cards, see-through sidebar over Cetox's own background when glass is on, gradients only on that
+     background, bars and the About banner).
      Colours come from the mode file loaded beside this one, always through DynamicResource, so the same styles serve
      light, dark and high contrast. Pages use these keys and never write a colour or size themselves. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -39,7 +41,7 @@
   <Style x:Key="SectionLabel" TargetType="TextBlock">
     <Setter Property="FontSize" Value="{StaticResource LabelSize}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    <Setter Property="Foreground" Value="{DynamicResource Label}" />
     <Setter Property="Margin" Value="{StaticResource LabelGap}" />
     <Setter Property="AutomationProperties.HeadingLevel" Value="Level2" />
   </Style>
@@ -123,15 +125,19 @@
   </Style>
 
   <!-- Blocks -->
+  <!-- Cards and tiles use CardFace: solid, or frosted glass over the page when glass is on (Glass.cs). Popups, lists
+       that drop down and the report box keep the solid Card colour: they float over other things and must stay crisp. -->
   <Style x:Key="CardStyle" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource Card}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
     <Setter Property="Padding" Value="{StaticResource CardPadding}" />
   </Style>
   <Style x:Key="TileStyle" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource Tile}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
     <Setter Property="Padding" Value="{StaticResource TilePadding}" />
   </Style>
@@ -171,9 +177,9 @@
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-    <Setter Property="Background" Value="{DynamicResource Card}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
-    <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />
+    <Setter Property="Background" Value="{DynamicResource Button2}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Button2Line}" />
+    <Setter Property="MinHeight" Value="{StaticResource ButtonHeight}" />
     <Setter Property="Padding" Value="18,0" />
     <Setter Property="Margin" Value="0,0,8,0" />
     <Setter Property="Cursor" Value="Hand" />
@@ -182,7 +188,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                  CornerRadius="{StaticResource PillRadius}" Padding="{TemplateBinding Padding}">
+                  CornerRadius="{StaticResource ButtonRadius}" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
           <ControlTemplate.Triggers>
@@ -208,7 +214,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
-                  CornerRadius="{StaticResource PillRadius}" Padding="{TemplateBinding Padding}">
+                  CornerRadius="{StaticResource ButtonRadius}" Padding="{TemplateBinding Padding}">
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </Border>
           <ControlTemplate.Triggers>
@@ -229,7 +235,7 @@
   <!-- A tile that opens a page ("At a glance"): looks like a tile, works like a button (keyboard, screen reader). -->
   <Style x:Key="TileButton" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
-    <Setter Property="Background" Value="{DynamicResource Tile}" />
+    <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
@@ -237,12 +243,12 @@
       <Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{StaticResource CardRadius}"
-                  Padding="{StaticResource TilePadding}" BorderBrush="Transparent" BorderThickness="1">
+                  Padding="{StaticResource TilePadding}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1">
             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource CardLine}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -252,9 +258,73 @@
   <!-- Older name used by pages not yet rebuilt. -->
   <Style x:Key="ActionButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
 
+  <!-- About banner (D-039, the one decorative place): gradient, soft glow, the tile at 150 px, name, sentence, version. -->
+  <Style x:Key="BannerStyle" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Banner}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="38,34" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style x:Key="BannerGlowStyle" TargetType="Ellipse">
+    <Setter Property="Width" Value="420" />
+    <Setter Property="Height" Value="380" />
+    <!-- Placed on a Canvas, so the glow never makes the banner taller (0.4 first build: it did). -->
+    <Setter Property="Canvas.Left" Value="-98" />
+    <Setter Property="Canvas.Top" Value="-114" />
+    <Setter Property="Fill" Value="{DynamicResource BannerGlow}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <!-- The coconut (owner's transparent pictures, no tile): decorative (the name beside it says the same), so a Border
+       with an image brush, which screen readers skip. The picture's frame has room for the glow, so negative margins
+       pull it in as in the mock-up. Soft shadow in Light only (BannerLogoShadow). -->
+  <Style x:Key="BannerTile" TargetType="Border">
+    <Setter Property="Width" Value="190" />
+    <Setter Property="Height" Value="190" />
+    <Setter Property="Margin" Value="-14,-18,24,-18" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+    <Setter Property="Background">
+      <Setter.Value>
+        <ImageBrush ImageSource="{DynamicResource BannerLogo}" Stretch="Uniform" />
+      </Setter.Value>
+    </Setter>
+    <Setter Property="Effect" Value="{DynamicResource BannerLogoShadow}" />
+  </Style>
+  <Style x:Key="BannerName" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+    <Setter Property="FontSize" Value="46" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource BannerInk}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1" />
+  </Style>
+  <Style x:Key="BannerSentence" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="LineHeight" Value="22" />
+    <Setter Property="MaxWidth" Value="520" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Margin" Value="0,8,0,0" />
+    <Setter Property="Foreground" Value="{DynamicResource BannerText}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style x:Key="VersionPill" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource PillBack}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="Margin" Value="0,14,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style x:Key="VersionPillText" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource PillInk}" />
+  </Style>
+
   <!-- Bars for amounts (D-029: bars, never rings). Neutral by default; AttentionBar when the amount is worth a look. -->
   <Style x:Key="BarStyle" TargetType="ProgressBar">
-    <Setter Property="Height" Value="8" />
+    <Setter Property="Height" Value="7" />
     <Setter Property="Minimum" Value="0" />
     <Setter Property="Maximum" Value="100" />
     <Setter Property="Focusable" Value="False" />
@@ -289,11 +359,21 @@
               <ColumnDefinition Width="{StaticResource NavWidth}" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <Border Grid.Column="0" Background="{DynamicResource Sidebar}" Padding="14,24,14,16">
+            <!-- Sidebar: solid, or see-through over Cetox's own background when glass is on (Glass.cs swaps the Sidebar key). -->
+            <Border Grid.Column="0" Background="{DynamicResource Sidebar}" BorderBrush="{DynamicResource CardLine}"
+                    BorderThickness="0,0,1,0" Padding="12,16,12,16">
               <DockPanel>
                 <!-- The product name; its text is set from Texts in code (Tag). -->
-                <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Tag}" FontFamily="{StaticResource DisplayFont}" FontSize="20"
-                           FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="12,0,0,22" />
+                <!-- Logo (a Border with an image brush: decorative, so screen readers skip it) and the product name. -->
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,18">
+                  <Border Width="36" Height="36" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+                    <Border.Background>
+                      <ImageBrush ImageSource="{DynamicResource Logo}" Stretch="Uniform" />
+                    </Border.Background>
+                  </Border>
+                  <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource DisplayFont}" FontSize="19"
+                             FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
                 <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
               </DockPanel>
             </Border>
@@ -308,21 +388,26 @@
   </Style>
   <Style x:Key="NavTab" TargetType="TabItem">
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-    <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    <Setter Property="Foreground" Value="{DynamicResource NavInk}" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
-          <Border x:Name="Pill" Height="{StaticResource ControlHeight}" Margin="0,2" Padding="12,0" Background="Transparent"
-                  CornerRadius="{StaticResource PillRadius}">
-            <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
-          </Border>
+          <Grid Height="{StaticResource NavItemHeight}" Margin="0,1">
+            <Border x:Name="Pill" Padding="12,0" Background="Transparent" CornerRadius="{StaticResource NavRadius}">
+              <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            </Border>
+            <!-- Selected: a short accent bar at the left, so the choice shows by shape too, not only by colour. -->
+            <Border x:Name="Mark" Width="3" Margin="0,10" HorizontalAlignment="Left" CornerRadius="2"
+                    Background="{DynamicResource Accent}" Visibility="Collapsed" />
+          </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Hover}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
               <Setter TargetName="Pill" Property="Background" Value="{DynamicResource NavSelected}" />
               <Setter Property="Foreground" Value="{DynamicResource OnNavSelected}" />
               <Setter Property="FontWeight" Value="SemiBold" />
@@ -540,7 +625,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
           <Border x:Name="Box" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
-                  CornerRadius="{StaticResource PillRadius}">
+                  CornerRadius="{StaticResource ButtonRadius}">
             <Path HorizontalAlignment="Right" Margin="0,0,14,0" Width="10" Height="10" Stretch="Uniform" StrokeThickness="2"
                   Stroke="{DynamicResource Ink}" Data="M6,9 L12,15 L18,9" />
           </Border>

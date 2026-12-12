@@ -29,9 +29,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     [Theory]
-    [InlineData("light")]
-    [InlineData("dark")]
-    public void Every_page_opens_and_has_no_accessibility_errors(string theme)
+    [InlineData("light", false)]
+    [InlineData("dark", false)]
+    [InlineData("light", true)]
+    [InlineData("dark", true)]
+    public void Every_page_opens_and_has_no_accessibility_errors(string theme, bool solid)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
@@ -42,28 +44,38 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var start = new ProcessStartInfo(exe);
         start.ArgumentList.Add("--theme");
         start.ArgumentList.Add(theme);
+        if (solid) start.ArgumentList.Add("--solid"); // 0.4: the solid look (Windows 10, transparency off) is photographed too
         if (!string.IsNullOrEmpty(scanFolder)) { start.ArgumentList.Add("--scan"); start.ArgumentList.Add(scanFolder); }
         _app = Application.Launch(start);
         // A freshly unpacked app is scanned by Windows Defender, so the first window can be slow (earlier project's lesson).
         var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
         Assert.NotNull(window);
         window.SetForeground();
+        // "glass" when transparency effects are on in Windows, else "solid" (Glass.cs); --solid is always solid.
+        var look = window.Properties.ItemStatus.ValueOrDefault ?? "";
+        output.WriteLine($"{theme}{(solid ? " --solid" : "")}: look = {look}");
+        if (solid) Assert.Equal("solid", look);
+        // CI sets CETOX_EXPECT_GLASS=1 (transparency effects are on there), so a glass run that silently fell back to solid
+        // fails instead of passing as "glass covered" (review 0.4, finding 3).
+        else if (Environment.GetEnvironmentVariable("CETOX_EXPECT_GLASS") == "1") Assert.Equal("glass", look);
+        var name = solid ? theme + "-solid" : theme;
 
         var problems = new List<string>();
-        foreach (var id in Tabs)
+        // The solid run photographs the two pages of the 0.4 design check (Overview, About); the glass run every page.
+        foreach (var id in solid ? new[] { "TabOverview", "TabAbout" } : Tabs)
         {
             var tab = window.FindFirstDescendant(cf => cf.ByAutomationId(id))?.AsTabItem();
             Assert.True(tab is not null, $"tab {id} not found");
             tab!.Select();
             WaitForPage(window, id);
-            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
-            problems.AddRange(Scan(_app.ProcessId, $"{theme} {id}"));
+            Capture.Element(window).ToFile(Path.Join(shots, $"{name}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
+            problems.AddRange(Scan(_app.ProcessId, $"{name} {id}"));
         }
 
         foreach (var p in problems) output.WriteLine(p);
         Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
 
-        if (theme != "light") return; // the behaviour checks once is enough
+        if (theme != "light" || solid) return; // the behaviour checks once is enough
         if (!string.IsNullOrEmpty(scanFolder)) A_second_scan_runs(window);
         Report_and_self_test_are_copied_separately(window);
         Network_check_runs_only_when_asked(window);

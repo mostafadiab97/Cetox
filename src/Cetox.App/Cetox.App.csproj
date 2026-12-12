@@ -7,6 +7,8 @@
     <AssemblyName>Cetox</AssemblyName>
     <RootNamespace>Cetox.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The light tile, no outline (owner, D-039): app, taskbar, Start, title bar; the same file is the installer icon (ci.yml, the icon option of vpk pack). -->
+    <ApplicationIcon>Assets\cetox.ico</ApplicationIcon>
     <StartupObject>Cetox.App.Program</StartupObject>
     <!-- Publishing: self-contained folder (no .NET install, no admin), NOT single-file: single-file WPF unpacks
          native libraries to %TEMP% at start, which antivirus heuristics dislike (L-01, T-004). -->
@@ -24,6 +26,13 @@
     <!-- Program.Main starts Velopack before WPF, so App.xaml is a plain page, not the generated entry point. -->
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\tile-light-108.png" />
+    <Resource Include="Assets\tile-dark-108.png" />
+    <Resource Include="Assets\coconut-blue-512.png" />
+    <Resource Include="Assets\coconut-glow-512.png" />
+    <Resource Include="Assets\cetox.ico" />
   </ItemGroup>
   <ItemGroup>
     <!-- Velopack: installer and updates, MIT licence (checked 2026-12-08). -->

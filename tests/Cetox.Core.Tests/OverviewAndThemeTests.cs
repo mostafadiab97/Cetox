@@ -86,7 +86,7 @@ public sealed class ThemeRulesTests
         foreach (var f in files)
         {
             var text = File.ReadAllText(f);
-            Assert.False(Regex.IsMatch(text, "#[0-9A-Fa-f]{6}\\b"), $"{Path.GetFileName(f)} has a colour code; use a theme key");
+            Assert.False(Regex.IsMatch(text, "#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6})\\b"), $"{Path.GetFileName(f)} has a colour code; use a theme key");
             Assert.False(Regex.IsMatch(text, "(Background|Foreground|Stroke|Fill|BorderBrush)=\"(?!\\{)[A-Za-z]+\""), $"{Path.GetFileName(f)} names a colour; use a theme key");
         }
     }

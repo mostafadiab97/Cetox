@@ -2,6 +2,41 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.4.0 — New look: glass, blue-slate Dark, coconut tiles (2026-12-10)
+
+Carries the 0.3.1 fixes below (0.3.1 was never published on its own, D-039).
+
+- **Glass look** (D-039, Brand's glass look v3; owner 2026-12-10: "crystal clear and light", the whole window
+  glassy): the menu, the page and the cards are frosted glass over Cetox's own soft blue background, drawn inside the
+  window, so it looks the same on every PC, Windows 10 included; the desktop wallpaper is never used or changed.
+  Every text colour stays at 4.5:1 or better over every part of that background (checked automatically). Drop-down
+  lists and the report box stay solid. High contrast and "Transparency effects" off in Windows give the same colours
+  solid. On Windows 11 the title bar takes the menu colour.
+- **Colours:** Light is sky-blue glass, Dark the blue-slate of Brand's version 1. "Worth a look" in Dark is
+  `#F7BA5E`. "Fine" stays as in 0.3.1; the Dark "Problem" red is one step lighter (`#F6A096`), because 0.3.1's red
+  reaches only 3.98:1 on the new, lighter cards, and the Dark selected-menu text likewise (`#BDF1FB`). Every text
+  colour is checked automatically for 4.5:1, the menu text also over the glass.
+- **Logos** (owner): the light tile is the app, taskbar, Start, title bar and installer icon, and the sidebar logo in
+  Dark; the dark tile is the sidebar logo in Light. High contrast: light tile on a dark theme, dark tile on a light one.
+- **About** starts with a banner: the owner's coconut without a tile (blue in Light, glowing in Dark, from his
+  transparent pictures), "Cetox PC", the product sentence and the version. Then Updates, then the space warnings
+  (unchanged), then "Cetox only looks".
+- **Menu:** the selected page has a soft fill, accent text and a short accent bar at the left. Buttons have square
+  corners like the mock-up; tiles have a thin line like cards.
+
+## 0.3.1 — Fixes from the 0.3.0 test, new logo and colours (2026-12-10, not published; part of 0.4.0)
+
+- Overview follows a new warning level at once (before: only after "Look again"). Owner's step 6.
+- Space history shows today's free space under "Free space on C:", updated after every scan; the chart itself still
+  needs two days. Owner's step 8.
+- The report says "not looked at since Cetox was opened" when Clean up has not been run, instead of leaving the
+  section out without a word (Clean up results live only while Cetox is open). Owner's step 10 report had no section.
+- New logo and icon (D-037): the owner's coconut. The dark coconut (light-tile half) is the app, taskbar and
+  installer icon and shows in the sidebar in Dark; the light coconut (dark-tile half) shows in Light. Dark and Light colours now come from the logo image
+  (navy and cyan; pale blue-grey and navy); text contrast checked, at least 4.5:1 everywhere.
+- Owner's 0.3.0 test: steps 1–5, 7, 9 passed; 6 passed after "Look again"; 8 partly (history row did not show a
+  change); report pasted without the cleanup section. Decisions D-035 (folder names stay), D-036 (publish 0.3.0).
+
 ## 0.3.0 — Look: what could be cleaned, space history (0.3 and 0.4 together, D-033; 2026-12-10)
 
 - **Clean up** (new page, look only): 23 places in 7 groups, each with size, risk in words (safe / check first /
