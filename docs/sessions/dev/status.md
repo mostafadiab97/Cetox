@@ -1,10 +1,10 @@
 # dev — status
-Updated: 2026-12-12, 10:15 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-12, 10:20 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
 **The look items of 0.5.0 are built and green on `v0.5`** (commit `89f46e9`, run 48950106260). The 0.5 deletion work
 has started on its own branch `v0.5-clean` (Core logic and tests done, Windows file operations under way). As said at
 09:55: the full 0.5.0 (first deleting version) is **not ready today** without cutting safety; the look items could
-ship today as 0.4.1 if the owner wants (question below). Nothing published.
+not ship alone: the owner chose one release 0.5.0, built without hurry (10:18). Nothing published.
 ## Done since last update
 - `v0.5`: `main` merged in (D-041..D-046).
 - **Live light/dark change (inbox 11, owner's 0.4.0 step 2):** reproduced first by a UI test that switches Windows'
@@ -50,10 +50,9 @@ ship today as 0.4.1 if the owner wants (question below). Nothing published.
 - New branch `v0.5-clean` for the deletion work (3 pushes; its pushes start no CI, Core tests run here).
 - `sessions`: this status, `docs/sessions/dev/previews/0.5/`.
 ## Needs the owner
-- **Q: How do you want to test today?** A: the look items ship today as **0.4.1** (at most 5 steps) and 0.5.0 (safe
-  cleaning) follows in about 1–2 days with its own checklist (recommended): something to test today, and the first
-  deleting version gets its full review. Cost: one more update and test round. B: keep one release 0.5.0 (D-045) and
-  test everything together in 1–2 days. Cost: nothing to test today.
+- Nothing now. **Owner's answer in the Dev chat (10:18), for the Project Lead to record:** B: one release 0.5.0 as
+  decided (D-045), no 0.4.1; "take your time, I don't want a defective tool quickly, I would rather wait for a stable
+  one". The look items wait on `v0.5` for the deletion work.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
