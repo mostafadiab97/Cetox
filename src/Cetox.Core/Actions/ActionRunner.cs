@@ -1,0 +1,103 @@
+namespace Cetox.Core.Actions;
+
+public enum ActKind
+{
+    Done,
+    /// <summary>Open in another program (a sharing violation).</summary>
+    InUse,
+    /// <summary>Not there any more, or not the same file.</summary>
+    Gone,
+    /// <summary>The holding drive is full.</summary>
+    DiskFull,
+    Failed,
+}
+
+public readonly record struct ActResult(ActKind Kind, string? Reason = null, string? HeldAt = null);
+
+/// <summary>The file operations the runner needs; Windows implements them with documented APIs (Cetox.Windows),
+/// tests with fakes. None of them may touch anything but the one file it is given.</summary>
+public interface IFileActions
+{
+    /// <summary>Still the file the user reviewed: there, same size, same changed time, and no link or junction anywhere
+    /// between its place folder and the file.</summary>
+    bool Unchanged(PlannedFile file);
+
+    ActResult Delete(PlannedFile file);
+
+    ActResult Recycle(PlannedFile file);
+
+    /// <summary>Copy into the batch's holding folder on <paramref name="drive"/>, check the copy, then delete the
+    /// original through the same open handle. Any failure before the delete leaves the original untouched.</summary>
+    ActResult Hold(PlannedFile file, string batchId, string drive);
+}
+
+/// <summary>
+/// Runs a confirmed batch (0.5 plan, section 3). For each listed file, in order: Stop pressed → left alone; the safety
+/// guard; the "still the same file" check; the chosen way, with two short retries when the file is in use (L-03).
+/// Before the first file the log line with the whole list is written; if it cannot be written, nothing is touched
+/// (L-04). Every file ends with exactly one outcome, and the closing log line records them all.
+/// </summary>
+public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard guard, Func<DateTimeOffset>? clock = null, Action<int>? sleep = null)
+{
+    public const int InUseRetries = 2;
+    public const int RetryMilliseconds = 200;
+
+    private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.Now);
+    private readonly Action<int> _sleep = sleep ?? Thread.Sleep;
+
+    public BatchResult Run(CleanupPlan plan, CancellationToken stop = default, IProgress<int>? progress = null)
+    {
+        if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
+        if (plan.Way == RemoveWay.HoldingArea && string.IsNullOrEmpty(plan.HoldingDrive))
+            throw new InvalidOperationException("A holding-area batch needs its drive.");
+        if (!log.Append(ActionLogFormat.Started(plan, _clock()))) return BatchResult.NotStarted(plan);
+
+        var results = new List<FileResult>(plan.Files.Count);
+        var full = false;
+        foreach (var f in plan.Files)
+        {
+            results.Add(One(plan, f, stop, ref full));
+            progress?.Report(results.Count);
+        }
+        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false);
+        return result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
+    }
+
+    private FileResult One(CleanupPlan plan, PlannedFile f, CancellationToken stop, ref bool full)
+    {
+        if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
+        if (full) return new(f.Path, f.Size, Outcome.SkippedNoRoom, "the holding drive is full");
+        if (guard.Refuse(f) is { } why) return new(f.Path, f.Size, Outcome.SkippedGuard, why);
+        for (var attempt = 0; ; attempt++)
+        {
+            ActResult r;
+            try
+            {
+                if (!files.Unchanged(f)) return new(f.Path, f.Size, Outcome.SkippedChanged);
+                r = plan.Way switch
+                {
+                    RemoveWay.Permanent => files.Delete(f),
+                    RemoveWay.RecycleBin => files.Recycle(f),
+                    _ => files.Hold(f, plan.Id, plan.HoldingDrive!),
+                };
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                r = new ActResult(ActKind.Failed, ex.Message); // never fail silently: the reason goes on the result card
+            }
+            switch (r.Kind)
+            {
+                case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt);
+                case ActKind.Gone: return new(f.Path, f.Size, Outcome.SkippedChanged, r.Reason);
+                case ActKind.DiskFull:
+                    full = true;
+                    return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");
+                case ActKind.Failed: return new(f.Path, f.Size, Outcome.Failed, r.Reason);
+                case ActKind.InUse when attempt < InUseRetries:
+                    _sleep(RetryMilliseconds);
+                    continue;
+                default: return new(f.Path, f.Size, Outcome.SkippedInUse, r.Reason);
+            }
+        }
+    }
+}

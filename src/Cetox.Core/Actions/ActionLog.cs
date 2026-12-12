@@ -1,0 +1,88 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Cetox.Core.Actions;
+
+/// <summary>Where the action log lives (Windows: %LOCALAPPDATA%\Cetox\actions.log). Append writes one line and makes
+/// sure it is on the disk before returning true; false means it could not (the runner then acts on nothing).</summary>
+public interface IActionLog
+{
+    bool Append(string line);
+    IReadOnlyList<string> ReadAll();
+}
+
+/// <summary>
+/// The action log (FR-12, Q37 A): JSON lines, kept only on this PC, never copied into the report or the self-test.
+/// Each batch writes "started" with every planned file before the first file is touched, and "finished" with every
+/// result after the last one. A "started" without "finished" (crash, power cut) is reconciled at the next start and
+/// gets a "reconciled" line.
+/// </summary>
+public static class ActionLogFormat
+{
+    public const int Version = 1;
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public sealed record PlannedLine(string Path, long Size);
+    public sealed record ResultLine(string Path, long Size, Outcome Outcome, string? Reason, string? Held);
+    public sealed record Line(int V, string Type, string Batch, DateTimeOffset Time, RemoveWay? Way = null, string? Drive = null,
+        IReadOnlyList<PlannedLine>? Files = null, IReadOnlyList<ResultLine>? Results = null, string? Note = null);
+
+    public static string Started(CleanupPlan plan, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "started", plan.Id, now,
+        plan.Way, plan.HoldingDrive, plan.Files.Select(f => new PlannedLine(f.Path, f.Size)).ToList()), Json);
+
+    public static string Finished(BatchResult result, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "finished", result.BatchId, now,
+        result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList()), Json);
+
+    public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note) => JsonSerializer.Serialize(
+        new Line(Version, "reconciled", batch, now, Results: results.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(), Note: note), Json);
+
+    /// <summary>Lines that are not valid JSON (a line cut by a power cut) are skipped, never fatal.</summary>
+    public static IReadOnlyList<Line> Parse(IEnumerable<string> lines)
+    {
+        var list = new List<Line>();
+        foreach (var text in lines)
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            try
+            {
+                if (JsonSerializer.Deserialize<Line>(text, Json) is { } line) list.Add(line);
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        return list;
+    }
+
+    /// <summary>"started" lines with neither "finished" nor "reconciled" after them: Cetox stopped mid-batch.</summary>
+    public static IReadOnlyList<Line> Unfinished(IEnumerable<string> lines)
+    {
+        var parsed = Parse(lines);
+        var closed = parsed.Where(l => l.Type is "finished" or "reconciled").Select(l => l.Batch).ToHashSet(StringComparer.Ordinal);
+        return parsed.Where(l => l.Type == "started" && !closed.Contains(l.Batch)).ToList();
+    }
+
+    /// <summary>
+    /// What happened to each file of an unfinished batch, from what is on the disk now: the original still there means
+    /// it was not touched; for the holding area, a held copy and no original means it was held; no original and no held
+    /// copy means it was removed (deleted, put in the Recycle Bin, or removed by someone else meanwhile).
+    /// </summary>
+    public static IReadOnlyList<FileResult> Reconcile(Line started, Func<string, bool> exists, Func<string, string?> heldPathOf)
+    {
+        var results = new List<FileResult>();
+        foreach (var f in started.Files ?? [])
+        {
+            if (exists(f.Path)) { results.Add(new FileResult(f.Path, f.Size, Outcome.Stopped, "Cetox stopped before this file")); continue; }
+            if (started.Way == RemoveWay.HoldingArea && heldPathOf(f.Path) is { } held && exists(held))
+                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, null, held));
+            else
+                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, "removed before Cetox stopped"));
+        }
+        return results;
+    }
+}
