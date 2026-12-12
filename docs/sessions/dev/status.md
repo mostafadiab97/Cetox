@@ -1,16 +1,14 @@
 # dev — status
-Updated: 2026-12-12, 11:20 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-12, 11:35 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-0.5.0 frozen at `d1663da` on `v0.5`; CI green (run 48954938323). The cold helper review (data safety + security)
-found **2 blockers** and several should-fix points, all in the holding area and the file moves. **Not handed over.**
-Fixing now on `v0.5`, then a second review round. Nothing published.
+0.5.0 review fixes are in and green on `v0.5` (`eada70c`, run 48956727279; docs `aa1d0af`). A second cold review of
+the fixes is running. After it: fix anything it finds, re-check CI, hand over. **Not handed over yet; nothing
+published.**
 
-**In plain words:** the holding area trusted a list file (`manifest.json`) lying on the other drive. A crafted list on
-a USB stick or a shared drive could have made "Restore" put a file anywhere, for example a program into the Startup
-folder. And other Windows accounts on the same PC could read the held files (browser caches, crash dumps). Fix: Cetox
-keeps its own list in the user's private app folder and checks every path against it; each Windows account gets its own
-locked holding folder (only that account, the system and administrators can open it); held files are checked by a
-fingerprint (SHA-256) before they are put back.
+**In plain words, what changed after the review:** the holding area was like a shared locker with a paper list taped
+to the door, and Cetox believed the list. Now each Windows account has its own locked locker, Cetox keeps the list
+in its own pocket (the user's private app folder), and it checks each item's fingerprint before handing it back.
+Full record: `docs/reviews/2026-12-12-code-review-0.5.md` on `v0.5`.
 ## Done since last update
 - **Windows layer:** file operations (exclusive open without following links; checks and delete through the same
   handle; holding area copy → read back → SHA-256 compare → delete original), Recycle Bin (shell's own delete with a
@@ -29,11 +27,11 @@ fingerprint (SHA-256) before they are put back.
 - **Speed (runner):** 20,000 cache files held C: → D: in 32 s; restore took 260 s, now without write-through and with a
   progress line (re-measuring in the current run).
 ## Evidence
-- Run 48953198390 (`a84f7e9`): every step green; 370 unit, 31 Windows (real files on C: and D:), 7 UI including the
-  full cleaning in a sandbox: 200 files listed (not the fresh one), 199 held on D:, the file held open by "another
-  program" left alone, restore, delete, Recycle Bin and the log all checked on the disk; Axe 0 errors on the new
-  screens.
-- Not automated: a real full disk (tested with fakes and Windows' error codes), Windows 10, 150 % scaling.
+- Run 48956727279 (`eada70c`): every step green; 388 unit, 47 Windows (real files on C: and D:, one test per review
+  finding), 7 UI including the full cleaning in a sandbox; Axe 0 errors.
+- Speed, 20,000 cache files C: → D:: held in 24 s, restored in 192 s (with fingerprint check and written-through
+  renames; a progress line shows the count).
+- Not automated: a real full disk, a real power cut, Windows 10, 150 % scaling.
 ## Changes on GitHub
 - `v0.5`: 5 pushes today (merge of `main`, the failing test first, the look items, two fixes). CI runs 48948599995
   (failed on purpose: the test before the fix), 48949049858 and 48949606384 (failed, fixed), 48950106260 (green).
