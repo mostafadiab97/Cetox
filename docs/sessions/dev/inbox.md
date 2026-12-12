@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 09:45 — one release: 0.5.0 (owner)
+
+- [ ] **13. Change of plan (D-045): no separate 0.4.1. Items 9, 10 and 11 go into 0.5.0**, together with the 0.5 work
+  (inbox 7). One branch (`v0.5`; merge `main` in first), one release, **one checklist of at most 10 steps** (D-033):
+  about 3 steps for the look items and the rest for safe cleaning. The owner wants to test today, so:
+  - Order the work so the release is ready as early as safety allows; do not cut any safety rule or test for speed.
+  - Run the helper review on the frozen commit as usual (it is the first deleting version).
+  - Report in your status when green; **do not publish**; the owner's yes comes through this inbox.
+  - If 0.5 cannot be ready today without cutting safety, say so early in your status with what can be ready.
+- [ ] **14. Q39 answered A (D-044):** when no safe way can take a batch, nothing is pre-selected; the screen explains and
+  the user picks. Never pre-select permanent deletion.
+
 ## 2026-12-12, 09:40 — owner's 0.4.0 test: all 5 steps passed; two notes for 0.4.1
 
 - [ ] **11. Add to 0.4.1 (with items 9 and 10):**
