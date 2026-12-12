@@ -158,6 +158,12 @@ public sealed record TextSet
     public required string UpToDate { get; init; }
     public required Func<string, string> UpdateAvailable { get; init; }
     public required string UpdateNow { get; init; }
+    public required Func<string, string> UpdateNotesHeading { get; init; }
+    public required string UpdateNoNotes { get; init; }
+    public required Func<string, string, string> UpdateOlder { get; init; }
+    public required string UpdateInstallOlder { get; init; }
+    public required string UpdateOlderNotConfirmed { get; init; }
+    public required string UpdateNothingOffered { get; init; }
     public required string Later { get; init; }
     public required Func<string, string> UpdateFailed { get; init; }
     public required string NotInstalled { get; init; }
@@ -531,6 +537,12 @@ public static class Texts
         UpToDate = "Cetox is up to date.",
         UpdateAvailable = v => $"Version {v} is available.",
         UpdateNow = "Update and restart",
+        UpdateNotesHeading = v => $"What is new in {v}:",
+        UpdateNoNotes = "This release has no notes. Read about it on Cetox's GitHub page before you update.",
+        UpdateOlder = (offered, running) => $"Version {offered} is offered, which is not newer than this one ({running}). Install it anyway? Only do this if you were told to.",
+        UpdateInstallOlder = "Install the older version",
+        UpdateOlderNotConfirmed = "Nothing was installed: the offered version is not newer than this one.",
+        UpdateNothingOffered = "Nothing was installed: no new version is offered. Check again.",
         Later = "Later",
         UpdateFailed = reason => $"Could not check for updates: {reason}",
         NotInstalled = "Updates work in the installed version (Cetox-win-Setup.exe from the release page).",

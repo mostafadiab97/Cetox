@@ -37,8 +37,16 @@
           <Button x:Name="BannerYes" Style="{StaticResource PrimaryButton}" Click="OnBannerYes" AutomationProperties.AutomationId="BannerYes" />
           <Button x:Name="BannerNo" Style="{StaticResource SecondaryButton}" Click="OnBannerNo" AutomationProperties.AutomationId="BannerNo" />
         </StackPanel>
-        <TextBlock x:Name="BannerText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0"
-                   AutomationProperties.LiveSetting="Polite" />
+        <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+          <TextBlock x:Name="BannerText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="BannerText" />
+          <!-- The release notes before "Update now" (inbox 17): plain text, scrollable, at most 8,000 characters. -->
+          <ScrollViewer x:Name="BannerNotesBox" MaxHeight="160" Margin="0,8,0,0" Visibility="Collapsed" Focusable="True"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                        AutomationProperties.AutomationId="BannerNotesBox">
+            <TextBlock x:Name="BannerNotes" TextWrapping="Wrap" AutomationProperties.AutomationId="BannerNotes" />
+          </ScrollViewer>
+        </StackPanel>
       </DockPanel>
     </Border>
     <TabControl x:Name="Nav" Style="{StaticResource NavTabControl}" AutomationProperties.AutomationId="Nav">

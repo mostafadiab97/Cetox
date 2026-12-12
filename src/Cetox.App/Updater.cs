@@ -1,4 +1,5 @@
 using System.Reflection;
+using Cetox.Core.Updates;
 using Velopack;
 using Velopack.Sources;
 
@@ -6,16 +7,18 @@ namespace Cetox.App;
 
 public enum UpdateState { NoSource, NotInstalled, UpToDate, Available, Failed }
 
-public sealed record UpdateCheck(UpdateState State, string? Version = null, string? Error = null);
+public sealed record UpdateCheck(UpdateState State, string? Version = null, string? Error = null, string? Notes = null, bool NotNewer = false);
 
 /// <summary>
 /// Updates from the GitHub releases of the repository this build came from. Only on the user's request or with their
-/// "check at start" choice (NFR-03), and never applied without asking. Velopack checks each download against the size
-/// and SHA checksum published with the release before it runs.
+/// "check at start" choice (NFR-03), and never applied without asking (inbox 17, D-048): checking never downloads, the
+/// release notes are shown before "Update now", an older version needs its own yes, and nothing installs on quit
+/// (<see cref="UpdateFlow"/>). Velopack checks each download against the size and SHA checksum published with the
+/// release before it runs.
 /// </summary>
 public sealed class Updater
 {
-    private UpdateInfo? _pending;
+    private UpdateFlow? _flow;
 
     public static string? Repository =>
         typeof(Updater).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -26,12 +29,13 @@ public sealed class Updater
         if (Repository is not { } repo) return new(UpdateState.NoSource);
         try
         {
-            var manager = Manager(repo);
-            if (!manager.IsInstalled) return new(UpdateState.NotInstalled);
-            _pending = await manager.CheckForUpdatesAsync().ConfigureAwait(true);
-            return _pending is null
-                ? new(UpdateState.UpToDate)
-                : new(UpdateState.Available, _pending.TargetFullRelease.Version.ToString());
+            var feed = new VelopackFeed(repo);
+            if (!feed.Manager.IsInstalled) return new(UpdateState.NotInstalled);
+            var running = feed.Manager.CurrentVersion?.ToString() ?? AppState.AppVersion;
+            _flow = new UpdateFlow(feed, running);
+            return await _flow.CheckAsync().ConfigureAwait(true) is { } offer
+                ? new(UpdateState.Available, offer.Version, Notes: UpdateRules.NotesForBanner(offer.NotesMarkdown), NotNewer: _flow.OfferIsNotNewer)
+                : new(UpdateState.UpToDate);
         }
         catch (Exception ex)
         {
@@ -40,15 +44,18 @@ public sealed class Updater
         }
     }
 
-    public async Task<string?> DownloadAndRestartAsync()
+    /// <summary>Only from the user's "Update now" (and, for an older version, its own yes). Null: Cetox restarts.</summary>
+    public async Task<string?> DownloadAndRestartAsync(bool olderConfirmed)
     {
-        if (Repository is not { } repo || _pending is null) return null;
+        if (_flow is null) return null;
         try
         {
-            var manager = Manager(repo);
-            await manager.DownloadUpdatesAsync(_pending).ConfigureAwait(true);
-            manager.ApplyUpdatesAndRestart(_pending);
-            return null;
+            return await _flow.InstallAsync(olderConfirmed).ConfigureAwait(true) switch
+            {
+                null => null,
+                InstallRefusal.OlderNeedsConfirmation => Cetox.Core.Texts.Current.UpdateOlderNotConfirmed,
+                _ => Cetox.Core.Texts.Current.UpdateNothingOffered,
+            };
         }
         catch (Exception ex)
         {
@@ -56,6 +63,29 @@ public sealed class Updater
         }
     }
 
-    private static UpdateManager Manager(string repo) =>
-        new(new GithubSource("https://github.com/" + repo, accessToken: null, prerelease: false));
+    /// <summary>Velopack behind the one door. Only newer versions are asked for (no downgrade, no pre-releases).</summary>
+    private sealed class VelopackFeed(string repo) : IUpdateFeed
+    {
+        private UpdateInfo? _info;
+
+        public UpdateManager Manager { get; } = new(new GithubSource("https://github.com/" + repo, accessToken: null, prerelease: false));
+
+        public async Task<UpdateOffer?> FindAsync()
+        {
+            _info = await Manager.CheckForUpdatesAsync().ConfigureAwait(true);
+            return _info is null ? null : new UpdateOffer(_info.TargetFullRelease.Version.ToString(), _info.TargetFullRelease.NotesMarkdown);
+        }
+
+        public async Task DownloadAsync(UpdateOffer offer)
+        {
+            if (_info is null) throw new InvalidOperationException("Nothing was offered.");
+            await Manager.DownloadUpdatesAsync(_info).ConfigureAwait(true);
+        }
+
+        public void ApplyAndRestart(UpdateOffer offer)
+        {
+            if (_info is null) throw new InvalidOperationException("Nothing was offered.");
+            Manager.ApplyUpdatesAndRestart(_info);
+        }
+    }
 }
