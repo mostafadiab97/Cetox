@@ -143,7 +143,9 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             FlaUI.Core.Input.Keyboard.Type(FlaUI.Core.WindowsAPI.VirtualKeyShort.RIGHT);
             WaitUntil(() => Find(window, "LookSystem").AsRadioButton().IsChecked == true, 5);
             WaitUntil(() => SidebarBrightness(window) > 0.6, 10);
-            Capture.Element(window).ToFile(Path.Join(Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out", "light-10-LookSwitch.png"));
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots); // this test may run before the page test that makes the folder
+            Capture.Element(window).ToFile(Path.Join(shots, "light-10-LookSwitch.png"));
         }
         finally
         {
