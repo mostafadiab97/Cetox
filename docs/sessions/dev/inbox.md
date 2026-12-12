@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-12, 20:50 — owner's 0.5.1 test: 5/5 passed; notes for 0.9.0
+
+- [ ] **26. Into 0.9.0 (no patch release needed):**
+  - **Log: copy and scroll (owner).** A "Copy log" button (plain text, newest first, the same lines as shown; paths
+    masked like the report) and the log list scrollable both ways, long lines not cut.
+  - **"Already gone" is not "Windows refused".** The owner's old batch line says "Windows refused 74 (The system cannot
+    find the path specified. ×74)": files that vanished between the review and the action (temp files removed by
+    their own program). Count them as "already gone" (not an error, nothing to do); keep "Windows refused" for real
+    refusals. Test it.
+  - **Pointer:** wait for the owner's answer to Q43 (hand over clickable controls or arrow everywhere); the
+    answer comes here.
+
 ## 2026-12-12, 18:20 — 0.5.1 published; licence answer
 
 - [ ] **24. The owner said yes (18:14); the Project Lead is publishing 0.5.1** (`main` = `v0.5.1` + `34c7019`, D-050).
