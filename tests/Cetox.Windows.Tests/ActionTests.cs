@@ -377,6 +377,7 @@ public sealed class ActionTests : IDisposable
         File.WriteAllText(IndexFile(plan.Id), edited);
         var found = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
         Assert.Equal(HoldDrive.ToUpperInvariant(), found.Drive);
+        Assert.Contains("\"Q:\"", File.ReadAllText(IndexFile(plan.Id)), StringComparison.Ordinal); // listing only reads
         Assert.Equal(Outcome.Done, Assert.Single(store.Restore(found, RestoreConflict.KeepBoth)).Outcome);
         Assert.True(File.Exists(a));
     }
@@ -475,9 +476,15 @@ public sealed class ActionTests : IDisposable
         var (plan, result, store) = HoldNow(a, b);
         _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, [a, b]));
         File.WriteAllText(a + ".cetox-partial", "half"); // a: Cetox stopped while copying it back
+        var restoredName = Path.Join(_place, "one (restored).bin.cetox-partial");
+        File.WriteAllText(restoredName, "half, under its keep-both name");
+        var someoneElses = Path.Join(_place, "other.bin.cetox-partial");
+        File.WriteAllText(someoneElses, "not for this file");
         File.Move(result.Files[1].HeldAt!, b);           // b: was back before Cetox stopped
         store.Reconcile();
         Assert.False(File.Exists(a + ".cetox-partial"));
+        Assert.False(File.Exists(restoredName));
+        Assert.True(File.Exists(someoneElses));
         var batch = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
         Assert.Equal(a, Assert.Single(batch.Files).Original);
         Assert.Empty(ActionLogFormat.UnfinishedNotes(_log.ReadAll(), "restore-started"));
@@ -571,6 +578,102 @@ public sealed class ActionTests : IDisposable
         }
         using var again = ActionLock.TryTake(path);
         Assert.NotNull(again);
+    }
+
+    // ----- Second review 0.5 -----
+
+    [Fact]
+    public void The_runner_has_a_second_fixed_drive_so_the_holding_tests_really_run()
+    {
+        if (Environment.GetEnvironmentVariable("CI") != "true") return; // a developer PC may have one drive
+        Assert.NotNull(HoldDrive);
+    }
+
+    [Fact]
+    public void Recovery_waits_when_the_holding_drive_cannot_be_reached()
+    {
+        var a = Make("away.bin", 100, 40);
+        var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), RemoveWay.HoldingArea, "Q:", [Planned(a)], DateTimeOffset.Now, Confirmed: true);
+        var list = new HoldingManifest(1, plan.Id, "Q:", plan.Made, HoldingManifest.Holding, [new(a, @"Q:\Cetox Holding\x", 100)]);
+        Directory.CreateDirectory(Path.Join(_root, "holding"));
+        File.WriteAllText(IndexFile(plan.Id), list.ToJson());
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        File.Delete(a); // as if it had been moved to a drive that is not there now
+        var store = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => []);
+        Assert.DoesNotContain(store.Reconcile(), r => r.Batch == plan.Id);   // nothing concluded...
+        Assert.True(File.Exists(IndexFile(plan.Id)));                         // ...the list stays...
+        Assert.Contains(ActionLogFormat.Unfinished(_log.ReadAll()), l => l.Batch == plan.Id); // ...and the next start tries again
+    }
+
+    [Fact]
+    public void A_stray_file_in_the_batch_folder_does_not_keep_a_restored_batch_listed()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("stray-a.bin", 100, 41);
+        var (plan, _, store) = HoldNow(a);
+        var stray = Path.Join(HoldingStore.BatchFolder(HoldDrive, Sid, plan.Id), "stray.bin");
+        File.WriteAllText(stray, "not in the list");
+        Assert.Equal(Outcome.Done, Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth)).Outcome);
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
+        Assert.False(File.Exists(IndexFile(plan.Id)));
+        Assert.True(File.Exists(stray)); // never deleted unseen...
+        Assert.Contains(_log.ReadAll(), l => l.Contains("holding-leftovers", StringComparison.Ordinal) && l.Contains("stray.bin", StringComparison.Ordinal)); // ...but logged
+    }
+
+    [Fact]
+    public void A_crash_between_rename_and_delete_keeps_the_original_and_drops_the_identical_copy()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("both.bin", 2048, 42);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        var held = FileActions.HeldPath(HoldDrive, Sid, plan.Id, a);
+        Directory.CreateDirectory(Path.GetDirectoryName(held)!);
+        File.Copy(a, held); // the copy got its name; the original was not deleted yet
+        var found = Assert.Single(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal(Outcome.Stopped, Assert.Single(found.Results).Outcome);
+        Assert.Equal(hash, Hash(a));
+        Assert.False(File.Exists(held));
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
+    }
+
+    [Fact]
+    public void An_account_folder_open_to_other_accounts_is_refused()
+    {
+        if (HoldDrive is null) return;
+        const string stranger = "S-1-5-21-1-2-3-4998";
+        var folder = HoldingStore.UserRoot(HoldDrive, stranger);
+        Directory.CreateDirectory(folder); // plain folder: permissions inherited from the drive
+        try
+        {
+            Assert.NotNull(HoldingStore.Check(HoldDrive, stranger, create: false));
+            Assert.False(HoldingStore.CanHold(HoldDrive, stranger));
+        }
+        finally { Directory.Delete(folder); }
+    }
+
+    [Fact]
+    public void During_a_batch_the_account_folder_cannot_be_renamed_or_swapped()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("pinned.bin", 100, 43);
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        using (var pin = store.Start(plan))
+        {
+            Assert.NotNull(pin);
+            var mine = HoldingStore.UserRoot(HoldDrive, Sid);
+            var moved = mine + "-moved";
+            var error = Record.Exception(() => Directory.Move(mine, moved));
+            if (error is null) Directory.Move(moved, mine); // put it back before failing
+            Assert.True(error is IOException or UnauthorizedAccessException, $"the folder could be renamed during a batch ({error})");
+            var result = Run(plan);
+            Assert.True(store.Finish(result, HoldDrive, plan.Made));
+        }
+        Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
     }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]

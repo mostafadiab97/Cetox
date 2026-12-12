@@ -93,8 +93,14 @@ public sealed class HoldingStore
                 madeMine = true;
             }
             if (IsLink(mine)) return "the account's holding folder is a link";
-            var owner = new DirectoryInfo(mine).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier))?.Value;
+            var acl = new DirectoryInfo(mine).GetAccessControl(AccessControlSections.Owner | AccessControlSections.Access);
+            var owner = acl.GetOwner(typeof(SecurityIdentifier))?.Value;
             if (owner != sid && owner != Administrators && owner != LocalSystem) return "the account's holding folder belongs to someone else";
+            if (!acl.AreAccessRulesProtected) return "the account's holding folder takes its permissions from the drive";
+            foreach (FileSystemAccessRule rule in acl.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier)))
+                if (rule.AccessControlType == AccessControlType.Allow && rule.IdentityReference.Value != sid
+                    && rule.IdentityReference.Value != Administrators && rule.IdentityReference.Value != LocalSystem)
+                    return "the account's holding folder is open to other accounts";
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or IdentityNotMappedException)
@@ -158,6 +164,43 @@ public sealed class HoldingStore
         }
     }
 
+    /// <summary>
+    /// Keeps this account's holding folder on <paramref name="drive"/> open while a batch runs, without allowing it to be
+    /// renamed or deleted, then checks it again: nobody can swap it for a link in the middle of the batch (second review
+    /// 0.5, finding 3). Null when it cannot be pinned or is not safe to use.
+    /// </summary>
+    public IDisposable? Pin(string drive)
+    {
+        var folder = UserRoot(drive, _sid);
+        var handle = CreateFileW(folder, ListDirectory, ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, BackupSemantics | OpenReparsePoint, IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            handle.Dispose();
+            return null;
+        }
+        if (Check(drive, _sid, create: false) is not null || !FileActions.SamePlace(handle, folder))
+        {
+            handle.Dispose();
+            return null;
+        }
+        return handle;
+    }
+
+    private const uint ListDirectory = 0x1, ShareRead = 0x1, ShareWrite = 0x2, OpenExisting = 3, BackupSemantics = 0x02000000, OpenReparsePoint = 0x00200000;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+
+    /// <summary>What the cleaning page calls before a holding batch: <see cref="Begin"/>, then the account's folder
+    /// pinned for the whole batch (dispose after <see cref="Finish"/>). Null: do not start (nothing was moved).</summary>
+    public IDisposable? Start(CleanupPlan plan)
+    {
+        if (plan.HoldingDrive is not { } drive || !Begin(plan)) return null;
+        if (Pin(drive) is { } pin) return pin;
+        Drop(drive.TrimEnd('\\').ToUpperInvariant(), plan.Id);
+        return null;
+    }
+
     /// <summary>Before the first file of a holding batch: the account folder is checked (made if needed) and the list
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
@@ -176,7 +219,7 @@ public sealed class HoldingStore
             .Select(f => new HeldEntry(f.Path, f.HeldAt!, f.Size, f.Sha256 ?? Fingerprint(f.HeldAt!))).ToList();
         if (held.Count == 0)
         {
-            Forget(drive, result.BatchId);
+            Drop(drive.TrimEnd('\\'), result.BatchId);
             return true;
         }
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held));
@@ -224,12 +267,16 @@ public sealed class HoldingStore
         {
             var drive = d.TrimEnd('\\');
             if (string.Equals(drive, m.Drive, StringComparison.OrdinalIgnoreCase) || !Usable(drive, m.BatchId)) continue;
-            var moved = m with { Drive = drive.ToUpperInvariant(), Files = m.Files.Select(f => f with { Held = FileActions.HeldPath(drive, _sid, m.BatchId, f.Original) }).ToList() };
-            Write(moved); // the drive letter changed: the list follows
-            return moved;
+            // The drive letter changed. The list follows when Cetox next writes it, under the action lock (restore,
+            // removal, start); only reading here, so two windows never overwrite each other's list (second review, 6).
+            return m with { Drive = drive.ToUpperInvariant(), Files = m.Files.Select(f => f with { Held = FileActions.HeldPath(drive, _sid, m.BatchId, f.Original) }).ToList() };
         }
         return null;
     }
+
+    /// <summary>The batch where it can be reached now: its folder found (perhaps under a new drive letter), or its own
+    /// drive usable even if the folder is missing (nothing was held yet). Null: the drive cannot be reached now.</summary>
+    private HoldingManifest? Reachable(HoldingManifest m) => Locate(m) ?? (Check(m.Drive, _sid, create: false) is null ? m : null);
 
     private bool Usable(string drive, string batchId)
     {
@@ -340,11 +387,45 @@ public sealed class HoldingStore
         return results;
     }
 
-    /// <summary>The batch keeps the files still held; with none left, its folder and list go.</summary>
+    /// <summary>The batch keeps the files still held; with none left, its list and folder go.</summary>
     private void Keep(HoldingManifest m, List<HeldEntry> stay)
     {
-        if (stay.Count == 0) Forget(m.Drive, m.BatchId);
+        if (stay.Count == 0) Drop(m.Drive, m.BatchId);
         else Write(m with { Files = stay });
+    }
+
+    /// <summary>A batch with no file held any more: its list always goes (second review 0.5, finding 2). Its folder goes
+    /// too unless something other than Cetox's own copy of the list and partial copies is still in it; such leftovers
+    /// stay where they are and are written to the log, never deleted unseen.</summary>
+    private void Drop(string drive, string batchId)
+    {
+        try { File.Delete(IndexPath(batchId)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var left = new List<string>();
+        var folder = Folder(drive, batchId);
+        try
+        {
+            if (!Directory.Exists(folder)) return;
+            if (IsLink(folder)) { left.Add(folder); return; }
+            var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
+            foreach (var link in Directory.EnumerateFileSystemEntries(folder, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 }).Where(IsLink))
+                left.Add(link);
+            if (left.Count > 0) return;
+            foreach (var file in Directory.EnumerateFiles(folder, "*", options))
+            {
+                var name = Path.GetFileName(file);
+                var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase);
+                if (!own) { left.Add(file); continue; }
+                try { File.Delete(file); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { left.Add(file); }
+            }
+            if (left.Count == 0) Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { left.Add(folder); }
+        finally
+        {
+            if (left.Count > 0) _log.Append(ActionLogFormat.Note("holding-leftovers", batchId, _clock(), left));
+        }
     }
 
     /// <summary>
@@ -360,12 +441,21 @@ public sealed class HoldingStore
         var unfinished = ActionLogFormat.Unfinished(lines);
         foreach (var started in unfinished)
         {
-            var drive = started.Drive;
-            var holding = started.Way == RemoveWay.HoldingArea && drive is not null;
-            var safe = holding && Check(drive!, _sid, create: false) is null;
-            if (safe)
+            var holding = started.Way == RemoveWay.HoldingArea && started.Drive is not null;
+            string? drive = null;
+            if (holding)
+            {
+                // Where the batch is now. A holding drive that cannot be reached (locked, not yet mounted, new letter not
+                // found) is left for the next start: nothing is concluded from files that cannot be seen (second review, 1).
+                drive = Own(started.Batch) is { } own ? Reachable(own)?.Drive : Check(started.Drive!, _sid, create: false) is null ? started.Drive : null;
+                if (drive is null) continue;
                 foreach (var f in started.Files ?? [])
-                    SettlePartial(FileActions.HeldPath(drive!, _sid, started.Batch, f.Path), f.Size, sourceExists: File.Exists(f.Path));
+                {
+                    var held = FileActions.HeldPath(drive, _sid, started.Batch, f.Path);
+                    SettlePartial(held, f.Size, sourceExists: File.Exists(f.Path));
+                    SettleDuplicate(held, f.Path);
+                }
+            }
             var results = ActionLogFormat.Reconcile(started, File.Exists, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time);
@@ -374,11 +464,13 @@ public sealed class HoldingStore
         }
         // A batch that ended but whose list stayed "holding" (the list could not be saved at the end, review 0.5, 1).
         var open = unfinished.Select(u => u.Batch).ToHashSet(StringComparer.Ordinal);
-        foreach (var m in Lists().Where(m => m.State == HoldingManifest.Holding && !open.Contains(m.BatchId)))
+        foreach (var listed in Lists().Where(m => m.State == HoldingManifest.Holding && !open.Contains(m.BatchId)))
         {
+            if (Reachable(listed) is not { } m) continue; // its drive cannot be reached now: next start
             var results = m.Files.Select(f =>
             {
                 var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
+                SettleDuplicate(held, f.Original);
                 return !File.Exists(f.Original) && File.Exists(held)
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
@@ -387,19 +479,21 @@ public sealed class HoldingStore
             _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "the holding list was set right at start"));
             found.Add((m.BatchId, results));
         }
+        var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
         foreach (var note in ActionLogFormat.UnfinishedNotes(lines, "restore-started").Concat(ActionLogFormat.UnfinishedNotes(lines, "remove-started")))
         {
             var restoring = note.Type == "restore-started";
             var results = new List<FileResult>();
-            if (Own(note.Batch) is { } own && Locate(own) is { } m)
+            if (Own(note.Batch) is { } own)
             {
+                if (Reachable(own) is not { } m) continue; // its drive cannot be reached now: next start
                 var named = (note.Files ?? []).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var stay = new List<HeldEntry>();
                 foreach (var f in m.Files)
                 {
                     var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                     var stillHeld = File.Exists(held);
-                    if (restoring && named.Contains(f.Original)) SettleRestorePartials(f.Original, stillHeld);
+                    if (restoring && stillHeld && named.Contains(f.Original)) SettleRestorePartials(f.Original, partials);
                     if (stillHeld) stay.Add(f);
                     else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
                 }
@@ -410,6 +504,23 @@ public sealed class HoldingStore
             if (results.Count > 0) found.Add((note.Batch, results));
         }
         return found;
+    }
+
+    /// <summary>Cetox stopped after the held copy got its name but before the original was deleted: both exist. The held
+    /// copy goes only when its content is the original's (then nothing is lost); otherwise both stay.</summary>
+    private static void SettleDuplicate(string held, string original)
+    {
+        try
+        {
+            if (!File.Exists(held) || !File.Exists(original) || IsLink(held) || IsLink(original)) return;
+            if (new FileInfo(held).Length != new FileInfo(original).Length) return;
+            if (Fingerprint(held) is { } a && a == Fingerprint(original))
+            {
+                File.SetAttributes(held, FileAttributes.Normal);
+                File.Delete(held);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>A partial copy left in the holding folder: deleted while the original still exists; kept and named
@@ -427,20 +538,19 @@ public sealed class HoldingStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>Partial copies a cut-off restore left next to the original: deleted only while the held copy still
-    /// exists (then nothing was lost), and only names Cetox itself would have used for that file.</summary>
-    private static void SettleRestorePartials(string original, bool heldExists)
+    /// <summary>Partial copies a cut-off restore left next to the original (called only while the held copy still
+    /// exists, so nothing was lost): only names Cetox itself would have used for that file are deleted. Each folder is
+    /// listed once.</summary>
+    private static void SettleRestorePartials(string original, Dictionary<string, string[]> partials)
     {
-        if (!heldExists) return;
         try
         {
             var folder = Path.GetDirectoryName(original);
-            if (folder is null || !Directory.Exists(folder)) return;
-            foreach (var partial in Directory.EnumerateFiles(folder, "*.cetox-partial"))
-            {
-                var name = partial[..^".cetox-partial".Length];
-                if (RestoreNames.IsNameFor(original, name) && !IsLink(partial)) File.Delete(partial);
-            }
+            if (folder is null) return;
+            if (!partials.TryGetValue(folder, out var inFolder))
+                partials[folder] = inFolder = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cetox-partial") : [];
+            foreach (var partial in inFolder)
+                if (RestoreNames.IsNameFor(original, partial[..^".cetox-partial".Length]) && File.Exists(partial) && !IsLink(partial)) File.Delete(partial);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
@@ -488,25 +598,6 @@ public sealed class HoldingStore
                 Thread.Sleep(150);
             }
         }
-    }
-
-    /// <summary>Removes a batch's list and its folder once the folder holds no file but the copy for people. Links are
-    /// never followed.</summary>
-    private void Forget(string drive, string batchId)
-    {
-        var folder = Folder(drive, batchId);
-        try
-        {
-            if (Directory.Exists(folder) && !IsLink(folder))
-            {
-                var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false };
-                if (Directory.EnumerateFileSystemEntries(folder, "*", options).Any(e => IsLink(e) || (File.Exists(e) && !Path.GetFileName(e).StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase))))
-                    return; // a file is still there: the folder and the list stay
-                Directory.Delete(folder, recursive: true);
-            }
-            File.Delete(IndexPath(batchId));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
 

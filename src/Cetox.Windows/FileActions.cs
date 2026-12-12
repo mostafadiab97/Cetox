@@ -105,6 +105,8 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
                 made = true;
+                // The copy is where it should be: no folder on the way was swapped for a link (second review 0.5, 3).
+                if (!SamePlace(output.SafeFileHandle, partial)) throw new IOException("the target folder is not where it should be, so nothing was copied there");
                 var buffer = new byte[1 << 16];
                 long offset = 0;
                 int read;
@@ -221,7 +223,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
 
     /// <summary>Whether the open file is the one at <paramref name="path"/>, by the path Windows reports for the handle
     /// (short 8.3 names in the given path are expanded first).</summary>
-    private static bool SamePlace(SafeFileHandle handle, string path)
+    internal static bool SamePlace(SafeFileHandle handle, string path)
     {
         var buffer = new char[1024];
         var n = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0);

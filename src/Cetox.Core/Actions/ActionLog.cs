@@ -77,14 +77,14 @@ public static class ActionLogFormat
     {
         var parsed = Parse(lines);
         var open = new List<Line>();
-        for (var i = 0; i < parsed.Count; i++)
+        var closedLater = new HashSet<string>(StringComparer.Ordinal); // one pass from the end (second review, 4)
+        for (var i = parsed.Count - 1; i >= 0; i--)
         {
             var l = parsed[i];
-            if (l.Type != type) continue;
-            var closed = false;
-            for (var j = i + 1; j < parsed.Count && !closed; j++) closed = parsed[j].Type == "reconciled" && parsed[j].Batch == l.Batch;
-            if (!closed) open.Add(l);
+            if (l.Type == "reconciled") closedLater.Add(l.Batch);
+            else if (l.Type == type && !closedLater.Contains(l.Batch)) open.Add(l);
         }
+        open.Reverse();
         return open;
     }
 

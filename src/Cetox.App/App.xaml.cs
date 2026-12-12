@@ -99,16 +99,32 @@ public partial class App : Application
         {
             State.RecordDrives(WindowsProbe.ReadDrives());
         }
-        // A cleaning that Cetox stopped in the middle (crash, power cut) is worked out from the disk first (0.5).
-        // Under the action lock: a second Cetox window never reconciles a batch the first one is running (review 0.5, 8).
-        using (var gate = ActionLock.TryTake())
-            if (gate is not null)
-                try { State.Reconciled = await Task.Run(() => State.Holding.Reconcile()); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
         if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
+        await RecoverAsync();
+    }
+
+    /// <summary>
+    /// A cleaning, restore or removal that Cetox stopped in the middle (crash, power cut) is worked out from the disk
+    /// (0.5), after the window is shown so a big batch never delays it (second review, 4). Under the action lock: a
+    /// second Cetox window never reconciles what the first one is running (review 0.5, 8). Any error is logged and
+    /// never keeps the window from working (second review, 5); the next start tries again.
+    /// </summary>
+    private static async Task RecoverAsync()
+    {
+        using var gate = ActionLock.TryTake();
+        if (gate is null) return;
+        try
+        {
+            State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
+            if (State.Reconciled.Count > 0) State.NotifyHolding();
+        }
+        catch (Exception ex)
+        {
+            State.ActionLog.Append(Cetox.Core.Actions.ActionLogFormat.Note("recovery-failed", "-", DateTimeOffset.Now, [ex.GetType().Name + ": " + ex.Message]));
+        }
     }
 
     /// <summary>

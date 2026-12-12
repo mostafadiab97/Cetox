@@ -488,54 +488,62 @@ public partial class CleanupPage : UserControl
             ReviewSummary.Text = t.OtherWindowWorking;
             return;
         }
-        var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
-        var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
-        // The plan is exactly the reviewed list, confirmed by this button (FR-10).
-        var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true);
-        var freeBefore = FreeSpace(plan);
-        var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null;
-        var extra = new List<string>();
-        ShowReview(state: "work");
-        WorkBar.Maximum = plan.Files.Count;
-        WorkBar.Value = 0;
-        WorkText.Text = t.Working(0, plan.Files.Count);
-        _work = new CancellationTokenSource();
-        var stop = _work.Token;
-        var progress = new Progress<int>(done => { WorkBar.Value = done; WorkText.Text = t.Working(done, plan.Files.Count); });
-        string? notStarted = null;
-        BatchResult? result = null;
-        App.State.Busy++;
         try
         {
-            result = await Task.Run<BatchResult?>(() =>
+            var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
+            var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
+            // The plan is exactly the reviewed list, confirmed by this button (FR-10).
+            var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true);
+            var freeBefore = FreeSpace(plan);
+            var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null;
+            var extra = new List<string>();
+            ShowReview(state: "work");
+            WorkBar.Maximum = plan.Files.Count;
+            WorkBar.Value = 0;
+            WorkText.Text = t.Working(0, plan.Files.Count);
+            _work = new CancellationTokenSource();
+            var stop = _work.Token;
+            var progress = new Progress<int>(done => { WorkBar.Value = done; WorkText.Text = t.Working(done, plan.Files.Count); });
+            string? notStarted = null;
+            BatchResult? result = null;
+            App.State.Busy++;
+            try
             {
-                var holding = App.State.Holding;
-                if (drive is not null && !holding.Begin(plan)) { notStarted = t.NotStartedHolding(drive); return null; }
-                var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
-                var r = runner.Run(plan, stop, progress);
-                if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
-                if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
+                result = await Task.Run<BatchResult?>(() =>
                 {
-                    extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
-                    App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
-                }
-                return r;
-            });
-        }
-        catch (Exception ex)
-        {
-            notStarted = t.MeasureFailed(ex.Message); // never fail silently
+                    var holding = App.State.Holding;
+                    // The account's holding folder stays pinned (cannot be renamed or swapped) for the whole batch (second review, 3).
+                    using var pin = drive is null ? null : holding.Start(plan);
+                    if (drive is not null && pin is null) { notStarted = t.NotStartedHolding(drive); return null; }
+                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
+                    var r = runner.Run(plan, stop, progress);
+                    if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
+                    if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
+                    {
+                        extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
+                        App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
+                    }
+                    return r;
+                });
+            }
+            catch (Exception ex)
+            {
+                notStarted = t.MeasureFailed(ex.Message); // never fail silently
+            }
+            finally
+            {
+                App.State.Busy--;
+            }
+            _work.Dispose();
+            _work = null;
+            _lastResult = result;
+            ShowResult(t, plan, result, notStarted, freeBefore, extra);
+            App.State.NotifyHolding();
         }
         finally
         {
-            App.State.Busy--;
-            gate.Dispose();
+            gate.Dispose(); // released however the method ends (second review, nit)
         }
-        _work.Dispose();
-        _work = null;
-        _lastResult = result;
-        ShowResult(t, plan, result, notStarted, freeBefore, extra);
-        App.State.NotifyHolding();
     }
 
     /// <summary>Items in the Recycle Bin of each drive the batch touches; null when Windows does not say for one.</summary>
@@ -666,7 +674,7 @@ public partial class CleanupPage : UserControl
     private async Task ShowHoldingAsync()
     {
         var t = Texts.Current;
-        var (batches, expired) = await Task.Run(() => (App.State.Holding.Batches(), App.State.ExpiredHeld()));
+        var (batches, expired) = await Task.Run(() => { var all = App.State.Holding.Batches(); return (all, App.State.ExpiredHeld(all)); });
         HeldList.ItemsSource = batches.Select(b => new HeldRow(b, t.HoldingBatchLine(b.Made, b.Drive, b.Files.Count, SizeFormat.Bytes(b.Bytes)))).ToList();
         HeldList.Visibility = batches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         HoldingEmpty.Visibility = batches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

@@ -43,9 +43,9 @@ public sealed class AppState
     public int HoldingDays => Cetox.Core.Actions.HoldingExpiry.Days(Settings.Load().HoldingDays);
 
     /// <summary>Held batches older than the kept days, read on demand (a few small files).</summary>
-    public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld()
+    public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld(IReadOnlyList<Cetox.Core.Actions.HoldingManifest>? all = null)
     {
-        var all = Holding.Batches();
+        all ??= Holding.Batches();
         var due = Cetox.Core.Actions.HoldingExpiry.Expired(all.Select(m => m.Batch), DateTimeOffset.Now, HoldingDays).Select(b => b.Id).ToHashSet();
         return all.Where(m => due.Contains(m.BatchId)).ToList();
     }

@@ -44,3 +44,26 @@ test for each, except where noted. Fixes are in `eada70c`, and a second cold rev
   after reinstalling Windows), Cetox no longer lists those batches. The files stay in the account's folder and can be
   found there by hand, with the copy of the list next to them.
 - **Not automated:** a real full disk, a real power cut, Windows 10 and 150 % scaling.
+
+## Second round (fixes at aa1d0af, new cold reviewer)
+
+The verdict was **no blocker**: B1 and B2 hold for the threat model. Six should-fix points and some nits were
+found. All are fixed, with tests, except where noted.
+
+| # | Severity | Finding | Done |
+| --- | --- | --- | --- |
+| 1 | Should-fix | Recovery at start, with the holding drive unreachable (locked, not mounted yet, new letter), called the held files "removed" and deleted Cetox's own list. A cut-off restore was closed for good. | Fixed. Recovery first looks for the batch (also under a new letter). If the drive cannot be reached, nothing is concluded, the list stays, and no closing line is written, so the next start tries again. Test. |
+| 2 | Should-fix | A stray file in a batch folder kept a fully restored batch listed for ever, and a "holding" list was settled at every start. | Fixed. When no file is held any more, the list always goes. Cetox's own leftovers (list copy, partial copies) are deleted. Anything else stays where it is and is written to the log ("holding-leftovers"). Test. |
+| 3 | Should-fix (plausible, security) | The account folder was checked once at the start of a batch. Another account owning `X:\Cetox Holding` could swap it for a junction in the middle of the batch. | Fixed. The account folder is held open during the batch without allowing rename or delete (`HoldingStore.Start` / `Pin`) and checked again. Every partial copy's real place is checked through its handle before anything is written. Test: the folder cannot be renamed during a batch. |
+| 4 | Should-fix | Recovery at start could take minutes before the window appeared: each folder was listed once per file, and all of it ran before the window. | Fixed. Recovery runs after the window is shown, under the lock. Each folder is listed once. The search for cut-off restores and removals now goes through the log once (it used to compare every line with every later line). |
+| 5 | Should-fix | An unexpected error during recovery left Cetox running with no window. | Fixed. The window opens first; any error is written to the log ("recovery-failed"), and the next start tries again. |
+| 6 | Should-fix | Listing could rewrite a list without the lock (two windows). | Fixed. Listing only reads; a new drive letter is saved when a restore, removal or recovery writes the list under the lock. Test. |
+| — | Nit | A crash between the rename and the delete left a complete held copy that was never shown. | Fixed. At start the held copy is deleted only if its content equals the original's; otherwise both stay. Test. |
+| — | Nit | `Check` looked only at the owner. | Fixed. The folder's permissions must also be its own (not inherited) and open only to the account, SYSTEM and Administrators. Test. |
+| — | Nit | The lock could stay taken if an error happened before the batch started. | Fixed. It is released in `finally` however the action ends. |
+| — | Nit | Holding tests passed silently on a PC without a second drive. | Fixed for CI: a test fails on CI when the runner has no second fixed drive. |
+| — | Nit | The holding list was read twice per refresh. | Fixed (read once). |
+| — | Nit | A complete partial copy whose original is gone is adopted at start without a content check. | Kept on purpose. With the written-through rename, this case means "the rename was lost but the delete of the original was kept". The copy was already compared with the original before the rename, so dropping it would lose the only copy. |
+| — | Nit | Write-through may not apply to a plain rename on the same drive. | Noted. The rename is between folders of the same holding drive; NTFS logs renames before the original on the other drive is deleted. Not changed. |
+| — | Nit | The UI test should prove the sandbox is active before acting. | Already covered: it checks "200 files" (the generated set) before pressing the action button. If the sandbox were refused, the runner's real folders would give another count and the test would stop there. |
+| — | Nit | When the log is over 20 MB with an unfinished batch, each new line re-reads the whole log. | Open; rare (only above 20 MB). Next version. |
