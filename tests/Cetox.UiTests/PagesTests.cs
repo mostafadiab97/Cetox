@@ -259,7 +259,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupAct").AsButton().Invoke();
             WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin", StringComparison.Ordinal), 300);
             Assert.True(File.Exists(locked));
-            Assert.Equal(1, cacheFiles.Count(File.Exists));
+            Assert.Equal(locked, Assert.Single(cacheFiles, File.Exists));
 
             // The log, shown inside Cetox.
             Find(window, "CleanupBack").AsButton().Invoke();

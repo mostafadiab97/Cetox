@@ -246,7 +246,7 @@ public sealed class ActionTests : IDisposable
 
         var found = Assert.Single(store.Reconcile(), r => r.Batch == plan.Id);
         Assert.Equal([Outcome.Done, Outcome.Stopped], found.Results.Select(r => r.Outcome).ToArray());
-        Assert.Equal(1, store.Batches().Single(m => m.BatchId == plan.Id).Files.Count);
+        Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files);
         Assert.True(File.Exists(b));
         Assert.Empty(ActionLogFormat.Unfinished(_log.ReadAll()));
     }
