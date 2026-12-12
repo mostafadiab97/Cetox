@@ -28,6 +28,8 @@ Lessons from the owner's earlier project are in `docs/process/lessons-adopted.md
 - The owner tests releases, not branches: every change ends in a release with a checklist of at most 5 steps
   (up to 10 for a grouped release, D-033).
 - Exact links for anything to download, install or approve; say when a download expires.
+- Any text the owner is meant to copy (a line for another chat, a command, a value) goes in its own fenced code block
+  (three backticks), never inline, so the app shows a Copy button next to it (owner, 2026-12-12).
 - Bug report: reproduce in an automatic test, fix, explain the cause in 1-2 sentences, release.
 - Start working in the first reply when a request is clear; show drafts early; never overpromise.
 - After a pause, check what changed before answering.
