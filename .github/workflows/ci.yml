@@ -107,8 +107,11 @@ jobs:
           ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
           echo "version=$ver" >> "$GITHUB_OUTPUT"
+          # The version's CHANGELOG section travels inside the update feed: Cetox shows it before "Update now" (inbox 17).
+          awk -v v="## ${ver%%-*}" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md > release-notes.md
+          [ -s release-notes.md ] || echo "Cetox $ver" > release-notes.md
           dotnet tool install -g vpk --version "$VPK_VERSION"
-          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --outputDir releases
+          vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
 
       - name: Keep the installer for the release job (main, release versions only)
@@ -122,6 +125,9 @@ jobs:
   release:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(needs.build.outputs.version, '-')
+    # GitHub waits for the owner's approval click before this job runs (D-048; the owner created the environment
+    # "release" with himself as required reviewer, confirmed 2026-12-12).
+    environment: release
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
