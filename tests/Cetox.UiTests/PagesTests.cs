@@ -3,6 +3,7 @@ using Axe.Windows.Automation;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
+using FlaUI.Core.Conditions;
 using FlaUI.Core.Definitions;
 using FlaUI.UIA3;
 using Xunit;
@@ -357,13 +358,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// Owner's 0.5.0 note (inbox 23): the hand pointer showed all over Clean up. Windows convention from now on: the
-    /// normal arrow over buttons, tick boxes, choices, tabs and empty space; the hand only over real links. Black-box:
-    /// the real mouse is moved over a grid of points on every page (and on Clean up after a look, with its tick boxes
-    /// and holding area) and Windows is asked which pointer it shows.
+    /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
+    /// lists to pick from, links), never over empty space or the rows around them. Black-box: the real mouse is put on
+    /// the centre of every enabled clickable control (hand expected) and on a grid of points that lie on no clickable
+    /// control (arrow or text cursor expected), on every page and on Clean up after a look. Windows says which pointer it
+    /// shows. Clickable controls are found by their own rectangles, because a tab reports its whole page as its children.
     /// </summary>
     [Fact]
-    public void The_pointer_is_the_arrow_everywhere_except_over_links()
+    public void The_hand_shows_over_clickable_controls_and_nowhere_else()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
@@ -375,46 +377,44 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         window.SetForeground();
         var hand = LoadCursorW(IntPtr.Zero, 32649); // IDC_HAND, the one WPF's Cursors.Hand uses
         var wrong = new List<string>();
-        foreach (var tab in new[] { "TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout", "TabCleanup+look" })
+        var clickable = new[] { ControlType.Button, ControlType.CheckBox, ControlType.RadioButton, ControlType.TabItem, ControlType.ComboBox, ControlType.Hyperlink };
+        bool Hand(System.Drawing.Point p, int wait)
         {
-            Find(window, tab.Split('+')[0]).AsTabItem().Select();
+            FlaUI.Core.Input.Mouse.Position = p; // a jump: MoveTo glides and takes minutes per page
+            Thread.Sleep(wait);
+            var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
+            return GetCursorInfo(ref info) && info.Cursor == hand;
+        }
+        foreach (var page in new[] { "TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout", "TabCleanup+look" })
+        {
+            Find(window, page.Split('+')[0]).AsTabItem().Select();
             Thread.Sleep(800);
-            if (tab.EndsWith("+look", StringComparison.Ordinal)) Look(window);
+            if (page.EndsWith("+look", StringComparison.Ordinal)) Look(window);
             var box = window.BoundingRectangle;
+            var controls = window.FindAllDescendants(cf => clickable.Select(t => (ConditionBase)cf.ByControlType(t)).Aggregate((x, y) => x.Or(y)))
+                .Where(e => !e.Properties.IsOffscreen.ValueOrDefault && e.BoundingRectangle.Width > 0).ToList();
+            var rects = controls.Select(e => System.Drawing.Rectangle.Inflate(e.BoundingRectangle, 3, 3)).ToList();
+            // 1. On every enabled clickable control: the hand.
+            foreach (var e in controls.Where(e => e.IsEnabled))
+            {
+                var r = e.BoundingRectangle;
+                var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
+                if (!box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
+                if (!Hand(centre, 40)) wrong.Add($"{page}: no hand over {e.ControlType} '{e.Name}' ({e.AutomationId})");
+            }
+            // 2. Everywhere else: never the hand.
             for (var y = box.Top + 48; y < box.Bottom - 8; y += 37)
                 for (var x = box.Left + 8; x < box.Right - 8; x += 53)
                 {
-                    FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(x, y); // a jump: MoveTo glides and took minutes per page
-                    Thread.Sleep(25);
-                    var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                    if (!GetCursorInfo(ref info) || info.Cursor != hand) continue;
-                    var under = _automation.FromPoint(new System.Drawing.Point(x, y));
-                    if (under?.ControlType == ControlType.Hyperlink) continue; // real links keep the hand
-                    wrong.Add($"{tab} at ({x - box.Left},{y - box.Top}): {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
+                    var p = new System.Drawing.Point(x, y);
+                    if (rects.Any(r => r.Contains(p)) || !Hand(p, 25)) continue;
+                    var under = _automation.FromPoint(p);
+                    wrong.Add($"{page}: hand on empty space at ({x - box.Left},{y - box.Top}) over {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
                 }
         }
-        // Also the centre of every button, tick box, choice, tab and list box the grid may have missed (short review 0.5.1).
-        foreach (var tab in new[] { "TabOverview", "TabCleanup", "TabAbout" })
-        {
-            Find(window, tab).AsTabItem().Select();
-            Thread.Sleep(800);
-            var box = window.BoundingRectangle;
-            foreach (var e in window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button).Or(cf.ByControlType(ControlType.CheckBox))
-                         .Or(cf.ByControlType(ControlType.RadioButton)).Or(cf.ByControlType(ControlType.TabItem)).Or(cf.ByControlType(ControlType.ComboBox))))
-            {
-                if (e.Properties.IsOffscreen.ValueOrDefault) continue;
-                var r = e.BoundingRectangle;
-                var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
-                if (r.Width == 0 || !box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
-                FlaUI.Core.Input.Mouse.Position = centre;
-                Thread.Sleep(40);
-                var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                if (GetCursorInfo(ref info) && info.Cursor == hand) wrong.Add($"{tab}: {e.ControlType} '{e.Name}' ({e.AutomationId})");
-            }
-        }
         FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15);
-        foreach (var w in wrong.Take(40)) output.WriteLine("hand pointer: " + w);
-        Assert.True(wrong.Count == 0, $"the hand pointer showed at {wrong.Count} points that are not links (see the output)");
+        foreach (var w in wrong.Take(40)) output.WriteLine("pointer: " + w);
+        Assert.True(wrong.Count == 0, $"{wrong.Count} pointer mistakes (see the output)");
     }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]

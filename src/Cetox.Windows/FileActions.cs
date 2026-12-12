@@ -52,6 +52,8 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
     /// <summary>Same definition as the Look (CleanupMeasurer): the later of written and created.</summary>
     public static DateTime Changed(DateTime writeUtc, DateTime createdUtc) => writeUtc > createdUtc ? writeUtc : createdUtc;
 
+    public bool Gone(PlannedFile file) => !File.Exists(file.Path) && !Directory.Exists(file.Path);
+
     public ActResult Delete(PlannedFile file)
     {
         using var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _);
@@ -70,14 +72,26 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         {
             if (opened is null) return fail;
         }
-        return recycleBin.Recycle(file.Path);
+        return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
+
+    /// <summary>A failure whose file is not there any more is "already gone", not an error (inbox 26).</summary>
+    private static ActResult GoneMeanwhile(ActResult r, string path) =>
+        r.Kind == ActKind.Failed && !File.Exists(path) && !Directory.Exists(path) ? new ActResult(ActKind.Gone) : r;
+
+    /// <summary>
+    /// The form Windows needs for a path of 260 characters or more in a direct call ("\\?\C:\…"). Without it Windows
+    /// answers "cannot find the path specified" although the file is there: a held copy's path is about 90 characters
+    /// longer than the original (owner's 0.5.1 log; L-05).
+    /// </summary>
+    internal static string Win32Path(string path) =>
+        path.Length >= 248 && !path.StartsWith(@"\\", StringComparison.Ordinal) && path.Length > 2 && path[1] == ':' ? @"\\?\" + path : path;
 
     public ActResult Hold(PlannedFile file, string batchId, string drive)
     {
         using var source = Open(file.Path, file.Size, file.ChangedUtc, read: true, out var fail, out var facts);
         if (source is null) return fail;
-        return MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive);
+        return GoneMeanwhile(MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive), file.Path);
     }
 
     /// <summary>
@@ -128,7 +142,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
             // Written through: the new name is on the disk before the original is deleted, so a power cut can never
             // leave the only good copy under its partial name (review 0.5, finding 4). Never over an existing file.
-            if (!MoveFileExW(partial, target, MoveFileWriteThrough))
+            if (!MoveFileExW(Win32Path(partial), Win32Path(target), MoveFileWriteThrough))
             {
                 var code = Marshal.GetLastWin32Error();
                 throw new IOException(new Win32Exception(code).Message, unchecked((int)0x80070000) | code);
@@ -175,7 +189,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         fail = default;
         facts = default;
         var access = DeleteAccess | ReadAttributes | (read ? GenericRead : 0);
-        var handle = CreateFileW(path, access, 0, IntPtr.Zero, OpenExisting, OpenReparsePoint | (read ? SequentialScan : 0), IntPtr.Zero);
+        var handle = CreateFileW(Win32Path(path), access, 0, IntPtr.Zero, OpenExisting, OpenReparsePoint | (read ? SequentialScan : 0), IntPtr.Zero);
         if (handle.IsInvalid)
         {
             var code = Marshal.GetLastWin32Error();
@@ -225,7 +239,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
     /// (short 8.3 names in the given path are expanded first).</summary>
     internal static bool SamePlace(SafeFileHandle handle, string path)
     {
-        var buffer = new char[1024];
+        var buffer = new char[Math.Max(1024, path.Length * 2 + 8)];
         var n = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0);
         if (n > buffer.Length) { buffer = new char[n]; n = GetFinalPathNameByHandleW(handle, buffer, buffer.Length, 0); }
         if (n == 0 || n > buffer.Length) return false;
@@ -233,9 +247,12 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         if (!real.StartsWith(@"\\?\", StringComparison.Ordinal) || real.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return false;
         real = real[4..];
         if (string.Equals(real, path, StringComparison.OrdinalIgnoreCase)) return true;
-        var longer = new char[1024];
-        var m = GetLongPathNameW(path, longer, longer.Length);
-        return m > 0 && m < longer.Length && string.Equals(real, new string(longer, 0, (int)m), StringComparison.OrdinalIgnoreCase);
+        var longer = new char[Math.Max(1024, path.Length * 2 + 8)];
+        var m = GetLongPathNameW(Win32Path(path), longer, longer.Length);
+        if (m == 0 || m >= longer.Length) return false;
+        var full = new string(longer, 0, (int)m);
+        if (full.StartsWith(@"\\?\", StringComparison.Ordinal)) full = full[4..];
+        return string.Equals(real, full, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Marks the open file for deletion; Windows removes it when the handle closes. Null on success. A

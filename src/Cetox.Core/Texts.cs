@@ -130,6 +130,8 @@ public sealed record TextSet
     public required string CrashDismiss { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> LogLeft { get; init; }
     public required string LogNoReason { get; init; }
+    public required string CopyLog { get; init; }
+    public required string LogCopied { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
     public required string ReportTitle { get; init; }
@@ -494,6 +496,8 @@ public static class Texts
         CopyResults = "Copy results",
         CrashNotice = when => $"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. If it was cleaning, see Clean up for what was done.",
         LogNoReason = "no reason given",
+        CopyLog = "Copy log",
+        LogCopied = "Copied: the log as shown, newest first. Your user folder, user name and PC name are replaced by placeholders.",
         CrashCopy = "Copy details",
         CrashCopied = "Copied. Your user name, PC name and user folder are replaced by placeholders; check the text before you send it to anyone.",
         CrashDismiss = "OK",
@@ -504,6 +508,7 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGuard => $"refused by the safety check {n:N0}",
             Cetox.Core.Actions.Outcome.SkippedNoRoom => $"holding drive full {n:N0}",
             Cetox.Core.Actions.Outcome.Stopped => $"not reached (stopped) {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGone => $"already gone {n:N0}",
             _ => $"Windows refused {n:N0}",
         },
         Passed = "passed",
@@ -768,6 +773,7 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGuard => $"Refused by Cetox's own safety check, left alone: {n:N0}. This should not happen: please send the report.",
             Cetox.Core.Actions.Outcome.SkippedNoRoom => $"The holding drive became full, left alone: {n:N0}",
             Cetox.Core.Actions.Outcome.Stopped => $"Not reached before Stop, left alone: {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGone => $"Already gone (removed by their own program meanwhile): {n:N0}",
             _ => $"Windows refused, left alone: {n:N0}",
         },
         FreedMeasured = (drive, delta) => delta >= 0

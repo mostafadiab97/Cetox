@@ -22,6 +22,9 @@ public interface IFileActions
     /// between its place folder and the file.</summary>
     bool Unchanged(PlannedFile file);
 
+    /// <summary>Whether the file is not there any more (then it is "already gone", not "changed").</summary>
+    bool Gone(PlannedFile file) => false;
+
     ActResult Delete(PlannedFile file);
 
     ActResult Recycle(PlannedFile file);
@@ -89,7 +92,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             ActResult r;
             try
             {
-                if (!files.Unchanged(f)) return new(f.Path, f.Size, Outcome.SkippedChanged);
+                if (!files.Unchanged(f)) return new(f.Path, f.Size, files.Gone(f) ? Outcome.SkippedGone : Outcome.SkippedChanged);
                 r = plan.Way switch
                 {
                     RemoveWay.Permanent => files.Delete(f),
@@ -104,7 +107,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             switch (r.Kind)
             {
                 case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt, r.Sha256);
-                case ActKind.Gone: return new(f.Path, f.Size, Outcome.SkippedChanged, r.Reason);
+                // Gone without a reason: not found any more (already gone); with one: changed since the review.
+                case ActKind.Gone: return new(f.Path, f.Size, r.Reason is null ? Outcome.SkippedGone : Outcome.SkippedChanged, r.Reason);
                 case ActKind.DiskFull:
                     full = true;
                     return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");

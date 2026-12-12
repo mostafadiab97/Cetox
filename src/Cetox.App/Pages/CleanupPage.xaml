@@ -60,10 +60,19 @@
             </ItemsControl>
             <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
-            <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnShowLog"
-                    AutomationProperties.AutomationId="ShowLog" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" Click="OnShowLog"
+                      AutomationProperties.AutomationId="ShowLog" />
+              <!-- Owner's 0.5.1 note (inbox 26): the log as plain text, newest first, paths masked like the report. -->
+              <Button x:Name="CopyLog" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnCopyLog" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="CopyLog" />
+            </StackPanel>
+            <TextBlock x:Name="LogCopied" Style="{StaticResource SmallStyle}" Margin="0,6,0,0" Visibility="Collapsed"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="LogCopied" />
+            <!-- Scrolls both ways; long lines are never cut. -->
             <TextBox x:Name="LogText" Style="{StaticResource SelectableText}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource SmallSize}"
-                     TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260" VerticalScrollBarVisibility="Auto"
+                     TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      AutomationProperties.AutomationId="LogText" />
           </StackPanel>
         </Border>

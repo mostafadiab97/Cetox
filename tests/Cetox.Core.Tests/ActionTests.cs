@@ -190,6 +190,13 @@ public sealed class ActionLogTests
         var named = Enumerable.Range(0, 9).Select(i => R(Outcome.Failed, $"Access to the path 'C:\\a\\f{i}.tmp' is denied.")).ToList();
         Assert.Equal("Windows refused 9 (Access to the path '…' is denied. ×9)", ActionLogFormat.WhyLeft(Texts.English, named));
         Assert.Equal("Windows refused 1 (no reason given ×1)", ActionLogFormat.WhyLeft(Texts.English, [R(Outcome.Failed)]));
+        // Lines from 0.5: "cannot find the path" is already gone only when the file is really gone now; a file still
+        // there (a too-long path gives the same message) stays "Windows refused".
+        var old = new[] { new ActionLogFormat.ResultLine(@"C:\a\gone.tmp", 1, Outcome.Failed, "The system cannot find the path specified.", null),
+                          new ActionLogFormat.ResultLine(@"C:\a\there.tmp", 1, Outcome.Failed, "The system cannot find the path specified.", null),
+                          new ActionLogFormat.ResultLine(@"C:\a\x.tmp", 1, Outcome.SkippedGone, null, null) };
+        Assert.Equal("Windows refused 1 (The system cannot find the path specified. ×1) · already gone 2",
+            ActionLogFormat.WhyLeft(Texts.English, old, p => p.EndsWith("there.tmp", StringComparison.Ordinal)));
     }
 
     private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
@@ -260,7 +267,11 @@ public sealed class RunnerTests
         public readonly List<string> Events = [];
         public Exception? Throw;
 
-        public bool Unchanged(PlannedFile file) => !ChangedPaths.Contains(file.Path);
+        public bool Unchanged(PlannedFile file) => !ChangedPaths.Contains(file.Path) && !GonePaths.Contains(file.Path);
+
+        public readonly HashSet<string> GonePaths = new(StringComparer.Ordinal);
+
+        public bool Gone(PlannedFile file) => GonePaths.Contains(file.Path);
 
         public ActResult Delete(PlannedFile file) => Act("delete", file);
 
@@ -328,6 +339,27 @@ public sealed class RunnerTests
         var result = runner.Run(Plan(2, RemoveWay.Permanent));
         Assert.True(result.Started);
         Assert.False(result.LogComplete);
+    }
+
+    /// <summary>Owner's 0.5.1 test (inbox 26): a file that vanished meanwhile is "already gone", not an error.</summary>
+    [Fact]
+    public void A_file_gone_meanwhile_is_already_gone_and_a_changed_one_is_changed()
+    {
+        var (runner, files, _, _) = Make();
+        var plan = Plan(3, RemoveWay.Permanent);
+        files.Answers[plan.Files[0].Path] = new([new ActResult(ActKind.Gone)]);
+        files.Answers[plan.Files[1].Path] = new([new ActResult(ActKind.Gone, "changed since the review")]);
+        var result = runner.Run(plan);
+        Assert.Equal(Outcome.SkippedGone, result.Files[0].Outcome);
+        Assert.Equal(Outcome.SkippedChanged, result.Files[1].Outcome);
+        Assert.Equal(Outcome.Done, result.Files[2].Outcome);
+        // Gone before the first check: already gone, not "changed".
+        var (runner2, files2, _, _) = Make();
+        var plan2 = Plan(2, RemoveWay.Permanent);
+        files2.GonePaths.Add(plan2.Files[0].Path);
+        var result2 = runner2.Run(plan2);
+        Assert.Equal(Outcome.SkippedGone, result2.Files[0].Outcome);
+        Assert.DoesNotContain(plan2.Files[0].Path, files2.Touched);
     }
 
     [Fact]
