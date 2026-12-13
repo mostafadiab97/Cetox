@@ -20,8 +20,7 @@
       </StackPanel>
     </StackPanel>
     <Border Style="{StaticResource CardStyle}">
-      <!-- Not virtualized: at most about a hundred rows, and every Close button is reachable (screen readers, tests). -->
-      <ListView x:Name="List" AutomationProperties.AutomationId="RunningList" VirtualizingPanel.IsVirtualizing="False">
+      <ListView x:Name="List" AutomationProperties.AutomationId="RunningList">
         <ListView.View>
           <GridView>
             <GridViewColumn x:Name="ColApp" Width="320" DisplayMemberBinding="{Binding App}" />

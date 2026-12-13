@@ -418,7 +418,19 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
             Assert.NotNull(window);
             Find(window, "TabRunning").AsTabItem().Select();
-            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 30);
+            // The list builds only the rows on screen: find Notepad's row the way a screen reader does and scroll to it.
+            var list = Find(window, "RunningList");
+            WaitUntil(() => list.FindAllChildren().Length > 3, 30);
+            AutomationElement? row = null;
+            var container = list.Patterns.ItemContainer.Pattern;
+            for (var item = container.FindItemByProperty(null, null, null); item is not null; item = container.FindItemByProperty(item, null, null))
+            {
+                item.Patterns.VirtualizedItem.PatternOrDefault?.Realize();
+                if ((item.Properties.Name.ValueOrDefault ?? "").Contains("(notepad)", StringComparison.OrdinalIgnoreCase)) { row = item; break; }
+            }
+            Assert.NotNull(row);
+            row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 10);
             Find(window, "Close-notepad").AsButton().Invoke();
             WaitUntil(() => TextOf(Find(window, "CloseResult")).Length > 0, 20);
             var said = TextOf(Find(window, "CloseResult"));
