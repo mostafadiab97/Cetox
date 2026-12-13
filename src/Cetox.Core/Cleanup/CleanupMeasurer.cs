@@ -31,7 +31,9 @@ public static class CleanupMeasurer
     private const FileAttributes CloudOnly = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
 
     /// <summary>A normal catalog place: total of the files (matching the pattern, older than the limit) in its folders.</summary>
-    public static CleanupItem Measure(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel = default)
+    /// <param name="running">Running programs' names, for <see cref="CleanupLocation.QuietSubfolders"/> (none: empty).</param>
+    public static CleanupItem Measure(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel = default,
+        IReadOnlyCollection<string>? running = null)
     {
         long bytes = 0;
         var files = 0;
@@ -48,7 +50,8 @@ public static class CleanupMeasurer
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { unreadable = true; }
                     continue;
                 }
-                var (b, f, denied) = Walk(path, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel);
+                var (b, f, denied) = Walk(path, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel,
+                    skipSubfolder: QuietRule(loc, now, running));
                 bytes += b;
                 files += f;
                 unreadable |= denied && f == 0;
@@ -58,8 +61,13 @@ public static class CleanupMeasurer
     }
 
     /// <summary>Sum of files under a folder. Returns whether the folder itself could not be opened.</summary>
+    /// <summary>The rule for a place's direct sub-folders, or null when the place has none.</summary>
+    public static Func<string, bool>? QuietRule(CleanupLocation loc, DateTimeOffset now, IReadOnlyCollection<string>? running) =>
+        loc.QuietSubfolders ? folder => TempRules.InUse(folder, now, running ?? []) : null;
+
+    /// <param name="skipSubfolder">A direct sub-folder of <paramref name="root"/> for which it says true is not walked.</param>
     public static (long Bytes, int Files, bool Denied) Walk(string root, string? pattern, DateTimeOffset? olderThan, CancellationToken cancel,
-        Action<string, long, DateTime>? each = null, Func<FileAttributes, bool>? include = null)
+        Action<string, long, DateTime>? each = null, Func<FileAttributes, bool>? include = null, Func<string, bool>? skipSubfolder = null)
     {
         long bytes = 0;
         var files = 0;
@@ -86,7 +94,12 @@ public static class CleanupMeasurer
             foreach (var e in entries)
             {
                 if ((e.Attributes & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(e.FullName, e is DirectoryInfo)) continue;
-                if (e is DirectoryInfo) { stack.Push(e.FullName); continue; }
+                if (e is DirectoryInfo)
+                {
+                    if (dir == root && skipSubfolder is not null && skipSubfolder(e.FullName)) continue; // a tool is using it
+                    stack.Push(e.FullName);
+                    continue;
+                }
                 if (e is not FileInfo f || (f.Attributes & CloudOnly) != 0) continue;
                 if (include is not null && !include(f.Attributes)) continue;
                 if (pattern is not null && !FileSystemName(f.Name, pattern)) continue;

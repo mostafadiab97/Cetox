@@ -24,6 +24,16 @@ public static class ProcessProbe
         return AppUsageCalculator.Calculate(before, after, watch.Elapsed, Environment.ProcessorCount);
     }
 
+    /// <summary>The names of programs running now (without ".exe"), for the temp folder rule (Q49 A).</summary>
+    public static IReadOnlyCollection<string> RunningNames()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Process.GetProcesses())
+            using (p)
+                try { names.Add(p.ProcessName); } catch (InvalidOperationException) { }
+        return names;
+    }
+
     private static List<ProcessSample> Sample(Dictionary<string, string?> descriptions)
     {
         var list = new List<ProcessSample>();
