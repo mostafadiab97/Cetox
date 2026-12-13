@@ -253,6 +253,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             // because their progress lines were updated from a worker thread). Cetox must still be running after each.
             void HoldTemp(bool fromResult)
             {
+                foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct()) // restoring touched them (Q49 A)
+                {
+                    Directory.SetCreationTimeUtc(folder!, old);
+                    Directory.SetLastWriteTimeUtc(folder!, old);
+                }
                 if (fromResult)
                 {
                     Find(window, "CleanupBack").AsButton().Invoke(); // from a result screen: Back looks again by itself
