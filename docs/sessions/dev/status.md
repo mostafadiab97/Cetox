@@ -1,9 +1,9 @@
 # dev — status
-Updated: 2026-12-13, 16:10 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-13, 16:55 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0 in progress on `v0.9`.** Merged and green: part 0 (safer updates), part E (your 0.5.1 notes), the About text
-and licence, and part B step 1 (temp folders of running tools). On its branch, CI running: part A (startup apps off
-and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers, more caches), then C (admin) and D
+**0.9.0 in progress on `v0.9` (green at `c96c620`, run 49118317904: 431 unit, 62 Windows, 10 screen tests).**
+Merged: part 0 (safer updates), part E (your 0.5.1 notes), the About text and licence, part B step 1 (temp folders of
+running tools), and part A (startup apps off and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers, more caches), then C (admin) and D
 (Windows switches). Nothing published.
 
 **In plain words, new since the last update:**
@@ -16,14 +16,14 @@ and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers,
 - **Temp files of running tools (Q49 A):** a temp sub-folder is left alone as a whole when anything in it changed in
   the last 24 h, or when it is named after a running program (e.g. `claude-…`). Measuring and the review use the same
   rule, so the numbers match.
-- **Startup apps** (on its branch): tick apps → "Turn off at startup (n)" or "Turn on …", with Undo. Cetox uses
+- **Startup apps** (merged): tick apps → "Turn off at startup (n)" or "Turn on …", with Undo. Cetox uses
   Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. Entries for all users
   need admin and wait for part C.
-- **Closing heavy apps (Q44 A)** (on its branch): "Close" on apps with a window, exactly like clicking their X; never
+- **Closing heavy apps (Q44 A)** (merged): "Close" on apps with a window, exactly like clicking their X; never
   by force. Apps without a window say "No window". After closing: "Start again". Windows' own taskbar and Explorer
   are never offered. Every app with a window is listed, not only the 40 heaviest.
 ## Done since last update
-- Branches: `v0.9-texts` (green, merged), `v0.9-deeper` step 1 (green, merged), `v0.9-startup` (CI running).
+- Branches `v0.9-texts`, `v0.9-deeper` (step 1) and `v0.9-startup`: green and merged into `v0.9`.
 - On the way, CI found real layout problems:
   - the new Close column was cut off at the right edge of the list, invisible to you too, so it moved next to the
     app name;
@@ -31,7 +31,7 @@ and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers,
   - the sandbox test's own temp folders were fresh, so the new rule (rightly) left them alone; the test now dates
     them back.
 ## Changes on GitHub
-- New branches `v0.9-texts`, `v0.9-startup`, `v0.9-deeper` (from `v0.9`); merges into `v0.9`: `5752860`, `67f182c`.
+- New branches `v0.9-texts`, `v0.9-startup`, `v0.9-deeper` (from `v0.9`); merges into `v0.9`: `5752860`, `67f182c`, `c96c620`.
 - `sessions`: this status. No releases, tags or visibility changes.
 ## Needs the owner
 Nothing right now.
@@ -60,5 +60,5 @@ Nothing right now.
 - [x] 2026-12-13 32. Q50: no signature; plan and SECURITY.md updated (merged)
 
 ## Next
-- Part A green → merge. Part B: duplicates (keep rule Q45 A), big old files, leftovers to the holding area (30 days,
+- Part B: duplicates (keep rule Q45 A), big old files, leftovers to the holding area (30 days,
   Q46 A), more caches. Then C (admin, with `Windows.old` explained per Q47 A) and D (the four switches, Q48 A).
