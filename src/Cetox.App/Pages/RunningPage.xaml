@@ -20,7 +20,8 @@
       </StackPanel>
     </StackPanel>
     <Border Style="{StaticResource CardStyle}">
-      <ListView x:Name="List" AutomationProperties.AutomationId="RunningList">
+      <!-- Not virtualized: at most about a hundred rows, and every Close button is reachable (screen readers, tests). -->
+      <ListView x:Name="List" AutomationProperties.AutomationId="RunningList" VirtualizingPanel.IsVirtualizing="False">
         <ListView.View>
           <GridView>
             <GridViewColumn x:Name="ColApp" Width="320" DisplayMemberBinding="{Binding App}" />
@@ -44,7 +45,7 @@
                     <Button Content="{Binding CloseLabel}" Style="{StaticResource SecondaryButton}" Margin="0" Padding="12,0"
                             Visibility="{Binding CloseVisibility}" Click="OnClose" Tag="{Binding}"
                             AutomationProperties.Name="{Binding CloseName}" AutomationProperties.AutomationId="{Binding CloseId}" />
-                    <TextBlock Text="{Binding NoWindow}" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding NoWindow}" Visibility="{Binding NoWindowVisibility}" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" />
                   </Grid>
                 </DataTemplate>
               </GridViewColumn.CellTemplate>

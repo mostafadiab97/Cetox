@@ -18,6 +18,7 @@ public partial class RunningPage : UserControl
         public string CloseId => "Close-" + Usage.Name;
         public Visibility CloseVisibility => Usage.Closable ? Visibility.Visible : Visibility.Collapsed;
         public string NoWindow => Usage.Closable ? "" : Texts.Current.AppNoWindow;
+        public Visibility NoWindowVisibility => Usage.Closable ? Visibility.Collapsed : Visibility.Visible;
         public override string ToString() => $"{App}, {Memory}, {Cpu}"; // what a screen reader says for the row
     }
 
@@ -58,7 +59,8 @@ public partial class RunningPage : UserControl
             var apps = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
             App.State.Running = apps;
             var most = Math.Max(1, apps.Count > 0 ? apps[0].PrivateBytes : 1);
-            List.ItemsSource = apps.Take(40).Select(a => new Row(
+            // The 40 heaviest, and every app with a window (it can be closed, so it is shown wherever it ranks).
+            List.ItemsSource = apps.Where((a, i) => i < 40 || a.Closable).Select(a => new Row(
                 a.Description is { } d && !d.Equals(a.Name, StringComparison.OrdinalIgnoreCase) ? $"{d} ({a.Name})" : a.Name,
                 a.ProcessCount,
                 SizeFormat.Bytes(a.PrivateBytes),

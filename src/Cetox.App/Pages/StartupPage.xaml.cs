@@ -26,6 +26,7 @@ public partial class StartupPage : UserControl
         public bool Tickable => Item.Scope == StartupScope.ThisUser && Item.Key is not null;
         public Visibility TickVisibility => Tickable ? Visibility.Visible : Visibility.Collapsed;
         public string AdminNote => Tickable ? "" : Texts.Current.StartupNeedsAdmin;
+        public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;
         public string TickName => Texts.Current.StartupTickName(Name);
         public string TickId => "StartupTick-" + Item.Key;
         public override string ToString() => $"{Name}, {State}, {Publisher}"; // spoken by screen readers

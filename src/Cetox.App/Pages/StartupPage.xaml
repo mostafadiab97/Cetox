@@ -29,7 +29,7 @@
                     <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" Visibility="{Binding TickVisibility}"
                               Checked="OnTick" Unchecked="OnTick"
                               AutomationProperties.Name="{Binding TickName}" AutomationProperties.AutomationId="{Binding TickId}" />
-                    <TextBlock Text="{Binding AdminNote}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding AdminNote}" Visibility="{Binding AdminNoteVisibility}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" />
                   </Grid>
                 </DataTemplate>
               </GridViewColumn.CellTemplate>
