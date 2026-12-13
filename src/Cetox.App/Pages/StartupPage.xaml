@@ -1,7 +1,7 @@
 <UserControl x:Class="Cetox.App.Pages.StartupPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Startup apps: how many, then the list (read-only until 0.6). -->
+  <!-- Startup apps: how many, then the list with tick boxes; Turn off / Turn on for the ticked ones, with Undo (FR-14). -->
   <DockPanel Margin="{StaticResource PagePadding}">
     <StackPanel DockPanel.Dock="Top">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
@@ -9,12 +9,31 @@
       <Border Style="{StaticResource TileStyle}" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,16">
         <TextBlock x:Name="Summary" Style="{StaticResource StrongStyle}" AutomationProperties.AutomationId="StartupSummary" />
       </Border>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="TurnOff" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="OnTurnOff" AutomationProperties.AutomationId="StartupTurnOff" />
+        <Button x:Name="TurnOn" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" IsEnabled="False" Click="OnTurnOn" AutomationProperties.AutomationId="StartupTurnOn" />
+        <Button x:Name="Undo" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Visibility="Collapsed" Click="OnUndo" AutomationProperties.AutomationId="StartupUndo" />
+      </StackPanel>
+      <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
+                 AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="StartupResult" />
     </StackPanel>
     <TextBlock x:Name="Gap" DockPanel.Dock="Bottom" Style="{StaticResource SmallStyle}" Margin="0,10,0,0" />
     <Border Style="{StaticResource CardStyle}">
       <ListView x:Name="List" AutomationProperties.AutomationId="StartupList">
         <ListView.View>
           <GridView>
+            <GridViewColumn x:Name="ColChoose" Width="64">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" Visibility="{Binding TickVisibility}"
+                              Checked="OnTick" Unchecked="OnTick"
+                              AutomationProperties.Name="{Binding TickName}" AutomationProperties.AutomationId="{Binding TickId}" />
+                    <TextBlock Text="{Binding AdminNote}" Visibility="{Binding AdminNoteVisibility}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
             <GridViewColumn x:Name="ColName" Width="210" DisplayMemberBinding="{Binding Name}" />
             <GridViewColumn x:Name="ColState" Width="70" DisplayMemberBinding="{Binding State}" />
             <GridViewColumn x:Name="ColPublisher" Width="180" DisplayMemberBinding="{Binding Publisher}" />

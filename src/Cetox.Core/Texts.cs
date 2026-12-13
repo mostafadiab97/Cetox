@@ -88,6 +88,23 @@ public sealed record TextSet
     // Startup
     public required string StartupHeading { get; init; }
     public required string StartupIntro { get; init; }
+    public required Func<int, string> StartupTurnOff { get; init; }
+    public required Func<int, string> StartupTurnOn { get; init; }
+    public required Func<bool, int, string> StartupChanged { get; init; }
+    public required Func<string, string, string> StartupNotChanged { get; init; }
+    public required string StartupUndo { get; init; }
+    public required string AppClose { get; init; }
+    public required Func<string, string> AppCloseName { get; init; }
+    public required string AppNoWindow { get; init; }
+    public required Func<string, int, int, string> AppClosed { get; init; }
+    public required string AppStartAgain { get; init; }
+    public required Func<string, string> AppCloseNotLogged { get; init; }
+    public required Func<string, string?, string> AppStarted { get; init; }
+    public required string ColumnAction { get; init; }
+    public required string StartupNeedsAdmin { get; init; }
+    public required Func<string, string> StartupTickName { get; init; }
+    public required string ColumnChoose { get; init; }
+    public required Func<DateTimeOffset, bool, IReadOnlyList<string>, string> StartupLogLine { get; init; }
     public required string ColumnName { get; init; }
     public required string ColumnPublisher { get; init; }
     public required string ColumnStartsFor { get; init; }
@@ -464,7 +481,7 @@ public static class Texts
         OpenFolder = "Open folder",
 
         StartupHeading = "Programs that start when you sign in",
-        StartupIntro = "Read-only in this version. Turning programs off, with undo, comes in version 0.6.",
+        StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. It takes effect the next time you sign in; nothing is deleted.",
         ColumnName = "Name",
         ColumnPublisher = "Publisher",
         ColumnStartsFor = "Starts for",
@@ -472,6 +489,38 @@ public static class Texts
         ColumnProgram = "Program",
         ScopeThisUser = "You",
         ScopeAllUsers = "Everyone",
+        StartupTurnOff = n => n == 0 ? "Turn off at startup" : $"Turn off at startup ({n:N0})",
+        StartupTurnOn = n => n == 0 ? "Turn on at startup" : $"Turn on at startup ({n:N0})",
+        StartupChanged = (on, n) => on ? $"Turned on at startup: {n:N0}. They start again the next time you sign in." : $"Turned off at startup: {n:N0}. They no longer start the next time you sign in; programs open now stay open.",
+        StartupNotChanged = (name, why) => why switch
+        {
+            "admin" => $"{name}: starts for everyone, so changing it needs administrator rights (comes with admin actions).",
+            "unusual" => $"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup.",
+            "log" => $"{name}: not changed, because Cetox could not write its action log first. Is the disk full?",
+            _ => $"{name}: not changed ({why}).",
+        },
+        StartupUndo = "Undo",
+        AppClose = "Close",
+        AppCloseName = app => $"Close {app}",
+        AppNoWindow = "No window",
+        AppClosed = (app, asked, open) => asked == 0
+            ? $"{app} has no window Cetox can ask to close. Quit it from its icon near the clock, or turn it off on Startup apps. Cetox never ends a program by force."
+            : open == 0 ? $"{app} closed."
+            : $"{app} was asked to close and is still open: it may be asking you to save, or have more windows. Cetox never ends a program by force.",
+        AppStartAgain = "Start again",
+        AppCloseNotLogged = app => $"{app} was not asked to close: Cetox could not write its action log first. Is the disk full?",
+        AppStarted = (app, error) => error switch
+        {
+            null => $"{app} started again.",
+            "log" => $"{app} was not started: Cetox could not write its action log first.",
+            "not-allowed" => $"{app} was not started: Cetox only starts the app's own program file.",
+            _ => $"{app} was not started: {error}",
+        },
+        ColumnAction = "Action",
+        StartupNeedsAdmin = "Needs administrator rights",
+        StartupTickName = name => $"Choose {name}",
+        ColumnChoose = "Choose",
+        StartupLogLine = (time, on, names) => $"{time.ToLocalTime():d MMM yyyy, HH:mm} · Startup: turned {(on ? "on" : "off")} · {names.Count:N0} {(names.Count == 1 ? "app" : "apps")} · {string.Join(", ", names.Take(5))}{(names.Count > 5 ? ", …" : "")}",
         StateOn = "On",
         StateOff = "Off",
         FileMissing = "program file not found",

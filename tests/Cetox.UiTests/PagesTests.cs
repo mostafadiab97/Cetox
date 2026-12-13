@@ -368,6 +368,99 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
     }
 
+    /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
+    /// back on with Undo; the entry itself stays.</summary>
+    [Fact]
+    public void A_startup_app_is_turned_off_and_back_on_with_Undo()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        const string name = "CetoxUiTestApp";
+        const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+        using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(run)) key.SetValue(name, @"C:\Windows\System32\notepad.exe /cetox-test");
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabStartup").AsTabItem().Select();
+            var tick = Find(window, "StartupTick-" + name).AsCheckBox();
+            Assert.False(Find(window, "StartupTurnOff").IsEnabled);
+            tick.Toggle();
+            WaitUntil(() => Find(window, "StartupTurnOff").IsEnabled, 10);
+            Find(window, "StartupTurnOff").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned off at startup: 1", StringComparison.Ordinal), 20);
+            byte[]? Value() => Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved)?.GetValue(name) as byte[];
+            Assert.Equal(0x03, Value()![0]);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run)) Assert.NotNull(key!.GetValue(name)); // the entry stays
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-13-Startup-turned-off.png"));
+            var problems = Scan(_app.ProcessId, "startup").ToList();
+            Find(window, "StartupUndo").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned on at startup: 1", StringComparison.Ordinal), 20);
+            Assert.Equal(0x02, Value()![0]);
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
+        }
+    }
+
+    /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
+    /// again with "Start again".</summary>
+    [Fact]
+    public void An_app_is_closed_the_normal_way_and_started_again()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        var notepadExe = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        if (string.IsNullOrEmpty(exe) || !File.Exists(notepadExe) || Process.GetProcessesByName("notepad").Length > 0) return;
+        using var notepad = Process.Start(notepadExe);
+        try
+        {
+            for (var i = 0; i < 40 && notepad.MainWindowHandle == IntPtr.Zero; i++) { Thread.Sleep(250); notepad.Refresh(); }
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabRunning").AsTabItem().Select();
+            // The list builds only the rows on screen: find Notepad's row the way a screen reader does and scroll to it.
+            var list = Find(window, "RunningList");
+            WaitUntil(() => list.FindAllChildren().Length > 3, 30);
+            AutomationElement? row = null;
+            var container = list.Patterns.ItemContainer.Pattern;
+            for (var item = container.FindItemByProperty(null, null, null); item is not null; item = container.FindItemByProperty(item, null, null))
+            {
+                item.Patterns.VirtualizedItem.PatternOrDefault?.Realize();
+                var rowName = item.Properties.Name.ValueOrDefault ?? "";
+                if (rowName.StartsWith("notepad,", StringComparison.OrdinalIgnoreCase) || rowName.Contains("(notepad)", StringComparison.OrdinalIgnoreCase)) { row = item; break; }
+            }
+            Assert.NotNull(row);
+            row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 10);
+            Find(window, "Close-notepad").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "CloseResult")).Length > 0, 20);
+            var said = TextOf(Find(window, "CloseResult"));
+            Assert.EndsWith(" closed.", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("still open", said, StringComparison.Ordinal);
+            Assert.True(notepad.WaitForExit(5000));
+            Find(window, "StartAgain").AsButton().Invoke();
+            WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
+            var problems = Scan(_app.ProcessId, "running").ToList();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            foreach (var p in Process.GetProcessesByName("notepad")) using (p) try { p.Kill(); } catch (InvalidOperationException) { } // test cleanup only
+        }
+    }
+
     /// <summary>
     /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
     /// lists to pick from), never over empty space or the rows around them. Checked inside Cetox ("--pointer-check",
