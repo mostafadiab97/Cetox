@@ -2,6 +2,13 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-13, 21:00 — keep going
+
+- [ ] **33. Keep going until 0.9.0 is handed over.** New rule 2 in `docs/sessions/README.md`: a milestone is not a
+  stopping point. After each part's status, go straight on to the next part (B, then C, then D, review, release
+  files). End your turn only when 0.9.0 is handed over, you need the owner, you are blocked, or you are near your own
+  limits; then say which, and where to resume.
+
 ## 2026-12-13, 15:00 — answers Q44–Q50 (D-052, D-053)
 
 - [ ] **31. Q44–Q49: all A, as you recommended** (D-052): never end an app by force; duplicates keep the copy in

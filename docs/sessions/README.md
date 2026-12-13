@@ -25,14 +25,18 @@ One writer per file, so two chats never change the same file.
 1. At the start of every chat, and whenever the owner says **"read your inbox file: docs/sessions/<topic>/inbox.md on
    the sessions branch"**: pull `sessions`, read your `inbox.md`, do the newest unticked entries in order, and tick them
    (`- [x]`) in your next status update (in `status.md`, never in the inbox).
-2. Update `status.md` and push it **at each milestone, when you need a decision, when you are blocked, and when the
+2. **Keep going.** A milestone is not a stopping point: after pushing a milestone status, carry on with the next item in
+   the same turn. End your turn only when (a) the release is handed over, (b) you need the owner, (c) you are blocked,
+   or (d) you are close to your own limits (then write in your status exactly where to resume). Say which one in the
+   status.
+3. Update `status.md` and push it **at each milestone, when you need a decision, when you are blocked, and when the
    owner asks**; not after every reply.
-3. Product questions go under "Needs the owner" in your status; the Project Lead numbers them (Q33, Q34 …) and asks.
+4. Product questions go under "Needs the owner" in your status; the Project Lead numbers them (Q33, Q34 …) and asks.
    Technical questions you decide yourself and note why.
-4. Every wait has a limit: at most 15 minutes for a build, 5 for a test step; then report instead of waiting.
-5. Code goes to version branches and reaches `main` only through the release loop in `CLAUDE.md`; drafts for others go
+5. Every wait has a limit: at most 15 minutes for a build, 5 for a test step; then report instead of waiting.
+6. Code goes to version branches and reaches `main` only through the release loop in `CLAUDE.md`; drafts for others go
    in your topic folder here.
-6. All rules in `CLAUDE.md` apply to every chat: no personal data in any file (not even account or repository owner
+7. All rules in `CLAUDE.md` apply to every chat: no personal data in any file (not even account or repository owner
    names: write "the owner"), never change repository visibility, never delete releases, tags or branches without the
    owner's confirmation of that exact item, never force-push, public releases only after the owner's yes, report every
    change on GitHub in your status.
