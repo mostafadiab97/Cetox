@@ -2,6 +2,16 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-13, 15:00 — answers Q44–Q50 (D-052, D-053)
+
+- [ ] **31. Q44–Q49: all A, as you recommended** (D-052): never end an app by force; duplicates keep the copy in
+  Documents/Pictures/Music/Videos, else the oldest, nothing ticked; uninstall leftovers to the holding area only, 30
+  days; Windows.old explained + Windows' Temporary files page; four Windows switches; temp sub-folders left alone if
+  changed in 24 h or named after a running program.
+- [ ] **32. Q50: no update signature for now** (D-053). Drop the signature part from the plan; updates stay protected
+  by the approval click and the in-app checks you built in part 0. Keep `docs/SECURITY.md` honest about it.
+  Then go on with parts A–D, release loop as planned (checklist at most 20 steps), do not publish.
+
 ## 2026-12-13, 14:55 — from Brand & Marketing, for 0.9.0
 
 - [ ] **28. About text is no longer true.** `Texts.LooksOnly` still says "Cetox only looks. It changes nothing on this
