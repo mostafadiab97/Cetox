@@ -426,8 +426,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             for (var item = container.FindItemByProperty(null, null, null); item is not null; item = container.FindItemByProperty(item, null, null))
             {
                 item.Patterns.VirtualizedItem.PatternOrDefault?.Realize();
-                if ((item.Properties.Name.ValueOrDefault ?? "").Contains("(notepad)", StringComparison.OrdinalIgnoreCase)) { row = item; break; }
+                var rowName = item.Properties.Name.ValueOrDefault ?? "";
+                if (rowName.StartsWith("notepad,", StringComparison.OrdinalIgnoreCase) || rowName.Contains("(notepad)", StringComparison.OrdinalIgnoreCase)) { row = item; break; }
             }
+            // Diagnostics for the accessibility check: nameless Custom elements in the list, with their size and content.
+            foreach (var e in list.FindAllDescendants(cf => cf.ByControlType(ControlType.Custom)).Where(e => string.IsNullOrEmpty(e.Properties.Name.ValueOrDefault)).Take(8))
+                output.WriteLine($"custom: rect={e.Properties.BoundingRectangle.ValueOrDefault} offscreen={e.Properties.IsOffscreen.ValueOrDefault} class={e.Properties.ClassName.ValueOrDefault} " +
+                    $"children=[{string.Join("; ", e.FindAllChildren().Select(c => $"{c.ControlType} '{c.Properties.Name.ValueOrDefault}' vis={!c.Properties.IsOffscreen.ValueOrDefault}"))}]");
             Assert.NotNull(row);
             row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
             WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 10);
