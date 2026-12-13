@@ -192,6 +192,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 File.SetCreationTimeUtc(f, old);
                 File.SetLastWriteTimeUtc(f, old);
             }
+            // The sub-folders are old leftovers too: a sub-folder changed in the last 24 h belongs to a running tool and
+            // is left alone as a whole (Q49 A), so they are dated back like the files.
+            foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct())
+            {
+                Directory.SetCreationTimeUtc(folder!, old);
+                Directory.SetLastWriteTimeUtc(folder!, old);
+            }
         }
         MakeTempFiles();
         var fresh = Path.Join(temp, "fresh.tmp"); // younger than a day: never listed
