@@ -8,4 +8,6 @@ only what the user approves. Working name (pun: a detox for the C drive).
 - **Why and what:** `docs/design/analysis.md` (study of 200 tools), `docs/design/requirements.md`.
 - **For whoever continues:** `CLAUDE.md`, then `docs/README.md`.
 
-Public repository; all rights reserved for now, licence to be chosen (`LICENSE.md`).
+Source available under the PolyForm Shield License 1.0.0 (`LICENSE.md`): you may read, use, change and share the
+code, but not to build a product that competes with Cetox. Cetox is not open source. The libraries it uses keep their
+own (permissive) licences.

@@ -267,7 +267,6 @@ public sealed record TextSet
     public required Func<string, string> FindingCleanupTitle { get; init; }
     public required string FindingCleanupDetail { get; init; }
     public required string CleanupReportHeading { get; init; }
-    public required string LooksOnlyNote { get; init; }
 
     // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
     public required string CleanupActNote { get; init; }
@@ -399,7 +398,7 @@ public static class Texts
         StatusHeading = "Windows status",
         StatusIntro = "Security, updates, disk health and the problems Windows recorded.",
         NavAbout = "About",
-        LooksOnly = "Cetox only looks. It changes nothing on this PC and sends nothing anywhere.",
+        LooksOnly = "Cetox changes nothing without your approval and sends nothing anywhere.",
 
         OverviewHeading = "This PC",
         WindowsHeading = "Windows",
@@ -745,7 +744,6 @@ public static class Texts
         FindingCleanupTitle = size => $"About {size} could be cleaned safely",
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
-        LooksOnlyNote = "This version only looks. Removing, with your approval and a choice of Recycle Bin or holding area, comes in a later version.",
         CleanupActNote = "Places marked Safe can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how.",
         TickPlace = name => $"Clean {name}",
         ReviewButton = "Review…",
