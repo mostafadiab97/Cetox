@@ -27,6 +27,7 @@ public static class CleanupProbe
         var now = DateTimeOffset.Now;
         var tokens = Tokens();
         var list = new List<CleanupItem>();
+        var running = new Lazy<IReadOnlyCollection<string>>(ProcessProbe.RunningNames); // read once, for the temp rule
         foreach (var loc in CleanupCatalog.All)
         {
             cancel.ThrowIfCancellationRequested();
@@ -41,7 +42,7 @@ public static class CleanupProbe
                     CleanupCatalog.BigOldFiles => BigOld(loc, now, cancel),
                     CleanupCatalog.Duplicates => Duplicates(loc, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
-                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel),
+                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value),
                 };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or COMException)

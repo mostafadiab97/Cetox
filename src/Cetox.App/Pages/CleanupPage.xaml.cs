@@ -291,7 +291,7 @@ public partial class CleanupPage : UserControl
         try
         {
             var tokens = CleanupProbe.Tokens();
-            var planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now));
+            var planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now, running: ProcessProbe.RunningNames()));
             if (mine != _review) return; // the user went back meanwhile
             _planned = planned;
         }
