@@ -400,6 +400,42 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
+    /// again with "Start again".</summary>
+    [Fact]
+    public void An_app_is_closed_the_normal_way_and_started_again()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        var notepadExe = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        if (string.IsNullOrEmpty(exe) || !File.Exists(notepadExe) || Process.GetProcessesByName("notepad").Length > 0) return;
+        using var notepad = Process.Start(notepadExe);
+        try
+        {
+            for (var i = 0; i < 40 && notepad.MainWindowHandle == IntPtr.Zero; i++) { Thread.Sleep(250); notepad.Refresh(); }
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabRunning").AsTabItem().Select();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 30);
+            Find(window, "Close-notepad").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "CloseResult")).Length > 0, 20);
+            var said = TextOf(Find(window, "CloseResult"));
+            Assert.EndsWith(" closed.", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("still open", said, StringComparison.Ordinal);
+            Assert.True(notepad.WaitForExit(5000));
+            Find(window, "StartAgain").AsButton().Invoke();
+            WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
+            var problems = Scan(_app.ProcessId, "running").ToList();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            foreach (var p in Process.GetProcessesByName("notepad")) using (p) try { p.Kill(); } catch (InvalidOperationException) { } // test cleanup only
+        }
+    }
+
     /// <summary>
     /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
     /// lists to pick from), never over empty space or the rows around them. Checked inside Cetox ("--pointer-check",

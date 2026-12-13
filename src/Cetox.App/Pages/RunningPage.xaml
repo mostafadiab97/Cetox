@@ -11,6 +11,13 @@
       </DockPanel>
       <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" />
       <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite" />
+      <!-- Closing an app (FR-14, Q44 A): the result, and "Start again" for the app that closed. -->
+      <StackPanel x:Name="ClosePanel" Orientation="Horizontal" Margin="0,0,0,12" Visibility="Collapsed">
+        <TextBlock x:Name="CloseResult" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CloseResult" />
+        <Button x:Name="StartAgain" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Visibility="Collapsed" Click="OnStartAgain"
+                AutomationProperties.AutomationId="StartAgain" />
+      </StackPanel>
     </StackPanel>
     <Border Style="{StaticResource CardStyle}">
       <ListView x:Name="List" AutomationProperties.AutomationId="RunningList">
@@ -30,6 +37,18 @@
             </GridViewColumn>
             <GridViewColumn x:Name="ColCpu" Width="100" DisplayMemberBinding="{Binding Cpu}" />
             <GridViewColumn x:Name="ColCount" Width="90" DisplayMemberBinding="{Binding Count}" />
+            <GridViewColumn x:Name="ColAction" Width="110">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Button Content="{Binding CloseLabel}" Style="{StaticResource SecondaryButton}" Margin="0" Padding="12,0"
+                            Visibility="{Binding CloseVisibility}" Click="OnClose" Tag="{Binding}"
+                            AutomationProperties.Name="{Binding CloseName}" AutomationProperties.AutomationId="{Binding CloseId}" />
+                    <TextBlock Text="{Binding NoWindow}" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
           </GridView>
         </ListView.View>
       </ListView>

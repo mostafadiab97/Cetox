@@ -93,6 +93,14 @@ public sealed record TextSet
     public required Func<bool, int, string> StartupChanged { get; init; }
     public required Func<string, string, string> StartupNotChanged { get; init; }
     public required string StartupUndo { get; init; }
+    public required string AppClose { get; init; }
+    public required Func<string, string> AppCloseName { get; init; }
+    public required string AppNoWindow { get; init; }
+    public required Func<string, int, int, string> AppClosed { get; init; }
+    public required string AppStartAgain { get; init; }
+    public required Func<string, string> AppCloseNotLogged { get; init; }
+    public required Func<string, string?, string> AppStarted { get; init; }
+    public required string ColumnAction { get; init; }
     public required string StartupNeedsAdmin { get; init; }
     public required Func<string, string> StartupTickName { get; init; }
     public required string ColumnChoose { get; init; }
@@ -493,6 +501,23 @@ public static class Texts
             _ => $"{name}: not changed ({why}).",
         },
         StartupUndo = "Undo",
+        AppClose = "Close",
+        AppCloseName = app => $"Close {app}",
+        AppNoWindow = "No window",
+        AppClosed = (app, asked, open) => asked == 0
+            ? $"{app} has no window Cetox can ask to close. Quit it from its icon near the clock, or turn it off on Startup apps. Cetox never ends a program by force."
+            : open == 0 ? $"{app} closed."
+            : $"{app} was asked to close and is still open: it may be asking you to save, or have more windows. Cetox never ends a program by force.",
+        AppStartAgain = "Start again",
+        AppCloseNotLogged = app => $"{app} was not asked to close: Cetox could not write its action log first. Is the disk full?",
+        AppStarted = (app, error) => error switch
+        {
+            null => $"{app} started again.",
+            "log" => $"{app} was not started: Cetox could not write its action log first.",
+            "not-allowed" => $"{app} was not started: Cetox only starts the app's own program file.",
+            _ => $"{app} was not started: {error}",
+        },
+        ColumnAction = "Action",
         StartupNeedsAdmin = "Needs administrator rights",
         StartupTickName = name => $"Choose {name}",
         ColumnChoose = "Choose",
