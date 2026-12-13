@@ -1,68 +1,40 @@
 # dev — status
-Updated: 2026-12-13, 00:25 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-13, 16:10 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0 in progress on `v0.9`: parts 0 (safer updates) and E (your 0.5.1 notes) are built, green and merged.** Next:
-startup apps (part A). Parts that depend on Q44–Q50 wait for the answers. Nothing published.
+**0.9.0 in progress on `v0.9`.** Merged and green: part 0 (safer updates), part E (your 0.5.1 notes), the About text
+and licence, and part B step 1 (temp folders of running tools). On its branch, CI running: part A (startup apps off
+and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers, more caches), then C (admin) and D
+(Windows switches). Nothing published.
 
-**In plain words, what is done:**
-- **Updates:** every release now waits for your click on GitHub. Cetox shows what is new before "Update and
-  restart", downloads nothing before that click, installs nothing when it closes, and asks a separate question
-  before installing an older version. `docs/SECURITY.md` explains all of this.
-- **Log:** a "Copy log" button (your user folder, user name and PC name replaced by placeholders); the log scrolls
-  sideways and long lines are not cut.
-- **"Already gone":** files removed by their own program before Cetox reached them now count as "already gone", not
-  "Windows refused".
-- **Your "Windows refused 74":** probably long paths, not vanished files. Windows gives the same "cannot find the
-  path" message when a path is longer than 260 characters and the call does not use Windows' long-path form. A held
-  copy's path is about 90 characters longer than the original, and the final rename of a held copy (added in the 0.5
-  review fixes) did not use that form, so deep cache files failed. Fixed and tested with a 300-character path (held,
-  restored, deleted). For old log lines, Cetox now checks whether each file still exists: if it does, the line stays
-  "Windows refused", because it was not gone.
-- **Pointer (Q43 A):** the hand over buttons, tick boxes, choices, tabs and lists to pick from; the arrow over empty
-  space and rows. **Correction to my 0.5.1 report:** the 0.5.1 test read the pointer from outside, but the build
-  server has no visible pointer, so it could not tell the hand from the arrow and proved nothing. The new check runs
-  inside Cetox (test-only) and asks WPF directly. It proves itself first: with the hand set on a whole page (the
-  0.5.0 symptom), it finds 807 wrong points. On the real pages it measured 8,059 points with 0 mistakes.
+**In plain words, new since the last update:**
+- **Your answers (Q44–Q50)** are in the plan. Q50 (no own signature): dropped from the plan, and `docs/SECURITY.md` now
+  says plainly that there is none and that the GitHub account should keep two-step sign-in on.
+- **About text** (Brand, inbox 28): "Cetox changes nothing without your approval and sends nothing anywhere." The
+  unused old note is removed.
+- **`LICENSE.md`** (inbox 29): our required notice line, then the official PolyForm Shield 1.0.0 text, unchanged
+  (checked byte for byte against the PolyForm project's own file). README: "source available", not "open source".
+- **Temp files of running tools (Q49 A):** a temp sub-folder is left alone as a whole when anything in it changed in
+  the last 24 h, or when it is named after a running program (e.g. `claude-…`). Measuring and the review use the same
+  rule, so the numbers match.
+- **Startup apps** (on its branch): tick apps → "Turn off at startup (n)" or "Turn on …", with Undo. Cetox uses
+  Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. Entries for all users
+  need admin and wait for part C.
+- **Closing heavy apps (Q44 A)** (on its branch): "Close" on apps with a window, exactly like clicking their X; never
+  by force. Apps without a window say "No window". After closing: "Start again". Windows' own taskbar and Explorer
+  are never offered. Every app with a window is listed, not only the 40 heaviest.
 ## Done since last update
-- Part 0 (`v0.9-updates`, run 49014052179) and part E (`v0.9-small`, run 49018674207) are green and merged into `v0.9`.
-- Tests: 390 unit, 57 Windows (real files, including a path over 260 characters), 8 screen tests.
+- Branches: `v0.9-texts` (green, merged), `v0.9-deeper` step 1 (green, merged), `v0.9-startup` (CI running).
+- On the way, CI found real layout problems:
+  - the new Close column was cut off at the right edge of the list, invisible to you too, so it moved next to the
+    app name;
+  - empty notes in rows were flagged by the accessibility check, so they are hidden;
+  - the sandbox test's own temp folders were fresh, so the new rule (rightly) left them alone; the test now dates
+    them back.
 ## Changes on GitHub
-- Branches `v0.9-updates` and `v0.9-small` (from `v0.9`), merged into `v0.9` (`b1e68f9`, `c076e78`).
-- CI runs on those branches: some failed on the way, all on test or setup issues, none on Cetox's behaviour:
-  - a test built its plan after deleting its file;
-  - the outside pointer check could not see any pointer (replaced, see above);
-  - a missing `using`;
-  - FlaUI cannot give the exit code of a process it did not start.
-- `sessions`: this status.
-- No releases, tags or visibility changes. The release job now waits for the `release` environment (your click), from
-  the next release on.
+- New branches `v0.9-texts`, `v0.9-startup`, `v0.9-deeper` (from `v0.9`); merges into `v0.9`: `5752860`, `67f182c`.
+- `sessions`: this status. No releases, tags or visibility changes.
 ## Needs the owner
-Answers through my inbox. Details and costs are in the plan, under "Needs the owner".
-
-44. **Heavy apps: may Cetox end an app that has no window?**
-    - **A (recommended):** no. Cetox only asks apps to close the normal way, and offers "Turn off at startup" for
-      background apps.
-    - **B:** yes, after a warning (unsaved work may be lost).
-45. **Duplicates: which copy stays by default?** Nothing is ticked either way.
-    - **A (recommended):** the copy in Documents, Pictures, Music or Videos stays, otherwise the oldest.
-    - **B:** no default; you pick in every group.
-46. **Leftovers of uninstalled apps:**
-    - **A (recommended):** removed to the holding area only (kept 30 days), never permanently.
-    - **B:** list only in 0.9.
-47. **Windows leftovers (`Windows.old`, 10–30 GB):**
-    - **A (recommended):** Cetox explains them and opens Windows' own "Temporary files" page.
-    - **B:** Cetox removes them itself through the admin prompt.
-48. **Windows switches:**
-    - **A (recommended):** four (animations, tips, power mode, background permission per app).
-    - **B:** animations and tips only.
-49. **Temp files of running tools:**
-    - **A (recommended):** leave a temp sub-folder alone if anything in it changed in 24 h, or if it is named after a
-      running program.
-    - **B:** only the 24 h rule.
-    - **C:** today's rule.
-50. **Update signature, if the key is lost:**
-    - **A (recommended):** two keys (main on your PC, backup offline on a USB stick).
-    - **B:** one key; if it is lost, everyone installs the next version by hand.
+Nothing right now.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
@@ -81,6 +53,12 @@ Answers through my inbox. Details and costs are in the plan, under "Needs the ow
 - [x] 2026-12-12 25. Licence stays; SignPath dropped; our own signature designed in the plan (Q50)
 - [x] 2026-12-12 26. Copy and scroll log, "already gone" (+ the long-path cause): part E, merged
 - [x] 2026-12-12 27. Hand over clickable controls; tested inside Cetox (the outside test could not see the pointer)
+- [x] 2026-12-13 28. About text replaced; old note removed (merged into `v0.9`)
+- [x] 2026-12-13 29. `LICENSE.md`: notice + official PolyForm Shield 1.0.0 text; README "source available" (merged)
+- [ ] 2026-12-13 30. Website screenshots: when the 0.9.0 screens are final
+- [x] 2026-12-13 31. Q44–Q49 all A: in the plan; Q49 built and merged, Q44 built (branch), Q45–Q48 in parts B–D
+- [x] 2026-12-13 32. Q50: no signature; plan and SECURITY.md updated (merged)
 
 ## Next
-- Part A (startup apps off and on; closing heavy apps follows Q44). Then B, C and D as the answers arrive.
+- Part A green → merge. Part B: duplicates (keep rule Q45 A), big old files, leftovers to the holding area (30 days,
+  Q46 A), more caches. Then C (admin, with `Windows.old` explained per Q47 A) and D (the four switches, Q48 A).
