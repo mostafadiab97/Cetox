@@ -4,7 +4,10 @@ public enum StartupScope { ThisUser, AllUsers }
 
 public enum StartupSource { RegistryRun, StartupFolder }
 
-/// <summary>A program Windows starts when someone signs in. Read-only in 0.1; turning items off comes in 0.6.</summary>
+/// <summary>A program Windows starts when someone signs in. Turned off and on in 0.9.0 (<see cref="StartupApproval"/>).</summary>
+/// <param name="Key">The name Windows keeps its on/off state under: the Run value's name, or the Startup folder file's
+/// name with its extension.</param>
+/// <param name="Wow32">A 32-bit Run entry for all users (state kept under "Run32").</param>
 public sealed record StartupItem(
     string Name,
     string Command,
@@ -14,7 +17,9 @@ public sealed record StartupItem(
     bool Enabled,
     string? Publisher,
     string? Description,
-    bool FileExists);
+    bool FileExists,
+    string? Key = null,
+    bool Wow32 = false);
 
 public static class StartupCommand
 {
@@ -43,4 +48,28 @@ public static class StartupCommand
     /// item is on and odd when the user turned it off (Task Manager → Startup). No value means on.
     /// </summary>
     public static bool IsEnabled(byte[]? approvedValue) => approvedValue is not { Length: > 0 } || (approvedValue[0] & 1) == 0;
+}
+
+/// <summary>
+/// Turning a startup item off or on (FR-14, 0.6 part of 0.9.0) the way Windows' own Settings → Apps → Startup and Task
+/// Manager do it: the item's value under "StartupApproved". The entry itself (Run value, Startup folder file) is never
+/// touched, so the user can also undo it from Windows' own screens. Windows writes 12 bytes: the first is 0x02 (on) or
+/// 0x03 (off) (0x06/0x07 for 32-bit Run entries), then three zero bytes, then the time it was turned off (FILETIME, UTC).
+/// A value Cetox does not recognise is left alone.
+/// </summary>
+public static class StartupApproval
+{
+    private static readonly byte[] Known = [0x02, 0x03, 0x06, 0x07];
+
+    /// <summary>The new value, or null when Cetox leaves this one alone (a state it does not recognise).</summary>
+    /// <param name="current">The value now (null: none, which Windows reads as on).</param>
+    public static byte[]? Set(byte[]? current, bool on, DateTime nowUtc)
+    {
+        if (current is { Length: > 0 } && (current.Length != 12 || Array.IndexOf(Known, current[0]) < 0)) return null;
+        var value = current is { Length: 12 } ? (byte[])current.Clone() : [0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        value[0] = (byte)(on ? value[0] & ~1 : value[0] | 1);
+        var time = on ? 0 : nowUtc.ToFileTimeUtc();
+        BitConverter.GetBytes(time).CopyTo(value, 4); // little-endian on Windows, as Windows writes it
+        return value;
+    }
 }

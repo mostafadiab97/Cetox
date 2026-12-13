@@ -786,8 +786,13 @@ public partial class CleanupPage : UserControl
     {
         var lines = ActionLogFormat.Parse(App.State.ActionLog.ReadAll());
         var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
-        var shown = lines.Where(l => l.Type is "finished" or "reconciled").Reverse().Take(200).Select(l =>
+        var shown = lines.Where(l => l.Type is "finished" or "reconciled" or "startup-off" or "startup-on").Reverse().Take(200).Select(l =>
         {
+            if (l.Type is "startup-off" or "startup-on") // startup apps turned off or on (FR-14): names only, no paths
+            {
+                var names = (l.Files ?? []).Select(f => f.Path).ToList();
+                return t.StartupLogLine(l.Time, l.Type == "startup-on", names);
+            }
             var results = l.Results ?? [];
             var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : l.Note ?? "";
             if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;

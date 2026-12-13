@@ -11,24 +11,24 @@ namespace Cetox.Windows;
 /// </summary>
 public static class StartupProbe
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    internal const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Run32Key = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
-    private const string ApprovedRun = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
-    private const string ApprovedRun32 = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
-    private const string ApprovedFolder = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+    internal const string ApprovedRun = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+    internal const string ApprovedRun32 = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32";
+    internal const string ApprovedFolder = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
 
     public static IReadOnlyList<StartupItem> Read()
     {
         var items = new List<StartupItem>();
         ReadRun(items, Registry.CurrentUser, RunKey, Registry.CurrentUser, ApprovedRun, StartupScope.ThisUser);
         ReadRun(items, Registry.LocalMachine, RunKey, Registry.LocalMachine, ApprovedRun, StartupScope.AllUsers);
-        ReadRun(items, Registry.LocalMachine, Run32Key, Registry.LocalMachine, ApprovedRun32, StartupScope.AllUsers);
+        ReadRun(items, Registry.LocalMachine, Run32Key, Registry.LocalMachine, ApprovedRun32, StartupScope.AllUsers, wow32: true);
         ReadFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup), Registry.CurrentUser, StartupScope.ThisUser);
         ReadFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), Registry.LocalMachine, StartupScope.AllUsers);
         return items;
     }
 
-    private static void ReadRun(List<StartupItem> items, RegistryKey hive, string path, RegistryKey approvedHive, string approvedPath, StartupScope scope)
+    private static void ReadRun(List<StartupItem> items, RegistryKey hive, string path, RegistryKey approvedHive, string approvedPath, StartupScope scope, bool wow32 = false)
     {
         try
         {
@@ -40,7 +40,7 @@ public static class StartupProbe
                 if (string.IsNullOrEmpty(name)) continue;
                 var command = key.GetValue(name) as string ?? "";
                 var enabled = StartupCommand.IsEnabled(approved?.GetValue(name) as byte[]);
-                items.Add(Describe(name, command, scope, StartupSource.RegistryRun, enabled));
+                items.Add(Describe(name, command, scope, StartupSource.RegistryRun, enabled) with { Key = name, Wow32 = wow32 });
             }
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
@@ -61,7 +61,7 @@ public static class StartupProbe
                 if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
                 var enabled = StartupCommand.IsEnabled(approved?.GetValue(fileName) as byte[]);
                 // A shortcut (.lnk) is shown as itself: its target needs the Shell to resolve, which 0.1 does not do.
-                items.Add(Describe(Path.GetFileNameWithoutExtension(file), file, scope, StartupSource.StartupFolder, enabled));
+                items.Add(Describe(Path.GetFileNameWithoutExtension(file), file, scope, StartupSource.StartupFolder, enabled) with { Key = fileName });
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)

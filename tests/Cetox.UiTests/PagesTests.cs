@@ -356,6 +356,50 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
     }
 
+    /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
+    /// back on with Undo; the entry itself stays.</summary>
+    [Fact]
+    public void A_startup_app_is_turned_off_and_back_on_with_Undo()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        const string name = "CetoxUiTestApp";
+        const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+        using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(run)) key.SetValue(name, @"C:\Windows\System32\notepad.exe /cetox-test");
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabStartup").AsTabItem().Select();
+            var tick = Find(window, "StartupTick-" + name).AsCheckBox();
+            Assert.False(Find(window, "StartupTurnOff").IsEnabled);
+            tick.Toggle();
+            WaitUntil(() => Find(window, "StartupTurnOff").IsEnabled, 10);
+            Find(window, "StartupTurnOff").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned off at startup: 1", StringComparison.Ordinal), 20);
+            byte[]? Value() => Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved)?.GetValue(name) as byte[];
+            Assert.Equal(0x03, Value()![0]);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run)) Assert.NotNull(key!.GetValue(name)); // the entry stays
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-13-Startup-turned-off.png"));
+            var problems = Scan(_app.ProcessId, "startup").ToList();
+            Find(window, "StartupUndo").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned on at startup: 1", StringComparison.Ordinal), 20);
+            Assert.Equal(0x02, Value()![0]);
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
+        }
+    }
+
     /// <summary>
     /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
     /// lists to pick from), never over empty space or the rows around them. Checked inside Cetox ("--pointer-check",
