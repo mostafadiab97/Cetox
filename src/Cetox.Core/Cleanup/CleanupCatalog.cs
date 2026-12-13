@@ -86,8 +86,10 @@ public static class CleanupCatalog
         new("firefox-cache", CleanupGroup.Browsers, CleanupRisk.Safe, [@"{LocalAppData}\Mozilla\Firefox\Profiles\*\cache2"]),
 
         // App caches: rebuilt by the app; best removed while the app is closed.
-        new("teams-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst,
-            [@"{AppData}\Microsoft\Teams\Cache", @"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
+        // New Teams: only its web page cache (rebuilt from the internet, like a browser's); sign-in and chats stay.
+        new("teams-web-cache", CleanupGroup.Apps, CleanupRisk.Safe,
+            [@"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
+        new("teams-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst, [@"{AppData}\Microsoft\Teams\Cache"]), // classic Teams
         new("vscode-cache", CleanupGroup.Apps, CleanupRisk.Safe,
             [@"{AppData}\Code\Cache", @"{AppData}\Code\CachedData", @"{AppData}\Code\Code Cache", @"{AppData}\Code\CachedExtensionVSIXs"]),
         new("chat-media-cache", CleanupGroup.Apps, CleanupRisk.Safe, [@"{AppData}\discord\Cache", @"{AppData}\Slack\Cache"]),

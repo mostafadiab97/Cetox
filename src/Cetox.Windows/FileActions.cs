@@ -54,6 +54,8 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
 
     public bool Gone(PlannedFile file) => !File.Exists(file.Path) && !Directory.Exists(file.Path);
 
+    public bool Exists(string path) => File.Exists(path);
+
     public ActResult Delete(PlannedFile file)
     {
         using var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _);

@@ -77,7 +77,7 @@ public static class WayChooser
 }
 
 /// <summary>A batch kept in the holding area.</summary>
-public sealed record HeldBatch(string Id, string Drive, DateTimeOffset Made, long Bytes, int Files);
+public sealed record HeldBatch(string Id, string Drive, DateTimeOffset Made, long Bytes, int Files, int? KeepDays = null);
 
 /// <summary>Batches are kept 7 days; when Cetox opens it lists the older ones and removes them only after one click
 /// (Q36 A, D-040). Nothing is removed without that click, and the click removes exactly the listed batches.</summary>
@@ -88,6 +88,32 @@ public static class HoldingExpiry
 
     public static int Days(int? setting) => setting is { } d && d >= MinDays && d <= MaxDays ? d : DefaultDays;
 
+    /// <summary>A batch is due after the user's days, or after its own longer minimum (leftovers: 30, Q46 A).</summary>
     public static IReadOnlyList<HeldBatch> Expired(IEnumerable<HeldBatch> batches, DateTimeOffset now, int days) =>
-        batches.Where(b => now - b.Made >= TimeSpan.FromDays(days)).OrderBy(b => b.Made).ToList();
+        batches.Where(b => now - b.Made >= TimeSpan.FromDays(Math.Max(days, b.KeepDays ?? 0))).OrderBy(b => b.Made).ToList();
+}
+
+/// <summary>A set of identical files: every copy, and the one that stays (the user can choose another).</summary>
+public sealed record DuplicateGroup(int Id, long Size, IReadOnlyList<string> Copies, string Keeper);
+
+/// <summary>Duplicates (FR-15, Q45 A, D-052): which copy stays, and the rule that one always does.</summary>
+public static class DuplicateRules
+{
+    /// <summary>The copy that stays by default: one in the user's main folders (Documents, Pictures, Music, Videos),
+    /// otherwise the oldest; the oldest among several such, then the shortest path. The user can choose another.</summary>
+    public static string Keeper(IReadOnlyList<string> copies, Func<string, DateTime> changedUtc, IReadOnlyCollection<string> mainFolders)
+    {
+        if (copies.Count == 0) throw new ArgumentException("A duplicate set has copies.", nameof(copies));
+        var inMain = copies.Where(c => mainFolders.Any(m => SafetyGuard.Inside(c, m))).ToList();
+        return (inMain.Count > 0 ? inMain : copies)
+            .OrderBy(changedUtc).ThenBy(c => c.Length).ThenBy(c => c, StringComparer.OrdinalIgnoreCase).First();
+    }
+
+    /// <summary>Whether a plan would remove a copy that another planned file names as the one that stays.</summary>
+    public static bool RemovesAKeptCopy(IEnumerable<PlannedFile> files)
+    {
+        var list = files.ToList();
+        var removed = list.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return list.Any(f => f.KeepCopy is { } k && removed.Contains(k));
+    }
 }

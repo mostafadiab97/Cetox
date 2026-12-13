@@ -25,6 +25,9 @@ public interface IFileActions
     /// <summary>Whether the file is not there any more (then it is "already gone", not "changed").</summary>
     bool Gone(PlannedFile file) => false;
 
+    /// <summary>Whether a file is there (the copy of a duplicate that stays).</summary>
+    bool Exists(string path) => true;
+
     ActResult Delete(PlannedFile file);
 
     ActResult Recycle(PlannedFile file);
@@ -53,6 +56,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
         if (plan.Way == RemoveWay.HoldingArea && string.IsNullOrEmpty(plan.HoldingDrive))
             throw new InvalidOperationException("A holding-area batch needs its drive.");
+        if (DuplicateRules.RemovesAKeptCopy(plan.Files))
+            throw new InvalidOperationException("A plan may never remove a copy that is meant to stay (Q45 A).");
         if (!log.Append(ActionLogFormat.Started(plan, _clock()))) return BatchResult.NotStarted(plan);
 
         var results = new List<FileResult>(plan.Files.Count);
@@ -87,6 +92,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
         if (full) return new(f.Path, f.Size, Outcome.SkippedNoRoom, "the holding drive is full");
         if (guard.Refuse(f) is { } why) return new(f.Path, f.Size, Outcome.SkippedGuard, why);
+        if (f.KeepCopy is { } keep && !files.Exists(keep)) // checked again just before acting: one copy always stays
+            return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays is not there any more");
         for (var attempt = 0; ; attempt++)
         {
             ActResult r;

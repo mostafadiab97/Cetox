@@ -16,7 +16,8 @@ public sealed record HeldEntry(string Original, string Held, long Size, string? 
 /// trusts (review 0.5, B1); a copy for people lies next to the held files. Written before the first file moves (state
 /// "holding", every planned file) and again at the end (state "held", the files really held).
 /// </summary>
-public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files)
+/// <param name="KeepDays">Days this batch is kept at least (null: the user's setting).</param>
+public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files, int? KeepDays = null)
 {
     public const int CurrentVersion = 1;
     public const string Holding = "holding", Held = "held";
@@ -34,7 +35,7 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
 
     public long Bytes => Files.Sum(f => f.Size);
 
-    public HeldBatch Batch => new(BatchId, Drive, Made, Bytes, Files.Count);
+    public HeldBatch Batch => new(BatchId, Drive, Made, Bytes, Files.Count, KeepDays);
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
 

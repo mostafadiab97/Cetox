@@ -62,6 +62,19 @@ public sealed class CleanupTests : IDisposable
     }
 
     [Fact]
+    public void The_new_Teams_place_holds_only_its_web_cache_not_sign_in_or_chats()
+    {
+        const string teams = @"Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams";
+        Make(teams + @"\EBWebView\WV2Profile_tfw\Cache\Cache_Data\data_1", 4000);
+        Make(teams + @"\EBWebView\WV2Profile_tfw\Local Storage\leveldb\000003.log", 900); // sign-in and settings
+        Make(teams + @"\Logs\teams.log", 500);
+        var place = CleanupCatalog.All.Single(l => l.Id == "teams-web-cache");
+        Assert.Equal(CleanupRisk.Safe, place.Risk);
+        Assert.Equal(4000, CleanupMeasurer.Measure(place, Tokens, _now).Bytes);
+        Assert.Equal(CleanupRisk.CheckFirst, CleanupCatalog.All.Single(l => l.Id == "teams-cache").Risk); // classic Teams
+    }
+
+    [Fact]
     public void Age_and_name_pattern_decide_what_counts()
     {
         Make(@"T\old.tmp", 1000, daysOld: 3);

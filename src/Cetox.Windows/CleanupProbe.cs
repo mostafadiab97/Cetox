@@ -74,15 +74,20 @@ public static class CleanupProbe
         };
     }
 
-    /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive).</summary>
-    public static IReadOnlyList<string> UserFolders() =>
-        new[]
+    /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive). In a UI-test sandbox:
+    /// the same names inside the sandbox.</summary>
+    public static IReadOnlyList<string> UserFolders() => SandboxTokens is { } sandbox
+        ? SandboxFolders(sandbox, "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads").Where(Directory.Exists).ToList()
+        : new[]
         {
             Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,
             Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic,
         }.Select(Environment.GetFolderPath)
         .Append(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"))
         .Where(p => p.Length > 0 && Directory.Exists(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    internal static IEnumerable<string> SandboxFolders(IReadOnlyDictionary<string, string> sandbox, params string[] names) =>
+        names.Select(n => Path.Join(sandbox["UserProfile"], n));
 
     private static CleanupItem RecycleBin(CleanupLocation loc)
     {

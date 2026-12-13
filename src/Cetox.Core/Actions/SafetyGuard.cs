@@ -12,11 +12,15 @@ public sealed class SafetyGuard
 {
     private readonly List<string> _protectedTrees;
     private readonly List<string> _neverARoot;
+    private readonly List<string> _personal;
 
     /// <param name="protectedTrees">Folders whose contents are never touched (and that may never lie inside a place).</param>
     /// <param name="neverARoot">Folders that may hold places but must never be a place themselves (profile, AppData).</param>
-    public SafetyGuard(IEnumerable<string> protectedTrees, IEnumerable<string> neverARoot)
+    /// <param name="personal">The user's own folders (Documents, Pictures, …): never touched, except a file the user
+    /// ticked one by one (<see cref="PlannedFile.UserChose"/>, FR-15).</param>
+    public SafetyGuard(IEnumerable<string> protectedTrees, IEnumerable<string> neverARoot, IEnumerable<string>? personal = null)
     {
+        _personal = (personal ?? []).Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _protectedTrees = protectedTrees.Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _neverARoot = neverARoot.Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -36,6 +40,12 @@ public sealed class SafetyGuard
             if (Same(path, p) || Inside(path, p)) return "file is in a protected folder";
             if (Same(root, p) || Inside(p, root)) return "place contains a protected folder";
         }
+        if (!file.UserChose)
+            foreach (var p in _personal)
+            {
+                if (Same(path, p) || Inside(path, p)) return "file is in your personal folders and was not chosen by you";
+                if (Same(root, p) || Inside(p, root)) return "place contains your personal folders";
+            }
         return null;
     }
 

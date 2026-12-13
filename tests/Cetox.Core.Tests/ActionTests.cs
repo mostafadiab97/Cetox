@@ -273,6 +273,10 @@ public sealed class RunnerTests
 
         public bool Gone(PlannedFile file) => GonePaths.Contains(file.Path);
 
+        public readonly HashSet<string> Missing = new(StringComparer.Ordinal);
+
+        public bool Exists(string path) => !Missing.Contains(path);
+
         public ActResult Delete(PlannedFile file) => Act("delete", file);
 
         public ActResult Recycle(PlannedFile file) => Act("recycle", file);
@@ -299,6 +303,32 @@ public sealed class RunnerTests
         var log = new Log(canWrite, canClose) { Events = files.Events };
         var sleeps = new List<int>();
         return (new ActionRunner(files, log, Guard, () => Now, sleeps.Add), files, log, sleeps);
+    }
+
+    [Fact]
+    public void A_duplicate_is_removed_only_while_the_copy_that_stays_is_still_there()
+    {
+        const string keep = @"C:\Users\someone\AppData\Local\Temp\keep.iso";
+        var plan = Plan(2, RemoveWay.Permanent);
+        plan = plan with { Files = [plan.Files[0] with { KeepCopy = keep }, plan.Files[1] with { KeepCopy = keep }] };
+        var (runner, files, _, _) = Make();
+        Assert.Equal(2, runner.Run(plan).Count(Outcome.Done));
+        (runner, files, _, _) = Make();
+        files.Missing.Add(keep); // someone removed the copy that stays meanwhile
+        var result = runner.Run(plan);
+        Assert.All(result.Files, r => Assert.Equal(Outcome.SkippedGuard, r.Outcome));
+        Assert.Empty(files.Touched);
+    }
+
+    [Fact]
+    public void A_plan_that_would_remove_the_copy_that_stays_touches_nothing()
+    {
+        var plan = Plan(2, RemoveWay.Permanent);
+        plan = plan with { Files = [plan.Files[0] with { KeepCopy = plan.Files[1].Path }, plan.Files[1]] };
+        var (runner, files, log, _) = Make();
+        Assert.Throws<InvalidOperationException>(() => runner.Run(plan));
+        Assert.Empty(files.Touched);
+        Assert.Empty(log.Lines);
     }
 
     [Fact]
