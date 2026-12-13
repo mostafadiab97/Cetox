@@ -26,9 +26,9 @@ says how releases are made, what the update checks, what it does not check yet, 
 - **No Windows code signing.** Cetox's program files are not signed with a paid code-signing certificate, so Windows
   SmartScreen may warn when you install it. Free signing for open-source projects needs a licence Cetox does not use
   (decision D-049).
-- **No signature of our own yet.** We plan one: the owner signs each release with a key kept only on his PC, and
-  Cetox refuses an update without that signature. It is designed in `docs/reviews/2026-12-12-plan-0.9.md`, section 2.
-  Until it ships, the update depends on the GitHub account and the approval click staying safe.
+- **No signature of our own.** A signature only the owner's PC could make was designed, but not built (decision
+  D-053). Updates are protected by the approval click on GitHub and the checks above. If the GitHub account were
+  taken over, a false update could be published, so the account should keep two-step sign-in switched on.
 
 ## What Cetox never does
 
