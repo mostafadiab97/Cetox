@@ -2,6 +2,19 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-13, 14:55 — from Brand & Marketing, for 0.9.0
+
+- [ ] **28. About text is no longer true.** `Texts.LooksOnly` still says "Cetox only looks. It changes nothing on this
+  PC and sends nothing anywhere." Since 0.5.0 Cetox removes files (with approval). Replace with Brand's line:
+  **"Cetox changes nothing without your approval and sends nothing anywhere."** Remove `LooksOnlyNote` if unused.
+  Search the other texts for the same old promise.
+- [ ] **29. `LICENSE.md`: PolyForm Shield 1.0.0** (O-006, confirmed by Q42 A, D-049): the full licence text with the
+  required notice; "source available", never "open source", in README and docs. Dependencies stay permissive.
+- [ ] **30. Website screenshots for Brand** (when the 0.9.0 screens are final): Overview, Clean up, Review, About, in
+  Light and Dark, Windows 11, a made-up user folder, no update question, window only, about 1280 × 800, names as in
+  `docs/sessions/brand/website/README.md`. Push them to `docs/sessions/dev/previews/website/`; the Project Lead moves
+  them to the website.
+
 ## 2026-12-12, 21:00 — answers
 
 - [ ] **27. Q43 A (D-051): the hand over every clickable control itself** (buttons, tick boxes, choices, menu items,
