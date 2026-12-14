@@ -1,31 +1,41 @@
 # dev — status
 Updated: 2026-12-14 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0 in progress on `v0.9` (green: part B merged at `08d6264`, run 49249432051).** Merged: parts 0, E, A, B and the
-texts/licence. Working now: part C (admin actions) on `v0.9-admin`; then D (Windows switches), review, release files.
-Nothing published. Turn status: keep going (rule 2).
+**0.9.0: all parts built, green and merged; `v0.9` frozen at `11a81e8` (run 49257038130).** Now: cold helper review
+(data safety + security), then fixes, version 0.9.0, release files, hand-over. Nothing published. Turn status: keep
+going (rule 2).
 
-**In plain words, new since the last update (part B, "your own files", FR-15):**
-- **Big old files, duplicates and folders left by uninstalled apps** can now be cleaned. In the review every file has
-  its own tick box and **none is ticked** by Cetox; you tick what should go.
-- **Duplicates (Q45 A):** the copy in Documents, Pictures, Music or Videos is marked "stays" (else the oldest).
-  "Keep this one" on another copy switches which one stays. Cetox refuses to remove a copy that is meant to stay, and
-  skips a duplicate if the copy that stays has disappeared in the meantime.
-- **Leftover folders (Q46 A):** one tick box on the folder ticks all its files; they go to the holding area (kept at
-  least 30 days) or the Recycle Bin. "Delete permanently" is switched off for them.
-- **Your personal folders** (Documents, Pictures, …) are touched only for a file you ticked yourself; OneDrive,
-  Windows and program folders never.
-- **New Teams:** its web cache is a Safe place (like a browser cache; sign-in and chats stay). Classic Teams stays
-  "Check first".
+**In plain words, new since the last update:**
+- **Windows' own leftovers (part C, FR-16).** Windows' temporary files, Windows Update downloads, the update sharing
+  cache and memory dumps can now be cleaned. Cetox asks Windows for administrator rights (Windows' own prompt; Cetox
+  never sees a password): once to list the files (a normal account may not even look inside), once to delete exactly
+  the approved list. The helper is Cetox's own program file; it checks that the list is the one you approved and that
+  every file is in a fixed list built into Cetox. These files are only **deleted for good** (as Windows' own Disk
+  Cleanup does): moving Windows' files elsewhere first could be misused to reach other files.
+- **Without administrator rights:** a **report for IT** with a Copy button instead of a prompt.
+- **Windows.old (Q47 A):** explained, with a button that opens Windows' own storage settings.
+- **Startup apps for everyone on the PC:** can now be turned off and on too (one prompt for all of them).
+- **Leftovers of uninstalled programs in Program Files (Q46 A):** a strict search (nothing Windows still uses, no
+  installed name, untouched half a year, at least 100 MB); ticked folder by folder; **Recycle Bin only**.
+- **Old drivers:** driver versions that a newer version replaced and no device uses; ticked one by one; removed with
+  Windows' own call. CI cannot remove real drivers safely, so this is a step for your test.
+- **Windows settings (part D, Q48):** a new page with four cards. **Animations** and **tips** switch with one click
+  and Undo. **Power mode** and **background permission per app** show their state and open Windows' own page,
+  because Windows offers other programs no documented way to change them (our rule L-01). See Q51.
 ## Done since last update
-- Part B built with tests (unit, Windows, and a screen test in a sandbox: tick, "Keep this one", leftover folder,
-  holding area, restore). The screen test found one real bug before merging: after "Keep this one", the former kept
-  copy carried the other copy's time and was skipped as "changed" (safe, but wrong). Fixed and green.
+- Part C (3 steps) and part D: built with tests and merged. The real Cetox program file was tested as the helper on
+  the CI machine: a changed list, a file outside the fixed list, a link inside Windows' temporary folder, a missing
+  log line (all refused, nothing touched), then a good list (deleted). Screen tests cover the whole flow.
 ## Changes on GitHub
-- New branch `v0.9-yourfiles` (merged into `v0.9` at `08d6264`); new branch `v0.9-admin` (part C, not pushed yet).
+- New branches `v0.9-admin` and `v0.9-switches` (merged into `v0.9` at `5b574e1` and `11a81e8`).
 - `sessions`: this status. No releases, tags or visibility changes.
 ## Needs the owner
-Nothing right now.
+**Q51 (proposed). Power mode and background permission per app (Q48 items 3 and 4).** Windows gives other programs no
+documented way to change these two; only its own Settings can.
+- **A (recommended):** Cetox shows the state and opens Windows' own page at the right place (built). Cost: one more
+  click for you; nothing can break with a Windows update.
+- **B:** Cetox changes them itself the undocumented way. Cost: against our rule L-01; may stop working or misbehave
+  after a Windows update; antivirus programs may find it suspicious.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
@@ -47,7 +57,7 @@ Nothing right now.
 - [x] 2026-12-13 28. About text replaced; old note removed (merged into `v0.9`)
 - [x] 2026-12-13 29. `LICENSE.md`: notice + official PolyForm Shield 1.0.0 text; README "source available" (merged)
 - [ ] 2026-12-13 30. Website screenshots: when the 0.9.0 screens are final
-- [x] 2026-12-13 33. Keep going until 0.9.0 is handed over: doing so (B merged, C in progress)
+- [x] 2026-12-13 33. Keep going until 0.9.0 is handed over: doing so (B, C, D merged; review running)
 - [x] 2026-12-13 31. Q44–Q49 all A: in the plan; Q49 built and merged, Q44 built (branch), Q45–Q48 in parts B–D
 - [x] 2026-12-13 32. Q50: no signature; plan and SECURITY.md updated (merged)
 
