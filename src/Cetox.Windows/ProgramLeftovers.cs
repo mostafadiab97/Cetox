@@ -75,7 +75,7 @@ public static class ProgramLeftovers
     [
         new("S-1-5-18"),     // SYSTEM
         new("S-1-5-32-544"), // Administrators
-        new("S-1-5-80-956008885-3159402624-1218217935-1785467706-2316436413"), // TrustedInstaller
+        new("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"), // TrustedInstaller
     ];
 
     private const System.Security.AccessControl.FileSystemRights Changing =
