@@ -2,6 +2,12 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-14, 14:20 — 0.9.0 being published
+
+- [ ] **36. The owner said yes (14:13); the Project Lead merged `v0.9` into `main` (`39ce351`, only
+  `docs/design/decisions.md` differs).** CI builds it; the release job waits for the owner's approval in the
+  `release` environment. Do not publish again. Next for you: item 35 (Example PC pictures).
+
 ## 2026-12-14, 14:15 — answers Q51, Q52 (D-054, D-055)
 
 - [ ] **34. Q51 A (D-054):** keep what you built (show the state, open Windows' page).

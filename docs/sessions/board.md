@@ -15,5 +15,5 @@ Updated: 2026-12-13, 14:55
 
 ## Current versions
 
-- Released: 0.5.1 (2026-12-12). Next: 0.9.0 (0.6–0.9 together, D-046), with the approval click before release.
+- Released: 0.9.0 (2026-12-14, after the owner's approval click). Earlier: 0.5.1. Next: Example PC pictures, website.
 - Website: published only after clean screenshots and the licence file (owner, 2026-12-12).
