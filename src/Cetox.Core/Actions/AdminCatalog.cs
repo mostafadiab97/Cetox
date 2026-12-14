@@ -38,7 +38,7 @@ public static class AdminCatalog
         "Dell", "HP", "Lenovo", "ASUS", "Java", "Git", "nodejs", "PowerShell", "Docker",
     };
 
-    public static bool Has(string placeId) => placeId == ProgramLeftovers || Places.Any(p => p.Id == placeId);
+    public static bool Has(string placeId) => placeId is ProgramLeftovers or OldDrivers.PlaceId || Places.Any(p => p.Id == placeId);
 
     /// <summary>
     /// Whether a folder directly in Program Files could be left over from an uninstalled app: not Windows' own or a

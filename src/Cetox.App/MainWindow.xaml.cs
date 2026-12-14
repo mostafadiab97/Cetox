@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         NavHeader(TabCleanup, "IconClean", t.NavCleanup);
         NavHeader(TabStartup, "IconPower", t.NavStartup);
         NavHeader(TabRunning, "IconPulse", t.NavRunning);
+        NavHeader(TabWindows, "IconSliders", t.NavWindows);
         NavHeader(TabStatus, "IconShield", t.NavStatus);
         NavHeader(TabReport, "IconReport", t.NavReport);
         NavHeader(TabAbout, "IconInfo", t.NavAbout);
@@ -70,6 +71,7 @@ public partial class MainWindow : Window
         if (e.Source != Nav) return;
         if (Nav.SelectedItem == TabStartup) Startup.LoadOnce();
         else if (Nav.SelectedItem == TabRunning) Running.LoadOnce();
+        else if (Nav.SelectedItem == TabWindows) WindowsSettings.LoadOnce();
         else if (Nav.SelectedItem == TabStatus) Status.LoadOnce();
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
     }

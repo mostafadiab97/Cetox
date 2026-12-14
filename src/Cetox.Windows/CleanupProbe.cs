@@ -44,6 +44,7 @@ public static class CleanupProbe
                     CleanupCatalog.Duplicates => Duplicates(loc, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
                     AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
+                    OldDrivers.PlaceId => OldDriverItem(loc),
                     _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value),
                 };
             }
@@ -165,6 +166,12 @@ public static class CleanupProbe
     {
         var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], InstalledNames(), LeftoverMin, LeftoverUntouched, now, cancel);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
+    }
+
+    private static CleanupItem OldDriverItem(CleanupLocation loc)
+    {
+        var old = DriverStore.Old();
+        return new CleanupItem(loc, old.Sum(p => p.Size), old.Count, old.Take(20).Select(p => new CleanupEntry($"{p.Original} ({p.Provider}, {p.Inf})", p.Size)).ToList());
     }
 
     private static CleanupItem ProgramLeftoverItem(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)

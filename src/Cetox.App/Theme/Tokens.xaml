@@ -38,6 +38,7 @@
   <Geometry x:Key="IconHome">M3,11 L12,4 L21,11 L21,20 L15,20 L15,14 L9,14 L9,20 L3,20 Z</Geometry>
   <Geometry x:Key="IconDisk">M4,6 A8,3 0 1 0 20,6 A8,3 0 1 0 4,6 M4,6 L4,18 A8,3 0 0 0 20,18 L20,6</Geometry>
   <Geometry x:Key="IconPower">M12,3 L12,12 M6.3,7.3 A8,8 0 1 0 17.7,7.3</Geometry>
+  <Geometry x:Key="IconSliders">M4,7 L20,7 M4,17 L20,17 M9,4 L9,10 M15,14 L15,20</Geometry>
   <Geometry x:Key="IconPulse">M3,12 L7,12 L10,4 L14,20 L17,12 L21,12</Geometry>
   <Geometry x:Key="IconShield">M12,3 L20,6 L20,12 C20,17 16.5,20 12,21 C7.5,20 4,17 4,12 L4,6 Z</Geometry>
   <Geometry x:Key="IconReport">M7,3 L14,3 L19,8 L19,21 L7,21 Z M14,3 L14,8 L19,8 M10,13 L16,13 M10,17 L16,17</Geometry>

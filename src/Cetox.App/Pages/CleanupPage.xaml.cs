@@ -121,6 +121,7 @@ public partial class CleanupPage : UserControl
     private bool _keptCopyTicked;
     private bool _adminReview;
     private bool _adminLeftovers; // Program Files leftovers: ticked one by one, Recycle Bin only
+    private bool _adminDrivers;   // old drivers: ticked one by one, removed with Windows' own call
     private Preselection? _preselect;
     private BatchResult? _lastResult;
     private string _windowsDrive = "C:";
@@ -302,7 +303,7 @@ public partial class CleanupPage : UserControl
         var places = _rows.Where(r => r.Ticked && r.CanTick).Select(r => r.Item.Location).ToList();
         if (places.Count == 0) return;
         var admin = places.Where(p => AdminCatalog.Has(p.Id)).ToList();
-        var kinds = places.Select(p => p.Id == AdminCatalog.ProgramLeftovers ? 2 : AdminCatalog.Has(p.Id) ? 1 : 0).Distinct().Count();
+        var kinds = places.Select(p => p.Id == OldDrivers.PlaceId ? 3 : p.Id == AdminCatalog.ProgramLeftovers ? 2 : AdminCatalog.Has(p.Id) ? 1 : 0).Distinct().Count();
         if (kinds > 1)
         {
             TickedText.Text = t.AdminSeparate; // one prompt per batch: Windows' places are a batch of their own
@@ -310,6 +311,7 @@ public partial class CleanupPage : UserControl
         }
         _adminReview = admin.Count > 0;
         _adminLeftovers = false;
+        _adminDrivers = false;
         if (_adminReview)
         {
             await ReviewAdmin(t, admin);
@@ -458,6 +460,11 @@ public partial class CleanupPage : UserControl
             ReviewList.ItemsSource = AdminReport(t, places).Select(l => new ReviewRow(l)).ToList();
             return;
         }
+        if (places.Any(p => p.Id == OldDrivers.PlaceId))
+        {
+            await ReviewDrivers(t, mine);
+            return;
+        }
         ShowReview(state: "listing");
         ReviewSummary.Text = t.AdminListing;
         var found = await AdminBridge.ListAsync(CancellationToken.None);
@@ -489,6 +496,45 @@ public partial class CleanupPage : UserControl
         WayRecycle.IsChecked = _adminLeftovers;
         WayPermanent.IsChecked = !_adminLeftovers; // the only way for each kind (AdminProtocol.Check)
         WhyText.Text = _adminLeftovers ? t.AdminLeftoversWhy : t.AdminWayWhy;
+        WhyText.Visibility = Visibility.Visible;
+        _filling = false;
+        ShowReview(state: "review");
+        Recompute();
+    }
+
+    /// <summary>Old drivers: Windows' driver store can be read without rights; each package gets its own tick box.</summary>
+    private async Task ReviewDrivers(TextSet t, int mine)
+    {
+        _adminDrivers = true;
+        ShowReview(state: "listing");
+        ReviewSummary.Text = t.ReviewListing;
+        IReadOnlyList<DriverPackage> old;
+        try { old = await Task.Run(DriverStore.Old); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
+            return;
+        }
+        if (mine != _review) return;
+        if (old.Count == 0)
+        {
+            ReviewSummary.Text = t.ReviewNothing;
+            ShowReview(state: "empty");
+            return;
+        }
+        var infFolder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF");
+        var rows = new List<ReviewRow> { new(PlaceName(t, OldDrivers.PlaceId)) };
+        rows.AddRange(old.Select(p => new ReviewRow("   " + t.DriverLine(SizeFormat.Bytes(p.Size), p.Original, p.Provider,
+                p.Date == DateTime.MinValue ? "?" : p.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), p.Inf),
+            new PlannedFile(Path.Join(infFolder, p.Inf), p.Size, p.Date, OldDrivers.PlaceId, infFolder, UserChose: true))));
+        _choices = rows.Where(r => r.Choosable).ToList();
+        ReviewList.ItemsSource = rows;
+        _filling = true;
+        WayHolding.IsEnabled = WayRecycle.IsEnabled = false;
+        WayHolding.IsChecked = WayRecycle.IsChecked = false;
+        WayPermanent.IsEnabled = true;
+        WayPermanent.IsChecked = true;
+        WhyText.Text = t.DriversWhy;
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
@@ -635,7 +681,7 @@ public partial class CleanupPage : UserControl
         }
         if (_adminReview)
         {
-            ActButton.Content = _adminLeftovers ? t.ActAdminRecycle(size) : t.ActAdmin(size);
+            ActButton.Content = _adminDrivers ? t.ActDrivers(_planned.Count) : _adminLeftovers ? t.ActAdminRecycle(size) : t.ActAdmin(size);
             ActButton.IsEnabled = ChosenWay == (_adminLeftovers ? RemoveWay.RecycleBin : RemoveWay.Permanent);
             return;
         }
@@ -801,9 +847,19 @@ public partial class CleanupPage : UserControl
         WorkText.Text = t.AdminWaiting;
         App.State.Busy++;
         AdminBridge.BatchRun run;
+        var restart = false;
         try
         {
-            run = await AdminBridge.RunAsync(plan, App.State.ActionLog, CancellationToken.None);
+            if (_adminDrivers)
+            {
+                var (outcomes, problem) = await AdminBridge.DriversAsync(_planned.Select(f => Path.GetFileName(f.Path)).ToList(), App.State.ActionLog, CancellationToken.None);
+                restart = outcomes?.Any(o => o.NeedsRestart) == true;
+                run = outcomes is null ? new AdminBridge.BatchRun(null, problem) : new AdminBridge.BatchRun(new BatchResult(plan.Id, plan.Way,
+                    _planned.Select(f => outcomes.FirstOrDefault(o => o.Inf.Equals(Path.GetFileName(f.Path), StringComparison.OrdinalIgnoreCase)) is { } o
+                        ? new FileResult(f.Path, f.Size, o.Done ? Outcome.Done : Outcome.Failed, o.Why)
+                        : new FileResult(f.Path, f.Size, Outcome.Failed, problem ?? "unknown")).ToList(), Started: true, LogComplete: true), problem);
+            }
+            else run = await AdminBridge.RunAsync(plan, App.State.ActionLog, CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -816,6 +872,7 @@ public partial class CleanupPage : UserControl
         }
         var notStarted = run.Result is not null ? null : run.Problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
+        if (restart) extra.Add(t.DriversRestart);
         _lastResult = run.Result;
         ShowResult(t, plan, run.Result, notStarted, freeBefore, extra);
         App.State.NotifyHolding();
