@@ -128,3 +128,32 @@ public sealed class ProgramLeftoverTests
         Assert.NotNull(AdminProtocol.Check(mixed, AdminProtocol.Hash(mixed), Tokens, Now, out _, () => found));
     }
 }
+
+/// <summary>Old drivers (0.9 plan section 6): only replaced packages that no device uses; never the newest.</summary>
+public sealed class OldDriverTests
+{
+    private static DriverPackage P(string inf, string original, int year, string version = "1.0", string provider = "Acme", string cls = "Display") =>
+        new(inf, original, provider, cls, new DateTime(year, 1, 1), Version.Parse(version), 1000);
+
+    [Fact]
+    public void Replaced_unused_packages_are_offered_and_the_newest_or_used_ones_never()
+    {
+        var packages = new[]
+        {
+            P("oem1.inf", "gpu.inf", 2022), P("oem2.inf", "gpu.inf", 2023), P("oem3.inf", "gpu.inf", 2024), // two old, one new
+            P("oem4.inf", "net.inf", 2020),                                                           // only one: kept
+            P("oem5.inf", "gpu.inf", 2021, provider: "Other"),                                        // another provider
+            P("oem6.inf", "audio.inf", 2024, "2.0"), P("oem7.inf", "audio.inf", 2024, "2.0"),         // same version twice
+        };
+        var offered = OldDrivers.Candidates(packages, inUse: ["oem2.inf"]).Select(p => p.Inf).ToList();
+        Assert.Equal(["oem1.inf"], offered); // oem2 is used by a device; oem3 is the newest; oem6/7 are equal
+    }
+
+    [Theory]
+    [InlineData("oem12.inf", true)]
+    [InlineData("OEM3.INF", true)]
+    [InlineData(@"..\oem1.inf", false)]
+    [InlineData("nvlddmkm.inf", false)]
+    [InlineData(@"C:\Windows\INF\oem1.inf", false)]
+    public void Only_published_names_are_accepted(string inf, bool ok) => Assert.Equal(ok, OldDrivers.IsPublishedName(inf));
+}

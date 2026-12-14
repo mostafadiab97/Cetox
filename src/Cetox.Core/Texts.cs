@@ -332,6 +332,10 @@ public sealed record TextSet
     public required Func<string, string> AdminFailed { get; init; }
     public required string AdminWayWhy { get; init; }
     public required string AdminLeftoversWhy { get; init; }
+    public required string DriversWhy { get; init; }
+    public required Func<int, string> ActDrivers { get; init; }
+    public required string DriversRestart { get; init; }
+    public required Func<string, string, string, string, string, string> DriverLine { get; init; }
     public required Func<string, string> ActAdminRecycle { get; init; }
     public required Func<string, string> ActAdmin { get; init; }
     public required string AdminWaiting { get; init; }
@@ -865,6 +869,7 @@ public static class Texts
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
             ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade. Windows removes it by itself after a while; Windows' own Temporary files page can remove it now (\"Previous Windows installation(s)\").", "Going back to the older Windows is no longer possible."),
+            [Cetox.Core.Actions.OldDrivers.PlaceId] = new("Old drivers", "Driver versions that a newer version of the same driver has replaced and that no device uses. Windows keeps the newest.", "Nothing for your devices; going back to that old version is no longer possible. Only an administrator can remove them."),
             [Cetox.Core.Actions.AdminCatalog.ProgramLeftovers] = new("Leftovers of uninstalled programs (Program Files)", "Folders in Program Files that no installed program uses any more, unchanged for half a year. A guess: check each folder.", "If a folder still belonged to something, it can be put back from the Recycle Bin. Only an administrator can move them."),
             ["delivery-optimization"] = new("Windows update sharing cache", "Update pieces Windows keeps to share with other PCs (Delivery Optimization).", "Nothing; Windows downloads again what it needs. Only an administrator can remove them."),
             ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
@@ -899,6 +904,10 @@ public static class Texts
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
         ReviewTickSome = "Tick the files you want to remove.",
         AdminSeparate = "Places that need administrator rights are cleaned on their own: Windows' own files in one step, program leftovers in another. Untick the others, then review again.",
+        DriversWhy = "Old drivers are removed with Windows' own call, one package at a time; Windows keeps the newer version.",
+        ActDrivers = n => $"Remove {n} old driver{(n == 1 ? "" : "s")} (Windows will ask)",
+        DriversRestart = "Windows asks for a restart to finish removing some drivers.",
+        DriverLine = (size, name, provider, date, inf) => $"{size,10}   {name} · {provider} · {date} ({inf})",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => $"Move {size} to the Recycle Bin (Windows will ask)",
         AdminListing = "Windows asks for administrator rights to list these files. Cetox never sees a password.",

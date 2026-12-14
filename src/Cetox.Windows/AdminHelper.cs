@@ -19,10 +19,10 @@ namespace Cetox.Windows;
 /// </summary>
 public static class AdminHelper
 {
-    public const string ListArg = "--admin-list", BatchArg = "--admin-batch", StartupArg = "--admin-startup";
+    public const string ListArg = "--admin-list", BatchArg = "--admin-batch", StartupArg = "--admin-startup", DriversArg = "--admin-drivers";
 
     /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line.</summary>
-    public static bool Wants(string[] args) => args.Length > 0 && args[0] is ListArg or BatchArg or StartupArg;
+    public static bool Wants(string[] args) => args.Length > 0 && args[0] is ListArg or BatchArg or StartupArg or DriversArg;
 
     private static readonly System.Text.RegularExpressions.Regex PipeName = new("^cetox-admin-[0-9a-f]{32}$");
     private static readonly System.Text.RegularExpressions.Regex Sha = new("^[0-9a-f]{64}$");
@@ -57,6 +57,18 @@ public static class AdminHelper
             byte[] bytes;
             try { bytes = first is { T: "plan", Data: { } data } ? Convert.FromBase64String(data) : []; }
             catch (FormatException) { bytes = []; }
+            if (args[0] == DriversArg)
+            {
+                var outcome = Drivers(bytes, args[2], new PipeLog(reader, writer), now, out var refusal);
+                if (refusal is not null)
+                {
+                    Send("refused", refusal);
+                    return 3;
+                }
+                Send("result", System.Text.Json.JsonSerializer.Serialize(outcome));
+                Send("done");
+                return 0;
+            }
             if (args[0] == StartupArg)
             {
                 var outcome = Startup(bytes, args[2], new PipeLog(reader, writer), now, out var refusal);
@@ -105,6 +117,20 @@ public static class AdminHelper
         }
         return StartupSwitch.Apply(items, job.On, log, now, localMachine: Microsoft.Win32.Registry.LocalMachine)
             .Select(x => new Cetox.Core.Startup.StartupOutcome(x.Item.Key!, x.Item.Source, x.Item.Wow32, x.Done, x.Why)).ToList();
+    }
+
+    /// <summary>Old drivers: the approved list of published names, checked against its hash; each must be an old driver
+    /// on this PC now (replaced and used by no device, found again here); the log line first; then Windows' own call.</summary>
+    private static IReadOnlyList<OldDrivers.Outcome> Drivers(byte[] bytes, string hash, IActionLog log, DateTimeOffset now, out string? refusal)
+    {
+        refusal = null;
+        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = "the plan was changed after your approval"; return []; }
+        if (AdminProtocol.From<List<string>>(bytes) is not { Count: > 0 } infs || !infs.All(OldDrivers.IsPublishedName)) { refusal = "the plan could not be read"; return []; }
+        var old = DriverStore.Old().Select(p => p.Inf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (infs.FirstOrDefault(i => !old.Contains(i)) is { } stranger) { refusal = $"{stranger} is not an old driver on this PC"; return []; }
+        if (!log.Append(ActionLogFormat.Note("driver-remove", "drivers-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), now, infs)))
+            return infs.Select(i => new OldDrivers.Outcome(i, false, "log", false)).ToList();
+        return infs.Select(i => DriverStore.Remove(i, out var restart) is { } why ? new OldDrivers.Outcome(i, false, why, false) : new OldDrivers.Outcome(i, true, null, restart)).ToList();
     }
 
     public static bool IsElevated()
@@ -245,6 +271,39 @@ public static class AdminBridge
         }, cancel);
         return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
     }, cancel);
+
+    /// <summary>Old drivers removed through the helper (one prompt); its log line is written here first.</summary>
+    public static Task<(IReadOnlyList<OldDrivers.Outcome>? Outcomes, string? Problem)> DriversAsync(IReadOnlyList<string> infs, IActionLog log, CancellationToken cancel) =>
+        Task.Run(async () =>
+        {
+            var bytes = AdminProtocol.Bytes(infs.ToList());
+            IReadOnlyList<OldDrivers.Outcome>? outcomes = null;
+            var problem = await Session([AdminHelper.DriversArg, "{pipe}", AdminProtocol.Hash(bytes)], async (reader, writer) =>
+            {
+                await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message("plan", Convert.ToBase64String(bytes))));
+                while (await reader.ReadLineAsync(CancellationToken.None) is { } text)
+                {
+                    var m = AdminProtocol.Read(text);
+                    switch (m?.T)
+                    {
+                        case "log" when m.Data is { } line:
+                            var ok = ActionLogFormat.Parse([line]).FirstOrDefault() is { Type: "driver-remove" } && log.Append(line);
+                            await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message(ok ? "ok" : "no")));
+                            break;
+                        case "result" when m.Data is { } json:
+                            try { outcomes = System.Text.Json.JsonSerializer.Deserialize<List<OldDrivers.Outcome>>(json); }
+                            catch (System.Text.Json.JsonException) { }
+                            break;
+                        case "refused":
+                            return m.Data ?? "refused";
+                        case "done":
+                            return null;
+                    }
+                }
+                return "the administrator helper stopped";
+            }, cancel);
+            return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
+        }, cancel);
 
     /// <summary>One prompt, one helper, one pipe. Returns null when the talk ended well, otherwise the problem.</summary>
     private static async Task<string?> Session(string[] args, Func<StreamReader, StreamWriter, Task<string?>> talk, CancellationToken cancel)

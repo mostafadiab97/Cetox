@@ -69,7 +69,7 @@ public partial class WindowsPage : UserControl
         {
             SwitchId.PowerMode => t.OpenPowerSettings,
             SwitchId.BackgroundApps => t.OpenAppsSettings,
-            _ when s.CanChange && s.On is { } on => on ? t.SwitchTurnOff : t.SwitchTurnOn,
+            _ when s.CanChange && s.On is { } isOn => isOn ? t.SwitchTurnOff : t.SwitchTurnOn,
             _ => null,
         };
         return new Card
