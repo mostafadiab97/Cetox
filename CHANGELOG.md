@@ -2,6 +2,58 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.9.0 — Startup and background, deeper cleanup, admin actions, Windows settings (0.6–0.9 together, D-046)
+
+Owner's feedback on 0.5.1: all 5 steps passed. Notes from that test (inbox 26, 27): the log should be copyable and
+scroll; "cannot find the file" lines; "Windows refused 74"; the hand over clickable controls.
+
+**Safer updates (first, D-048):**
+- Checking never downloads. Only **Update and restart** downloads and installs, after it shows the release notes. A version that
+  is not newer than yours asks its own question. Cetox has no update signature of its own (D-053); see
+  `docs/SECURITY.md`.
+
+**Your notes of the 0.5.1 test:**
+- **Show log** can be copied and scrolls. Files that were already gone when Cetox reached them say so ("already gone")
+  instead of an error.
+- **Long paths:** paths of 248 characters or more are handled the way Windows needs; this was the likely cause of
+  "Windows refused 74".
+- **The hand** shows over buttons, tick boxes and links, never over empty space (D-051); tested inside Cetox on every
+  page.
+
+**Startup apps and heavy apps (0.6, FR-14):**
+- Tick startup apps → **Turn off at startup** or **Turn on**, with **Undo**. Cetox uses Windows' own switch (the one in
+  Settings → Apps → Startup), so you can also undo it there. Entries for everyone on the PC ask Windows for
+  administrator rights once.
+- **Close** on apps with a window, exactly like clicking their X; never by force (Q44 A). **Start again** afterwards.
+
+**Deeper cleanup (0.7, FR-15):**
+- **Big old files, duplicates and folders of uninstalled apps.** In the review every file has its own tick box and none
+  is ticked by Cetox.
+- **Duplicates (Q45 A):** the copy in Documents, Pictures, Music or Videos stays (else the oldest); **Keep this one**
+  switches it. A copy that is meant to stay is never removed.
+- **Folders of uninstalled apps (Q46 A):** holding area (kept at least 30 days) or Recycle Bin, never straight to
+  permanent deletion.
+- **Temp folders of running tools (Q49 A):** a sub-folder that changed in the last day, or is named after a running
+  program, is left alone as a whole.
+- **New Teams** web cache is a Safe place.
+
+**Admin actions (0.8, FR-16):**
+- **Windows' own leftovers** (Windows temp, Windows Update downloads, update sharing cache, memory dumps): Windows'
+  own prompt lists them, a second prompt deletes exactly the approved list. Deleted for good only, as Windows' Disk
+  Cleanup does. The helper is Cetox's own program file; it accepts only the list you approved and only places in a
+  fixed list built into Cetox, and it writes nothing to disk itself.
+- **Leftovers of uninstalled programs in Program Files:** strict search, ticked folder by folder, Recycle Bin only.
+- **Old drivers:** versions a newer one replaced and no device uses; removed with Windows' own call.
+- **Without administrator rights:** a **report for IT** with a Copy button.
+- **Windows.old (Q47 A):** explained, with a button to Windows' own storage settings.
+
+**Windows settings (0.9, FR-17, Q48):**
+- New page with four cards: **Animations** and **tips and suggestions** switch with one click and Undo; **power mode**
+  and **background permission per app** show their state and open Windows' own page (Windows has no documented way for
+  other programs to change them). A setting set by your organization says so and has no button.
+
+**Licence and texts:** `LICENSE.md` with PolyForm Shield 1.0.0 (source available, not open source); new About text.
+
 ## 0.5.1 — Crash fix and the notes of the 0.5.0 test (2026-12-12)
 
 Owner's feedback on 0.5.0: all 10 steps passed; Cetox closed by itself after "Remove for good" in the holding area
