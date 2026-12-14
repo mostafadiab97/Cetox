@@ -451,6 +451,9 @@ public partial class CleanupPage : UserControl
         _choices = [];
         _safe = [];
         _planned = [];
+        DriveRow.Visibility = Visibility.Collapsed; // nothing of a previous normal review stays on screen (review 0.9, 12)
+        AppsOpen.Visibility = Visibility.Collapsed;
+        LeftoversNote.Visibility = Visibility.Collapsed;
         ReviewHeading.Text = t.ReviewHeading;
         ReviewList.ItemsSource = null;
         if (!AdminBridge.CanElevate())
@@ -491,11 +494,14 @@ public partial class CleanupPage : UserControl
         _filling = true;
         WayHolding.IsEnabled = false;
         WayHolding.IsChecked = false;
-        WayRecycle.IsEnabled = _adminLeftovers;
+        // Leftovers go only to the Recycle Bin, so it must have room (review 0.9, 3); the helper checks again.
+        var binFits = !_adminLeftovers || files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
+            .All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size)));
+        WayRecycle.IsEnabled = _adminLeftovers && binFits;
         WayPermanent.IsEnabled = !_adminLeftovers;
-        WayRecycle.IsChecked = _adminLeftovers;
+        WayRecycle.IsChecked = _adminLeftovers && binFits;
         WayPermanent.IsChecked = !_adminLeftovers; // the only way for each kind (AdminProtocol.Check)
-        WhyText.Text = _adminLeftovers ? t.AdminLeftoversWhy : t.AdminWayWhy;
+        WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
@@ -548,11 +554,12 @@ public partial class CleanupPage : UserControl
         var tokens = new Dictionary<string, string> { ["Windows"] = Environment.GetFolderPath(Environment.SpecialFolder.Windows) };
         foreach (var place in places)
         {
-            var admin = AdminCatalog.Places.First(p => p.Id == place.Id);
+            var admin = AdminCatalog.Places.FirstOrDefault(p => p.Id == place.Id);
             var item = _rows.FirstOrDefault(r => r.Item.Location.Id == place.Id)?.Item;
             var size = item is { NotReadable: false } ? SizeFormat.Bytes(item.Bytes) : t.SizeNotReadable;
-            lines.Add($"- {PlaceName(t, place.Id)} ({size})" + (admin.OlderThan is null ? "" : $", {t.AdminReportOlder}"));
-            lines.AddRange(admin.Folders.Concat(admin.Files).Select(f => "    " + AdminCatalog.Expand(f, tokens)));
+            lines.Add($"- {PlaceName(t, place.Id)} ({size})" + (admin?.OlderThan is null ? "" : $", {t.AdminReportOlder}"));
+            if (admin is not null) lines.AddRange(admin.Folders.Concat(admin.Files).Select(f => "    " + AdminCatalog.Expand(f, tokens)));
+            else lines.AddRange((item?.Entries ?? []).Select(e => "    " + e.Path)); // old drivers, program leftovers: what the look found
         }
         lines.Add("");
         lines.Add(t.AdminReportHow);
@@ -750,7 +757,7 @@ public partial class CleanupPage : UserControl
         if (ChosenWay is not { } way || _planned.Count == 0 || _keptCopyTicked) return;
         var leftoversTicked = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
         if (leftoversTicked && way == RemoveWay.Permanent) return; // never straight to permanent deletion (Q46 A)
-        if (RememberWay.IsChecked == true || App.State.Settings.Load().RemoveWay is not null)
+        if (!_adminReview && (RememberWay.IsChecked == true || App.State.Settings.Load().RemoveWay is not null)) // review 0.9, 5
         {
             var store = App.State.Settings;
             var settings = store.Load();

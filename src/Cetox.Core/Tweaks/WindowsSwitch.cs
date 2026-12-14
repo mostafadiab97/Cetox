@@ -14,15 +14,17 @@ public sealed record SwitchState(SwitchId Id, bool? On, bool Locked, bool CanCha
 /// <summary>Windows' power modes as Windows reports them (EFFECTIVE_POWER_MODE, documented).</summary>
 public static class PowerModes
 {
-    /// <summary>A plain name for the mode number, or null for one Cetox does not know.</summary>
+    /// <summary>A plain name for the mode number, or null for one Cetox does not know. The numbers are those of the
+    /// original declaration (0 battery saver … 6 mixed reality); the newer "energy saver" names are aliases of 0 and 1
+    /// (review 0.9, 8).</summary>
     public static string? Name(TextSet t, int mode) => mode switch
     {
-        0 or 1 => t.PowerSaver,
-        2 or 3 => t.PowerBetterBattery,
-        4 => t.PowerBalanced,
-        5 or 6 => t.PowerBest,
-        7 => t.PowerGame,
-        8 => t.PowerMixedReality,
+        0 => t.PowerSaver,
+        1 => t.PowerBetterBattery,
+        2 => t.PowerBalanced,
+        3 or 4 => t.PowerBest,
+        5 => t.PowerGame,
+        6 => t.PowerMixedReality,
         _ => null,
     };
 }

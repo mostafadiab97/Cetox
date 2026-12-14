@@ -28,6 +28,9 @@ public interface IFileActions
     /// <summary>Whether a file is there (the copy of a duplicate that stays).</summary>
     bool Exists(string path) => true;
 
+    /// <summary>The size of a file now, or null when not known (used for the copy of a duplicate that stays).</summary>
+    long? SizeOf(string path) => null;
+
     ActResult Delete(PlannedFile file);
 
     ActResult Recycle(PlannedFile file);
@@ -56,6 +59,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
         if (plan.Way == RemoveWay.HoldingArea && string.IsNullOrEmpty(plan.HoldingDrive))
             throw new InvalidOperationException("A holding-area batch needs its drive.");
+        if (plan.Way == RemoveWay.Permanent && plan.Files.Any(f => f.PlaceId is Cleanup.CleanupCatalog.Leftovers or AdminCatalog.ProgramLeftovers))
+            throw new InvalidOperationException("Leftovers of removed programs are never deleted permanently (Q46 A).");
         if (DuplicateRules.RemovesAKeptCopy(plan.Files))
             throw new InvalidOperationException("A plan may never remove a copy that is meant to stay (Q45 A).");
         if (!log.Append(ActionLogFormat.Started(plan, _clock()))) return BatchResult.NotStarted(plan);
@@ -94,6 +99,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         if (guard.Refuse(f) is { } why) return new(f.Path, f.Size, Outcome.SkippedGuard, why);
         if (f.KeepCopy is { } keep && !files.Exists(keep)) // checked again just before acting: one copy always stays
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays is not there any more");
+        if (f.KeepCopy is { } kept && files.SizeOf(kept) is { } keptSize && keptSize != f.Size) // edited since the review (review 0.9, 10)
+            return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays has changed since the review");
         for (var attempt = 0; ; attempt++)
         {
             ActResult r;

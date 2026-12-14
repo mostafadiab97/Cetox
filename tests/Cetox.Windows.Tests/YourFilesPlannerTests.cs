@@ -36,6 +36,7 @@ public sealed class YourFilesPlannerTests : IDisposable
         var docs = Path.Join(_root, "Documents");
         var kept = Make(@"Documents\film.mp4", CleanupProbe.DuplicateMin + 1, daysOld: 1);
         var other = Make(@"Downloads\film.mp4", CleanupProbe.DuplicateMin + 1, daysOld: 9); // older, but not in a main folder
+        File.SetCreationTimeUtc(other, DateTime.UtcNow.AddDays(-2)); // a copy: created after it was last written (review 0.9, 1)
         Directory.CreateDirectory(Tokens["AppData"]);
         Directory.CreateDirectory(Tokens["LocalAppData"]);
         var guard = new SafetyGuard([], [], personal: [docs]);
@@ -44,9 +45,10 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.Equal(other, f.Path);
         Assert.Equal(kept, f.KeepCopy);
         Assert.True(f.UserChose);
+        Assert.True(new FileActions(new ShellRecycleBin()).Unchanged(f), "the planned time matches what the removal checks");
         var group = Assert.Single(r.Groups);
         Assert.Equal(kept, group.Keeper);
-        Assert.Equal(File.GetLastWriteTimeUtc(kept), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
+        Assert.Equal(FileActions.Changed(File.GetLastWriteTimeUtc(kept), File.GetCreationTimeUtc(kept)), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
     }
 
     [Fact]
@@ -73,5 +75,12 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.Equal(new[] { a, b }.Order(), r.Files.Select(f => f.Path).Order());
         Assert.All(r.Files, f => Assert.Equal(Path.Join(Tokens["AppData"], "GoneTool"), f.Root));
         Assert.All(r.Files, f => Assert.True(f.UserChose));
+    }
+
+    [Fact]
+    public void A_folder_that_normal_programs_can_change_is_never_a_program_leftover()
+    {
+        Directory.CreateDirectory(_root); // in the user's temporary folder: the user can change it
+        Assert.False(ProgramLeftovers.AdminOnly(_root));
     }
 }

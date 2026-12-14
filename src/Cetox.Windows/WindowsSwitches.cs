@@ -67,8 +67,12 @@ public static class WindowsSwitches
     public static SwitchState PowerMode()
     {
         int? mode = null;
-        using var got = new ManualResetEventSlim();
-        EffectivePowerModeCallback callback = (m, _) => { mode = m; got.Set(); };
+        var got = new ManualResetEventSlim(); // not disposed: a late callback may still set it (review 0.9, 9)
+        EffectivePowerModeCallback callback = (m, _) =>
+        {
+            try { mode ??= m; got.Set(); }
+            catch (ObjectDisposedException) { } // never let an error escape on Windows' thread
+        };
         try
         {
             if (PowerRegisterForEffectivePowerModeNotifications(EffectivePowerModeV2, callback, IntPtr.Zero, out var handle) == 0)

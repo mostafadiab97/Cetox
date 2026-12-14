@@ -277,6 +277,10 @@ public sealed class RunnerTests
 
         public bool Exists(string path) => !Missing.Contains(path);
 
+        public readonly Dictionary<string, long> Sizes = new(StringComparer.Ordinal);
+
+        public long? SizeOf(string path) => Sizes.TryGetValue(path, out var s) ? s : null;
+
         public ActResult Delete(PlannedFile file) => Act("delete", file);
 
         public ActResult Recycle(PlannedFile file) => Act("recycle", file);
@@ -318,6 +322,29 @@ public sealed class RunnerTests
         var result = runner.Run(plan);
         Assert.All(result.Files, r => Assert.Equal(Outcome.SkippedGuard, r.Outcome));
         Assert.Empty(files.Touched);
+    }
+
+    [Fact]
+    public void A_duplicate_stays_when_the_copy_that_stays_was_edited_meanwhile()
+    {
+        const string keep = @"C:\Users\someone\AppData\Local\Temp\keep.iso";
+        var plan = Plan(1, RemoveWay.Permanent);
+        plan = plan with { Files = [plan.Files[0] with { KeepCopy = keep }] };
+        var (runner, files, _, _) = Make();
+        files.Sizes[keep] = plan.Files[0].Size + 1; // no longer the same file
+        Assert.Equal(Outcome.SkippedGuard, Assert.Single(runner.Run(plan).Files).Outcome);
+        Assert.Empty(files.Touched);
+    }
+
+    [Fact]
+    public void Leftovers_of_removed_programs_are_never_deleted_permanently()
+    {
+        var plan = Plan(1, RemoveWay.Permanent);
+        plan = plan with { Files = [plan.Files[0] with { PlaceId = Cetox.Core.Cleanup.CleanupCatalog.Leftovers }] };
+        var (runner, files, log, _) = Make();
+        Assert.Throws<InvalidOperationException>(() => runner.Run(plan));
+        Assert.Empty(files.Touched);
+        Assert.Empty(log.Lines);
     }
 
     [Fact]

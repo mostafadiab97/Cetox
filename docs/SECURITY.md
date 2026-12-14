@@ -38,6 +38,19 @@ says how releases are made, what the update checks, what it does not check yet, 
 - It sends nothing anywhere. The report and the logs stay on your PC until you copy them yourself.
 - It never removes a file you have not seen listed and approved, and it logs every file it removes.
 
+## The administrator helper (0.9.0)
+
+- Admin actions run in Cetox's own program file, started with Windows' prompt for one job, without a window. It writes
+  nothing to disk itself: it talks to the Cetox window through a private pipe, and the window writes the log.
+- It accepts only the list you approved (its SHA-256 is on its command line) and only places in a fixed list built
+  into Cetox; old drivers, Program Files leftovers and startup entries are looked up again by the helper itself.
+  Windows' own files are deleted through the file handle Cetox checked, so a link swapped in cannot redirect it;
+  Program Files leftovers are offered only when no normal program can change the folder.
+- **Accepted risk:** Cetox installs per user, so its program folder can be changed by any program running as you. A
+  harmful program already running as you could change Cetox's files and wait until you approve Cetox's next Windows
+  prompt. This is true of every program installed per user that asks for administrator rights. Only approve Windows'
+  prompt right after you pressed a Cetox button that says Windows will ask.
+
 ## Reporting a problem
 
 Please report security problems privately via GitHub's **"Report a vulnerability"** button on the repository's

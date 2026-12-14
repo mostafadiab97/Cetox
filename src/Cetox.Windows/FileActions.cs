@@ -56,6 +56,12 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
 
     public bool Exists(string path) => File.Exists(path);
 
+    public long? SizeOf(string path)
+    {
+        try { return new FileInfo(path) is { Exists: true } info ? info.Length : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public ActResult Delete(PlannedFile file)
     {
         using var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _);
