@@ -1,37 +1,28 @@
 # dev — status
-Updated: 2026-12-13, 16:55 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-14 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0 in progress on `v0.9` (green at `c96c620`, run 49118317904: 431 unit, 62 Windows, 10 screen tests).**
-Merged: part 0 (safer updates), part E (your 0.5.1 notes), the About text and licence, part B step 1 (temp folders of
-running tools), and part A (startup apps off and on, closing heavy apps). Next: part B (duplicates, big old files, leftovers, more caches), then C (admin) and D
-(Windows switches). Nothing published.
+**0.9.0 in progress on `v0.9` (green: part B merged at `08d6264`, run 49249432051).** Merged: parts 0, E, A, B and the
+texts/licence. Working now: part C (admin actions) on `v0.9-admin`; then D (Windows switches), review, release files.
+Nothing published. Turn status: keep going (rule 2).
 
-**In plain words, new since the last update:**
-- **Your answers (Q44–Q50)** are in the plan. Q50 (no own signature): dropped from the plan, and `docs/SECURITY.md` now
-  says plainly that there is none and that the GitHub account should keep two-step sign-in on.
-- **About text** (Brand, inbox 28): "Cetox changes nothing without your approval and sends nothing anywhere." The
-  unused old note is removed.
-- **`LICENSE.md`** (inbox 29): our required notice line, then the official PolyForm Shield 1.0.0 text, unchanged
-  (checked byte for byte against the PolyForm project's own file). README: "source available", not "open source".
-- **Temp files of running tools (Q49 A):** a temp sub-folder is left alone as a whole when anything in it changed in
-  the last 24 h, or when it is named after a running program (e.g. `claude-…`). Measuring and the review use the same
-  rule, so the numbers match.
-- **Startup apps** (merged): tick apps → "Turn off at startup (n)" or "Turn on …", with Undo. Cetox uses
-  Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. Entries for all users
-  need admin and wait for part C.
-- **Closing heavy apps (Q44 A)** (merged): "Close" on apps with a window, exactly like clicking their X; never
-  by force. Apps without a window say "No window". After closing: "Start again". Windows' own taskbar and Explorer
-  are never offered. Every app with a window is listed, not only the 40 heaviest.
+**In plain words, new since the last update (part B, "your own files", FR-15):**
+- **Big old files, duplicates and folders left by uninstalled apps** can now be cleaned. In the review every file has
+  its own tick box and **none is ticked** by Cetox; you tick what should go.
+- **Duplicates (Q45 A):** the copy in Documents, Pictures, Music or Videos is marked "stays" (else the oldest).
+  "Keep this one" on another copy switches which one stays. Cetox refuses to remove a copy that is meant to stay, and
+  skips a duplicate if the copy that stays has disappeared in the meantime.
+- **Leftover folders (Q46 A):** one tick box on the folder ticks all its files; they go to the holding area (kept at
+  least 30 days) or the Recycle Bin. "Delete permanently" is switched off for them.
+- **Your personal folders** (Documents, Pictures, …) are touched only for a file you ticked yourself; OneDrive,
+  Windows and program folders never.
+- **New Teams:** its web cache is a Safe place (like a browser cache; sign-in and chats stay). Classic Teams stays
+  "Check first".
 ## Done since last update
-- Branches `v0.9-texts`, `v0.9-deeper` (step 1) and `v0.9-startup`: green and merged into `v0.9`.
-- On the way, CI found real layout problems:
-  - the new Close column was cut off at the right edge of the list, invisible to you too, so it moved next to the
-    app name;
-  - empty notes in rows were flagged by the accessibility check, so they are hidden;
-  - the sandbox test's own temp folders were fresh, so the new rule (rightly) left them alone; the test now dates
-    them back.
+- Part B built with tests (unit, Windows, and a screen test in a sandbox: tick, "Keep this one", leftover folder,
+  holding area, restore). The screen test found one real bug before merging: after "Keep this one", the former kept
+  copy carried the other copy's time and was skipped as "changed" (safe, but wrong). Fixed and green.
 ## Changes on GitHub
-- New branches `v0.9-texts`, `v0.9-startup`, `v0.9-deeper` (from `v0.9`); merges into `v0.9`: `5752860`, `67f182c`, `c96c620`.
+- New branch `v0.9-yourfiles` (merged into `v0.9` at `08d6264`); new branch `v0.9-admin` (part C, not pushed yet).
 - `sessions`: this status. No releases, tags or visibility changes.
 ## Needs the owner
 Nothing right now.
@@ -56,6 +47,7 @@ Nothing right now.
 - [x] 2026-12-13 28. About text replaced; old note removed (merged into `v0.9`)
 - [x] 2026-12-13 29. `LICENSE.md`: notice + official PolyForm Shield 1.0.0 text; README "source available" (merged)
 - [ ] 2026-12-13 30. Website screenshots: when the 0.9.0 screens are final
+- [x] 2026-12-13 33. Keep going until 0.9.0 is handed over: doing so (B merged, C in progress)
 - [x] 2026-12-13 31. Q44–Q49 all A: in the plan; Q49 built and merged, Q44 built (branch), Q45–Q48 in parts B–D
 - [x] 2026-12-13 32. Q50: no signature; plan and SECURITY.md updated (merged)
 
