@@ -33,6 +33,7 @@ public static class ProgramLeftovers
                 {
                     if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0) continue;
                     if (!AdminCatalog.MaybeProgramLeftover(folder, installed, used)) continue;
+                    if (!AdminOnly(folder)) continue; // a folder others can change: a link could be swapped in (review 0.9, 2)
                     var newest = Directory.GetCreationTimeUtc(folder);
                     var driver = false;
                     var (bytes, _, denied) = CleanupMeasurer.Walk(folder, null, null, cancel, (path, _, changed) =>
@@ -47,6 +48,56 @@ public static class ProgramLeftovers
             }
         }
         return list.OrderByDescending(x => x.Item2).ToList();
+    }
+
+    /// <summary>
+    /// Whether only administrators and Windows itself can change the folder and everything below it: no owner and no
+    /// "allow" entry for anyone else with a right to create, delete, rename, write or change permissions. Only then can
+    /// no normal program swap a link in while the helper moves the files to the Recycle Bin by path (review 0.9, 2).
+    /// </summary>
+    public static bool AdminOnly(string folder)
+    {
+        try
+        {
+            if (!AdminOnlyOne(new DirectoryInfo(folder))) return false;
+            foreach (var sub in new DirectoryInfo(folder).EnumerateDirectories("*", new EnumerationOptions
+                         { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = 0 }))
+                if ((sub.Attributes & FileAttributes.ReparsePoint) != 0 || !AdminOnlyOne(sub)) return false;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or InvalidOperationException)
+        {
+            return false; // cannot be checked: not offered
+        }
+    }
+
+    private static readonly System.Security.Principal.SecurityIdentifier[] Trusted =
+    [
+        new("S-1-5-18"),     // SYSTEM
+        new("S-1-5-32-544"), // Administrators
+        new("S-1-5-80-956008885-3159402624-1218217935-1785467706-2316436413"), // TrustedInstaller
+    ];
+
+    private const System.Security.AccessControl.FileSystemRights Changing =
+        System.Security.AccessControl.FileSystemRights.CreateFiles | System.Security.AccessControl.FileSystemRights.CreateDirectories
+        | System.Security.AccessControl.FileSystemRights.Delete | System.Security.AccessControl.FileSystemRights.DeleteSubdirectoriesAndFiles
+        | System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.ChangePermissions
+        | System.Security.AccessControl.FileSystemRights.TakeOwnership;
+
+    private static bool AdminOnlyOne(DirectoryInfo dir)
+    {
+        var acl = dir.GetAccessControl();
+        if (acl.GetOwner(typeof(System.Security.Principal.SecurityIdentifier)) is not System.Security.Principal.SecurityIdentifier owner || !Trusted.Contains(owner))
+            return false;
+        foreach (System.Security.AccessControl.FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)))
+        {
+            if (rule.AccessControlType != System.Security.AccessControl.AccessControlType.Allow) continue;
+            if ((rule.PropagationFlags & System.Security.AccessControl.PropagationFlags.InheritOnly) != 0) continue; // for children only
+            if ((rule.FileSystemRights & Changing) == 0) continue;
+            if (rule.IdentityReference is System.Security.Principal.SecurityIdentifier sid && Trusted.Contains(sid)) continue;
+            return false;
+        }
+        return true;
     }
 
     /// <summary>Every file of the leftover folders, for the review (each folder is its own place root).</summary>

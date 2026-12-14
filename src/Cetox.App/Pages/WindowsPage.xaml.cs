@@ -52,10 +52,21 @@ public partial class WindowsPage : UserControl
         Reload();
     }
 
+    private int _reading;
+
     private async void Reload()
     {
-        var states = await Task.Run(() => new[] { WindowsSwitches.Animations(), WindowsSwitches.Tips(), WindowsSwitches.PowerMode(), WindowsSwitches.BackgroundApps() });
-        Cards.ItemsSource = states.Select(MakeCard).ToList();
+        var mine = ++_reading;
+        try
+        {
+            var states = await Task.Run(() => new[] { WindowsSwitches.Animations(), WindowsSwitches.Tips(), WindowsSwitches.PowerMode(), WindowsSwitches.BackgroundApps() });
+            if (mine != _reading) return; // a newer reading is on its way
+            Cards.ItemsSource = states.Select(MakeCard).ToList();
+        }
+        catch (Exception ex) // never fail silently, never close Cetox
+        {
+            Intro.Text = Texts.Current.SwitchNotChanged(ex.Message);
+        }
     }
 
     private Card MakeCard(SwitchState s)
@@ -99,15 +110,23 @@ public partial class WindowsPage : UserControl
         Change(card.State0.Id, back, undoTo: null);
     }
 
-    private void Change(SwitchId id, bool on, bool? undoTo)
+    private async void Change(SwitchId id, bool on, bool? undoTo)
     {
         var t = Texts.Current;
-        var why = id switch
+        IsEnabled = false; // one change at a time
+        string? why;
+        try
         {
-            SwitchId.Animations => WindowsSwitches.SetAnimations(on, App.State.ActionLog, DateTimeOffset.Now),
-            SwitchId.Tips => WindowsSwitches.SetTips(on, App.State.ActionLog, DateTimeOffset.Now),
-            _ => "unknown",
-        };
+            // Off the window's thread: Windows tells every open window about the change and a hung one could stall it.
+            why = await Task.Run(() => id switch
+            {
+                SwitchId.Animations => WindowsSwitches.SetAnimations(on, App.State.ActionLog, DateTimeOffset.Now),
+                SwitchId.Tips => WindowsSwitches.SetTips(on, App.State.ActionLog, DateTimeOffset.Now),
+                _ => "unknown",
+            });
+        }
+        catch (Exception ex) { why = ex.Message; }
+        finally { IsEnabled = true; }
         if (why is null)
         {
             if (undoTo is { } u) _undo[id] = u;

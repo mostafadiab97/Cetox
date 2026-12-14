@@ -69,7 +69,9 @@ public static class YourFilesPlanner
 
     private static DateTime Changed(string path)
     {
-        try { return File.GetLastWriteTimeUtc(path); }
+        // The same rule as everywhere else: the later of written and created (a copy made today keeps an old write
+        // time); FileActions compares exactly this (review 0.9, 1).
+        try { return FileActions.Changed(File.GetLastWriteTimeUtc(path), File.GetCreationTimeUtc(path)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return DateTime.MaxValue; }
     }
 }

@@ -132,6 +132,17 @@ public sealed class ProgramLeftoverTests
 /// <summary>Old drivers (0.9 plan section 6): only replaced packages that no device uses; never the newest.</summary>
 public sealed class OldDriverTests
 {
+    [Theory]
+    [InlineData(0, "Battery saver")]
+    [InlineData(1, "Best power efficiency")]
+    [InlineData(2, "Balanced")]
+    [InlineData(3, "Best performance")]
+    [InlineData(4, "Best performance")]
+    [InlineData(5, "Game mode")]
+    [InlineData(9, null)]
+    public void Power_modes_are_named_by_the_documented_numbers(int mode, string? name) =>
+        Assert.Equal(name, Cetox.Core.Tweaks.PowerModes.Name(Texts.English, mode));
+
     private static DriverPackage P(string inf, string original, int year, string version = "1.0", string provider = "Acme", string cls = "Display") =>
         new(inf, original, provider, cls, new DateTime(year, 1, 1), Version.Parse(version), 1000);
 

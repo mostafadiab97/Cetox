@@ -332,6 +332,7 @@ public sealed record TextSet
     public required Func<string, string> AdminFailed { get; init; }
     public required string AdminWayWhy { get; init; }
     public required string AdminLeftoversWhy { get; init; }
+    public required string AdminLeftoversNoRoom { get; init; }
     public required string DriversWhy { get; init; }
     public required Func<int, string> ActDrivers { get; init; }
     public required string DriversRestart { get; init; }
@@ -908,6 +909,7 @@ public static class Texts
         ActDrivers = n => $"Remove {n} old driver{(n == 1 ? "" : "s")} (Windows will ask)",
         DriversRestart = "Windows asks for a restart to finish removing some drivers.",
         DriverLine = (size, name, provider, date, inf) => $"{size,10}   {name} · {provider} · {date} ({inf})",
+        AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => $"Move {size} to the Recycle Bin (Windows will ask)",
         AdminListing = "Windows asks for administrator rights to list these files. Cetox never sees a password.",

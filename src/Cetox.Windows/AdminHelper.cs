@@ -31,9 +31,11 @@ public static class AdminHelper
     {
         if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] != ListArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
         if (!IsElevated()) return 4;
+        if (Environment.ProcessPath is not { } self
+            || SafetyGuard.Inside(self, Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\'))) return 5; // never elevated from %TEMP% (L-01)
         try
         {
-            using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut, PipeOptions.None);
+            using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
             pipe.Connect(30_000);
             // Only a pipe made by this same user's Cetox window is answered (.NET's own "current user only" check compares
             // with the elevated token's owner, the Administrators group, so it is done here with the user's SID).
@@ -85,6 +87,14 @@ public static class AdminHelper
                     () => ProgramLeftovers.Find(now).Select(f => f.Folder).ToList()) is { } why)
             {
                 Send("refused", why);
+                return 3;
+            }
+            // Leftovers go to the Recycle Bin only, and only when it can take them without Windows throwing anything away
+            // (review 0.9, 3): otherwise the whole plan is refused, nothing touched.
+            if (plan!.Way == RemoveWay.RecycleBin && plan.Files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
+                    .Any(g => !ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size))))
+            {
+                Send("refused", "the Recycle Bin is too small for these files");
                 return 3;
             }
             // The allow-list above decided which files; the guard still checks each one again just before acting, and
