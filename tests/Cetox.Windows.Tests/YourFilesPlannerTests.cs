@@ -48,7 +48,7 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.True(new FileActions(new ShellRecycleBin()).Unchanged(f), "the planned time matches what the removal checks");
         var group = Assert.Single(r.Groups);
         Assert.Equal(kept, group.Keeper);
-        Assert.Equal(File.GetLastWriteTimeUtc(kept), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
+        Assert.Equal(FileActions.Changed(File.GetLastWriteTimeUtc(kept), File.GetCreationTimeUtc(kept)), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
     }
 
     [Fact]
