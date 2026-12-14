@@ -14,6 +14,13 @@ public static class Program
             .OnBeforeUninstallFastCallback(_ => Cetox.Windows.SignInCheck.Set(false, ""))
             .Run();
 
+        // The administrator helper (FR-16): started by Cetox itself with Windows' prompt; one job, no window, then it ends.
+        if (Cetox.Windows.AdminHelper.Wants(args))
+        {
+            Environment.Exit(Cetox.Windows.AdminHelper.Run(args));
+            return;
+        }
+
         var app = new App();
         app.InitializeComponent();
         app.Run();

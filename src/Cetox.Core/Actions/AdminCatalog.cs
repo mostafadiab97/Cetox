@@ -1,0 +1,209 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Cetox.Core.Actions;
+
+/// <summary>A place only an administrator can clean (FR-16): folders (and single files) under Windows.</summary>
+/// <param name="OlderThan">Only files not changed for this long (Windows' own temporary folder: one day).</param>
+public sealed record AdminPlace(string Id, IReadOnlyList<string> Folders, IReadOnlyList<string> Files, TimeSpan? OlderThan = null);
+
+/// <summary>
+/// The fixed list the administrator helper accepts (0.9 plan, section 6). It is built into the program and never taken
+/// from a plan: the helper refuses a whole plan if a single file in it is not inside one of these places. Paths use the
+/// same tokens as <see cref="Cleanup.CleanupCatalog"/> ({Windows}), always of the real PC (never a test sandbox).
+/// </summary>
+public static class AdminCatalog
+{
+    public static readonly IReadOnlyList<AdminPlace> Places =
+    [
+        new("windows-temp", [@"{Windows}\Temp"], [], OlderThan: TimeSpan.FromDays(1)),
+        new("update-downloads", [@"{Windows}\SoftwareDistribution\Download"], []),
+        new("delivery-optimization", [@"{Windows}\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"], []),
+        new("memory-dumps", [@"{Windows}\Minidump", @"{Windows}\LiveKernelReports"], [@"{Windows}\MEMORY.DMP"]),
+    ];
+
+    /// <summary>Folders in Program Files of apps that are no longer installed (0.9 plan section 6, Q46 A): found again by
+    /// the helper itself before anything is touched, and only ever moved to the Recycle Bin.</summary>
+    public const string ProgramLeftovers = "program-leftovers";
+    public const long ProgramLeftoverMin = 100L << 20;
+    public static readonly TimeSpan ProgramLeftoverUntouched = TimeSpan.FromDays(180);
+
+    /// <summary>Program Files folders that belong to Windows or are shared by many programs: never a leftover.</summary>
+    private static readonly HashSet<string> KeptProgramFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Common Files", "Internet Explorer", "MSBuild", "Reference Assemblies", "dotnet", "WindowsApps", "ModifiableWindowsApps",
+        "Uninstall Information", "PackageManagement", "IIS", "IIS Express", "WindowsPowerShell", "Cetox", "desktop.ini",
+        "Online Services", "Embedded Lockdown Manager", "Application Verifier", "Intel", "NVIDIA Corporation", "AMD", "Realtek",
+        "Dell", "HP", "Lenovo", "ASUS", "Java", "Git", "nodejs", "PowerShell", "Docker",
+    };
+
+    public static bool Has(string placeId) => placeId == ProgramLeftovers || Places.Any(p => p.Id == placeId);
+
+    /// <summary>
+    /// Whether a folder directly in Program Files could be left over from an uninstalled app: not Windows' own or a
+    /// shared folder, its name matched by no installed program or publisher, and no path that Windows still uses (an
+    /// install location, an uninstaller, a service, a running program, a startup entry) inside it or above it.
+    /// </summary>
+    public static bool MaybeProgramLeftover(string folder, IReadOnlyCollection<string> installedNames, IReadOnlyCollection<string> usedPaths)
+    {
+        var trimmed = folder.TrimEnd('\\');
+        var name = trimmed[(trimmed.LastIndexOf('\\') + 1)..]; // Windows paths as text (the same on every test machine)
+        if (KeptProgramFolders.Contains(name) || name.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("Windows", StringComparison.OrdinalIgnoreCase)) return false;
+        var plain = Plain(name);
+        if (plain.Length < 3) return false;
+        if (installedNames.Select(Plain).Where(n => n.Length >= 3).Any(n => n.Contains(plain, StringComparison.Ordinal) || plain.Contains(n, StringComparison.Ordinal)))
+            return false;
+        if (SafetyGuard.Normal(folder) is not { } f) return false;
+        foreach (var used in usedPaths)
+            if (SafetyGuard.Normal(used) is { } u && (string.Equals(u, f, StringComparison.OrdinalIgnoreCase) || SafetyGuard.Inside(u, f) || SafetyGuard.Inside(f, u)))
+                return false;
+        return true;
+    }
+
+    private static string Plain(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+
+    public static string Expand(string pattern, IReadOnlyDictionary<string, string> tokens)
+    {
+        var path = pattern;
+        foreach (var (key, value) in tokens) path = path.Replace("{" + key + "}", value, StringComparison.OrdinalIgnoreCase);
+        return path;
+    }
+
+    /// <summary>
+    /// Every file of the given places, as the administrator helper lists them for the review (the same rules as the
+    /// user's own places: links are not followed; Windows' temporary folder only after a day, and a sub-folder a running
+    /// program still uses is left alone as a whole, Q49 A).
+    /// </summary>
+    public static IReadOnlyList<PlannedFile> List(IEnumerable<string> placeIds, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now,
+        IReadOnlyCollection<string> running, CancellationToken cancel = default)
+    {
+        var list = new List<PlannedFile>();
+        foreach (var place in Places.Where(p => placeIds.Contains(p.Id)))
+        {
+            foreach (var folder in place.Folders.Select(f => Expand(f, tokens)))
+                Cleanup.CleanupMeasurer.Walk(folder, null, place.OlderThan is { } age ? now - age : null, cancel,
+                    (path, size, changed) => list.Add(new PlannedFile(path, size, changed, place.Id, folder)),
+                    skipSubfolder: place.OlderThan is null ? null : sub => Cleanup.TempRules.InUse(sub, now, running));
+            foreach (var file in place.Files.Select(f => Expand(f, tokens)))
+            {
+                try
+                {
+                    var info = new FileInfo(file);
+                    if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0) continue;
+                    var changed = info.LastWriteTimeUtc > info.CreationTimeUtc ? info.LastWriteTimeUtc : info.CreationTimeUtc;
+                    list.Add(new PlannedFile(file, info.Length, changed, place.Id, Parent(file)));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        return list;
+    }
+
+    /// <summary>The folder a single listed file is in (its place's root).</summary>
+    public static string Parent(string path) => path[..path.LastIndexOf('\\')];
+
+    /// <summary>Null when the administrator helper may remove the file; otherwise why the plan is refused.</summary>
+    public static string? Refuse(PlannedFile file, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now)
+    {
+        if (Places.FirstOrDefault(p => p.Id == file.PlaceId) is not { } place) return "not a place of the administrator list";
+        if (SafetyGuard.Normal(file.Path) is not { } path || SafetyGuard.Normal(file.Root) is not { } root) return "not a full, plain Windows path";
+        if (file.KeepCopy is not null || file.UserChose) return "not a Windows place's file";
+        var inFolder = place.Folders.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
+            .Any(f => string.Equals(f, root, StringComparison.OrdinalIgnoreCase) && SafetyGuard.Inside(path, root));
+        var isFile = place.Files.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
+            .Any(f => string.Equals(f, path, StringComparison.OrdinalIgnoreCase) && string.Equals(Parent(f), root, StringComparison.OrdinalIgnoreCase));
+        if (!inFolder && !isFile) return "not inside a place of the administrator list";
+        if (place.OlderThan is { } age && file.ChangedUtc > (now - age).UtcDateTime) return "changed too recently for this place";
+        return null;
+    }
+}
+
+/// <summary>
+/// What Cetox and its administrator helper say to each other through a private pipe (one JSON object per line). The
+/// helper writes nothing to disk itself: its log lines go back through the pipe and Cetox writes them to the user's
+/// log, acknowledging each one before the helper touches a file (no log, no action, L-04).
+/// </summary>
+public static class AdminProtocol
+{
+    /// <param name="T">"plan" (Cetox → helper, Data: the plan as Base64), "log" (helper → Cetox, Data: one log line),
+    /// "ok"/"no" (Cetox → helper: the line was written or not), "list" (helper → Cetox, Data: the files found),
+    /// "refused" (helper → Cetox, Data: why), "done" (helper → Cetox).</param>
+    public sealed record Message(string T, string? Data = null);
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static string Write(Message m) => JsonSerializer.Serialize(m, Json);
+
+    public static Message? Read(string? line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return null;
+        try { return JsonSerializer.Deserialize<Message>(line, Json); }
+        catch (JsonException) { return null; }
+    }
+
+    public static byte[] PlanBytes(CleanupPlan plan) => JsonSerializer.SerializeToUtf8Bytes(plan, Json);
+
+    public static CleanupPlan? PlanFrom(byte[] bytes)
+    {
+        try { return JsonSerializer.Deserialize<CleanupPlan>(bytes, Json); }
+        catch (JsonException) { return null; }
+    }
+
+    public static byte[] Bytes<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, Json);
+
+    public static T? From<T>(byte[] bytes) where T : class
+    {
+        try { return JsonSerializer.Deserialize<T>(bytes, Json); }
+        catch (JsonException) { return null; }
+    }
+
+    public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+    public static string FilesJson(IReadOnlyList<PlannedFile> files) => JsonSerializer.Serialize(files, Json);
+
+    public static IReadOnlyList<PlannedFile>? FilesFrom(string? json)
+    {
+        if (json is null) return null;
+        try { return JsonSerializer.Deserialize<List<PlannedFile>>(json, Json); }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// The plan the helper will run, checked as a whole before any file is touched: the hash Cetox put on the command
+    /// line at the user's approval, confirmed, deleted for good (Windows' own files are never moved to a place the user
+    /// can change, so a link swapped in meanwhile cannot redirect them), and every file inside the administrator list.
+    /// Null when the plan may run; otherwise why it is refused.
+    /// </summary>
+    /// <param name="leftoverFolders">Program Files leftovers as the helper finds them now (asked only for such a plan).</param>
+    public static string? Check(byte[] bytes, string expectedHash, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, out CleanupPlan? plan,
+        Func<IReadOnlyCollection<string>>? leftoverFolders = null)
+    {
+        plan = null;
+        if (!string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase)) return "the plan was changed after your approval";
+        plan = PlanFrom(bytes);
+        if (plan is null) return "the plan could not be read";
+        if (!plan.Confirmed) return "the plan was not confirmed";
+        if (plan.Files.Count == 0) return "the plan is empty";
+        var leftovers = plan.Files.Count(f => f.PlaceId == AdminCatalog.ProgramLeftovers);
+        if (leftovers > 0)
+        {
+            if (leftovers != plan.Files.Count) return "Windows' own places and program leftovers are cleaned in separate steps";
+            if (plan.Way != RemoveWay.RecycleBin || plan.HoldingDrive is not null) return "program leftovers only go to the Recycle Bin";
+            var found = (leftoverFolders?.Invoke() ?? []).Select(SafetyGuard.Normal).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in plan.Files)
+                if (SafetyGuard.Normal(f.Path) is not { } p || SafetyGuard.Normal(f.Root) is not { } r || !found.Contains(r) || !SafetyGuard.Inside(p, r))
+                    return "not inside a leftover folder found on this PC";
+            return null;
+        }
+        if (plan.Way != RemoveWay.Permanent || plan.HoldingDrive is not null) return "Windows' own files are only deleted";
+        foreach (var f in plan.Files)
+            if (AdminCatalog.Refuse(f, tokens, now) is { } why) return why;
+        return null;
+    }
+}

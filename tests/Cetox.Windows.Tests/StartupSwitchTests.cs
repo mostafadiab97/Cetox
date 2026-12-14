@@ -52,6 +52,19 @@ public sealed class StartupSwitchTests : IDisposable
     }
 
     [Fact]
+    public void Entries_for_everyone_change_only_in_the_machine_hive_given_by_the_helper()
+    {
+        using var machine = _hive.CreateSubKey("machine", writable: true); // stands in for HKLM
+        var run64 = Item("ForAll", scope: StartupScope.AllUsers);
+        var run32 = Item("ForAll32", scope: StartupScope.AllUsers) with { Wow32 = true };
+        var results = StartupSwitch.Apply([run64, run32], on: false, _log, Now, _hive, localMachine: machine);
+        Assert.All(results, r => Assert.True(r.Done, r.Why));
+        Assert.False(StartupCommand.IsEnabled(machine.OpenSubKey(StartupProbe.ApprovedRun)?.GetValue("ForAll") as byte[]));
+        Assert.False(StartupCommand.IsEnabled(machine.OpenSubKey(StartupProbe.ApprovedRun32)?.GetValue("ForAll32") as byte[]));
+        Assert.Null(Value(StartupProbe.ApprovedRun, "ForAll")); // never written to this user's part
+    }
+
+    [Fact]
     public void An_unusual_value_and_an_entry_for_everyone_are_left_alone_and_said()
     {
         using (var approved = _hive.CreateSubKey(StartupProbe.ApprovedRun)) approved.SetValue("Odd", new byte[] { 0x09, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, RegistryValueKind.Binary);

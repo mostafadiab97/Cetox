@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
 using Microsoft.Win32;
 
@@ -42,6 +43,7 @@ public static class CleanupProbe
                     CleanupCatalog.BigOldFiles => BigOld(loc, now, cancel),
                     CleanupCatalog.Duplicates => Duplicates(loc, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
+                    AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
                     _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value),
                 };
             }
@@ -163,6 +165,12 @@ public static class CleanupProbe
     {
         var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], InstalledNames(), LeftoverMin, LeftoverUntouched, now, cancel);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
+    }
+
+    private static CleanupItem ProgramLeftoverItem(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)
+    {
+        var found = ProgramLeftovers.Find(now, cancel);
+        return new CleanupItem(loc, found.Sum(f => f.Bytes), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Folder, f.Bytes)).ToList());
     }
 
     /// <summary>Names and publishers of installed programs (both registry views, this user and the PC).</summary>

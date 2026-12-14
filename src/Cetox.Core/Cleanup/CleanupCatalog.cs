@@ -109,9 +109,12 @@ public static class CleanupCatalog
         // Windows: listed for IT (removing needs administrator rights, FR-16)
         new("windows-temp", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\Temp"]),
         new("update-downloads", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\SoftwareDistribution\Download"]),
+        new("delivery-optimization", CleanupGroup.Windows, CleanupRisk.AdminOnly,
+            [@"{Windows}\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"]),
         new("windows-old", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\Windows.old"]),
         new("memory-dumps", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\MEMORY.DMP", @"{Windows}\Minidump", @"{Windows}\LiveKernelReports"]),
         new("hibernation-file", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\hiberfil.sys"]),
+        new(Actions.AdminCatalog.ProgramLeftovers, CleanupGroup.Windows, CleanupRisk.AdminOnly, [], Scanner: Actions.AdminCatalog.ProgramLeftovers),
 
         // Your files: only you can decide
         new(RecycleBin, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: RecycleBin),

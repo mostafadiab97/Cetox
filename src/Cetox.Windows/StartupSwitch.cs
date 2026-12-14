@@ -6,15 +6,18 @@ namespace Cetox.Windows;
 
 /// <summary>
 /// Turns startup apps off and on (FR-14) with Windows' own switch (<see cref="StartupApproval"/>). The log line is
-/// written first; without it nothing changes. Items for all users need administrator rights and are refused here
-/// (they go through the admin prompt). Every item ends with a result; nothing fails silently.
+/// written first; without it nothing changes. Items for all users need administrator rights: they are changed only when
+/// <c>localMachine</c> is given (the administrator helper, after Windows' prompt), otherwise refused with "admin".
+/// Every item ends with a result; nothing fails silently.
 /// </summary>
 public static class StartupSwitch
 {
     public sealed record Result(StartupItem Item, bool Done, string? Why = null);
 
     /// <param name="currentUser">The registry hive of this user (a test hive in tests).</param>
-    public static IReadOnlyList<Result> Apply(IReadOnlyList<StartupItem> items, bool on, IActionLog log, DateTimeOffset now, RegistryKey? currentUser = null)
+    /// <param name="localMachine">The machine-wide hive, given only by the administrator helper.</param>
+    public static IReadOnlyList<Result> Apply(IReadOnlyList<StartupItem> items, bool on, IActionLog log, DateTimeOffset now, RegistryKey? currentUser = null,
+        RegistryKey? localMachine = null)
     {
         currentUser ??= Registry.CurrentUser;
         var batch = "startup-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
@@ -24,12 +27,14 @@ public static class StartupSwitch
         var results = new List<Result>();
         foreach (var item in items)
         {
-            if (item.Scope != StartupScope.ThisUser) { results.Add(new(item, false, "admin")); continue; }
+            var allUsers = item.Scope == StartupScope.AllUsers;
+            if (allUsers && localMachine is null) { results.Add(new(item, false, "admin")); continue; }
             if (item.Key is not { Length: > 0 } key) { results.Add(new(item, false, "unknown")); continue; }
-            var path = item.Source == StartupSource.StartupFolder ? StartupProbe.ApprovedFolder : StartupProbe.ApprovedRun;
+            var path = item.Source == StartupSource.StartupFolder ? StartupProbe.ApprovedFolder
+                : allUsers && item.Wow32 ? StartupProbe.ApprovedRun32 : StartupProbe.ApprovedRun;
             try
             {
-                using var approved = currentUser.CreateSubKey(path, writable: true);
+                using var approved = (allUsers ? localMachine! : currentUser).CreateSubKey(path, writable: true);
                 var next = StartupApproval.Set(approved.GetValue(key) as byte[], on, now.UtcDateTime);
                 if (next is null) { results.Add(new(item, false, "unusual")); continue; }
                 approved.SetValue(key, next, RegistryValueKind.Binary);

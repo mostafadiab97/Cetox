@@ -13,6 +13,7 @@ public partial class StartupPage : UserControl
     private bool _loaded;
     private List<Row> _rows = [];
     private (IReadOnlyList<StartupItem> Items, bool On)? _last;
+    private static readonly bool CanElevate = AdminBridge.CanElevate();
 
     public sealed class Row(StartupItem item, string name, string publisher, string scope, string state, string program)
     {
@@ -23,10 +24,12 @@ public partial class StartupPage : UserControl
         public string State { get; } = state;
         public string Program { get; } = program;
         public bool Ticked { get; set; }
-        public bool Tickable => Item.Scope == StartupScope.ThisUser && Item.Key is not null;
+        /// <summary>Entries for everyone can be ticked on an administrator account: they go through Windows' prompt.</summary>
+        public bool Tickable => Item.Key is not null && (Item.Scope == StartupScope.ThisUser || CanElevate);
         public Visibility TickVisibility => Tickable ? Visibility.Visible : Visibility.Collapsed;
-        public string AdminNote => Tickable ? "" : Texts.Current.StartupNeedsAdmin;
-        public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;
+        public string AdminNote => Item.Scope == StartupScope.AllUsers && Tickable ? Texts.Current.StartupAllUsersAsk
+            : Tickable ? "" : Texts.Current.StartupNeedsAdmin;
+        public Visibility AdminNoteVisibility => AdminNote.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public string TickName => Texts.Current.StartupTickName(Name);
         public string TickId => "StartupTick-" + Item.Key;
         public override string ToString() => $"{Name}, {State}, {Publisher}"; // spoken by screen readers
@@ -101,12 +104,34 @@ public partial class StartupPage : UserControl
         Change(last.Items, !last.On, undo: true);
     }
 
-    /// <summary>Writes the log line, changes Windows' switch per item, says what happened for each, then lists again.</summary>
-    private void Change(IReadOnlyList<StartupItem> items, bool on, bool undo = false)
+    /// <summary>Writes the log line, changes Windows' switch per item, says what happened for each, then lists again.
+    /// Entries for everyone go through the administrator helper, with one prompt for all of them.</summary>
+    private async void Change(IReadOnlyList<StartupItem> items, bool on, bool undo = false)
     {
         if (items.Count == 0) return;
         var t = Texts.Current;
-        var results = StartupSwitch.Apply(items, on, App.State.ActionLog, DateTimeOffset.Now);
+        var results = StartupSwitch.Apply(items.Where(i => i.Scope == StartupScope.ThisUser).ToList(), on, App.State.ActionLog, DateTimeOffset.Now).ToList();
+        var everyone = items.Where(i => i.Scope == StartupScope.AllUsers).ToList();
+        if (everyone.Count > 0)
+        {
+            Result.Text = t.AdminWaiting;
+            Result.Visibility = Visibility.Visible;
+            IsEnabled = false; // one change at a time
+            try
+            {
+                var job = new StartupJob(on, everyone.Select(i => new StartupRef(i.Key!, i.Source, i.Wow32)).ToList());
+                var (outcomes, problem) = await AdminBridge.StartupAsync(job, App.State.ActionLog, CancellationToken.None);
+                foreach (var item in everyone)
+                {
+                    var o = outcomes?.FirstOrDefault(x => x.Key == item.Key && x.Source == item.Source && x.Wow32 == item.Wow32);
+                    results.Add(o is not null ? new StartupSwitch.Result(item, o.Done, o.Why) : new StartupSwitch.Result(item, false, problem ?? "unknown"));
+                }
+            }
+            finally
+            {
+                IsEnabled = true;
+            }
+        }
         var done = results.Where(r => r.Done).Select(r => r.Item).ToList();
         var lines = new List<string> { t.StartupChanged(on, done.Count) };
         lines.AddRange(results.Where(r => !r.Done).Select(r => t.StartupNotChanged(r.Item.Name, r.Why ?? "")));
