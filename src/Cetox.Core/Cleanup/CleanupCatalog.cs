@@ -114,6 +114,7 @@ public static class CleanupCatalog
         new("windows-old", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\Windows.old"]),
         new("memory-dumps", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\MEMORY.DMP", @"{Windows}\Minidump", @"{Windows}\LiveKernelReports"]),
         new("hibernation-file", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\hiberfil.sys"]),
+        new(Actions.AdminCatalog.ProgramLeftovers, CleanupGroup.Windows, CleanupRisk.AdminOnly, [], Scanner: Actions.AdminCatalog.ProgramLeftovers),
 
         // Your files: only you can decide
         new(RecycleBin, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: RecycleBin),

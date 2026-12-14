@@ -84,3 +84,47 @@ public sealed class AdminTests
         Assert.Equal(files, AdminProtocol.FilesFrom(AdminProtocol.FilesJson(files)));
     }
 }
+
+/// <summary>Program Files leftovers (0.9 plan section 6, Q46 A): found by strict rules, Recycle Bin only.</summary>
+public sealed class ProgramLeftoverTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+    private static readonly Dictionary<string, string> Tokens = new() { ["Windows"] = @"C:\Windows" };
+    private const string Gone = @"C:\Program Files\GoneTool";
+
+    [Theory]
+    [InlineData(@"C:\Program Files\GoneTool", true)]
+    [InlineData(@"C:\Program Files\Microsoft Office", false)]    // Windows' and Microsoft's own: never
+    [InlineData(@"C:\Program Files\WindowsPowerShell", false)]
+    [InlineData(@"C:\Program Files\Common Files", false)]        // shared by many programs
+    [InlineData(@"C:\Program Files\Notion", false)]              // an installed program's name
+    [InlineData(@"C:\Program Files\Acme Tools", false)]          // its publisher
+    [InlineData(@"C:\Program Files\Quiet App", false)]           // a service runs from inside it
+    [InlineData(@"C:\Program Files\Vendor", false)]              // an install location lies inside it
+    public void Only_folders_nothing_still_uses_are_candidates(string folder, bool expected)
+    {
+        string[] installed = ["Notion", "Acme Tools Inc."];
+        string[] used = [@"C:\Program Files\Quiet App\svc.exe", @"C:\Program Files\Vendor\Product 2"];
+        Assert.Equal(expected, AdminCatalog.MaybeProgramLeftover(folder, installed, used));
+    }
+
+    private static byte[] Bytes(RemoveWay way, params PlannedFile[] files) =>
+        AdminProtocol.PlanBytes(new CleanupPlan("p1", way, null, files, Now, Confirmed: true));
+
+    private static PlannedFile F(string path, string root = Gone, string place = AdminCatalog.ProgramLeftovers) =>
+        new(path, 10, Now.UtcDateTime.AddDays(-400), place, root, UserChose: true);
+
+    [Fact]
+    public void Leftovers_go_only_to_the_Recycle_Bin_and_only_from_folders_the_helper_finds_itself()
+    {
+        string[] found = [Gone];
+        var ok = Bytes(RemoveWay.RecycleBin, F(Gone + @"\a.dll"));
+        Assert.Null(AdminProtocol.Check(ok, AdminProtocol.Hash(ok), Tokens, Now, out _, () => found));
+        var permanent = Bytes(RemoveWay.Permanent, F(Gone + @"\a.dll"));
+        Assert.NotNull(AdminProtocol.Check(permanent, AdminProtocol.Hash(permanent), Tokens, Now, out _, () => found));
+        var other = Bytes(RemoveWay.RecycleBin, F(@"C:\Program Files\Kept\a.dll", @"C:\Program Files\Kept"));
+        Assert.NotNull(AdminProtocol.Check(other, AdminProtocol.Hash(other), Tokens, Now, out _, () => found));
+        var mixed = Bytes(RemoveWay.RecycleBin, F(Gone + @"\a.dll"), F(@"C:\Windows\Temp\x.tmp", @"C:\Windows\Temp", "windows-temp"));
+        Assert.NotNull(AdminProtocol.Check(mixed, AdminProtocol.Hash(mixed), Tokens, Now, out _, () => found));
+    }
+}

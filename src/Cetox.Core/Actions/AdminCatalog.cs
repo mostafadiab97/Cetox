@@ -23,7 +23,46 @@ public static class AdminCatalog
         new("memory-dumps", [@"{Windows}\Minidump", @"{Windows}\LiveKernelReports"], [@"{Windows}\MEMORY.DMP"]),
     ];
 
-    public static bool Has(string placeId) => Places.Any(p => p.Id == placeId);
+    /// <summary>Folders in Program Files of apps that are no longer installed (0.9 plan section 6, Q46 A): found again by
+    /// the helper itself before anything is touched, and only ever moved to the Recycle Bin.</summary>
+    public const string ProgramLeftovers = "program-leftovers";
+    public const long ProgramLeftoverMin = 100L << 20;
+    public static readonly TimeSpan ProgramLeftoverUntouched = TimeSpan.FromDays(180);
+
+    /// <summary>Program Files folders that belong to Windows or are shared by many programs: never a leftover.</summary>
+    private static readonly HashSet<string> KeptProgramFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Common Files", "Internet Explorer", "MSBuild", "Reference Assemblies", "dotnet", "WindowsApps", "ModifiableWindowsApps",
+        "Uninstall Information", "PackageManagement", "IIS", "IIS Express", "WindowsPowerShell", "Cetox", "desktop.ini",
+        "Online Services", "Embedded Lockdown Manager", "Application Verifier", "Intel", "NVIDIA Corporation", "AMD", "Realtek",
+        "Dell", "HP", "Lenovo", "ASUS", "Java", "Git", "nodejs", "PowerShell", "Docker",
+    };
+
+    public static bool Has(string placeId) => placeId == ProgramLeftovers || Places.Any(p => p.Id == placeId);
+
+    /// <summary>
+    /// Whether a folder directly in Program Files could be left over from an uninstalled app: not Windows' own or a
+    /// shared folder, its name matched by no installed program or publisher, and no path that Windows still uses (an
+    /// install location, an uninstaller, a service, a running program, a startup entry) inside it or above it.
+    /// </summary>
+    public static bool MaybeProgramLeftover(string folder, IReadOnlyCollection<string> installedNames, IReadOnlyCollection<string> usedPaths)
+    {
+        var trimmed = folder.TrimEnd('\\');
+        var name = trimmed[(trimmed.LastIndexOf('\\') + 1)..]; // Windows paths as text (the same on every test machine)
+        if (KeptProgramFolders.Contains(name) || name.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("Windows", StringComparison.OrdinalIgnoreCase)) return false;
+        var plain = Plain(name);
+        if (plain.Length < 3) return false;
+        if (installedNames.Select(Plain).Where(n => n.Length >= 3).Any(n => n.Contains(plain, StringComparison.Ordinal) || plain.Contains(n, StringComparison.Ordinal)))
+            return false;
+        if (SafetyGuard.Normal(folder) is not { } f) return false;
+        foreach (var used in usedPaths)
+            if (SafetyGuard.Normal(used) is { } u && (string.Equals(u, f, StringComparison.OrdinalIgnoreCase) || SafetyGuard.Inside(u, f) || SafetyGuard.Inside(f, u)))
+                return false;
+        return true;
+    }
+
+    private static string Plain(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
     public static string Expand(string pattern, IReadOnlyDictionary<string, string> tokens)
     {
@@ -116,6 +155,14 @@ public static class AdminProtocol
         catch (JsonException) { return null; }
     }
 
+    public static byte[] Bytes<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, Json);
+
+    public static T? From<T>(byte[] bytes) where T : class
+    {
+        try { return JsonSerializer.Deserialize<T>(bytes, Json); }
+        catch (JsonException) { return null; }
+    }
+
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     public static string FilesJson(IReadOnlyList<PlannedFile> files) => JsonSerializer.Serialize(files, Json);
@@ -133,15 +180,28 @@ public static class AdminProtocol
     /// can change, so a link swapped in meanwhile cannot redirect them), and every file inside the administrator list.
     /// Null when the plan may run; otherwise why it is refused.
     /// </summary>
-    public static string? Check(byte[] bytes, string expectedHash, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, out CleanupPlan? plan)
+    /// <param name="leftoverFolders">Program Files leftovers as the helper finds them now (asked only for such a plan).</param>
+    public static string? Check(byte[] bytes, string expectedHash, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, out CleanupPlan? plan,
+        Func<IReadOnlyCollection<string>>? leftoverFolders = null)
     {
         plan = null;
         if (!string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase)) return "the plan was changed after your approval";
         plan = PlanFrom(bytes);
         if (plan is null) return "the plan could not be read";
         if (!plan.Confirmed) return "the plan was not confirmed";
-        if (plan.Way != RemoveWay.Permanent || plan.HoldingDrive is not null) return "Windows' own files are only deleted";
         if (plan.Files.Count == 0) return "the plan is empty";
+        var leftovers = plan.Files.Count(f => f.PlaceId == AdminCatalog.ProgramLeftovers);
+        if (leftovers > 0)
+        {
+            if (leftovers != plan.Files.Count) return "Windows' own places and program leftovers are cleaned in separate steps";
+            if (plan.Way != RemoveWay.RecycleBin || plan.HoldingDrive is not null) return "program leftovers only go to the Recycle Bin";
+            var found = (leftoverFolders?.Invoke() ?? []).Select(SafetyGuard.Normal).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in plan.Files)
+                if (SafetyGuard.Normal(f.Path) is not { } p || SafetyGuard.Normal(f.Root) is not { } r || !found.Contains(r) || !SafetyGuard.Inside(p, r))
+                    return "not inside a leftover folder found on this PC";
+            return null;
+        }
+        if (plan.Way != RemoveWay.Permanent || plan.HoldingDrive is not null) return "Windows' own files are only deleted";
         foreach (var f in plan.Files)
             if (AdminCatalog.Refuse(f, tokens, now) is { } why) return why;
         return null;

@@ -102,6 +102,7 @@ public sealed record TextSet
     public required Func<string, string?, string> AppStarted { get; init; }
     public required string ColumnAction { get; init; }
     public required string StartupNeedsAdmin { get; init; }
+    public required string StartupAllUsersAsk { get; init; }
     public required Func<string, string> StartupTickName { get; init; }
     public required string ColumnChoose { get; init; }
     public required Func<DateTimeOffset, bool, IReadOnlyList<string>, string> StartupLogLine { get; init; }
@@ -307,6 +308,8 @@ public sealed record TextSet
     public required string AdminDeclined { get; init; }
     public required Func<string, string> AdminFailed { get; init; }
     public required string AdminWayWhy { get; init; }
+    public required string AdminLeftoversWhy { get; init; }
+    public required Func<string, string> ActAdminRecycle { get; init; }
     public required Func<string, string> ActAdmin { get; init; }
     public required string AdminWaiting { get; init; }
     public required string AdminReportIntro { get; init; }
@@ -518,7 +521,8 @@ public static class Texts
         StartupChanged = (on, n) => on ? $"Turned on at startup: {n:N0}. They start again the next time you sign in." : $"Turned off at startup: {n:N0}. They no longer start the next time you sign in; programs open now stay open.",
         StartupNotChanged = (name, why) => why switch
         {
-            "admin" => $"{name}: starts for everyone, so changing it needs administrator rights (comes with admin actions).",
+            "admin" => $"{name}: starts for everyone, so changing it needs administrator rights, which this account does not have. Ask your IT department.",
+            "declined" => $"{name}: not changed, because you said no at Windows' prompt.",
             "unusual" => $"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup.",
             "log" => $"{name}: not changed, because Cetox could not write its action log first. Is the disk full?",
             _ => $"{name}: not changed ({why}).",
@@ -542,6 +546,7 @@ public static class Texts
         },
         ColumnAction = "Action",
         StartupNeedsAdmin = "Needs administrator rights",
+        StartupAllUsersAsk = "For everyone on this PC: Windows asks for administrator rights",
         StartupTickName = name => $"Choose {name}",
         ColumnChoose = "Choose",
         StartupLogLine = (time, on, names) => $"{time.ToLocalTime():d MMM yyyy, HH:mm} · Startup: turned {(on ? "on" : "off")} · {names.Count:N0} {(names.Count == 1 ? "app" : "apps")} · {string.Join(", ", names.Take(5))}{(names.Count > 5 ? ", …" : "")}",
@@ -803,6 +808,7 @@ public static class Texts
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
             ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade. Windows removes it by itself after a while; Windows' own Temporary files page can remove it now (\"Previous Windows installation(s)\").", "Going back to the older Windows is no longer possible."),
+            [Cetox.Core.Actions.AdminCatalog.ProgramLeftovers] = new("Leftovers of uninstalled programs (Program Files)", "Folders in Program Files that no installed program uses any more, unchanged for half a year. A guess: check each folder.", "If a folder still belonged to something, it can be put back from the Recycle Bin. Only an administrator can move them."),
             ["delivery-optimization"] = new("Windows update sharing cache", "Update pieces Windows keeps to share with other PCs (Delivery Optimization).", "Nothing; Windows downloads again what it needs. Only an administrator can remove them."),
             ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
             ["hibernation-file"] = new("Hibernation file (hiberfil.sys)", "Where Windows saves memory when the PC hibernates; Fast Startup uses it too.", "Turning hibernation off removes it: no hibernation and a slightly slower start. Needs an administrator."),
@@ -835,7 +841,9 @@ public static class Texts
         YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
         ReviewTickSome = "Tick the files you want to remove.",
-        AdminSeparate = "Windows' own places need administrator rights and are cleaned on their own. Untick either them or the other places, then review again.",
+        AdminSeparate = "Places that need administrator rights are cleaned on their own: Windows' own files in one step, program leftovers in another. Untick the others, then review again.",
+        AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
+        ActAdminRecycle = size => $"Move {size} to the Recycle Bin (Windows will ask)",
         AdminListing = "Windows asks for administrator rights to list these files. Cetox never sees a password.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => $"The administrator step did not finish: {why}. Nothing else was changed.",

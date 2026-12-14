@@ -21,6 +21,16 @@ public sealed record StartupItem(
     string? Key = null,
     bool Wow32 = false);
 
+/// <summary>An entry for all users as Cetox asks the administrator helper to switch it: only what identifies it.</summary>
+public sealed record StartupRef(string Key, StartupSource Source, bool Wow32);
+
+/// <summary>The approved change for entries of all users (FR-14 through FR-16's prompt): the helper finds each entry
+/// again on this PC's own list and refuses the job if one is not there.</summary>
+public sealed record StartupJob(bool On, IReadOnlyList<StartupRef> Items);
+
+/// <summary>What the helper did with one entry: <paramref name="Why"/> as in StartupSwitch ("unusual", an error, …).</summary>
+public sealed record StartupOutcome(string Key, StartupSource Source, bool Wow32, bool Done, string? Why);
+
 public static class StartupCommand
 {
     /// <summary>

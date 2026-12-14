@@ -19,17 +19,17 @@ namespace Cetox.Windows;
 /// </summary>
 public static class AdminHelper
 {
-    public const string ListArg = "--admin-list", BatchArg = "--admin-batch";
+    public const string ListArg = "--admin-list", BatchArg = "--admin-batch", StartupArg = "--admin-startup";
 
     /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line.</summary>
-    public static bool Wants(string[] args) => args.Length > 0 && args[0] is ListArg or BatchArg;
+    public static bool Wants(string[] args) => args.Length > 0 && args[0] is ListArg or BatchArg or StartupArg;
 
     private static readonly System.Text.RegularExpressions.Regex PipeName = new("^cetox-admin-[0-9a-f]{32}$");
     private static readonly System.Text.RegularExpressions.Regex Sha = new("^[0-9a-f]{64}$");
 
     public static int Run(string[] args)
     {
-        if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] == BatchArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
+        if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] != ListArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
         if (!IsElevated()) return 4;
         try
         {
@@ -47,7 +47,8 @@ public static class AdminHelper
             var now = DateTimeOffset.Now;
             if (args[0] == ListArg)
             {
-                var files = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames());
+                var files = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
+                    .Concat(ProgramLeftovers.Files(now)).ToList();
                 Send("list", AdminProtocol.FilesJson(files));
                 Send("done");
                 return 0;
@@ -56,7 +57,20 @@ public static class AdminHelper
             byte[] bytes;
             try { bytes = first is { T: "plan", Data: { } data } ? Convert.FromBase64String(data) : []; }
             catch (FormatException) { bytes = []; }
-            if (AdminProtocol.Check(bytes, args[2], tokens, now, out var plan) is { } why)
+            if (args[0] == StartupArg)
+            {
+                var outcome = Startup(bytes, args[2], new PipeLog(reader, writer), now, out var refusal);
+                if (refusal is not null)
+                {
+                    Send("refused", refusal);
+                    return 3;
+                }
+                Send("result", System.Text.Json.JsonSerializer.Serialize(outcome));
+                Send("done");
+                return 0;
+            }
+            if (AdminProtocol.Check(bytes, args[2], tokens, now, out var plan,
+                    () => ProgramLeftovers.Find(now).Select(f => f.Folder).ToList()) is { } why)
             {
                 Send("refused", why);
                 return 3;
@@ -72,6 +86,25 @@ public static class AdminHelper
         {
             return 2;
         }
+    }
+
+    /// <summary>Entries of all users (FR-14): the approved job, checked against its hash, each entry found again on
+    /// this PC's own list (never a key name taken on trust), then Windows' own switch as for this user's entries.</summary>
+    private static IReadOnlyList<Cetox.Core.Startup.StartupOutcome> Startup(byte[] bytes, string hash, IActionLog log, DateTimeOffset now, out string? refusal)
+    {
+        refusal = null;
+        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = "the plan was changed after your approval"; return []; }
+        if (AdminProtocol.From<Cetox.Core.Startup.StartupJob>(bytes) is not { Items.Count: > 0 } job) { refusal = "the plan could not be read"; return []; }
+        var all = StartupProbe.Read().Where(i => i.Scope == Cetox.Core.Startup.StartupScope.AllUsers && i.Key is not null).ToList();
+        var items = new List<Cetox.Core.Startup.StartupItem>();
+        foreach (var r in job.Items)
+        {
+            var found = all.FirstOrDefault(i => i.Key == r.Key && i.Source == r.Source && i.Wow32 == r.Wow32);
+            if (found is null) { refusal = "an entry is not on this PC's list of startup apps for everyone"; return []; }
+            items.Add(found);
+        }
+        return StartupSwitch.Apply(items, job.On, log, now, localMachine: Microsoft.Win32.Registry.LocalMachine)
+            .Select(x => new Cetox.Core.Startup.StartupOutcome(x.Item.Key!, x.Item.Source, x.Item.Wow32, x.Done, x.Why)).ToList();
     }
 
     public static bool IsElevated()
@@ -176,6 +209,41 @@ public static class AdminBridge
         var unknown = plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Failed, "the administrator helper stopped; not known whether removed")).ToList();
         var closed = log.Append(ActionLogFormat.Reconciled(plan.Id, unknown, DateTimeOffset.Now, "admin-helper-stopped"));
         return new BatchRun(new BatchResult(plan.Id, plan.Way, unknown, Started: true, LogComplete: closed), problem);
+    }, cancel);
+
+    /// <summary>Entries of all users turned off or on through the helper (one prompt). The log line is written here
+    /// first, as for this user's entries.</summary>
+    public static Task<(IReadOnlyList<Cetox.Core.Startup.StartupOutcome>? Outcomes, string? Problem)> StartupAsync(
+        Cetox.Core.Startup.StartupJob job, IActionLog log, CancellationToken cancel) => Task.Run(async () =>
+    {
+        var bytes = AdminProtocol.Bytes(job);
+        IReadOnlyList<Cetox.Core.Startup.StartupOutcome>? outcomes = null;
+        var problem = await Session([AdminHelper.StartupArg, "{pipe}", AdminProtocol.Hash(bytes)], async (reader, writer) =>
+        {
+            await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message("plan", Convert.ToBase64String(bytes))));
+            while (await reader.ReadLineAsync(CancellationToken.None) is { } text)
+            {
+                var m = AdminProtocol.Read(text);
+                switch (m?.T)
+                {
+                    case "log" when m.Data is { } line:
+                        var parsed = ActionLogFormat.Parse([line]).FirstOrDefault();
+                        var ok = parsed is { Type: "startup-on" or "startup-off" } && log.Append(line);
+                        await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message(ok ? "ok" : "no")));
+                        break;
+                    case "result" when m.Data is { } json:
+                        try { outcomes = System.Text.Json.JsonSerializer.Deserialize<List<Cetox.Core.Startup.StartupOutcome>>(json); }
+                        catch (System.Text.Json.JsonException) { }
+                        break;
+                    case "refused":
+                        return m.Data ?? "refused";
+                    case "done":
+                        return null;
+                }
+            }
+            return "the administrator helper stopped";
+        }, cancel);
+        return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
     }, cancel);
 
     /// <summary>One prompt, one helper, one pipe. Returns null when the talk ended well, otherwise the problem.</summary>
