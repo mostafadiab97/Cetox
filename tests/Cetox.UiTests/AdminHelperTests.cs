@@ -131,6 +131,17 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             File.SetCreationTimeUtc(big, old);
             File.SetLastWriteTimeUtc(big, old);
             Directory.SetCreationTimeUtc(folder, old);
+            // As an installer run through Windows' prompt leaves it: owned by Administrators, no rights for this account
+            // itself (the CI account runs without the prompt, so its folders are its own). A folder this account could
+            // change is never offered (review 0.9, 2).
+            var dir = new DirectoryInfo(folder);
+            var acl = dir.GetAccessControl();
+            acl.SetOwner(new System.Security.Principal.SecurityIdentifier("S-1-5-32-544"));
+            acl.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
+            dir.SetAccessControl(acl);
+            acl = dir.GetAccessControl();
+            using (var me = System.Security.Principal.WindowsIdentity.GetCurrent()) acl.PurgeAccessRules(me.User!);
+            dir.SetAccessControl(acl);
             var listed = Listed(Run(exe, "--admin-list", null, null)).Where(f => f.PlaceId == AdminCatalog.ProgramLeftovers).ToList();
             output.WriteLine("leftovers: " + string.Join(" | ", listed.Select(f => f.Root).Distinct()));
             var file = Assert.Single(listed, f => f.Path.Equals(big, StringComparison.OrdinalIgnoreCase));
