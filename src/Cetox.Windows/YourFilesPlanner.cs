@@ -53,7 +53,8 @@ public static class YourFilesPlanner
                             .Where(f => guard.Refuse(f) is null).ToList();
                         if (offered.Count == 0) continue;
                         files.AddRange(offered);
-                        groups.Add(new DuplicateGroup(groups.Count + 1, set.Size, set.Paths, keeper));
+                        groups.Add(new DuplicateGroup(groups.Count + 1, set.Size, set.Paths,
+                            new PlannedFile(keeper, set.Size, Changed(keeper), loc.Id, RootOf(keeper), UserChose: true)));
                     }
                     break;
                 case CleanupCatalog.Leftovers:

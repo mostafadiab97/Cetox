@@ -94,7 +94,12 @@ public static class HoldingExpiry
 }
 
 /// <summary>A set of identical files: every copy, and the one that stays (the user can choose another).</summary>
-public sealed record DuplicateGroup(int Id, long Size, IReadOnlyList<string> Copies, string Keeper);
+/// <param name="KeeperFile">The copy that stays, as it was found (its own size and time), so it can be offered after
+/// "Keep this one" moves the role to another copy; never offered while it stays.</param>
+public sealed record DuplicateGroup(int Id, long Size, IReadOnlyList<string> Copies, PlannedFile KeeperFile)
+{
+    public string Keeper => KeeperFile.Path;
+}
 
 /// <summary>Duplicates (FR-15, Q45 A, D-052): which copy stays, and the rule that one always does.</summary>
 public static class DuplicateRules

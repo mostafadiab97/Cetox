@@ -394,7 +394,7 @@ public partial class CleanupPage : UserControl
                     var copies = offered.Where(f => f.KeepCopy == g.Keeper && g.Copies.Contains(f.Path)).ToList();
                     if (copies.Count == 0) continue;
                     rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(g.Copies.Count, SizeFormat.Bytes(g.Size))));
-                    var keeper = new PlannedFile(g.Keeper, g.Size, copies[0].ChangedUtc, place.Id, System.IO.Path.GetDirectoryName(g.Keeper)!, UserChose: true);
+                    var keeper = g.KeeperFile; // its own time: "changed since the review" compares it
                     rows.Add(new ReviewRow("   " + Line(keeper), keeper, group: g.Id, keeper: true, removable: guard.Refuse(keeper with { KeepCopy = copies[0].Path }) is null));
                     rows.AddRange(copies.Select(f => new ReviewRow("   " + Line(f), f, group: g.Id)));
                 }
@@ -448,7 +448,7 @@ public partial class CleanupPage : UserControl
         var places = _planned.Select(f => f.PlaceId).Distinct().Count();
         // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
         _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);
-        ReviewSummary.Text = t.ReviewSummary(_planned.Count, SizeFormat.Bytes(_planned.Sum(f => f.Size)), Math.Max(1, places))
+        ReviewSummary.Text = (_planned.Count == 0 ? t.ReviewTickSome : t.ReviewSummary(_planned.Count, SizeFormat.Bytes(_planned.Sum(f => f.Size)), places))
             + (_choices.Count > 0 ? " " + t.YourFilesNote : "") + (_keptCopyTicked ? " " + t.KeptCopyTicked : "");
         var leftovers = _leftovers = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
         WayPermanent.IsEnabled = !leftovers; // leftovers: holding area or Recycle Bin only (Q46 A)

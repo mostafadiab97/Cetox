@@ -44,7 +44,9 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.Equal(other, f.Path);
         Assert.Equal(kept, f.KeepCopy);
         Assert.True(f.UserChose);
-        Assert.Equal(kept, Assert.Single(r.Groups).Keeper);
+        var group = Assert.Single(r.Groups);
+        Assert.Equal(kept, group.Keeper);
+        Assert.Equal(File.GetLastWriteTimeUtc(kept), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
     }
 
     [Fact]
