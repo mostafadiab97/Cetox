@@ -3,6 +3,61 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.9.0 (0.6–0.9 together, D-046; at most 20 steps, grouped by part)
+
+Updates (3 steps)
+
+1. In Cetox 0.5.1: **About** → **Check for updates**. *Expected:* it says 0.9.0 is available and shows what is new;
+   nothing is downloaded yet.
+2. Press **Update and restart**. *Expected:* Cetox downloads, restarts as 0.9.0 ("Version 0.9.0" on **About**).
+3. **About** → **Check for updates** again. *Expected:* "Cetox is up to date."; no offer to install anything.
+
+Your 0.5.1 notes (3 steps)
+
+4. **Clean up** → **Show log**. *Expected:* the log scrolls, and **Copy log** copies it (paste it into Notepad).
+5. Move the mouse over empty space, then over buttons and tick boxes. *Expected:* the arrow over empty space, the hand
+   only over things you can click.
+6. Clean **Temporary files** again (holding area). *Expected:* no "Windows refused" lines for long paths; files already
+   gone say "already gone".
+
+Startup and background (4 steps)
+
+7. **Startup apps**: tick one app of yours → **Turn off at startup**. *Expected:* its state says off; Windows' own
+   Settings → Apps → Startup shows it off too.
+8. **Undo**. *Expected:* it is on again, in Cetox and in Windows' Settings.
+9. Open Notepad. **Running apps** → **Close** on Notepad. *Expected:* Notepad closes as if you clicked its X (an app
+   with unsaved work asks you, as usual; Cetox never forces an app closed).
+10. Press **Start again** in Cetox. *Expected:* Notepad opens again.
+
+Deeper cleanup (4 steps)
+
+11. Put a copy of a big file (10 MB or more) from **Documents** into **Downloads**. **Clean up** → **Look** → tick
+    **Duplicates** → **Review**. *Expected:* the copy in Documents says "stays"; nothing is ticked.
+12. Press **Keep this one** on the Downloads copy, then tick the Documents copy. *Expected:* now the Downloads copy
+    stays and only the Documents copy is offered. Press **Back** without removing anything (or remove and restore it
+    from the holding area).
+13. If **Possible leftovers of removed programs** shows anything: tick it → **Review**. *Expected:* each folder has one tick box
+    for all its files; **Delete permanently** cannot be chosen. Press **Back**.
+14. Tick **Temporary files** while a tool you use is open (for example a browser). *Expected:* its temp sub-folder is
+    not in the list.
+
+Admin (3 steps)
+
+15. Tick **Windows temporary files** → **Review**. *Expected:* Windows' own prompt (Yes/No) appears; after **Yes** the
+    list shows files; only **Delete permanently** can be chosen. Press the action button and **Yes** again.
+    *Expected:* "Deleted: …".
+16. If **Old drivers** shows anything: tick it → **Review**, tick one driver → remove (Windows asks). *Expected:*
+    "Deleted: 1" (or "Windows asks for a restart…"); Settings and devices keep working after a restart.
+17. Tick **Windows temporary files** → **Review**, and at Windows' prompt press **No**. *Expected:* "You said no at
+    Windows' prompt. Nothing was changed."
+
+Windows settings (3 steps)
+
+18. **Windows settings** (new page in the menu). *Expected:* four cards: Animation effects, Tips and suggestions,
+    Power mode (with the mode Windows uses now), Apps working in the background.
+19. **Animation effects** → **Turn off**. *Expected:* windows open without animation; **Undo** turns them back on.
+20. **Power mode** → **Open Windows' power settings**. *Expected:* Windows' own Power page opens.
+
 ## Manual test checklist — v0.5.1 (crash fix and the notes of the 0.5.0 test; at most 5 steps)
 
 1. In Cetox 0.5.0: **About** → **Check for updates** → **Update and restart**. *Expected:* Cetox restarts as 0.5.1

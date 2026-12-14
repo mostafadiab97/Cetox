@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         NavHeader(TabCleanup, "IconClean", t.NavCleanup);
         NavHeader(TabStartup, "IconPower", t.NavStartup);
         NavHeader(TabRunning, "IconPulse", t.NavRunning);
+        NavHeader(TabWindows, "IconSliders", t.NavWindows);
         NavHeader(TabStatus, "IconShield", t.NavStatus);
         NavHeader(TabReport, "IconReport", t.NavReport);
         NavHeader(TabAbout, "IconInfo", t.NavAbout);
@@ -70,6 +71,7 @@ public partial class MainWindow : Window
         if (e.Source != Nav) return;
         if (Nav.SelectedItem == TabStartup) Startup.LoadOnce();
         else if (Nav.SelectedItem == TabRunning) Running.LoadOnce();
+        else if (Nav.SelectedItem == TabWindows) WindowsSettings.LoadOnce();
         else if (Nav.SelectedItem == TabStatus) Status.LoadOnce();
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
     }
@@ -118,16 +120,27 @@ public partial class MainWindow : Window
     {
         var check = await App.State.Updater.CheckAsync();
         if (!quietWhenNone || check.State == UpdateState.Available) About.ShowCheckResult(check);
-        if (check.State == UpdateState.Available)
-            ShowBanner(Texts.Current.UpdateAvailable(check.Version!), Texts.Current.UpdateNow, Texts.Current.Later, firstRun: false);
+        if (check.State != UpdateState.Available) return;
+        var t = Texts.Current;
+        var notes = t.UpdateNotesHeading(check.Version!) + Environment.NewLine + (check.Notes ?? t.UpdateNoNotes);
+        if (check.NotNewer) // an older (or the same) version: its own question, never the highlighted button (D-048)
+            ShowBanner(t.UpdateOlder(check.Version!, AppState.AppVersion), t.UpdateInstallOlder, t.Later, firstRun: false, notes, older: true);
+        else
+            ShowBanner(t.UpdateAvailable(check.Version!), t.UpdateNow, t.Later, firstRun: false, notes);
     }
 
-    private void ShowBanner(string text, string yes, string no, bool firstRun)
+    private bool _bannerOffersOlder;
+
+    private void ShowBanner(string text, string yes, string no, bool firstRun, string? notes = null, bool older = false)
     {
         _bannerAsksFirstRun = firstRun;
+        _bannerOffersOlder = older;
         BannerText.Text = text;
         BannerYes.Content = yes;
         BannerNo.Content = no;
+        BannerYes.Style = (Style)FindResource(older ? "SecondaryButton" : "PrimaryButton");
+        BannerNotes.Text = notes ?? "";
+        BannerNotesBox.Visibility = notes is null ? Visibility.Collapsed : Visibility.Visible;
         UpdateBanner.Visibility = Visibility.Visible;
     }
 
@@ -140,7 +153,7 @@ public partial class MainWindow : Window
             await CheckForUpdateAsync(quietWhenNone: true);
             return;
         }
-        if (await App.State.Updater.DownloadAndRestartAsync() is { } error)
+        if (await App.State.Updater.DownloadAndRestartAsync(olderConfirmed: _bannerOffersOlder) is { } error)
             ShowBanner(Texts.Current.UpdateFailed(error), Texts.Current.CheckForUpdates, Texts.Current.Later, firstRun: false);
     }
 

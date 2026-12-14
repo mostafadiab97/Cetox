@@ -19,9 +19,44 @@ public enum CleanupGroup { Temporary, Browsers, Apps, Developer, Cloud, Windows,
 /// One place that may hold cleanable data. <see cref="Paths"/> use tokens ({LocalAppData}, {AppData}, {UserProfile},
 /// {Temp}, {Windows}, {SystemDrive}, {ProgramData}) and "*" for any one folder name. A path may name a file.
 /// <see cref="Scanner"/> marks places measured by a special reader (Recycle Bin, OneDrive, duplicates, ...).
+/// <see cref="QuietSubfolders"/>: a sub-folder directly in the place is left alone as a whole while a tool is using it
+/// (<see cref="TempRules"/>; Q49 A, D-052).
 /// </summary>
 public sealed record CleanupLocation(string Id, CleanupGroup Group, CleanupRisk Risk, IReadOnlyList<string> Paths,
-    TimeSpan? OlderThan = null, string? FilePattern = null, string? Scanner = null);
+    TimeSpan? OlderThan = null, string? FilePattern = null, string? Scanner = null, bool QuietSubfolders = false);
+
+/// <summary>
+/// Temp files of tools that are still running (inbox 18, Q49 A, D-052). A tool often keeps a whole sub-folder of the
+/// temporary folder ("claude-…", "VSCode…") with old, unlocked files it still needs. Such a sub-folder is left alone
+/// as a whole when anything in it changed in the last 24 hours, or when its name starts with the name of a running
+/// program.
+/// </summary>
+public static class TempRules
+{
+    public static readonly TimeSpan Recent = TimeSpan.FromDays(1);
+
+    /// <param name="running">Names of running programs (without ".exe").</param>
+    public static bool InUse(string folder, DateTimeOffset now, IReadOnlyCollection<string> running)
+    {
+        var name = Path.GetFileName(folder.TrimEnd('\\', '/'));
+        if (running.Any(r => r.Length >= 3 && name.StartsWith(r, StringComparison.OrdinalIgnoreCase))) return true;
+        var limit = (now - Recent).UtcDateTime;
+        try
+        {
+            if (Changed(new DirectoryInfo(folder)) > limit) return true;
+            foreach (var e in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions
+                         { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                if (Changed(e) > limit) return true;
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return true; // cannot be read: left alone
+        }
+    }
+
+    private static DateTime Changed(FileSystemInfo e) => e.LastWriteTimeUtc > e.CreationTimeUtc ? e.LastWriteTimeUtc : e.CreationTimeUtc;
+}
 
 /// <summary>The places Cetox looks at (FR-08). Version 0.3 only measures them; nothing is removed before 0.5.</summary>
 public static class CleanupCatalog
@@ -38,7 +73,7 @@ public static class CleanupCatalog
     public static readonly IReadOnlyList<CleanupLocation> All =
     [
         // Temporary files
-        new("user-temp", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{Temp}"], OlderThan: Day),
+        new("user-temp", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{Temp}"], OlderThan: Day, QuietSubfolders: true),
         new("error-reports", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\WER", @"{LocalAppData}\CrashDumps"]),
         new("thumbnails", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\Explorer"], FilePattern: "thumbcache_*.db"),
         new("internet-cache", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\INetCache"]),
@@ -51,8 +86,10 @@ public static class CleanupCatalog
         new("firefox-cache", CleanupGroup.Browsers, CleanupRisk.Safe, [@"{LocalAppData}\Mozilla\Firefox\Profiles\*\cache2"]),
 
         // App caches: rebuilt by the app; best removed while the app is closed.
-        new("teams-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst,
-            [@"{AppData}\Microsoft\Teams\Cache", @"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
+        // New Teams: only its web page cache (rebuilt from the internet, like a browser's); sign-in and chats stay.
+        new("teams-web-cache", CleanupGroup.Apps, CleanupRisk.Safe,
+            [@"{LocalAppData}\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\*\Cache"]),
+        new("teams-cache", CleanupGroup.Apps, CleanupRisk.CheckFirst, [@"{AppData}\Microsoft\Teams\Cache"]), // classic Teams
         new("vscode-cache", CleanupGroup.Apps, CleanupRisk.Safe,
             [@"{AppData}\Code\Cache", @"{AppData}\Code\CachedData", @"{AppData}\Code\Code Cache", @"{AppData}\Code\CachedExtensionVSIXs"]),
         new("chat-media-cache", CleanupGroup.Apps, CleanupRisk.Safe, [@"{AppData}\discord\Cache", @"{AppData}\Slack\Cache"]),
@@ -72,9 +109,13 @@ public static class CleanupCatalog
         // Windows: listed for IT (removing needs administrator rights, FR-16)
         new("windows-temp", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\Temp"]),
         new("update-downloads", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\SoftwareDistribution\Download"]),
+        new("delivery-optimization", CleanupGroup.Windows, CleanupRisk.AdminOnly,
+            [@"{Windows}\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache"]),
         new("windows-old", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\Windows.old"]),
         new("memory-dumps", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{Windows}\MEMORY.DMP", @"{Windows}\Minidump", @"{Windows}\LiveKernelReports"]),
         new("hibernation-file", CleanupGroup.Windows, CleanupRisk.AdminOnly, [@"{SystemDrive}\hiberfil.sys"]),
+        new(Actions.OldDrivers.PlaceId, CleanupGroup.Windows, CleanupRisk.AdminOnly, [], Scanner: Actions.OldDrivers.PlaceId),
+        new(Actions.AdminCatalog.ProgramLeftovers, CleanupGroup.Windows, CleanupRisk.AdminOnly, [], Scanner: Actions.AdminCatalog.ProgramLeftovers),
 
         // Your files: only you can decide
         new(RecycleBin, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: RecycleBin),

@@ -13,6 +13,29 @@ public sealed record TextSet
     public required string NavSpace { get; init; }
     public required string NavStartup { get; init; }
     public required string NavRunning { get; init; }
+    public required string NavWindows { get; init; }
+    public required string SwitchesHeading { get; init; }
+    public required string WindowsIntro { get; init; }
+    public required Func<Cetox.Core.Tweaks.SwitchId, (string Name, string Explain, string Cost)> Switch { get; init; }
+    public required string SwitchLocked { get; init; }
+    public required string SwitchUnknown { get; init; }
+    public required string SwitchOn { get; init; }
+    public required string SwitchOff { get; init; }
+    public required string SwitchPerApp { get; init; }
+    public required string SwitchTurnOff { get; init; }
+    public required string SwitchTurnOn { get; init; }
+    public required Func<bool, string> SwitchChanged { get; init; }
+    public required Func<string, string> SwitchNotChanged { get; init; }
+    public required string OpenPowerSettings { get; init; }
+    public required string OpenAppsSettings { get; init; }
+    public required string PowerOpened { get; init; }
+    public required string AppsOpened { get; init; }
+    public required string PowerSaver { get; init; }
+    public required string PowerBetterBattery { get; init; }
+    public required string PowerBalanced { get; init; }
+    public required string PowerBest { get; init; }
+    public required string PowerGame { get; init; }
+    public required string PowerMixedReality { get; init; }
     public required string NavStatus { get; init; }
     public required string NavReport { get; init; }
     public required string StatusHeading { get; init; }
@@ -88,6 +111,24 @@ public sealed record TextSet
     // Startup
     public required string StartupHeading { get; init; }
     public required string StartupIntro { get; init; }
+    public required Func<int, string> StartupTurnOff { get; init; }
+    public required Func<int, string> StartupTurnOn { get; init; }
+    public required Func<bool, int, string> StartupChanged { get; init; }
+    public required Func<string, string, string> StartupNotChanged { get; init; }
+    public required string StartupUndo { get; init; }
+    public required string AppClose { get; init; }
+    public required Func<string, string> AppCloseName { get; init; }
+    public required string AppNoWindow { get; init; }
+    public required Func<string, int, int, string> AppClosed { get; init; }
+    public required string AppStartAgain { get; init; }
+    public required Func<string, string> AppCloseNotLogged { get; init; }
+    public required Func<string, string?, string> AppStarted { get; init; }
+    public required string ColumnAction { get; init; }
+    public required string StartupNeedsAdmin { get; init; }
+    public required string StartupAllUsersAsk { get; init; }
+    public required Func<string, string> StartupTickName { get; init; }
+    public required string ColumnChoose { get; init; }
+    public required Func<DateTimeOffset, bool, IReadOnlyList<string>, string> StartupLogLine { get; init; }
     public required string ColumnName { get; init; }
     public required string ColumnPublisher { get; init; }
     public required string ColumnStartsFor { get; init; }
@@ -130,6 +171,8 @@ public sealed record TextSet
     public required string CrashDismiss { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> LogLeft { get; init; }
     public required string LogNoReason { get; init; }
+    public required string CopyLog { get; init; }
+    public required string LogCopied { get; init; }
     public required string Passed { get; init; }
     public required string Failed { get; init; }
     public required string ReportTitle { get; init; }
@@ -158,6 +201,12 @@ public sealed record TextSet
     public required string UpToDate { get; init; }
     public required Func<string, string> UpdateAvailable { get; init; }
     public required string UpdateNow { get; init; }
+    public required Func<string, string> UpdateNotesHeading { get; init; }
+    public required string UpdateNoNotes { get; init; }
+    public required Func<string, string, string> UpdateOlder { get; init; }
+    public required string UpdateInstallOlder { get; init; }
+    public required string UpdateOlderNotConfirmed { get; init; }
+    public required string UpdateNothingOffered { get; init; }
     public required string Later { get; init; }
     public required Func<string, string> UpdateFailed { get; init; }
     public required string NotInstalled { get; init; }
@@ -259,7 +308,6 @@ public sealed record TextSet
     public required Func<string, string> FindingCleanupTitle { get; init; }
     public required string FindingCleanupDetail { get; init; }
     public required string CleanupReportHeading { get; init; }
-    public required string LooksOnlyNote { get; init; }
 
     // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
     public required string CleanupActNote { get; init; }
@@ -270,6 +318,37 @@ public sealed record TextSet
     public required string ReviewListing { get; init; }
     public required Func<int, string, int, string> ReviewSummary { get; init; }
     public required string ReviewNothing { get; init; }
+    public required Func<string, string> ReviewChoose { get; init; }
+    public required string KeepThisCopy { get; init; }
+    public required Func<string, string> KeepThisCopyName { get; init; }
+    public required string CopyStays { get; init; }
+    public required Func<int, string, string> DuplicateGroupLine { get; init; }
+    public required string YourFilesNote { get; init; }
+    public required string LeftoversNoPermanent { get; init; }
+    public required string ReviewTickSome { get; init; }
+    public required string AdminSeparate { get; init; }
+    public required string AdminListing { get; init; }
+    public required string AdminDeclined { get; init; }
+    public required Func<string, string> AdminFailed { get; init; }
+    public required string AdminWayWhy { get; init; }
+    public required string AdminLeftoversWhy { get; init; }
+    public required string AdminLeftoversNoRoom { get; init; }
+    public required string DriversWhy { get; init; }
+    public required Func<int, string> ActDrivers { get; init; }
+    public required string DriversRestart { get; init; }
+    public required Func<string, string, string, string, string, string> DriverLine { get; init; }
+    public required Func<string, string> ActAdminRecycle { get; init; }
+    public required Func<string, string> ActAdmin { get; init; }
+    public required string AdminWaiting { get; init; }
+    public required string AdminReportIntro { get; init; }
+    public required string AdminReportTitle { get; init; }
+    public required string AdminReportHow { get; init; }
+    public required string AdminReportOlder { get; init; }
+    public required string ReportCopied { get; init; }
+    public required string OpenStorageSettings { get; init; }
+    public required string OpenStorageName { get; init; }
+    public required string KeptCopyTicked { get; init; }
+    public required string KeptCopyTickedShort { get; init; }
     public required string SaveList { get; init; }
     public required Func<string, string> ListSaved { get; init; }
     public required string WayHeading { get; init; }
@@ -386,12 +465,46 @@ public static class Texts
         NavSpace = "Space",
         NavStartup = "Startup apps",
         NavRunning = "Running apps",
+        NavWindows = "Windows settings",
+        SwitchesHeading = "Windows settings",
+        WindowsIntro = "Four Windows settings that can make the PC feel slower. Cetox changes one only when you click, and Undo puts it back. You can also change them in Windows' own Settings.",
+        Switch = id => id switch
+        {
+            Cetox.Core.Tweaks.SwitchId.Animations => ("Animation effects", "Windows animates windows and menus when they open and close.", "Off: windows appear at once and the PC feels quicker; it looks less smooth."),
+            Cetox.Core.Tweaks.SwitchId.Tips => ("Tips and suggestions", "Windows shows tips and suggestions while you use it, which runs in the background.", "Off: no more tips; nothing else changes."),
+            Cetox.Core.Tweaks.SwitchId.PowerMode => ("Power mode", "How Windows balances speed against power use (Settings → System → Power).", "\"Best performance\" when plugged in is quicker; it uses more power and the fan may run more. Windows lets only its own Settings change this."),
+            _ => ("Apps working in the background", "Apps from the Microsoft Store may keep working when you are not using them.", "Set per app in Settings → Apps → Installed apps → (app) → Advanced options → Background apps permissions. Windows lets only its own Settings change this."),
+        },
+        SwitchLocked = "Set by your organization",
+        SwitchUnknown = "Not known",
+        SwitchOn = "On",
+        SwitchOff = "Off",
+        SwitchPerApp = "Set per app",
+        SwitchTurnOff = "Turn off",
+        SwitchTurnOn = "Turn on",
+        SwitchChanged = on => on ? "Turned on. Undo puts it back." : "Turned off. Undo puts it back.",
+        SwitchNotChanged = why => why switch
+        {
+            "log" => "Not changed, because Cetox could not write its action log first. Is the disk full?",
+            "locked" => "Not changed: your organization sets this.",
+            _ => $"Not changed ({why}).",
+        },
+        OpenPowerSettings = "Open Windows' power settings",
+        OpenAppsSettings = "Open Windows' installed apps",
+        PowerOpened = "Windows' power settings are open: choose a power mode there.",
+        AppsOpened = "Windows' installed apps are open: choose an app, then ⋯ → Advanced options.",
+        PowerSaver = "Battery saver",
+        PowerBetterBattery = "Best power efficiency",
+        PowerBalanced = "Balanced",
+        PowerBest = "Best performance",
+        PowerGame = "Game mode",
+        PowerMixedReality = "Mixed reality",
         NavStatus = "Windows status",
         NavReport = "Report",
         StatusHeading = "Windows status",
         StatusIntro = "Security, updates, disk health and the problems Windows recorded.",
         NavAbout = "About",
-        LooksOnly = "Cetox only looks. It changes nothing on this PC and sends nothing anywhere.",
+        LooksOnly = "Cetox changes nothing without your approval and sends nothing anywhere.",
 
         OverviewHeading = "This PC",
         WindowsHeading = "Windows",
@@ -457,7 +570,7 @@ public static class Texts
         OpenFolder = "Open folder",
 
         StartupHeading = "Programs that start when you sign in",
-        StartupIntro = "Read-only in this version. Turning programs off, with undo, comes in version 0.6.",
+        StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. It takes effect the next time you sign in; nothing is deleted.",
         ColumnName = "Name",
         ColumnPublisher = "Publisher",
         ColumnStartsFor = "Starts for",
@@ -465,6 +578,40 @@ public static class Texts
         ColumnProgram = "Program",
         ScopeThisUser = "You",
         ScopeAllUsers = "Everyone",
+        StartupTurnOff = n => n == 0 ? "Turn off at startup" : $"Turn off at startup ({n:N0})",
+        StartupTurnOn = n => n == 0 ? "Turn on at startup" : $"Turn on at startup ({n:N0})",
+        StartupChanged = (on, n) => on ? $"Turned on at startup: {n:N0}. They start again the next time you sign in." : $"Turned off at startup: {n:N0}. They no longer start the next time you sign in; programs open now stay open.",
+        StartupNotChanged = (name, why) => why switch
+        {
+            "admin" => $"{name}: starts for everyone, so changing it needs administrator rights, which this account does not have. Ask your IT department.",
+            "declined" => $"{name}: not changed, because you said no at Windows' prompt.",
+            "unusual" => $"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup.",
+            "log" => $"{name}: not changed, because Cetox could not write its action log first. Is the disk full?",
+            _ => $"{name}: not changed ({why}).",
+        },
+        StartupUndo = "Undo",
+        AppClose = "Close",
+        AppCloseName = app => $"Close {app}",
+        AppNoWindow = "No window",
+        AppClosed = (app, asked, open) => asked == 0
+            ? $"{app} has no window Cetox can ask to close. Quit it from its icon near the clock, or turn it off on Startup apps. Cetox never ends a program by force."
+            : open == 0 ? $"{app} closed."
+            : $"{app} was asked to close and is still open: it may be asking you to save, or have more windows. Cetox never ends a program by force.",
+        AppStartAgain = "Start again",
+        AppCloseNotLogged = app => $"{app} was not asked to close: Cetox could not write its action log first. Is the disk full?",
+        AppStarted = (app, error) => error switch
+        {
+            null => $"{app} started again.",
+            "log" => $"{app} was not started: Cetox could not write its action log first.",
+            "not-allowed" => $"{app} was not started: Cetox only starts the app's own program file.",
+            _ => $"{app} was not started: {error}",
+        },
+        ColumnAction = "Action",
+        StartupNeedsAdmin = "Needs administrator rights",
+        StartupAllUsersAsk = "For everyone on this PC: Windows asks for administrator rights",
+        StartupTickName = name => $"Choose {name}",
+        ColumnChoose = "Choose",
+        StartupLogLine = (time, on, names) => $"{time.ToLocalTime():d MMM yyyy, HH:mm} · Startup: turned {(on ? "on" : "off")} · {names.Count:N0} {(names.Count == 1 ? "app" : "apps")} · {string.Join(", ", names.Take(5))}{(names.Count > 5 ? ", …" : "")}",
         StateOn = "On",
         StateOff = "Off",
         FileMissing = "program file not found",
@@ -494,6 +641,8 @@ public static class Texts
         CopyResults = "Copy results",
         CrashNotice = when => $"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. If it was cleaning, see Clean up for what was done.",
         LogNoReason = "no reason given",
+        CopyLog = "Copy log",
+        LogCopied = "Copied: the log as shown, newest first. Your user folder, user name and PC name are replaced by placeholders.",
         CrashCopy = "Copy details",
         CrashCopied = "Copied. Your user name, PC name and user folder are replaced by placeholders; check the text before you send it to anyone.",
         CrashDismiss = "OK",
@@ -504,6 +653,7 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGuard => $"refused by the safety check {n:N0}",
             Cetox.Core.Actions.Outcome.SkippedNoRoom => $"holding drive full {n:N0}",
             Cetox.Core.Actions.Outcome.Stopped => $"not reached (stopped) {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGone => $"already gone {n:N0}",
             _ => $"Windows refused {n:N0}",
         },
         Passed = "passed",
@@ -531,6 +681,12 @@ public static class Texts
         UpToDate = "Cetox is up to date.",
         UpdateAvailable = v => $"Version {v} is available.",
         UpdateNow = "Update and restart",
+        UpdateNotesHeading = v => $"What is new in {v}:",
+        UpdateNoNotes = "This release has no notes. Read about it on Cetox's GitHub page before you update.",
+        UpdateOlder = (offered, running) => $"Version {offered} is offered, which is not newer than this one ({running}). Install it anyway? Only do this if you were told to.",
+        UpdateInstallOlder = "Install the older version",
+        UpdateOlderNotConfirmed = "Nothing was installed: the offered version is not newer than this one.",
+        UpdateNothingOffered = "Nothing was installed: no new version is offered. Check again.",
         Later = "Later",
         UpdateFailed = reason => $"Could not check for updates: {reason}",
         NotInstalled = "Updates work in the installed version (Cetox-win-Setup.exe from the release page).",
@@ -703,7 +859,8 @@ public static class Texts
             ["chrome-cache"] = new("Google Chrome cache", "Copies of web pages Chrome keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
             ["edge-cache"] = new("Microsoft Edge cache", "Copies of web pages Edge keeps to load sites faster. Passwords, sign-ins, history and favourites are not part of it.", "Sites load a little slower the first time."),
             ["firefox-cache"] = new("Firefox cache", "Copies of web pages Firefox keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
-            ["teams-cache"] = new("Microsoft Teams cache", "Files Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
+            ["teams-web-cache"] = new("Microsoft Teams web cache", "Pages and pictures the new Teams keeps, like a browser does.", "Teams loads pictures again once; files in use while Teams runs are left alone."),
+            ["teams-cache"] = new("Microsoft Teams (classic) cache", "Files classic Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
             ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing: VS Code rebuilds them."),
             ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing: loaded again when needed."),
             ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Offline songs must be downloaded again."),
@@ -712,7 +869,10 @@ public static class Texts
             ["onedrive-local"] = new("OneDrive files kept on this PC", "Files that are also in OneDrive and not set to \"Always keep on this device\". They can be made online-only.", "They need internet to open (they download again when opened)."),
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
-            ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade.", "Going back to the older Windows is no longer possible; only an administrator can remove it."),
+            ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade. Windows removes it by itself after a while; Windows' own Temporary files page can remove it now (\"Previous Windows installation(s)\").", "Going back to the older Windows is no longer possible."),
+            [Cetox.Core.Actions.OldDrivers.PlaceId] = new("Old drivers", "Driver versions that a newer version of the same driver has replaced and that no device uses. Windows keeps the newest.", "Nothing for your devices; going back to that old version is no longer possible. Only an administrator can remove them."),
+            [Cetox.Core.Actions.AdminCatalog.ProgramLeftovers] = new("Leftovers of uninstalled programs (Program Files)", "Folders in Program Files that no installed program uses any more, unchanged for half a year. A guess: check each folder.", "If a folder still belonged to something, it can be put back from the Recycle Bin. Only an administrator can move them."),
+            ["delivery-optimization"] = new("Windows update sharing cache", "Update pieces Windows keeps to share with other PCs (Delivery Optimization).", "Nothing; Windows downloads again what it needs. Only an administrator can remove them."),
             ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
             ["hibernation-file"] = new("Hibernation file (hiberfil.sys)", "Where Windows saves memory when the PC hibernates; Fast Startup uses it too.", "Turning hibernation off removes it: no hibernation and a slightly slower start. Needs an administrator."),
             ["recycle-bin"] = new("Recycle Bin", "Files you deleted; they take space until the bin is emptied.", "Emptying it is permanent: check nothing in it is needed."),
@@ -728,7 +888,6 @@ public static class Texts
         FindingCleanupTitle = size => $"About {size} could be cleaned safely",
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
-        LooksOnlyNote = "This version only looks. Removing, with your approval and a choice of Recycle Bin or holding area, comes in a later version.",
         CleanupActNote = "Places marked Safe can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how.",
         TickPlace = name => $"Clean {name}",
         ReviewButton = "Review…",
@@ -737,6 +896,37 @@ public static class Texts
         ReviewListing = "Listing the files…",
         ReviewSummary = (files, size, places) => $"{files:N0} files, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone.",
         ReviewNothing = "These places hold no files that can be removed now.",
+        ReviewChoose = what => $"Choose {what}",
+        KeepThisCopy = "Keep this one",
+        KeepThisCopyName = path => $"Keep this copy instead: {path}",
+        CopyStays = "stays",
+        DuplicateGroupLine = (copies, size) => $"{copies} identical copies, {size} each:",
+        YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
+        LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
+        ReviewTickSome = "Tick the files you want to remove.",
+        AdminSeparate = "Places that need administrator rights are cleaned on their own: Windows' own files in one step, program leftovers in another. Untick the others, then review again.",
+        DriversWhy = "Old drivers are removed with Windows' own call, one package at a time; Windows keeps the newer version.",
+        ActDrivers = n => $"Remove {n} old driver{(n == 1 ? "" : "s")} (Windows will ask)",
+        DriversRestart = "Windows asks for a restart to finish removing some drivers.",
+        DriverLine = (size, name, provider, date, inf) => $"{size,10}   {name} · {provider} · {date} ({inf})",
+        AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
+        AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
+        ActAdminRecycle = size => $"Move {size} to the Recycle Bin (Windows will ask)",
+        AdminListing = "Windows asks for administrator rights to list these files. Cetox never sees a password.",
+        AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
+        AdminFailed = why => $"The administrator step did not finish: {why}. Nothing else was changed.",
+        AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
+        ActAdmin = size => $"Delete {size} for good (Windows will ask)",
+        AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
+        AdminReportIntro = "This account cannot approve administrator actions. Copy this report and send it to your IT department.",
+        AdminReportTitle = "Cleaning that needs an administrator (from Cetox):",
+        AdminReportHow = "An administrator can remove these with Windows' own Disk Cleanup (\"Clean up system files\") or with Cetox on an administrator account.",
+        AdminReportOlder = "files not changed for at least a day",
+        ReportCopied = "The report is copied. Paste it into a message to IT.",
+        OpenStorageSettings = "Open Windows' storage settings",
+        OpenStorageName = "Open Windows' storage settings: choose Temporary files, then Previous Windows installation(s)",
+        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or choose \"Keep this one\" on another copy.",
+        KeptCopyTickedShort = "One copy of each duplicate must stay",
         SaveList = "Save list as text…",
         ListSaved = file => $"List saved: {file}",
         WayHeading = "How to remove them",
@@ -768,6 +958,7 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGuard => $"Refused by Cetox's own safety check, left alone: {n:N0}. This should not happen: please send the report.",
             Cetox.Core.Actions.Outcome.SkippedNoRoom => $"The holding drive became full, left alone: {n:N0}",
             Cetox.Core.Actions.Outcome.Stopped => $"Not reached before Stop, left alone: {n:N0}",
+            Cetox.Core.Actions.Outcome.SkippedGone => $"Already gone (removed by their own program meanwhile): {n:N0}",
             _ => $"Windows refused, left alone: {n:N0}",
         },
         FreedMeasured = (drive, delta) => delta >= 0

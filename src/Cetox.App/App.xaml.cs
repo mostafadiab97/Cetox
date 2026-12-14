@@ -110,6 +110,13 @@ public partial class App : Application
         MainWindow = main;
         main.Show();
         if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
+        // UI tests only (gated like the sandbox): the pointer rule checked inside Cetox, then Cetox ends.
+        var pointer = Array.IndexOf(args, "--pointer-check");
+        if (pointer >= 0 && pointer + 1 < args.Length && Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1")
+        {
+            await PointerCheck.RunAsync(main, Path.GetFullPath(args[pointer + 1]));
+            return;
+        }
         await RecoverAsync();
     }
 

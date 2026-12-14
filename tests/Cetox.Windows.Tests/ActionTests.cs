@@ -723,6 +723,50 @@ public sealed class ActionTests : IDisposable
         Assert.Empty(ActionLogFormat.UnfinishedNotes(_log.ReadAll(), "remove-started"));
     }
 
+    // ----- 0.9 part E (owner's 0.5.1 notes) -----
+
+    /// <summary>Paths of 260 characters and more (L-05): Windows answers "cannot find the path specified" to a direct
+    /// call without the long-path form, although the file is there. A held copy's path is about 90 characters longer than
+    /// the original, so deep cache files failed (owner's 0.5.1 log, "Windows refused 74").</summary>
+    [Fact]
+    public void Files_with_paths_over_260_characters_are_held_restored_and_deleted()
+    {
+        var deep = _place;
+        while (deep.Length < 230) deep = Path.Join(deep, "a-rather-long-cache-folder-name");
+        Directory.CreateDirectory(deep);
+        var a = Path.Join(deep, "f_00000a-cache-entry-with-a-long-name.bin");
+        File.WriteAllBytes(a, new byte[300]);
+        Assert.True(a.Length > 260, a.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var hash = Hash(a);
+        if (HoldDrive is not null)
+        {
+            var (plan, result, store) = HoldNow(a);
+            Assert.Equal(Outcome.Done, Assert.Single(result.Files).Outcome);
+            Assert.True(result.Files[0].HeldAt!.Length > 300);
+            Assert.Equal(Outcome.Done, Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth)).Outcome);
+            Assert.Equal(hash, Hash(a));
+        }
+        Assert.Equal(Outcome.Done, Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files).Outcome);
+        Assert.False(File.Exists(a));
+    }
+
+    [Fact]
+    public void A_file_removed_by_its_own_program_before_Cetox_reaches_it_is_already_gone()
+    {
+        var a = Make("vanishes.tmp", 100, 60);
+        var plan = Plan(RemoveWay.Permanent, a);
+        File.Delete(a);
+        Assert.Equal(Outcome.SkippedGone, Assert.Single(Run(plan).Files).Outcome);
+        // Its whole folder gone too ("cannot find the path specified"): still already gone.
+        var folder = Path.Join(_place, "tool-session");
+        Directory.CreateDirectory(folder);
+        var b = Path.Join(folder, "work.tmp");
+        File.WriteAllBytes(b, new byte[50]);
+        var plan2 = Plan(RemoveWay.Permanent, b);
+        Directory.Delete(folder, recursive: true);
+        Assert.Equal(Outcome.SkippedGone, Assert.Single(Run(plan2).Files).Outcome);
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CreateHardLinkW(string newName, string existing, IntPtr security);

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
 using Microsoft.Win32;
 
@@ -27,6 +28,7 @@ public static class CleanupProbe
         var now = DateTimeOffset.Now;
         var tokens = Tokens();
         var list = new List<CleanupItem>();
+        var running = new Lazy<IReadOnlyCollection<string>>(ProcessProbe.RunningNames); // read once, for the temp rule
         foreach (var loc in CleanupCatalog.All)
         {
             cancel.ThrowIfCancellationRequested();
@@ -41,7 +43,9 @@ public static class CleanupProbe
                     CleanupCatalog.BigOldFiles => BigOld(loc, now, cancel),
                     CleanupCatalog.Duplicates => Duplicates(loc, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
-                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel),
+                    AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
+                    OldDrivers.PlaceId => OldDriverItem(loc),
+                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value),
                 };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or COMException)
@@ -73,15 +77,20 @@ public static class CleanupProbe
         };
     }
 
-    /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive).</summary>
-    public static IReadOnlyList<string> UserFolders() =>
-        new[]
+    /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive). In a UI-test sandbox:
+    /// the same names inside the sandbox.</summary>
+    public static IReadOnlyList<string> UserFolders() => SandboxTokens is { } sandbox
+        ? SandboxFolders(sandbox, "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads").Where(Directory.Exists).ToList()
+        : new[]
         {
             Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,
             Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic,
         }.Select(Environment.GetFolderPath)
         .Append(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"))
         .Where(p => p.Length > 0 && Directory.Exists(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    internal static IEnumerable<string> SandboxFolders(IReadOnlyDictionary<string, string> sandbox, params string[] names) =>
+        names.Select(n => Path.Join(sandbox["UserProfile"], n));
 
     private static CleanupItem RecycleBin(CleanupLocation loc)
     {
@@ -157,6 +166,18 @@ public static class CleanupProbe
     {
         var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], InstalledNames(), LeftoverMin, LeftoverUntouched, now, cancel);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
+    }
+
+    private static CleanupItem OldDriverItem(CleanupLocation loc)
+    {
+        var old = DriverStore.Old();
+        return new CleanupItem(loc, old.Sum(p => p.Size), old.Count, old.Take(20).Select(p => new CleanupEntry($"{p.Original} ({p.Provider}, {p.Inf})", p.Size)).ToList());
+    }
+
+    private static CleanupItem ProgramLeftoverItem(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)
+    {
+        var found = ProgramLeftovers.Find(now, cancel);
+        return new CleanupItem(loc, found.Sum(f => f.Bytes), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Folder, f.Bytes)).ToList());
     }
 
     /// <summary>Names and publishers of installed programs (both registry views, this user and the PC).</summary>

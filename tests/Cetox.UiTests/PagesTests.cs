@@ -15,9 +15,10 @@ namespace Cetox.UiTests;
 /// Axe.Windows accessibility scan on each page. Any accessibility error fails the test (engineering rule).
 /// Skipped (passes) when CETOX_EXE is not set, so `dotnet test` without a published app stays green.
 /// </summary>
+[Collection("Cetox app")] // one Cetox at a time: the tests share the action lock and Windows' temporary folder
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 {
-    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
+    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabWindows", "TabStatus", "TabReport", "TabAbout"];
     private Application? _app;
     private readonly UIA3Automation _automation = new();
 
@@ -192,6 +193,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 File.SetCreationTimeUtc(f, old);
                 File.SetLastWriteTimeUtc(f, old);
             }
+            // The sub-folders are old leftovers too: a sub-folder changed in the last 24 h belongs to a running tool and
+            // is left alone as a whole (Q49 A), so they are dated back like the files.
+            foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct())
+            {
+                Directory.SetCreationTimeUtc(folder!, old);
+                Directory.SetLastWriteTimeUtc(folder!, old);
+            }
         }
         MakeTempFiles();
         var fresh = Path.Join(temp, "fresh.tmp"); // younger than a day: never listed
@@ -246,6 +254,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             // because their progress lines were updated from a worker thread). Cetox must still be running after each.
             void HoldTemp(bool fromResult)
             {
+                foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct()) // restoring touched them (Q49 A)
+                {
+                    Directory.SetCreationTimeUtc(folder!, old);
+                    Directory.SetLastWriteTimeUtc(folder!, old);
+                }
                 if (fromResult)
                 {
                     Find(window, "CleanupBack").AsButton().Invoke(); // from a result screen: Back looks again by itself
@@ -329,22 +342,227 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         finally
         {
             try { _app?.Close(); } catch (InvalidOperationException) { }
-            // Held copies of this test's sandbox files only (and Cetox's own list of those batches).
-            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
-            var lists = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "holding");
-            foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
-            {
-                var root = Path.Join(d.Name, "Cetox Holding", sid);
-                if (!Directory.Exists(root)) continue;
-                foreach (var batch in Directory.GetDirectories(root))
-                    if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
-                        .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
-                    {
-                        try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                        try { File.Delete(Path.Join(lists, Path.GetFileName(batch) + ".json")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                    }
-            }
-            try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>The sandbox, and held copies of its files only (and Cetox's own list of those batches).</summary>
+    private static void RemoveSandbox(string sandbox)
+    {
+        // Held copies of this test's sandbox files only (and Cetox's own list of those batches).
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        var lists = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "holding");
+        foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+        {
+            var root = Path.Join(d.Name, "Cetox Holding", sid);
+            if (!Directory.Exists(root)) continue;
+            foreach (var batch in Directory.GetDirectories(root))
+                if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
+                    .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
+                {
+                    try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { File.Delete(Path.Join(lists, Path.GetFileName(batch) + ".json")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+        }
+        try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Windows' own temporary folder (FR-16) through the window: the administrator helper lists it after Windows'
+    /// prompt (none on the CI runner), the review offers only "delete for good", and the approved files are deleted.
+    /// The runner's own old files in that folder may go too (it is a throw-away machine); the test's fresh file stays.</summary>
+    [Fact]
+    public void Windows_temp_is_cleaned_through_the_administrator_helper()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        var winTemp = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
+        var folder = Path.Join(winTemp, "qzv-ui-admin-" + Guid.NewGuid().ToString("N")[..8]);
+        var old = DateTime.UtcNow.AddDays(-3);
+        var oldFile = Path.Join(folder, "old.tmp");
+        var fresh = Path.Join(winTemp, "qzv-ui-fresh-" + Guid.NewGuid().ToString("N")[..8] + ".tmp");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(oldFile, new byte[4096]);
+            File.SetCreationTimeUtc(oldFile, old);
+            File.SetLastWriteTimeUtc(oldFile, old);
+            Directory.SetCreationTimeUtc(folder, old);
+            Directory.SetLastWriteTimeUtc(folder, old);
+            File.WriteAllText(fresh, "today");
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-windows-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("CleanupAct")) is { IsOffscreen: false } act && act.IsEnabled
+                || TextOf(Find(window, "ReviewSummary")).StartsWith("The administrator", StringComparison.Ordinal), 120);
+            output.WriteLine("review: " + TextOf(Find(window, "ReviewSummary")));
+            var list = Find(window, "ReviewList");
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
+            Assert.True(Find(window, "WayPermanent").AsRadioButton().IsChecked == true);
+            Assert.False(Find(window, "WayRecycle").IsEnabled || Find(window, "WayHolding").IsEnabled, "Windows' own files are only deleted");
+            Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
+            var problems = Scan(_app.ProcessId, "admin review").ToList();
+
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var result = Find(window, "ResultText");
+            WaitUntil(() => TextOf(result).Length > 0, 300);
+            output.WriteLine("result: " + TextOf(result));
+            Assert.Contains("Deleted", TextOf(result), StringComparison.Ordinal);
+            Assert.False(File.Exists(oldFile));
+            Assert.True(File.Exists(fresh), "files changed in the last day stay");
+            problems.AddRange(Scan(_app.ProcessId, "admin result"));
+
+            Find(window, "CleanupBack").AsButton().Invoke();
+            Looked(window);
+            Find(window, "ShowLog").AsButton().Invoke();
+            Assert.Contains("Deleted permanently", TextOf(Find(window, "LogText")), StringComparison.Ordinal);
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { File.Delete(fresh); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Windows settings (FR-17, Q48 A): the four cards show; "Tips and suggestions" is turned off with a click and
+    /// put back with Undo (Windows' own value for this user is read back each time).</summary>
+    [Fact]
+    public void A_Windows_setting_is_changed_with_a_click_and_put_back_with_Undo()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        const string key = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", value = "SubscribedContent-338389Enabled";
+        object? Value() { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key); return k?.GetValue(value); }
+        var before = Value();
+        try
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key)) k.SetValue(value, 1, Microsoft.Win32.RegistryValueKind.DWord);
+            _app = Application.Launch(new ProcessStartInfo(exe) { ArgumentList = { "--theme", "light" } });
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabWindows")).AsTabItem().Select();
+            var tips = Find(window, "Switch-Tips", 15).AsButton();
+            Assert.NotNull(Find(window, "Switch-PowerMode"));
+            Assert.NotNull(Find(window, "Switch-BackgroundApps"));
+            tips.Invoke();
+            WaitUntil(() => Equals(Value(), 0), 10);
+            Find(window, "SwitchUndo-Tips").AsButton().Invoke();
+            WaitUntil(() => Equals(Value(), 1), 10);
+            var problems = Scan(_app.ProcessId, "windows settings").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
+            if (before is null) k.DeleteValue(value, throwOnMissingValue: false);
+            else k.SetValue(value, before);
+        }
+    }
+
+    /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
+    /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
+    /// permanent deletion (Q45 A, Q46 A).</summary>
+    [Fact]
+    public void Your_own_files_are_chosen_one_by_one_and_one_copy_always_stays()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Path.Join(sandbox, "AppData", "Local", "Temp"));
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        string Make(string relative, long size, int daysOld)
+        {
+            var path = Path.Join(sandbox, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var f = File.Create(path)) f.SetLength(size);
+            File.SetCreationTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+            return path;
+        }
+        var inDocuments = Make(@"Documents\holiday.mp4", 12L << 20, 2);
+        var inDownloads = Make(@"Downloads\holiday.mp4", 12L << 20, 9);
+        var leftover = Make(@"AppData\Roaming\Qzvx7Leftover\cache.bin", 101L << 20, 400);
+        var leftoverSmall = Make(@"AppData\Roaming\Qzvx7Leftover\settings.ini", 100, 400);
+        foreach (var d in new[] { Path.GetDirectoryName(leftover)! })
+        {
+            Directory.SetCreationTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+            Directory.SetLastWriteTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+        }
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-duplicates");
+            Tick(window, "Tick-leftovers");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            var list = Find(window, "ReviewList");
+            CheckBox? Choice(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
+                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase) || (c.Name ?? "").Contains(path + "\\", StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
+            WaitUntil(() => Choice(inDownloads) is not null, 120);
+            output.WriteLine("review: " + TextOf(Find(window, "ReviewSummary")));
+            Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing of the user's own is ticked by Cetox");
+            Assert.Null(Choice(inDocuments)); // the copy in Documents stays (Q45 A): no tick box
+            var problems = Scan(_app.ProcessId, "your files review").ToList();
+
+            // "Keep this one" on the copy in Downloads: now the copy in Documents can be ticked, and is.
+            list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .First(b => (b.Name ?? "").EndsWith(inDownloads, StringComparison.OrdinalIgnoreCase)).AsButton().Invoke();
+            WaitUntil(() => Choice(inDocuments) is not null && Choice(inDownloads) is null, 10);
+            Choice(inDocuments)!.Toggle();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 10);
+
+            // The leftover folder's own tick box ticks both its files; permanent deletion is then not offered (Q46 A).
+            Choice(Path.GetDirectoryName(leftover)!)!.Toggle();
+            WaitUntil(() => Choice(leftoverSmall)?.IsChecked == true && Choice(leftover)?.IsChecked == true, 10);
+            Assert.False(Find(window, "WayPermanent").IsEnabled, "leftovers: holding area or Recycle Bin only");
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true || Find(window, "WayRecycle").AsRadioButton().IsChecked == true);
+            Assert.False(Find(window, "LeftoversNote").IsOffscreen);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-13-YourFiles.png"));
+            problems.AddRange(Scan(_app.ProcessId, "your files ticked"));
+
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var result = Find(window, "ResultText");
+            WaitUntil(() => TextOf(result).Length > 0, 300);
+            output.WriteLine("result: " + TextOf(result));
+            Assert.False(File.Exists(inDocuments));
+            Assert.True(File.Exists(inDownloads), "one copy always stays");
+            Assert.False(File.Exists(leftover) || File.Exists(leftoverSmall));
+
+            Find(window, "RestoreBatch").AsButton().Invoke();
+            WaitUntil(() => TextOf(result).Contains("Restored:", StringComparison.Ordinal), 120);
+            Assert.True(File.Exists(inDocuments) && File.Exists(leftover) && File.Exists(leftoverSmall));
+
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
         }
     }
 
@@ -356,83 +574,129 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
     }
 
-    /// <summary>
-    /// Owner's 0.5.0 note (inbox 23): the hand pointer showed all over Clean up. Windows convention from now on: the
-    /// normal arrow over buttons, tick boxes, choices, tabs and empty space; the hand only over real links. Black-box:
-    /// the real mouse is moved over a grid of points on every page (and on Clean up after a look, with its tick boxes
-    /// and holding area) and Windows is asked which pointer it shows.
-    /// </summary>
+    /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
+    /// back on with Undo; the entry itself stays.</summary>
     [Fact]
-    public void The_pointer_is_the_arrow_everywhere_except_over_links()
+    public void A_startup_app_is_turned_off_and_back_on_with_Undo()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
-        var start = new ProcessStartInfo(exe);
-        foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
-        _app = Application.Launch(start);
-        var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
-        Assert.NotNull(window);
-        window.SetForeground();
-        var hand = LoadCursorW(IntPtr.Zero, 32649); // IDC_HAND, the one WPF's Cursors.Hand uses
-        var wrong = new List<string>();
-        foreach (var tab in new[] { "TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout", "TabCleanup+look" })
+        const string name = "CetoxUiTestApp";
+        const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+        using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(run)) key.SetValue(name, @"C:\Windows\System32\notepad.exe /cetox-test");
+        try
         {
-            Find(window, tab.Split('+')[0]).AsTabItem().Select();
-            Thread.Sleep(800);
-            if (tab.EndsWith("+look", StringComparison.Ordinal)) Look(window);
-            var box = window.BoundingRectangle;
-            for (var y = box.Top + 48; y < box.Bottom - 8; y += 37)
-                for (var x = box.Left + 8; x < box.Right - 8; x += 53)
-                {
-                    FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(x, y); // a jump: MoveTo glides and took minutes per page
-                    Thread.Sleep(25);
-                    var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                    if (!GetCursorInfo(ref info) || info.Cursor != hand) continue;
-                    var under = _automation.FromPoint(new System.Drawing.Point(x, y));
-                    if (under?.ControlType == ControlType.Hyperlink) continue; // real links keep the hand
-                    wrong.Add($"{tab} at ({x - box.Left},{y - box.Top}): {under?.ControlType} '{under?.Name}' ({under?.AutomationId})");
-                }
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabStartup").AsTabItem().Select();
+            var tick = Find(window, "StartupTick-" + name).AsCheckBox();
+            Assert.False(Find(window, "StartupTurnOff").IsEnabled);
+            tick.Toggle();
+            WaitUntil(() => Find(window, "StartupTurnOff").IsEnabled, 10);
+            Find(window, "StartupTurnOff").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned off at startup: 1", StringComparison.Ordinal), 20);
+            byte[]? Value() => Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved)?.GetValue(name) as byte[];
+            Assert.Equal(0x03, Value()![0]);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run)) Assert.NotNull(key!.GetValue(name)); // the entry stays
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-13-Startup-turned-off.png"));
+            var problems = Scan(_app.ProcessId, "startup").ToList();
+            Find(window, "StartupUndo").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "StartupResult")).StartsWith("Turned on at startup: 1", StringComparison.Ordinal), 20);
+            Assert.Equal(0x02, Value()![0]);
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
-        // Also the centre of every button, tick box, choice, tab and list box the grid may have missed (short review 0.5.1).
-        foreach (var tab in new[] { "TabOverview", "TabCleanup", "TabAbout" })
+        finally
         {
-            Find(window, tab).AsTabItem().Select();
-            Thread.Sleep(800);
-            var box = window.BoundingRectangle;
-            foreach (var e in window.FindAllDescendants(cf => cf.ByControlType(ControlType.Button).Or(cf.ByControlType(ControlType.CheckBox))
-                         .Or(cf.ByControlType(ControlType.RadioButton)).Or(cf.ByControlType(ControlType.TabItem)).Or(cf.ByControlType(ControlType.ComboBox))))
-            {
-                if (e.Properties.IsOffscreen.ValueOrDefault) continue;
-                var r = e.BoundingRectangle;
-                var centre = new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
-                if (r.Width == 0 || !box.Contains(centre) || centre.Y < box.Top + 40) continue; // the title bar's own buttons are Windows'
-                FlaUI.Core.Input.Mouse.Position = centre;
-                Thread.Sleep(40);
-                var info = new CursorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<CursorInfo>() };
-                if (GetCursorInfo(ref info) && info.Cursor == hand) wrong.Add($"{tab}: {e.ControlType} '{e.Name}' ({e.AutomationId})");
-            }
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(run, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
+            using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(approved, writable: true)) key?.DeleteValue(name, throwOnMissingValue: false);
         }
-        FlaUI.Core.Input.Mouse.Position = new System.Drawing.Point(window.BoundingRectangle.Left + 20, window.BoundingRectangle.Top + 15);
-        foreach (var w in wrong.Take(40)) output.WriteLine("hand pointer: " + w);
-        Assert.True(wrong.Count == 0, $"the hand pointer showed at {wrong.Count} points that are not links (see the output)");
     }
 
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct CursorInfo
+    /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
+    /// again with "Start again".</summary>
+    [Fact]
+    public void An_app_is_closed_the_normal_way_and_started_again()
     {
-        public int Size;
-        public int Flags;
-        public IntPtr Cursor;
-        public int X;
-        public int Y;
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        var notepadExe = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        if (string.IsNullOrEmpty(exe) || !File.Exists(notepadExe) || Process.GetProcessesByName("notepad").Length > 0) return;
+        using var notepad = Process.Start(notepadExe);
+        try
+        {
+            for (var i = 0; i < 40 && notepad.MainWindowHandle == IntPtr.Zero; i++) { Thread.Sleep(250); notepad.Refresh(); }
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            Find(window, "TabRunning").AsTabItem().Select();
+            // The list builds only the rows on screen: find Notepad's row the way a screen reader does and scroll to it.
+            var list = Find(window, "RunningList");
+            WaitUntil(() => list.FindAllChildren().Length > 3, 30);
+            AutomationElement? row = null;
+            var container = list.Patterns.ItemContainer.Pattern;
+            for (var item = container.FindItemByProperty(null, null, null); item is not null; item = container.FindItemByProperty(item, null, null))
+            {
+                item.Patterns.VirtualizedItem.PatternOrDefault?.Realize();
+                var rowName = item.Properties.Name.ValueOrDefault ?? "";
+                if (rowName.StartsWith("notepad,", StringComparison.OrdinalIgnoreCase) || rowName.Contains("(notepad)", StringComparison.OrdinalIgnoreCase)) { row = item; break; }
+            }
+            Assert.NotNull(row);
+            row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Close-notepad")) is not null, 10);
+            Find(window, "Close-notepad").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "CloseResult")).Length > 0, 20);
+            var said = TextOf(Find(window, "CloseResult"));
+            Assert.EndsWith(" closed.", said, StringComparison.Ordinal);
+            Assert.DoesNotContain("still open", said, StringComparison.Ordinal);
+            Assert.True(notepad.WaitForExit(5000));
+            Find(window, "StartAgain").AsButton().Invoke();
+            WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
+            var problems = Scan(_app.ProcessId, "running").ToList();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            foreach (var p in Process.GetProcessesByName("notepad")) using (p) try { p.Kill(); } catch (InvalidOperationException) { } // test cleanup only
+        }
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-    private static extern bool GetCursorInfo(ref CursorInfo info);
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern IntPtr LoadCursorW(IntPtr instance, int name);
+    /// <summary>
+    /// The pointer (Q43 A, D-051): the hand over every clickable control itself (buttons, tick boxes, choices, tabs,
+    /// lists to pick from), never over empty space or the rows around them. Checked inside Cetox ("--pointer-check",
+    /// test-only): on every page and on Clean up after a look, WPF's own hit test says which element is under each point
+    /// and the pointer is found the way WPF finds it. The runner has no visible pointer, so Windows cannot be asked from
+    /// outside (the 0.5.1 black-box test could not tell; 0.9 CI showed it).
+    /// </summary>
+    [Fact]
+    public void The_hand_shows_over_clickable_controls_and_nowhere_else()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var file = Path.Join(Path.GetTempPath(), "cetox-pointer-" + Guid.NewGuid().ToString("N")[..8] + ".txt");
+        var start = new ProcessStartInfo(exe);
+        foreach (var a in new[] { "--theme", "light", "--pointer-check", file }) start.ArgumentList.Add(a);
+        start.Environment["CETOX_UI_TEST"] = "1";
+        _app = Application.Launch(start);
+        Assert.True(_app.WaitWhileMainHandleIsMissing(TimeSpan.FromSeconds(120)));
+        var deadline = DateTime.UtcNow.AddMinutes(6);
+        while (!_app.HasExited && DateTime.UtcNow < deadline) Thread.Sleep(500);
+        Assert.True(_app.HasExited, "the pointer check did not finish in 6 minutes");
+        var lines = File.Exists(file) ? File.ReadAllLines(file) : [];
+        foreach (var l in lines.Take(41)) output.WriteLine("pointer: " + l);
+        Assert.NotEmpty(lines);
+        var summary = System.Text.RegularExpressions.Regex.Match(lines[0], @"^measured (\d+), wrong (\d+)$");
+        Assert.True(summary.Success, lines[0]);
+        Assert.True(int.Parse(summary.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) > 1000, "too few points measured: " + lines[0]);
+        Assert.Equal("0", summary.Groups[2].Value);
+        try { File.Delete(file); } catch (IOException) { }
+    }
 
     /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
     private static void Looked(Window window)
@@ -608,7 +872,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private static void WaitForPage(Window window, string id)
     {
         // Pages that measure something show their result after a moment: give them time, then photograph.
-        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, "TabStatus" => 8000, _ => 700 };
+        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, "TabStatus" => 8000, "TabWindows" => 2500, _ => 700 };
         Thread.Sleep(wait);
         if (id == "TabSpace")
         {

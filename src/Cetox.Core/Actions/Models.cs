@@ -17,14 +17,19 @@ public enum RemoveWay
 /// <param name="ChangedUtc">Last write time (UTC) at review time.</param>
 /// <param name="PlaceId">The catalog place it belongs to.</param>
 /// <param name="Root">The place's folder: the file must lie strictly inside it.</param>
-public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, string PlaceId, string Root);
+/// <param name="UserChose">The user ticked this very file (their own files, FR-15): the guard then lets it be taken from
+/// their personal folders, never from system or Cetox folders.</param>
+/// <param name="KeepCopy">For a duplicate: the copy that stays (Q45 A). The file is touched only while that copy is
+/// still there, and a plan may never remove a copy that is meant to stay.</param>
+public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, string PlaceId, string Root, bool UserChose = false, string? KeepCopy = null);
 
 /// <summary>
 /// A batch: the files the user saw listed and the way chosen. Nothing outside <see cref="Files"/> is ever touched.
 /// <see cref="Confirmed"/> is set only by the review sheet's action button; the runner refuses anything else.
 /// </summary>
+/// <param name="KeepDays">Days the holding area keeps this batch at least (leftovers of uninstalled apps: 30, Q46 A).</param>
 public sealed record CleanupPlan(string Id, RemoveWay Way, string? HoldingDrive, IReadOnlyList<PlannedFile> Files,
-    DateTimeOffset Made, bool Confirmed = false)
+    DateTimeOffset Made, bool Confirmed = false, int? KeepDays = null)
 {
     public long Bytes => Files.Sum(f => f.Size);
 
@@ -39,7 +44,7 @@ public enum Outcome
 {
     /// <summary>Removed in the chosen way (held, in the Recycle Bin or deleted).</summary>
     Done,
-    /// <summary>Different from the review (size, time, gone, now a link): left alone.</summary>
+    /// <summary>Different from the review (size, time, now a link): left alone.</summary>
     SkippedChanged,
     /// <summary>Open in another program after two short retries: left alone, never forced (L-03).</summary>
     SkippedInUse,
@@ -51,6 +56,9 @@ public enum Outcome
     Stopped,
     /// <summary>Windows refused for another reason (given): left alone as far as Cetox can tell.</summary>
     Failed,
+    /// <summary>The file was not there any more when Cetox reached it (its own program removed it): nothing to do, not an
+    /// error (owner's 0.5.1 test, inbox 26).</summary>
+    SkippedGone,
 }
 
 /// <param name="Sha256">For a file moved to the holding area: the SHA-256 (hex) of the copy Cetox checked, kept in Cetox's

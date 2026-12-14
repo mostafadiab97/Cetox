@@ -24,9 +24,28 @@ public static class ProcessProbe
         return AppUsageCalculator.Calculate(before, after, watch.Elapsed, Environment.ProcessorCount);
     }
 
+    /// <summary>The names of programs running now (without ".exe"), for the temp folder rule (Q49 A).</summary>
+    public static IReadOnlyCollection<string> RunningNames()
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in Process.GetProcesses())
+            using (p)
+                try { names.Add(p.ProcessName); } catch (InvalidOperationException) { }
+        return names;
+    }
+
+    /// <summary>A main window in this user's session: the app can be asked to close like clicking its X.</summary>
+    internal static bool HasWindow(Process p, int session)
+    {
+        try { return p.SessionId == session && p.MainWindowHandle != IntPtr.Zero; }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException) { return false; }
+    }
+
     private static List<ProcessSample> Sample(Dictionary<string, string?> descriptions)
     {
         var list = new List<ProcessSample>();
+        using var self = Process.GetCurrentProcess();
+        var session = self.SessionId;
         foreach (var p in Process.GetProcesses())
         {
             using (p)
@@ -43,7 +62,9 @@ public static class ProcessProbe
                         description = Describe(p);
                         descriptions[name] = description;
                     }
-                    list.Add(new ProcessSample(p.Id, name, p.PrivateMemorySize64, cpu, description));
+                    var windowed = HasWindow(p, session);
+                    list.Add(new ProcessSample(p.Id, name, p.PrivateMemorySize64, cpu, description, windowed,
+                        windowed ? FileFacts.ProcessImagePath(p.Id) : null));
                 }
                 catch (InvalidOperationException)
                 {
