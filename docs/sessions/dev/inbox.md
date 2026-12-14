@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-14, 14:15 — answers Q51, Q52 (D-054, D-055)
+
+- [ ] **34. Q51 A (D-054):** keep what you built (show the state, open Windows' page).
+- [ ] **35. Q52 A (D-055): website pictures from an invented "Example PC", made by the real app on CI, no release.**
+  After 0.9.0 is published, on a branch: a hidden test switch (like `--theme`, not in any menu, not in the docs for
+  users) that feeds the pages from one invented data file instead of the probes: Windows 11 Home 24H2, C: 12 GB free of
+  237 GB, D: 400 GB free, about 4 GB safe to clean, ordinary home apps (OneDrive, Spotify, Teams, Steam, Chrome),
+  user folder `C:\Users\Alex`, nothing from the owner's or any real PC (P-002). No first-start question, a small
+  "Example PC" label in the window. A CI step (on that branch or by hand) makes Overview, Clean up, Review, About in
+  Light and Dark, window only, about 1280 × 800, and you push the PNGs to `docs/sessions/dev/previews/website/`.
+  The Project Lead checks them and moves them to the website. This replaces item 30.
+
 ## 2026-12-13, 21:00 — keep going
 
 - [ ] **33. Keep going until 0.9.0 is handed over.** New rule 2 in `docs/sessions/README.md`: a milestone is not a
