@@ -1,41 +1,51 @@
 # dev — status
 Updated: 2026-12-14 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0: all parts built, green and merged; `v0.9` frozen at `11a81e8` (run 49257038130).** Now: cold helper review
-(data safety + security), then fixes, version 0.9.0, release files, hand-over. Nothing published. Turn status: keep
-going (rule 2).
+**0.9.0 is handed over: built, reviewed, green on `v0.9` at `a2ca638` (run 49271531994: 474 unit, 75 Windows, 16
+screen tests, Velopack package built). Not published.** Turn status: ended because the release is handed over and
+needs the owner (rule 2 a, b).
 
-**In plain words, new since the last update:**
-- **Windows' own leftovers (part C, FR-16).** Windows' temporary files, Windows Update downloads, the update sharing
-  cache and memory dumps can now be cleaned. Cetox asks Windows for administrator rights (Windows' own prompt; Cetox
-  never sees a password): once to list the files (a normal account may not even look inside), once to delete exactly
-  the approved list. The helper is Cetox's own program file; it checks that the list is the one you approved and that
-  every file is in a fixed list built into Cetox. These files are only **deleted for good** (as Windows' own Disk
-  Cleanup does): moving Windows' files elsewhere first could be misused to reach other files.
-- **Without administrator rights:** a **report for IT** with a Copy button instead of a prompt.
-- **Windows.old (Q47 A):** explained, with a button that opens Windows' own storage settings.
-- **Startup apps for everyone on the PC:** can now be turned off and on too (one prompt for all of them).
-- **Leftovers of uninstalled programs in Program Files (Q46 A):** a strict search (nothing Windows still uses, no
-  installed name, untouched half a year, at least 100 MB); ticked folder by folder; **Recycle Bin only**.
-- **Old drivers:** driver versions that a newer version replaced and no device uses; ticked one by one; removed with
-  Windows' own call. CI cannot remove real drivers safely, so this is a step for your test.
-- **Windows settings (part D, Q48):** a new page with four cards. **Animations** and **tips** switch with one click
-  and Undo. **Power mode** and **background permission per app** show their state and open Windows' own page,
-  because Windows offers other programs no documented way to change them (our rule L-01). See Q51.
+**To publish (Project Lead, after the owner's yes):** merge `v0.9` into `main` (version 0.9.0 has no `-` suffix, so
+CI's release job uploads Setup.exe, the full package and the portable zip after the `release` environment approval).
+Release notes: the 0.9.0 entry of `CHANGELOG.md`. Checklist for the owner: `docs/TESTING.md`, v0.9.0, 20 steps.
+
+**In plain words, since the last update:**
+- **A helper that had not seen the work reviewed 0.9.0** (data safety and security). It found one real blocker:
+  duplicates made by copying would never have been removed (Cetox compared the wrong file time and called them
+  "changed"). Fixed and tested. Eight should-fix points too, all fixed or written down, among them:
+  - Program Files leftovers are offered only when no normal program can change the folder, so nothing can be
+    swapped in while they move to the Recycle Bin;
+  - leftovers go to the Recycle Bin only when it has room;
+  - the helper starts before the updater, so an update is never applied with administrator rights;
+  - the power mode names were mapped wrongly (a Balanced PC would have said "Best power efficiency").
+  - One risk is accepted and written in `docs/SECURITY.md`: Cetox installs per user, so a harmful program already
+    running as you could change Cetox's files and wait for you to approve its next prompt (true of every per-user
+    app that asks for administrator rights).
+- **CI then caught one of my fixes being too strict** (a wrong Windows ID for TrustedInstaller: no Program Files
+  leftover would ever have been offered). Fixed.
+- **Not checked automatically:** removing a real driver (checklist step 16), the real Windows prompt with Yes/No
+  (the CI machine has no prompt; steps 15 and 17), and how it looks on Windows 11 (the CI machine is Windows Server).
 ## Done since last update
-- Part C (3 steps) and part D: built with tests and merged. The real Cetox program file was tested as the helper on
-  the CI machine: a changed list, a file outside the fixed list, a link inside Windows' temporary folder, a missing
-  log line (all refused, nothing touched), then a good list (deleted). Screen tests cover the whole flow.
+- Review record: `docs/reviews/2026-12-14-code-review-0.9.md`. Fixes on `v0.9-fixes`, merged.
+- Version 0.9.0; `CHANGELOG.md`, `docs/TESTING.md` (20 steps), `docs/STATUS.md`, roadmap updated.
 ## Changes on GitHub
-- New branches `v0.9-admin` and `v0.9-switches` (merged into `v0.9` at `5b574e1` and `11a81e8`).
-- `sessions`: this status. No releases, tags or visibility changes.
+- New branches `v0.9-fixes`, `v0.9-release` (both merged into `v0.9`); `v0.9` at `a2ca638`.
+- `sessions`: this status. No releases, tags or visibility changes; nothing on `main`.
 ## Needs the owner
-**Q51 (proposed). Power mode and background permission per app (Q48 items 3 and 4).** Windows gives other programs no
-documented way to change these two; only its own Settings can.
-- **A (recommended):** Cetox shows the state and opens Windows' own page at the right place (built). Cost: one more
-  click for you; nothing can break with a Windows update.
-- **B:** Cetox changes them itself the undocumented way. Cost: against our rule L-01; may stop working or misbehave
-  after a Windows update; antivirus programs may find it suspicious.
+1. **Yes to publish 0.9.0** (through the Project Lead, inbox). Then the owner's 20-step checklist.
+2. **Q51 (proposed). Power mode and background permission per app** (Q48 items 3 and 4): Windows gives other
+   programs no documented way to change them.
+   - **A (recommended):** Cetox shows the state and opens Windows' own page (built). Cost: one more click; nothing
+     breaks with a Windows update.
+   - **B:** Cetox changes them itself the undocumented way. Cost: against rule L-01; may break after a Windows update;
+     antivirus may find it suspicious.
+3. **Q52 (proposed). Website screenshots (inbox 30)** must show Windows 11 and a made-up user folder; the CI machine
+   is Windows Server with its own account name in paths.
+   - **A (recommended):** after 0.9.0 is installed on the test PC, the owner takes the 8 pictures with a short list I
+     write (Overview, Clean up, Review, About; Light and Dark; window only). Cost: about 10 minutes of the owner's
+     time; the Project Lead checks them for personal data before they go anywhere.
+   - **B:** a screenshot mode in Cetox that shows a made-up user folder and "Windows 11". Cost: a day of work, and the
+     pictures would show values that are not real.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
@@ -57,7 +67,7 @@ documented way to change these two; only its own Settings can.
 - [x] 2026-12-13 28. About text replaced; old note removed (merged into `v0.9`)
 - [x] 2026-12-13 29. `LICENSE.md`: notice + official PolyForm Shield 1.0.0 text; README "source available" (merged)
 - [ ] 2026-12-13 30. Website screenshots: when the 0.9.0 screens are final
-- [x] 2026-12-13 33. Keep going until 0.9.0 is handed over: doing so (B, C, D merged; review running)
+- [x] 2026-12-13 33. Keep going until 0.9.0 is handed over: done (handed over above)
 - [x] 2026-12-13 31. Q44–Q49 all A: in the plan; Q49 built and merged, Q44 built (branch), Q45–Q48 in parts B–D
 - [x] 2026-12-13 32. Q50: no signature; plan and SECURITY.md updated (merged)
 
