@@ -15,6 +15,7 @@ namespace Cetox.UiTests;
 /// Axe.Windows accessibility scan on each page. Any accessibility error fails the test (engineering rule).
 /// Skipped (passes) when CETOX_EXE is not set, so `dotnet test` without a published app stays green.
 /// </summary>
+[Collection("Cetox app")] // one Cetox at a time: the tests share the action lock and Windows' temporary folder
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
@@ -364,6 +365,75 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 }
         }
         try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Windows' own temporary folder (FR-16) through the window: the administrator helper lists it after Windows'
+    /// prompt (none on the CI runner), the review offers only "delete for good", and the approved files are deleted.
+    /// The runner's own old files in that folder may go too (it is a throw-away machine); the test's fresh file stays.</summary>
+    [Fact]
+    public void Windows_temp_is_cleaned_through_the_administrator_helper()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        var winTemp = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
+        var folder = Path.Join(winTemp, "qzv-ui-admin-" + Guid.NewGuid().ToString("N")[..8]);
+        var old = DateTime.UtcNow.AddDays(-3);
+        var oldFile = Path.Join(folder, "old.tmp");
+        var fresh = Path.Join(winTemp, "qzv-ui-fresh-" + Guid.NewGuid().ToString("N")[..8] + ".tmp");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(oldFile, new byte[4096]);
+            File.SetCreationTimeUtc(oldFile, old);
+            File.SetLastWriteTimeUtc(oldFile, old);
+            Directory.SetCreationTimeUtc(folder, old);
+            Directory.SetLastWriteTimeUtc(folder, old);
+            File.WriteAllText(fresh, "today");
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-windows-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("CleanupAct")) is { IsOffscreen: false } act && act.IsEnabled
+                || TextOf(Find(window, "ReviewSummary")).StartsWith("The administrator", StringComparison.Ordinal), 120);
+            output.WriteLine("review: " + TextOf(Find(window, "ReviewSummary")));
+            var list = Find(window, "ReviewList");
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
+            Assert.True(Find(window, "WayPermanent").AsRadioButton().IsChecked == true);
+            Assert.False(Find(window, "WayRecycle").IsEnabled || Find(window, "WayHolding").IsEnabled, "Windows' own files are only deleted");
+            Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
+            var problems = Scan(_app.ProcessId, "admin review").ToList();
+
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var result = Find(window, "ResultText");
+            WaitUntil(() => TextOf(result).Length > 0, 300);
+            output.WriteLine("result: " + TextOf(result));
+            Assert.Contains("Deleted", TextOf(result), StringComparison.Ordinal);
+            Assert.False(File.Exists(oldFile));
+            Assert.True(File.Exists(fresh), "files changed in the last day stay");
+            problems.AddRange(Scan(_app.ProcessId, "admin result"));
+
+            Find(window, "CleanupBack").AsButton().Invoke();
+            Looked(window);
+            Find(window, "ShowLog").AsButton().Invoke();
+            Assert.Contains("Deleted permanently", TextOf(Find(window, "LogText")), StringComparison.Ordinal);
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { File.Delete(fresh); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and

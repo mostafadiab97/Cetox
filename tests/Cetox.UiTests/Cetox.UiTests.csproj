@@ -13,4 +13,8 @@
     <PackageReference Include="FlaUI.UIA3" Version="4.0.0" />
     <PackageReference Include="Axe.Windows" Version="2.*" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The administrator helper's message format, to talk to the real program file in AdminHelperTests. -->
+    <ProjectReference Include="..\..\src\Cetox.Core\Cetox.Core.csproj" />
+  </ItemGroup>
 </Project>
