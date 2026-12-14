@@ -13,6 +13,29 @@ public sealed record TextSet
     public required string NavSpace { get; init; }
     public required string NavStartup { get; init; }
     public required string NavRunning { get; init; }
+    public required string NavWindows { get; init; }
+    public required string SwitchesHeading { get; init; }
+    public required string WindowsIntro { get; init; }
+    public required Func<Cetox.Core.Tweaks.SwitchId, (string Name, string Explain, string Cost)> Switch { get; init; }
+    public required string SwitchLocked { get; init; }
+    public required string SwitchUnknown { get; init; }
+    public required string SwitchOn { get; init; }
+    public required string SwitchOff { get; init; }
+    public required string SwitchPerApp { get; init; }
+    public required string SwitchTurnOff { get; init; }
+    public required string SwitchTurnOn { get; init; }
+    public required Func<bool, string> SwitchChanged { get; init; }
+    public required Func<string, string> SwitchNotChanged { get; init; }
+    public required string OpenPowerSettings { get; init; }
+    public required string OpenAppsSettings { get; init; }
+    public required string PowerOpened { get; init; }
+    public required string AppsOpened { get; init; }
+    public required string PowerSaver { get; init; }
+    public required string PowerBetterBattery { get; init; }
+    public required string PowerBalanced { get; init; }
+    public required string PowerBest { get; init; }
+    public required string PowerGame { get; init; }
+    public required string PowerMixedReality { get; init; }
     public required string NavStatus { get; init; }
     public required string NavReport { get; init; }
     public required string StatusHeading { get; init; }
@@ -437,6 +460,40 @@ public static class Texts
         NavSpace = "Space",
         NavStartup = "Startup apps",
         NavRunning = "Running apps",
+        NavWindows = "Windows settings",
+        SwitchesHeading = "Windows settings",
+        WindowsIntro = "Four Windows settings that can make the PC feel slower. Cetox changes one only when you click, and Undo puts it back. You can also change them in Windows' own Settings.",
+        Switch = id => id switch
+        {
+            Cetox.Core.Tweaks.SwitchId.Animations => ("Animation effects", "Windows animates windows and menus when they open and close.", "Off: windows appear at once and the PC feels quicker; it looks less smooth."),
+            Cetox.Core.Tweaks.SwitchId.Tips => ("Tips and suggestions", "Windows shows tips and suggestions while you use it, which runs in the background.", "Off: no more tips; nothing else changes."),
+            Cetox.Core.Tweaks.SwitchId.PowerMode => ("Power mode", "How Windows balances speed against power use (Settings → System → Power).", "\"Best performance\" when plugged in is quicker; it uses more power and the fan may run more. Windows lets only its own Settings change this."),
+            _ => ("Apps working in the background", "Apps from the Microsoft Store may keep working when you are not using them.", "Set per app in Settings → Apps → Installed apps → (app) → Advanced options → Background apps permissions. Windows lets only its own Settings change this."),
+        },
+        SwitchLocked = "Set by your organization",
+        SwitchUnknown = "Not known",
+        SwitchOn = "On",
+        SwitchOff = "Off",
+        SwitchPerApp = "Set per app",
+        SwitchTurnOff = "Turn off",
+        SwitchTurnOn = "Turn on",
+        SwitchChanged = on => on ? "Turned on. Undo puts it back." : "Turned off. Undo puts it back.",
+        SwitchNotChanged = why => why switch
+        {
+            "log" => "Not changed, because Cetox could not write its action log first. Is the disk full?",
+            "locked" => "Not changed: your organization sets this.",
+            _ => $"Not changed ({why}).",
+        },
+        OpenPowerSettings = "Open Windows' power settings",
+        OpenAppsSettings = "Open Windows' installed apps",
+        PowerOpened = "Windows' power settings are open: choose a power mode there.",
+        AppsOpened = "Windows' installed apps are open: choose an app, then ⋯ → Advanced options.",
+        PowerSaver = "Battery saver",
+        PowerBetterBattery = "Best power efficiency",
+        PowerBalanced = "Balanced",
+        PowerBest = "Best performance",
+        PowerGame = "Game mode",
+        PowerMixedReality = "Mixed reality",
         NavStatus = "Windows status",
         NavReport = "Report",
         StatusHeading = "Windows status",

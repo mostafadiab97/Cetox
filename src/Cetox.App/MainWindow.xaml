@@ -65,6 +65,9 @@
       <TabItem x:Name="TabRunning" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabRunning">
         <pages:RunningPage x:Name="Running" />
       </TabItem>
+      <TabItem x:Name="TabWindows" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabWindows">
+        <pages:WindowsPage x:Name="WindowsSettings" />
+      </TabItem>
       <TabItem x:Name="TabStatus" Style="{StaticResource NavTab}" AutomationProperties.AutomationId="TabStatus">
         <pages:StatusPage x:Name="Status" />
       </TabItem>

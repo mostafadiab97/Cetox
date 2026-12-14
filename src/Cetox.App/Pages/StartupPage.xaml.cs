@@ -27,10 +27,9 @@ public partial class StartupPage : UserControl
         /// <summary>Entries for everyone can be ticked on an administrator account: they go through Windows' prompt.</summary>
         public bool Tickable => Item.Key is not null && (Item.Scope == StartupScope.ThisUser || CanElevate);
         public Visibility TickVisibility => Tickable ? Visibility.Visible : Visibility.Collapsed;
-        public string AdminNote => Item.Scope == StartupScope.AllUsers && Tickable ? Texts.Current.StartupAllUsersAsk
-            : Tickable ? "" : Texts.Current.StartupNeedsAdmin;
-        public Visibility AdminNoteVisibility => AdminNote.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        public string TickName => Texts.Current.StartupTickName(Name);
+        public string AdminNote => Tickable ? "" : Texts.Current.StartupNeedsAdmin;
+        public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;
+        public string TickName => Texts.Current.StartupTickName(Name) + (Item.Scope == StartupScope.AllUsers ? ". " + Texts.Current.StartupAllUsersAsk : "");
         public string TickId => "StartupTick-" + Item.Key;
         public override string ToString() => $"{Name}, {State}, {Publisher}"; // spoken by screen readers
     }

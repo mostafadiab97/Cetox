@@ -18,7 +18,7 @@ namespace Cetox.UiTests;
 [Collection("Cetox app")] // one Cetox at a time: the tests share the action lock and Windows' temporary folder
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 {
-    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabStatus", "TabReport", "TabAbout"];
+    private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabWindows", "TabStatus", "TabReport", "TabAbout"];
     private Application? _app;
     private readonly UIA3Automation _automation = new();
 
@@ -436,6 +436,44 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Windows settings (FR-17, Q48 A): the four cards show; "Tips and suggestions" is turned off with a click and
+    /// put back with Undo (Windows' own value for this user is read back each time).</summary>
+    [Fact]
+    public void A_Windows_setting_is_changed_with_a_click_and_put_back_with_Undo()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        const string key = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", value = "SubscribedContent-338389Enabled";
+        object? Value() { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key); return k?.GetValue(value); }
+        var before = Value();
+        try
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key)) k.SetValue(value, 1, Microsoft.Win32.RegistryValueKind.DWord);
+            _app = Application.Launch(new ProcessStartInfo(exe) { ArgumentList = { "--theme", "light" } });
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabWindows")).AsTabItem().Select();
+            var tips = Find(window, "Switch-Tips", 15).AsButton();
+            Assert.NotNull(Find(window, "Switch-PowerMode"));
+            Assert.NotNull(Find(window, "Switch-BackgroundApps"));
+            tips.Invoke();
+            WaitUntil(() => Equals(Value(), 0), 10);
+            Find(window, "SwitchUndo-Tips").AsButton().Invoke();
+            WaitUntil(() => Equals(Value(), 1), 10);
+            var problems = Scan(_app.ProcessId, "windows settings").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(key);
+            if (before is null) k.DeleteValue(value, throwOnMissingValue: false);
+            else k.SetValue(value, before);
+        }
+    }
+
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>
@@ -834,7 +872,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     private static void WaitForPage(Window window, string id)
     {
         // Pages that measure something show their result after a moment: give them time, then photograph.
-        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, "TabStatus" => 8000, _ => 700 };
+        var wait = id switch { "TabRunning" => 3000, "TabSpace" => 2000, "TabOverview" => 2500, "TabStatus" => 8000, "TabWindows" => 2500, _ => 700 };
         Thread.Sleep(wait);
         if (id == "TabSpace")
         {
