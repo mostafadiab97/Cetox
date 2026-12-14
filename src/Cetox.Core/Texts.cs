@@ -294,6 +294,16 @@ public sealed record TextSet
     public required string ReviewListing { get; init; }
     public required Func<int, string, int, string> ReviewSummary { get; init; }
     public required string ReviewNothing { get; init; }
+    public required Func<string, string> ReviewChoose { get; init; }
+    public required string KeepThisCopy { get; init; }
+    public required Func<string, string> KeepThisCopyName { get; init; }
+    public required string CopyStays { get; init; }
+    public required Func<int, string, string> DuplicateGroupLine { get; init; }
+    public required string YourFilesNote { get; init; }
+    public required string LeftoversNoPermanent { get; init; }
+    public required string ReviewTickSome { get; init; }
+    public required string KeptCopyTicked { get; init; }
+    public required string KeptCopyTickedShort { get; init; }
     public required string SaveList { get; init; }
     public required Func<string, string> ListSaved { get; init; }
     public required string WayHeading { get; init; }
@@ -768,7 +778,8 @@ public static class Texts
             ["chrome-cache"] = new("Google Chrome cache", "Copies of web pages Chrome keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
             ["edge-cache"] = new("Microsoft Edge cache", "Copies of web pages Edge keeps to load sites faster. Passwords, sign-ins, history and favourites are not part of it.", "Sites load a little slower the first time."),
             ["firefox-cache"] = new("Firefox cache", "Copies of web pages Firefox keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
-            ["teams-cache"] = new("Microsoft Teams cache", "Files Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
+            ["teams-web-cache"] = new("Microsoft Teams web cache", "Pages and pictures the new Teams keeps, like a browser does.", "Teams loads pictures again once; files in use while Teams runs are left alone."),
+            ["teams-cache"] = new("Microsoft Teams (classic) cache", "Files classic Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
             ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing: VS Code rebuilds them."),
             ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing: loaded again when needed."),
             ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Offline songs must be downloaded again."),
@@ -801,6 +812,16 @@ public static class Texts
         ReviewListing = "Listing the files…",
         ReviewSummary = (files, size, places) => $"{files:N0} files, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone.",
         ReviewNothing = "These places hold no files that can be removed now.",
+        ReviewChoose = what => $"Choose {what}",
+        KeepThisCopy = "Keep this one",
+        KeepThisCopyName = path => $"Keep this copy instead: {path}",
+        CopyStays = "stays",
+        DuplicateGroupLine = (copies, size) => $"{copies} identical copies, {size} each:",
+        YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
+        LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
+        ReviewTickSome = "Tick the files you want to remove.",
+        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or choose \"Keep this one\" on another copy.",
+        KeptCopyTickedShort = "One copy of each duplicate must stay",
         SaveList = "Save list as text…",
         ListSaved = file => $"List saved: {file}",
         WayHeading = "How to remove them",

@@ -34,7 +34,8 @@ public static class Protection
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         var trees = new List<string>();
-        trees.AddRange(UserKnownFolders.Select(KnownFolder).OfType<string>());
+        // The user's own folders are protected unless the user ticked the very file (FR-15); see SafetyGuard.
+        var personal = UserKnownFolders.Select(KnownFolder).OfType<string>().ToList();
         trees.AddRange(new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).OfType<string>());
         trees.AddRange(new[]
         {
@@ -46,7 +47,7 @@ public static class Protection
         trees.AddRange(DriveInfo.GetDrives().Select(d => Path.Join(d.Name, FileActions.HoldingFolderName)));
         var users = Path.GetDirectoryName(profile);
         var neverARoot = new[] { profile, local, roaming, users, Path.Join(profile, "AppData"), Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments) };
-        return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0));
+        return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0), personal);
     }
 
     public static string? KnownFolder(Guid id)

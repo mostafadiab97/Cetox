@@ -341,22 +341,120 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         finally
         {
             try { _app?.Close(); } catch (InvalidOperationException) { }
-            // Held copies of this test's sandbox files only (and Cetox's own list of those batches).
-            var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
-            var lists = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "holding");
-            foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
-            {
-                var root = Path.Join(d.Name, "Cetox Holding", sid);
-                if (!Directory.Exists(root)) continue;
-                foreach (var batch in Directory.GetDirectories(root))
-                    if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
-                        .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
-                    {
-                        try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                        try { File.Delete(Path.Join(lists, Path.GetFileName(batch) + ".json")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-                    }
-            }
-            try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>The sandbox, and held copies of its files only (and Cetox's own list of those batches).</summary>
+    private static void RemoveSandbox(string sandbox)
+    {
+        // Held copies of this test's sandbox files only (and Cetox's own list of those batches).
+        var sid = System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value;
+        var lists = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "holding");
+        foreach (var d in DriveInfo.GetDrives().Where(d => d.IsReady))
+        {
+            var root = Path.Join(d.Name, "Cetox Holding", sid);
+            if (!Directory.Exists(root)) continue;
+            foreach (var batch in Directory.GetDirectories(root))
+                if (Directory.Exists(Path.Join(batch, "files")) && Directory.EnumerateFiles(Path.Join(batch, "files"), "*", SearchOption.AllDirectories)
+                    .Any(f => f.Contains(Path.GetFileName(sandbox), StringComparison.OrdinalIgnoreCase)))
+                {
+                    try { Directory.Delete(batch, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { File.Delete(Path.Join(lists, Path.GetFileName(batch) + ".json")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                }
+        }
+        try { Directory.Delete(sandbox, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
+    /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
+    /// permanent deletion (Q45 A, Q46 A).</summary>
+    [Fact]
+    public void Your_own_files_are_chosen_one_by_one_and_one_copy_always_stays()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Path.Join(sandbox, "AppData", "Local", "Temp"));
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        string Make(string relative, long size, int daysOld)
+        {
+            var path = Path.Join(sandbox, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var f = File.Create(path)) f.SetLength(size);
+            File.SetCreationTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(-daysOld));
+            return path;
+        }
+        var inDocuments = Make(@"Documents\holiday.mp4", 12L << 20, 2);
+        var inDownloads = Make(@"Downloads\holiday.mp4", 12L << 20, 9);
+        var leftover = Make(@"AppData\Roaming\Qzvx7Leftover\cache.bin", 101L << 20, 400);
+        var leftoverSmall = Make(@"AppData\Roaming\Qzvx7Leftover\settings.ini", 100, 400);
+        foreach (var d in new[] { Path.GetDirectoryName(leftover)! })
+        {
+            Directory.SetCreationTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+            Directory.SetLastWriteTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+        }
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-duplicates");
+            Tick(window, "Tick-leftovers");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            var list = Find(window, "ReviewList");
+            CheckBox? Choice(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
+                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase) || (c.Name ?? "").Contains(path + "\\", StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
+            WaitUntil(() => Choice(inDownloads) is not null, 120);
+            output.WriteLine("review: " + TextOf(Find(window, "ReviewSummary")));
+            Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing of the user's own is ticked by Cetox");
+            Assert.Null(Choice(inDocuments)); // the copy in Documents stays (Q45 A): no tick box
+            var problems = Scan(_app.ProcessId, "your files review").ToList();
+
+            // "Keep this one" on the copy in Downloads: now the copy in Documents can be ticked, and is.
+            list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .First(b => (b.Name ?? "").EndsWith(inDownloads, StringComparison.OrdinalIgnoreCase)).AsButton().Invoke();
+            WaitUntil(() => Choice(inDocuments) is not null && Choice(inDownloads) is null, 10);
+            Choice(inDocuments)!.Toggle();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 10);
+
+            // The leftover folder's own tick box ticks both its files; permanent deletion is then not offered (Q46 A).
+            Choice(Path.GetDirectoryName(leftover)!)!.Toggle();
+            WaitUntil(() => Choice(leftoverSmall)?.IsChecked == true && Choice(leftover)?.IsChecked == true, 10);
+            Assert.False(Find(window, "WayPermanent").IsEnabled, "leftovers: holding area or Recycle Bin only");
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true || Find(window, "WayRecycle").AsRadioButton().IsChecked == true);
+            Assert.False(Find(window, "LeftoversNote").IsOffscreen);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-13-YourFiles.png"));
+            problems.AddRange(Scan(_app.ProcessId, "your files ticked"));
+
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var result = Find(window, "ResultText");
+            WaitUntil(() => TextOf(result).Length > 0, 300);
+            output.WriteLine("result: " + TextOf(result));
+            Assert.False(File.Exists(inDocuments));
+            Assert.True(File.Exists(inDownloads), "one copy always stays");
+            Assert.False(File.Exists(leftover) || File.Exists(leftoverSmall));
+
+            Find(window, "RestoreBatch").AsButton().Invoke();
+            WaitUntil(() => TextOf(result).Contains("Restored:", StringComparison.Ordinal), 120);
+            Assert.True(File.Exists(inDocuments) && File.Exists(leftover) && File.Exists(leftoverSmall));
+
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
         }
     }
 

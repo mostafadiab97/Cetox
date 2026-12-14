@@ -207,7 +207,7 @@ public sealed class HoldingStore
     {
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
-            plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList());
+            plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         return m.Problem() is null && Write(m);
     }
 
@@ -222,7 +222,8 @@ public sealed class HoldingStore
             Drop(drive.TrimEnd('\\'), result.BatchId);
             return true;
         }
-        return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held));
+        return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
+            Own(result.BatchId)?.KeepDays)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch

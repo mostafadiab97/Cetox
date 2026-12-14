@@ -172,7 +172,24 @@
         <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewSummary" />
       </DockPanel>
-      <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" AutomationProperties.AutomationId="ReviewList" />
+      <!-- Safe places' files: listed, all included. The user's own files (FR-15): a tick box each, none ticked; duplicates
+           show the copy that stays and "Keep this one" on the others; a leftover folder's tick box ticks all its files. -->
+      <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" AutomationProperties.AutomationId="ReviewList">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Ticked, Mode=OneWay}" Visibility="{Binding TickVisibility}"
+                        Checked="OnReviewTick" Unchecked="OnReviewTick" Margin="0,0,6,0" VerticalAlignment="Center"
+                        AutomationProperties.Name="{Binding TickName}" />
+              <TextBlock DockPanel.Dock="Left" Text="{Binding StaysLabel}" Visibility="{Binding StaysVisibility}" FontWeight="SemiBold"
+                         Margin="0,0,6,0" VerticalAlignment="Center" />
+              <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
+                      Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
+              <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
 
       <StackPanel Grid.Row="3" Margin="0,12,0,0">
         <!-- The way (FR-11, P-001): one pre-selected (Q35 A, Q39 A), unavailable ways say why. -->
@@ -195,6 +212,8 @@
             </RadioButton>
           </StackPanel>
           <CheckBox x:Name="RememberWay" Margin="0,4,0,8" AutomationProperties.AutomationId="RememberWay" />
+          <TextBlock x:Name="LeftoversNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"
+                     AutomationProperties.AutomationId="LeftoversNote" />
           <TextBlock x:Name="AppsOpen" Style="{StaticResource WarnStyle}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"
                      AutomationProperties.AutomationId="AppsOpen" />
         </StackPanel>

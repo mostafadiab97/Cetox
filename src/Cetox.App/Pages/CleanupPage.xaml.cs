@@ -99,6 +99,7 @@ public partial class CleanupPage : UserControl
         ["edge-cache"] = [("msedge", "Edge")],
         ["firefox-cache"] = [("firefox", "Firefox")],
         ["vscode-cache"] = [("Code", "VS Code")],
+        ["teams-web-cache"] = [("ms-teams", "Teams")],
         ["chat-media-cache"] = [("Discord", "Discord"), ("slack", "Slack")],
         ["internet-cache"] = [("msedge", "Edge")],
     };
@@ -108,6 +109,11 @@ public partial class CleanupPage : UserControl
     private IReadOnlyList<CleanupItem>? _shown;
     private List<Row> _rows = [];
     private IReadOnlyList<PlannedFile> _planned = [];
+    private IReadOnlyList<PlannedFile> _safe = [];
+    private List<ReviewRow> _choices = [];
+    private bool _bulk;
+    private bool _leftovers;
+    private bool _keptCopyTicked;
     private Preselection? _preselect;
     private BatchResult? _lastResult;
     private string _windowsDrive = "C:";
@@ -257,7 +263,7 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
-        var canTick = PlanBuilder.CanPlan(i.Location) && i.Bytes > 0;
+        var canTick = (PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0;
         var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
             (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
         {
@@ -288,31 +294,42 @@ public partial class CleanupPage : UserControl
         ReviewHeading.Text = t.ReviewHeading;
         ReviewSummary.Text = t.ReviewListing;
         ReviewList.ItemsSource = null;
+        YourFilesPlanner.Result yours;
         try
         {
             var tokens = CleanupProbe.Tokens();
-            var planned = await Task.Run(() => PlanBuilder.Files(places, tokens, DateTimeOffset.Now, running: ProcessProbe.RunningNames()));
+            var now = DateTimeOffset.Now;
+            var safePlaces = places.Where(PlanBuilder.CanPlan).ToList();
+            var yourPlaces = places.Where(YourFilesPlanner.Handles).ToList();
+            var (safe, found) = await Task.Run(() => (
+                PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
+                YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
             if (mine != _review) return; // the user went back meanwhile
-            _planned = planned;
+            _safe = safe;
+            yours = found;
         }
         catch (Exception ex)
         {
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
-        if (_planned.Count == 0)
+        if (_safe.Count == 0 && yours.Files.Count == 0)
         {
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
             return;
         }
-        var bytes = _planned.Sum(f => f.Size);
-        ReviewSummary.Text = t.ReviewSummary(_planned.Count, SizeFormat.Bytes(bytes), places.Count);
-        ReviewList.ItemsSource = ListLines(t, places, _planned);
+        // Upper bound for choosing the way: every file that could be ticked.
+        var bytes = _safe.Sum(f => f.Size) + yours.Files.Sum(f => f.Size);
+        var rows = ListRows(t, places, _safe, yours, Protection.Guard());
+        _choices = rows.Where(r => r.Choosable || r.IsKeeper).ToList();
+        ReviewList.ItemsSource = rows;
+        _planned = _safe;
 
         // Which ways can take this batch, and which one is pre-selected (D-040, D-044).
-        var drivesOfFiles = _planned.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase).ToList();
-        var largest = _planned.Max(f => f.Size);
+        var everything = _safe.Concat(yours.Files).ToList();
+        var drivesOfFiles = everything.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase).ToList();
+        var largest = everything.Max(f => f.Size);
         var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
         if (mine != _review) return;
@@ -347,7 +364,7 @@ public partial class CleanupPage : UserControl
         WayPermanent.IsChecked = false; // never pre-selected
         RememberWay.IsChecked = remembered is "holding" or "recycle";
         _filling = false;
-        UpdateHoldingText();
+        Recompute();
 
         var open = places.SelectMany(p => AppsOf.TryGetValue(p.Id, out var apps) ? apps : Array.Empty<(string Process, string Shown)>())
             .Where(a => Running(a.Process)).Select(a => a.Shown).Distinct().ToList();
@@ -356,18 +373,94 @@ public partial class CleanupPage : UserControl
         ShowReview(state: "review");
     }
 
-    /// <summary>The list the user reviews: per place a heading line, then size and path of every file.</summary>
-    private static List<string> ListLines(TextSet t, IReadOnlyList<CleanupLocation> places, IReadOnlyList<PlannedFile> files)
+    /// <summary>The list the user reviews: per place a heading line, then every file. Safe places' files are included;
+    /// the user's own files are offered one by one (none ticked), duplicates by group with the copy that stays.</summary>
+    private static List<ReviewRow> ListRows(TextSet t, IReadOnlyList<CleanupLocation> places, IReadOnlyList<PlannedFile> safe, YourFilesPlanner.Result yours,
+        SafetyGuard guard)
     {
-        var lines = new List<string>(files.Count + places.Count);
+        var rows = new List<ReviewRow>(safe.Count + yours.Files.Count + places.Count * 2);
+        static string Line(PlannedFile f) => $"{SizeFormat.Bytes(f.Size),10}   {f.Path}";
         foreach (var place in places)
         {
-            var mine = files.Where(f => f.PlaceId == place.Id).ToList();
-            if (mine.Count == 0) continue;
-            lines.Add($"{PlaceName(t, place.Id)} · {mine.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size))}");
-            lines.AddRange(mine.Select(f => $"   {SizeFormat.Bytes(f.Size),10}   {f.Path}"));
+            var mine = safe.Where(f => f.PlaceId == place.Id).ToList();
+            var offered = yours.Files.Where(f => f.PlaceId == place.Id).ToList();
+            if (mine.Count + offered.Count == 0) continue;
+            rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
+            rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f)));
+            if (place.Scanner == CleanupCatalog.Duplicates)
+            {
+                foreach (var g in yours.Groups)
+                {
+                    var copies = offered.Where(f => f.KeepCopy == g.Keeper && g.Copies.Contains(f.Path)).ToList();
+                    if (copies.Count == 0) continue;
+                    rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(g.Copies.Count, SizeFormat.Bytes(g.Size))));
+                    var keeper = g.KeeperFile; // its own time: "changed since the review" compares it
+                    rows.Add(new ReviewRow("   " + Line(keeper), keeper, group: g.Id, keeper: true, removable: guard.Refuse(keeper with { KeepCopy = copies[0].Path }) is null));
+                    rows.AddRange(copies.Select(f => new ReviewRow("   " + Line(f), f, group: g.Id)));
+                }
+            }
+            else if (place.Scanner == CleanupCatalog.Leftovers)
+            {
+                foreach (var folder in offered.GroupBy(f => f.Root, StringComparer.OrdinalIgnoreCase))
+                {
+                    rows.Add(new ReviewRow($"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\ ({folder.Count():N0})", folder: folder.Key, folderHeader: true));
+                    rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)));
+                }
+            }
+            else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f)));
         }
-        return lines;
+        return rows;
+    }
+
+    /// <summary>A tick box in the review list: one file, or a leftover folder (all its files).</summary>
+    private void OnReviewTick(object sender, RoutedEventArgs e)
+    {
+        if (_bulk || sender is not CheckBox { DataContext: ReviewRow row } box) return;
+        var on = box.IsChecked == true;
+        if (row.Ticked == on) return; // a reused row showing its own state
+        row.Ticked = on;
+        if (row.IsFolderHeader)
+        {
+            _bulk = true;
+            foreach (var r in _choices.Where(r => r.Folder == row.Folder && !r.IsFolderHeader)) r.Ticked = on;
+            _bulk = false;
+        }
+        Recompute();
+    }
+
+    /// <summary>"Keep this one" on a duplicate: this copy stays instead; the one that stayed can now be ticked.</summary>
+    private void OnKeepThis(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ReviewRow row } || row.Group is not { } group || row.Candidate is not { } chosen) return;
+        _bulk = true;
+        foreach (var r in _choices.Where(r => r.Group == group))
+            r.SetKeeper(ReferenceEquals(r, row), chosen.Path);
+        _bulk = false;
+        Recompute();
+    }
+
+    /// <summary>The plan is the Safe places' files plus every ticked file, each duplicate naming the copy that stays.</summary>
+    private void Recompute()
+    {
+        var t = Texts.Current;
+        var ticked = _choices.Where(r => r.Ticked && r.File is not null).Select(r => r.File!).ToList();
+        _planned = _safe.Concat(ticked).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
+        var places = _planned.Select(f => f.PlaceId).Distinct().Count();
+        // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
+        _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);
+        ReviewSummary.Text = (_planned.Count == 0 ? t.ReviewTickSome : t.ReviewSummary(_planned.Count, SizeFormat.Bytes(_planned.Sum(f => f.Size)), places))
+            + (_choices.Count > 0 ? " " + t.YourFilesNote : "") + (_keptCopyTicked ? " " + t.KeptCopyTicked : "");
+        var leftovers = _leftovers = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
+        WayPermanent.IsEnabled = !leftovers; // leftovers: holding area or Recycle Bin only (Q46 A)
+        if (leftovers && WayPermanent.IsChecked == true)
+        {
+            WayPermanent.IsChecked = false;
+            if (WayHolding.IsEnabled) WayHolding.IsChecked = true;
+            else if (WayRecycle.IsEnabled) WayRecycle.IsChecked = true;
+        }
+        LeftoversNote.Text = leftovers ? t.LeftoversNoPermanent : "";
+        LeftoversNote.Visibility = leftovers ? Visibility.Visible : Visibility.Collapsed;
+        UpdateHoldingText();
     }
 
     private static bool Running(string process)
@@ -397,7 +490,7 @@ public partial class CleanupPage : UserControl
     private void UpdateHoldingText()
     {
         var t = Texts.Current;
-        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, _windowsDrive, App.State.HoldingDays) : t.WayHoldingNone;
+        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, _windowsDrive, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays) : t.WayHoldingNone;
         UpdateAct();
     }
 
@@ -409,6 +502,12 @@ public partial class CleanupPage : UserControl
     {
         var t = Texts.Current;
         var size = SizeFormat.Bytes(_planned.Sum(f => f.Size));
+        if (_planned.Count == 0 || _keptCopyTicked)
+        {
+            ActButton.Content = _keptCopyTicked ? t.KeptCopyTickedShort : t.ReviewTickSome;
+            ActButton.IsEnabled = false;
+            return;
+        }
         ActButton.Content = ChosenWay switch
         {
             RemoveWay.HoldingArea when HoldDrive is { } d => t.ActHolding(size, d),
@@ -469,7 +568,9 @@ public partial class CleanupPage : UserControl
     private async void OnAct(object sender, RoutedEventArgs e)
     {
         var t = Texts.Current;
-        if (ChosenWay is not { } way || _planned.Count == 0) return;
+        if (ChosenWay is not { } way || _planned.Count == 0 || _keptCopyTicked) return;
+        var leftoversTicked = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
+        if (leftoversTicked && way == RemoveWay.Permanent) return; // never straight to permanent deletion (Q46 A)
         if (RememberWay.IsChecked == true || App.State.Settings.Load().RemoveWay is not null)
         {
             var store = App.State.Settings;
@@ -493,7 +594,8 @@ public partial class CleanupPage : UserControl
             var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
             var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
             // The plan is exactly the reviewed list, confirmed by this button (FR-10).
-            var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true);
+            var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, drive, _planned, DateTimeOffset.Now, Confirmed: true,
+                KeepDays: leftoversTicked ? 30 : null); // leftovers stay at least 30 days in the holding area (Q46 A)
             var freeBefore = FreeSpace(plan);
             var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null;
             var extra = new List<string>();
@@ -630,7 +732,7 @@ public partial class CleanupPage : UserControl
         ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
         ReviewSummary.Text = "";
         // The review list now shows what happened to each file, problems first (Show which).
-        ReviewList.ItemsSource = result is null ? null : WhichLines(t, result, problemsOnly: true);
+        ReviewList.ItemsSource = result is null ? null : WhichLines(t, result, problemsOnly: true).Select(l => new ReviewRow(l)).ToList();
         _showAll = false;
         ShowWhichButton.Content = t.ShowWhich;
         ShowReview(state: "result");
@@ -648,7 +750,7 @@ public partial class CleanupPage : UserControl
     {
         if (_lastResult is not { } result) return;
         _showAll = !_showAll;
-        ReviewList.ItemsSource = WhichLines(Texts.Current, result, problemsOnly: !_showAll);
+        ReviewList.ItemsSource = WhichLines(Texts.Current, result, problemsOnly: !_showAll).Select(l => new ReviewRow(l)).ToList();
         ShowWhichButton.Content = _showAll ? Texts.Current.HideWhich : Texts.Current.ShowWhich;
     }
 
