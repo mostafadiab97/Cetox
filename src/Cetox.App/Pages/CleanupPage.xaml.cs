@@ -276,7 +276,8 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
-        if (detail.Length == 0 && i.IsEmpty && !i.NotReadable) detail = t.NothingFoundIn(i.Location.Id); // never an empty block (inbox 38)
+        if (detail.Length == 0) // never an empty block (inbox 38)
+            detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         var windowsOld = i.Location.Id == "windows-old" && !i.IsEmpty;
@@ -320,6 +321,9 @@ public partial class CleanupPage : UserControl
         UpdateTicked();
         if (SelectedList.Visibility == Visibility.Visible && ReviewButton.IsEnabled) SelectedToggle.Focus(); // focus never lost
     }
+
+    /// <summary>The review (or its progress or result) is on screen instead of the list.</summary>
+    public bool InReview => ReviewView.Visibility == Visibility.Visible;
 
     private double _mainOffset; // where the list was when Review opened: Back returns there (inbox 41)
 

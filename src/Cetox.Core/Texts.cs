@@ -337,6 +337,7 @@ public sealed record TextSet
     public required Func<string, string> KeepThisCopyName { get; init; }
     public required string CopyStays { get; init; }
     public required Func<string, string> NothingFoundIn { get; init; }
+    public required string PlaceNotReadable { get; init; }
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
@@ -940,6 +941,7 @@ public static class Texts
         KeepThisCopy = "Keep this one",
         KeepThisCopyName = path => $"Keep this copy instead: {path}",
         CopyStays = "stays",
+        PlaceNotReadable = "Cetox could not look inside this place (Windows did not allow it). Nothing was changed.",
         NothingFoundIn = id => id switch
         {
             "leftovers" => "No leftovers found. Cetox looks for folders of at least 100 MB, unchanged for half a year, whose name no installed program or publisher uses.",
