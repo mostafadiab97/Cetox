@@ -11,7 +11,7 @@ namespace Cetox.Windows.Tests;
 public sealed class AdminPipeTests
 {
     [Fact]
-    public void The_pipe_is_owned_by_this_account_and_open_only_to_it_and_administrators()
+    public async Task The_pipe_is_owned_by_this_account_and_open_only_to_it_and_administrators()
     {
         var name = "cetox-admin-" + Guid.NewGuid().ToString("N");
         using var server = AdminBridge.CreatePipe(name);
@@ -26,8 +26,8 @@ public sealed class AdminPipeTests
 
         var waiting = server.WaitForConnectionAsync();
         using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
-        client.Connect(5000);
-        Assert.True(waiting.Wait(5000));
+        await client.ConnectAsync(5000);
+        await waiting.WaitAsync(TimeSpan.FromSeconds(5));
         var owner = (SecurityIdentifier)client.GetAccessControl().GetOwner(typeof(SecurityIdentifier))!;
         Assert.True(AdminProtocol.PipeOwnerAccepted(owner.Value, me.User!.Value, me.Owner?.Value, me.User.Value));
         Assert.Throws<IOException>(() => AdminBridge.CreatePipe(name).Dispose()); // never a second pipe of that name
