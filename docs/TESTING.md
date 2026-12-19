@@ -3,6 +3,31 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.10.0 (at most 10 steps)
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.10.0" on **About**.
+2. **Clean up** → **Look**. *Expected:* a bar at the bottom shows "Nothing selected yet"; it stays while you scroll.
+   Tick two places far apart. *Expected:* the bar says "2 selected · …"; **Review** in the bar works without
+   scrolling up.
+3. In Review press **Back**. *Expected:* the list is where you left it, with the same two ticks. **Show selected** →
+   **Untick** on one. *Expected:* it is unticked in the list too.
+4. Repeat your step 12 (a folder copied from Downloads into Documents, **Duplicate files** → **Review**, **Keep this
+   one** on a Downloads copy). *Expected:* the Documents copy gets a tick box, or its line says "never removed: in
+   OneDrive …" if your Documents folder is in OneDrive. Tell me which one you saw. Press **Back**.
+5. **Possible leftovers of removed programs** (after **Look**). *Expected:* either it lists folders to choose, or it
+   is not in the list at all (nothing found) — never a section with nothing in it. If it says Cetox could not look
+   inside, tell me.
+6. **Windows settings** → **Animation effects** → **Turn off**, then minimise a window. *Expected:* it drops to the
+   taskbar at once instead of sliding; menus open without fading. **Undo**. *Expected:* sliding again.
+7. On your **standard account**: tick **Windows temporary files** → **Review**. *Expected:* Windows asks for an
+   administrator's name and password. Press **No**. *Expected:* "Nothing was changed" and the note for IT with **Copy
+   report**.
+8. Same as step 7 on the **administrator account** (or type an administrator's password on yours) and press **Yes**
+   twice. *Expected:* the list, then "Deleted: …".
+9. **Report** → tick **Hide file names** → **Save as PDF**. Open the PDF. *Expected:* a cover with the coconut and the
+   summary, contents whose lines jump to each chapter, page numbers at the bottom; no file names and no user name.
+10. Same PDF: the bookmarks panel of your PDF reader lists every chapter.
+
 ## Manual test checklist — v0.9.0 (0.6–0.9 together, D-046; at most 20 steps, grouped by part)
 
 Updates (3 steps)

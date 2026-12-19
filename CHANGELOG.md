@@ -2,6 +2,36 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.10.0 — Fixes from the 0.9.0 test, Clean up bar, PDF report
+
+Owner's feedback on 0.9.0: 17 of 20 steps passed (1–11, 14, 18, 20). Not passed: step 12 (after "Keep this one" the
+other copy had no tick box), step 13 (the leftovers section was empty), step 19 (no visible change from Animation
+effects). New wishes: Clean up with many places, a PDF report, admin actions on a standard account.
+
+**Fixes from your test:**
+- **Duplicates:** every copy of a group is listed. A copy Cetox may never touch (in OneDrive, a Windows or program
+  folder) now says so on its line ("never removed: …") instead of just having no tick box, and "Keep this one" works
+  on it too. The most likely cause of step 12: the copy in Documents was in OneDrive, which Cetox never touches. The
+  rules are tested over every pair of places, both directions, copied folders, groups of 2 and 3, and "Keep this one"
+  on each copy.
+- **Leftovers:** one AppData folder that Windows does not let a normal account read made the whole section
+  "unreadable", shown with nothing in it (the likely cause of step 13). Such a folder is now skipped, and a place Cetox
+  cannot read says so in words.
+- **Animation effects:** now switches what Windows' own switch does: animations inside apps, windows sliding when
+  minimised and maximised, menus, lists and tips. Undo puts each one back as it was.
+
+**Admin actions on a standard account (D-056):** the buttons work on every account. On a standard account Windows'
+own prompt asks for an administrator's name and password; Cetox never sees them. No at the prompt: nothing changes,
+and the note for IT appears.
+
+**Clean up:** a bar at the bottom is always visible with what is selected ("3 selected · 1.2 GB"), **Show selected**
+(untick without scrolling) and **Review**. Back from Review returns to the same place with the same ticks.
+
+**Report:** **Save as PDF** in Cetox's look: a cover with the coconut and the summary, contents with links and page
+numbers, one chapter per area with cards and status colours. Same privacy as the text report.
+
+**Website pictures:** made by the real app from an invented "Example PC" (D-055); nothing from a real PC.
+
 ## 0.9.0 — Startup and background, deeper cleanup, admin actions, Windows settings (0.6–0.9 together, D-046)
 
 Owner's feedback on 0.5.1: all 5 steps passed. Notes from that test (inbox 26, 27): the log should be copyable and
