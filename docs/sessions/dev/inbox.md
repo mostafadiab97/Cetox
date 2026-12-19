@@ -14,7 +14,12 @@ Do not publish; report when green. Keep going until handed over (rule 2).
   virtualised, or the button may be on the copy that is already kept); **the owner's case:** he copied a whole folder
   from Downloads into Documents (Explorer copy), so there are many groups, each a file in `Downloads\<folder>\…`
   and its copy in `Documents\<folder>\…` (sub-folders, copy-made dates), and he pressed "Keep this one" on a
-  Downloads copy. Add a test with realistic data (many groups, mixed folders) that fails today, then fix. Original note: after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
+  Downloads copy. Make the test **generic** (owner): one test that runs over many cases, not one fixed pair: every pair
+  of places (Downloads, Documents, Desktop, Pictures, a folder outside the user folder, a drive other than C:), both
+  directions, single files and whole copied folders with sub-folders, groups of 2 and of 3+ copies, and "Keep this
+  one" pressed on **each** copy in turn. For every case it checks the same rules: exactly one copy stays, every
+  other copy gets a tick box, nothing is ticked by Cetox. Do the rule part as fast unit tests over all cases (the
+  planner) and one screen test for the real buttons on a folder copy. It must fail on 0.9.0 first, then fix. Original note: after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
   is offered). Reproduce in a test, fix.
 - [ ] **38. Leftovers, step 13:** "Possible leftovers of removed programs" showed no content on the owner's PC. Check
   whether that is honest (nothing found) or the rules are still too strict (as with the TrustedInstaller ID). If the
