@@ -8,7 +8,11 @@ Owner's result: steps 1–11, 14, 18, 20 passed. Item 35 (Example PC pictures) i
 Arabic keeps its later slot; this version is **0.10.0** (branch `v0.10`), one release, checklist at most 10 steps.
 Do not publish; report when green. Keep going until handed over (rule 2).
 
-- [ ] **37. Duplicates, step 12:** after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
+- [ ] **37. Duplicates, step 12:** your screen test `PagesTests` (line ~531) already covers "Keep this one" on
+  Downloads → the Documents copy gets a tick box, and it passes on CI, so the owner's case differs from the test's.
+  Find the difference (his copies may sit in other folders, a group may have 3+ copies, the list may be long and
+  virtualised, or the button may be on the copy that is already kept); the owner is asked which folders his pair was
+  in. Add a test with realistic data (many groups, mixed folders) that fails today, then fix. Original note: after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
   is offered). Reproduce in a test, fix.
 - [ ] **38. Leftovers, step 13:** "Possible leftovers of removed programs" showed no content on the owner's PC. Check
   whether that is honest (nothing found) or the rules are still too strict (as with the TrustedInstaller ID). If the
@@ -18,10 +22,11 @@ Do not publish; report when green. Keep going until handed over (rule 2).
   (`SPI_SETANIMATION` with `ANIMATIONINFO.iMinAnimate`; Windows' own Settings → Accessibility → Visual effects →
   "Animation effects" switch). Find what that Settings switch changes, do the same with documented calls only,
   Undo restores both; adjust the checklist expectation to something the owner can see.
-- [ ] **40. Admin steps 15–17 on a standard account:** the owner's account is not an administrator, so Cetox (by the
-  0.9 plan) made a report for IT and never showed Windows' prompt. That worked as designed; the checklist assumed an
-  admin account. Wait for Q53 (whether to also offer Windows' own prompt where an administrator types their
-  password; Cetox never sees it) before changing anything.
+- [ ] **40. Admin actions on a standard account (Q53, D-056):** make them like any admin action in Windows: the
+  button can be clicked, Windows' own prompt asks for an administrator's name and password (the normal "runas"
+  prompt), and if valid the action runs. Cetox never sees the password. No at the prompt (or no admin available):
+  "Nothing was changed" plus the note for IT, as now. Test both paths as far as CI allows; checklist steps for an
+  admin account and for the owner's standard account.
 - [ ] **41. Clean up is hard to use with many categories (owner):** he scrolls down to find a category, up to press
   Review, and down again after Back to untick it. Fix: a bar fixed at the bottom of the page with the selection
   ("3 selected · 1.2 GB") and **Review**, always visible; Back from Review returns to the same scroll position with the
