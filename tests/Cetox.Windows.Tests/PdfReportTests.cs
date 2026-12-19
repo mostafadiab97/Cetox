@@ -29,7 +29,7 @@ public sealed class PdfReportTests
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
 
         stream.Position = 0;
-        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Modify) // read fully (never saved);
+        using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Modify); // read fully (never saved)
         Assert.True(pdf.PageCount >= report.Sections.Count + 1, $"{pdf.PageCount} pages for {report.Sections.Count} chapters and the cover");
         var links = pdf.Pages.Cast<PdfPage>().SelectMany(p => Enumerable.Range(0, p.Annotations.Count).Select(i => p.Annotations[i]))
             .Count(a => a.Elements.GetName("/Subtype") == "/Link");
