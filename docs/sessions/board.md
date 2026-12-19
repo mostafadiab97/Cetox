@@ -11,9 +11,11 @@ Updated: 2026-12-13, 14:55
 
 ## Open with the owner
 
-- Nothing open (Q44–Q50 answered 2026-12-13).
+- Q53: standard accounts and Windows' admin prompt.
+- Owner: release environment reviewer (0.9.0 published without the approval click).
+- Owner tested 0.9.0 (2026-12-19): 17 passed; fixes and his two wishes in 0.10.0 (inbox 37–43).
 
 ## Current versions
 
-- Released: 0.9.0 (2026-12-14, after the owner's approval click). Earlier: 0.5.1. Next: Example PC pictures, website.
+- Released: 0.9.0 (2026-12-14, after the owner's approval click). Earlier: 0.5.1. Next: 0.10.0 (fixes from the 0.9.0 test, easier Clean up, PDF report, Example PC pictures), then the website.
 - Website: published only after clean screenshots and the licence file (owner, 2026-12-12).

@@ -2,6 +2,41 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-19, 14:15 — owner's 0.9.0 test (17 passed) → next version 0.10.0
+
+Owner's result: steps 1–11, 14, 18, 20 passed. Item 35 (Example PC pictures) is still open; do it inside 0.10.0.
+Arabic keeps its later slot; this version is **0.10.0** (branch `v0.10`), one release, checklist at most 10 steps.
+Do not publish; report when green. Keep going until handed over (rule 2).
+
+- [ ] **37. Duplicates, step 12:** after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
+  is offered). Reproduce in a test, fix.
+- [ ] **38. Leftovers, step 13:** "Possible leftovers of removed programs" showed no content on the owner's PC. Check
+  whether that is honest (nothing found) or the rules are still too strict (as with the TrustedInstaller ID). If the
+  section is empty, say so in words ("No leftovers found") instead of an empty block; test both.
+- [ ] **39. Animations, step 19:** "didn't notice any difference". `SetAnimations` changes only
+  `SPI_SETCLIENTAREAANIMATION` (animations inside apps); window open/close/minimise animations are separate
+  (`SPI_SETANIMATION` with `ANIMATIONINFO.iMinAnimate`; Windows' own Settings → Accessibility → Visual effects →
+  "Animation effects" switch). Find what that Settings switch changes, do the same with documented calls only,
+  Undo restores both; adjust the checklist expectation to something the owner can see.
+- [ ] **40. Admin steps 15–17 on a standard account:** the owner's account is not an administrator, so Cetox (by the
+  0.9 plan) made a report for IT and never showed Windows' prompt. That worked as designed; the checklist assumed an
+  admin account. Wait for Q53 (whether to also offer Windows' own prompt where an administrator types their
+  password; Cetox never sees it) before changing anything.
+- [ ] **41. Clean up is hard to use with many categories (owner):** he scrolls down to find a category, up to press
+  Review, and down again after Back to untick it. Fix: a bar fixed at the bottom of the page with the selection
+  ("3 selected · 1.2 GB") and **Review**, always visible; Back from Review returns to the same scroll position with the
+  same ticks; a short "Selected" list in that bar (or a click on it) lets him untick without scrolling. Keyboard and
+  screen-reader order stay sensible; Axe strict.
+- [ ] **42. PDF report (owner):** besides the text report (keep it, IT pastes it into tickets), a "Save as PDF" that
+  looks like Cetox: a cover with the coconut and the summary, then one section per area (Windows status, drives,
+  space, cleanup, startup, running apps, log) with cards, the same status colours and icons, a table of contents with
+  links and page numbers, so IT can jump to a point. Same privacy as the text report ("hide names" masks paths,
+  user and PC name). Library: permissive licence only (MIT/BSD/Apache, e.g. PDFsharp/MigraDoc), or WPF's own
+  printing; your choice, say why. Test: the PDF opens, has the links, holds no unmasked path when "hide names" is on.
+- [ ] **43. Release approval did not wait for 0.9.0:** GitHub ran the release job 3 s after the build with no approval
+  recorded, so the `release` environment has no required reviewer yet. The owner is fixing the setting. No code
+  change; keep `environment: release`.
+
 ## 2026-12-14, 14:20 — 0.9.0 being published
 
 - [ ] **36. The owner said yes (14:13); the Project Lead merged `v0.9` into `main` (`39ce351`, only
