@@ -115,8 +115,31 @@ public sealed class AppState
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
+    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames));
+
+    private ReportInput ReportInputNow(bool hideFileNames) => new(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped));
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped);
+
+    /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
+    /// (scrubbed like "Copy log").</summary>
+    public void WritePdfReport(Stream output, bool hideFileNames = false)
+    {
+        var t = Texts.Current;
+        var log = CrashLog.Scrub(Pages.CleanupPage.LogSummary(t)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        byte[]? coconut = null;
+        try
+        {
+            using var s = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"))?.Stream;
+            if (s is not null)
+            {
+                using var copy = new MemoryStream();
+                s.CopyTo(copy);
+                coconut = copy.ToArray();
+            }
+        }
+        catch (IOException) { } // the cover without the picture
+        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames), log), output, coconut);
+    }
 }

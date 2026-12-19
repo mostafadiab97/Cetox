@@ -60,9 +60,10 @@ public partial class App : Application
         var args = e.Args;
         UseSandbox(args);
         var report = Array.IndexOf(args, "--report");
+        var pdf = Array.IndexOf(args, "--report-pdf"); // the PDF report without a window (CI), "--hide-names" as on the page
         var selftest = Array.IndexOf(args, "--selftest");
         var scan = Array.IndexOf(args, "--scan");
-        if (report >= 0 || selftest >= 0)
+        if (report >= 0 || selftest >= 0 || pdf >= 0)
         {
             var code = 0;
             try
@@ -73,6 +74,12 @@ public partial class App : Application
                     State.Startup = StartupProbe.Read();
                     State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
                     File.WriteAllText(Arg(args, report), State.BuildReport());
+                }
+                if (pdf >= 0)
+                {
+                    State.Startup ??= StartupProbe.Read();
+                    using var file = File.Create(Arg(args, pdf));
+                    State.WritePdfReport(file, hideFileNames: args.Contains("--hide-names"));
                 }
                 if (selftest >= 0)
                 {

@@ -559,6 +559,68 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 41: the bar at the bottom of Clean up is always there with the selection and Review; Back from
+    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.</summary>
+    [Fact]
+    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        Directory.CreateDirectory(temp);
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = Path.Join(temp, "old.tmp");
+        File.WriteAllBytes(old, new byte[200_000]);
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            var bar = Find(window, "SelectionBar");
+            Assert.False(bar.IsOffscreen, "the bar is visible");
+            Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            var main = Find(window, "CleanupMain");
+            var scroll = main.Patterns.Scroll.Pattern;
+            Tick(window, "Tick-user-temp");
+            scroll.SetScrollPercent(-1, 100); // to the end of the list
+            WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
+            var before = scroll.VerticalScrollPercent.Value;
+            Assert.StartsWith("1 selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            Find(window, "CleanupReview").AsButton().Invoke(); // in the bar: no scrolling up needed
+            WaitUntil(() => Find(window, "CleanupBack") is { IsOffscreen: false }, 60);
+            Find(window, "CleanupBack").AsButton().Invoke();
+            WaitUntil(() => !main.IsOffscreen, 10);
+            WaitUntil(() => Math.Abs(scroll.VerticalScrollPercent.Value - before) < 1, 5);
+            Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "the same ticks after Back");
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-15-SelectionBar.png"));
+            Find(window, "SelectedToggle").AsButton().Invoke();
+            var untick = Find(window, "Untick-user-temp", 5).AsButton();
+            var problems = Scan(_app.ProcessId, "selection bar").ToList();
+            untick.Invoke();
+            WaitUntil(() => Find(window, "Tick-user-temp").AsCheckBox().IsChecked != true, 5);
+            Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            Assert.False(Find(window, "CleanupReview").IsEnabled);
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>

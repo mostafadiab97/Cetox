@@ -16,6 +16,7 @@ public partial class ReportPage : UserControl
         Heading.Text = t.ReportHeading;
         Intro.Text = t.ReportIntro;
         CopyButton.Content = t.CopyReport;
+        PdfButton.Content = t.SavePdf;
         HideNames.Content = t.HideFileNames;
         SelfTestHeading.Text = t.SelfTestHeading;
         SelfTestButton.Content = t.RunSelfTest;
@@ -33,6 +34,35 @@ public partial class ReportPage : UserControl
     private void OnHideNames(object sender, RoutedEventArgs e) => Refresh();
 
     private void OnCopy(object sender, RoutedEventArgs e) => Notice.Text = Copy(Text.Text);
+
+    /// <summary>"Save as PDF" (inbox 42): the same report in Cetox's look, with contents and links; "hide file
+    /// names" applies as for the text.</summary>
+    private async void OnSavePdf(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-report.pdf", DefaultExt = ".pdf", Filter = "PDF|*.pdf" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        var hide = HideNames.IsChecked == true;
+        var path = dialog.FileName;
+        PdfButton.IsEnabled = false;
+        try
+        {
+            await Task.Run(() =>
+            {
+                using var file = File.Create(path);
+                App.State.WritePdfReport(file, hide);
+            });
+            Notice.Text = t.PdfSaved(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Notice.Text = t.MeasureFailed(ex.Message); // never fail silently
+        }
+        finally
+        {
+            PdfButton.IsEnabled = true;
+        }
+    }
 
     private void OnCopySelfTest(object sender, RoutedEventArgs e) => SelfTestNotice.Text = Copy(SelfTestText.Text);
 

@@ -314,6 +314,19 @@ public sealed record TextSet
     public required Func<string, string> TickPlace { get; init; }
     public required string ReviewButton { get; init; }
     public required Func<int, string, string> TickedSummary { get; init; }
+    public required string NothingTicked { get; init; }
+    public required Func<string, string> ReportAreaName { get; init; }
+    public required string ReportStatusNotChecked { get; init; }
+    public required string ReportLogHeading { get; init; }
+    public required string ReportContents { get; init; }
+    public required string ReportPageWord { get; init; }
+    public required string ReportOfWord { get; init; }
+    public required string SavePdf { get; init; }
+    public required Func<string, string> PdfSaved { get; init; }
+    public required string ShowSelected { get; init; }
+    public required string HideSelected { get; init; }
+    public required string Untick { get; init; }
+    public required Func<string, string> UntickName { get; init; }
     public required string ReviewHeading { get; init; }
     public required string ReviewListing { get; init; }
     public required Func<int, string, int, string> ReviewSummary { get; init; }
@@ -894,7 +907,29 @@ public static class Texts
         CleanupActNote = "Places marked Safe can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how.",
         TickPlace = name => $"Clean {name}",
         ReviewButton = "Review…",
-        TickedSummary = (places, size) => places == 1 ? $"1 place ticked, {size}" : $"{places} places ticked, {size}",
+        TickedSummary = (places, size) => $"{places} selected · {size}",
+        NothingTicked = "Nothing selected yet: tick the places to clean.",
+        ReportAreaName = area => area switch
+        {
+            "Security" => "Security",
+            "Updates" => "Updates",
+            "Hardware" => "Disks and hardware",
+            "SignIn" => "Sign-in",
+            "Problems" => "Recorded problems",
+            "Network" => "Network",
+            _ => area,
+        },
+        ReportStatusNotChecked = "Windows status was not checked in this session (open Windows status first).",
+        ReportLogHeading = "Cetox's action log",
+        ReportContents = "Contents",
+        ReportPageWord = "Page",
+        ReportOfWord = "of",
+        SavePdf = "Save as PDF",
+        PdfSaved = path => $"Saved: {path}",
+        ShowSelected = "Show selected",
+        HideSelected = "Hide selected",
+        Untick = "Untick",
+        UntickName = name => $"Untick {name}",
         ReviewHeading = "Review before anything is removed",
         ReviewListing = "Listing the files…",
         ReviewSummary = (files, size, places) => $"{files:N0} files, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone.",

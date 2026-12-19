@@ -51,6 +51,10 @@ public partial class CleanupPage : UserControl
 
         public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}";
 
+        public string UntickLabel => Texts.Current.Untick;
+        public string UntickName => Texts.Current.UntickName(Name);
+        public string UntickId => "Untick-" + Item.Location.Id;
+
         /// <summary>A place Cetox leaves to Windows itself offers a button that opens Windows' own page (Q47 A).</summary>
         public string? ActionLabel { get; init; }
         public string? ActionName { get; init; }
@@ -291,10 +295,33 @@ public partial class CleanupPage : UserControl
 
     private void UpdateTicked()
     {
+        var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
-        TickedText.Text = ticked.Count == 0 ? "" : Texts.Current.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
+        TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
+        SelectedList.ItemsSource = ticked;
+        SelectedToggle.IsEnabled = ticked.Count > 0;
+        if (ticked.Count == 0) SelectedList.Visibility = Visibility.Collapsed;
+        SelectedToggle.Content = SelectedList.Visibility == Visibility.Visible ? t.HideSelected : t.ShowSelected;
+        SelectionBar.Visibility = _rows.Count > 0 && MainView.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>"Show selected": the ticked places, each with a button to untick it, right above the bar.</summary>
+    private void OnToggleSelected(object sender, RoutedEventArgs e)
+    {
+        SelectedList.Visibility = SelectedList.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        UpdateTicked();
+    }
+
+    private void OnUntickFromBar(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: Row row }) return;
+        row.Ticked = false;
+        UpdateTicked();
+        if (SelectedList.Visibility == Visibility.Visible && ReviewButton.IsEnabled) SelectedToggle.Focus(); // focus never lost
+    }
+
+    private double _mainOffset; // where the list was when Review opened: Back returns there (inbox 41)
 
     // ----- Review -----------------------------------------------------------------------------------------------------
 
@@ -725,7 +752,9 @@ public partial class CleanupPage : UserControl
 
     private void ShowReview(string state)
     {
+        if (MainView.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
         MainView.Visibility = Visibility.Collapsed;
+        SelectionBar.Visibility = Visibility.Collapsed;
         ReviewView.Visibility = Visibility.Visible;
         var review = state == "review";
         WayPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
@@ -767,6 +796,10 @@ public partial class CleanupPage : UserControl
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
         ReviewView.Visibility = Visibility.Collapsed;
         MainView.Visibility = Visibility.Visible;
+        UpdateTicked();
+        // Back to the same place in the list, with the same ticks (inbox 41); after the layout of the shown list.
+        var offset = _mainOffset;
+        _ = Dispatcher.InvokeAsync(() => MainView.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
         if (after) await LookAsync(); // the sizes changed: look again
     }
 
@@ -1147,7 +1180,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>The log shown inside Cetox (no other program is started, L-01): one line per batch, newest first.</summary>
-    private static string LogSummary(TextSet t)
+    internal static string LogSummary(TextSet t)
     {
         var lines = ActionLogFormat.Parse(App.State.ActionLog.ReadAll());
         var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);

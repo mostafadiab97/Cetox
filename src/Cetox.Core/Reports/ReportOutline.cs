@@ -1,0 +1,130 @@
+using System.Globalization;
+using Cetox.Core.Status;
+using Cetox.Core.Startup;
+
+namespace Cetox.Core.Reports;
+
+/// <summary>One line of a report card; <see cref="State"/> gives it the status colour, icon and word.</summary>
+public sealed record ReportLine(string Text, CheckState? State = null, string? Figure = null);
+
+/// <summary>A card: a small heading (optional) and its lines.</summary>
+public sealed record ReportCard(string? Title, IReadOnlyList<ReportLine> Lines);
+
+/// <summary>One area of the report (Windows status, drives, …), a chapter of the PDF with its own entry in the contents.</summary>
+public sealed record ReportSection(string Id, string Title, IReadOnlyList<ReportCard> Cards);
+
+/// <summary>The whole report as structure, for the PDF (inbox 42); the text report stays for tickets.</summary>
+public sealed record ReportDocument(string Title, string Version, string Time, ReportCard Summary, IReadOnlyList<ReportSection> Sections)
+{
+    /// <summary>Every piece of text in the document (privacy tests read this).</summary>
+    public IEnumerable<string> AllText() =>
+        new[] { Title, Version, Time }.Concat(Summary.Lines.SelectMany(l => new[] { l.Text, l.Figure }))
+            .Concat(Sections.SelectMany(s => s.Cards.SelectMany(c => c.Lines.SelectMany(l => new[] { l.Text, l.Figure }).Prepend(c.Title)).Prepend(s.Title)))
+            .OfType<string>();
+}
+
+/// <summary>
+/// The report as sections and cards, built from the same input and with the same privacy as the text report: the user's
+/// own folder appears as %USERPROFILE%, never a PC or user name, and "hide file names" hides every file name.
+/// </summary>
+public static class ReportOutline
+{
+    public static ReportDocument Build(TextSet t, ReportInput input, IReadOnlyList<string>? log = null)
+    {
+        string Mask(string path) => PathPrivacy.Mask(path, input.UserProfile);
+        // A log line holds paths inside a sentence: the user folder is masked wherever it appears.
+        string MaskAnywhere(string line) => string.IsNullOrEmpty(input.UserProfile) ? line
+            : line.Replace(input.UserProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        string File(string folder, string name) => Mask(Path.Join(folder, input.HideFileNames ? PathPrivacy.HiddenName(t, name) : name));
+
+        var flagged = input.Drives.Where(HealthReport.IsLow).Select(d => new ReportLine($"{d.Name} {HealthReport.DriveLine(t, d)}", CheckState.Attention))
+            .Concat((input.Status ?? []).Where(c => c.State is CheckState.Problem or CheckState.Attention)
+                .OrderBy(c => c.State == CheckState.Problem ? 0 : 1).Select(c => StatusLine(t, c)))
+            .ToList();
+        if (flagged.Count == 0) flagged.Add(new ReportLine(t.ReportNothingFlagged, CheckState.Fine));
+        var summary = new ReportCard(t.ReportSummaryHeading, flagged);
+
+        var sections = new List<ReportSection>();
+        var w = input.Windows;
+        var windowsCard = new ReportCard(t.WindowsHeading,
+        [
+            new ReportLine($"{t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}"),
+            new ReportLine($"{t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}"),
+            new ReportLine($"{t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}"),
+        ]);
+        var status = input.Status is { Count: > 0 } checks
+            ? checks.GroupBy(c => c.Area).Select(g => new ReportCard(t.ReportAreaName(g.Key.ToString()), g.Select(c => StatusLine(t, c)).ToList())).ToList()
+            : [new ReportCard(null, [new ReportLine(t.ReportStatusNotChecked)])];
+        sections.Add(new ReportSection("windows", t.StatusHeading, [windowsCard, .. status]));
+
+        sections.Add(new ReportSection("drives", t.DrivesHeading, input.Drives.Select(d => new ReportCard(d.Name,
+            [new ReportLine(HealthReport.DriveLine(t, d), HealthReport.IsLow(d) ? CheckState.Attention : d.Error is null ? CheckState.Fine : CheckState.Unknown)])).ToList()));
+
+        if (input.Scan is { } scan)
+        {
+            var root = scan.Root;
+            var lines = new List<ReportLine> { new(t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)) };
+            if (scan.Cancelled) lines.Add(new ReportLine(t.ScanStopped, CheckState.Attention));
+            if (scan.UnreadableFolders > 0) lines.Add(new ReportLine(t.UnreadableNote(scan.UnreadableFolders)));
+            sections.Add(new ReportSection("space", t.ReportScanOf(Mask(root.FullPath)),
+            [
+                new ReportCard(null, lines),
+                new ReportCard(t.ReportTopFolders, root.Children.Where(c => c.Size > 0 || !root.Incomplete).Take(10)
+                    .Select(n => new ReportLine(Mask(n.FullPath), Figure: SizeFormat.Bytes(n.Size))).ToList()),
+                new ReportCard(t.BiggestFilesHeading, scan.BiggestFiles.Take(10)
+                    .Select(f => new ReportLine(File(f.FolderPath, f.Name), Figure: SizeFormat.Bytes(f.Size))).ToList()),
+            ]));
+        }
+        else sections.Add(new ReportSection("space", t.NavSpace, [new ReportCard(null, [new ReportLine(t.ReportNoScan)])]));
+
+        if (input.Cleanup is { } cleanup)
+        {
+            var cards = new List<ReportCard>();
+            if (input.CleanupStopped) cards.Add(new ReportCard(null, [new ReportLine(t.CleanupReportStopped, CheckState.Attention)]));
+            foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
+            {
+                var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
+                var lines = new List<ReportLine>
+                {
+                    new($"{t.RiskWord(item.Location.Risk)} · {(item.NotReadable ? t.SizeNotReadable : t.FileCountText(item.Files))}",
+                        item.Location.Risk == Cleanup.CleanupRisk.Safe ? CheckState.Fine : CheckState.Attention,
+                        item.NotReadable ? null : SizeFormat.Bytes(item.Bytes)),
+                };
+                if (item.Location.Group == Cleanup.CleanupGroup.YourFiles)
+                    lines.AddRange(item.Entries.Where(e => e.Size is not null).Take(5).Select(e => new ReportLine(
+                        File(Path.GetDirectoryName(e.Path) ?? "", Path.GetFileName(e.Path)),
+                        Figure: e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value))));
+                cards.Add(new ReportCard(name, lines));
+            }
+            if (cards.Count == 0) cards.Add(new ReportCard(null, [new ReportLine(t.NothingToLookAt)]));
+            sections.Add(new ReportSection("cleanup", t.CleanupReportHeading, cards));
+        }
+        else sections.Add(new ReportSection("cleanup", t.NavCleanup, [new ReportCard(null, [new ReportLine(t.CleanupReportNotLooked)])]));
+
+        if (input.Startup is { } startup)
+            sections.Add(new ReportSection("startup", t.NavStartup,
+            [
+                new ReportCard(t.StartupSummary(startup.Count(s => s.Enabled), startup.Count), startup
+                    .OrderByDescending(s => s.Enabled).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(s => new ReportLine($"{s.Name} — {s.Publisher ?? t.Unknown} — {(s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers)}"
+                        + (s.FileExists ? "" : $" ({t.FileMissing})"), s.Enabled ? CheckState.Attention : CheckState.Fine, s.Enabled ? t.StateOn : t.StateOff)).ToList()),
+            ]));
+
+        if (input.Running is { } running)
+            sections.Add(new ReportSection("running", t.RunningHeading,
+            [
+                new ReportCard(null, running.Take(10).Select(a => new ReportLine($"{a.Name} ×{a.ProcessCount} · CPU "
+                    + (a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%"), Figure: SizeFormat.Bytes(a.PrivateBytes))).ToList()),
+            ]));
+
+        if (log is not null)
+            sections.Add(new ReportSection("log", t.ReportLogHeading,
+                [new ReportCard(null, (log.Count == 0 ? [t.LogEmpty] : log.Take(100)).Select(l => new ReportLine(MaskAnywhere(l))).ToList())]));
+
+        return new ReportDocument(t.ReportTitle, $"{t.ReportVersion}: {input.AppVersion}",
+            $"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}", summary, sections);
+    }
+
+    private static ReportLine StatusLine(TextSet t, StatusCheck c) =>
+        new(c.Private ? c.Title : $"{c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})"), c.State, HealthReport.StateWord(t, c.State));
+}

@@ -75,6 +75,10 @@ jobs:
           timeout 180 ./out/Cetox/Cetox.exe --selftest selftest.txt
           cat selftest.txt
           ! grep -q "failed" selftest.txt
+          # The PDF report (inbox 42): it is written and is a PDF; printed once so its look can be checked.
+          timeout 180 ./out/Cetox/Cetox.exe --report-pdf report.pdf --hide-names
+          [ "$(head -c 4 report.pdf)" = "%PDF" ] || { echo "::error::report.pdf is not a PDF"; exit 1; }
+          echo "PDF $(base64 -w0 report.pdf)"
 
       - name: Real-drive scan speed (C:\ of the runner)
         # About 7 minutes on the runner (1.2 million files), so only on main and by hand, not on every branch push.
