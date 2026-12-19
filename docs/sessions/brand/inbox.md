@@ -4,6 +4,13 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-19 — website pictures ready
+
+- [ ] **8. Website pictures:** 8 PNGs from the real app with an invented "Example PC" are in
+  `docs/sessions/dev/previews/website/` (Project Lead checked: no personal data). Put them into your website draft,
+  and say which would sell better if re-shot (the Clean up picture shows nothing ticked and "Check first: 0 bytes";
+  a ticked example may be better). Then mark the website ready for the owner's yes; the Project Lead publishes.
+
 ## 2026-12-12, 18:20 — licence answered
 
 - [ ] **7. Q42 A (D-049): the licence stays PolyForm Shield 1.0.0;** no free code signing (it needs an OSI licence), so

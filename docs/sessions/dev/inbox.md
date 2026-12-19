@@ -2,6 +2,12 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-19, 17:05 — 0.10.0 being published
+
+- [ ] **44. The owner said yes (17:01); the Project Lead merged `v0.10` into `main` (`d4f7be0`; only
+  `docs/design/decisions.md` differs: D-056 accepted risk, D-057 publish).** Do not publish again. The website pictures
+  are checked (no personal data); Brand uses them next.
+
 ## 2026-12-19, 14:15 — owner's 0.9.0 test (17 passed) → next version 0.10.0
 
 Owner's result: steps 1–11, 14, 18, 20 passed. Item 35 (Example PC pictures) is still open; do it inside 0.10.0.
