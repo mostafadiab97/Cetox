@@ -68,11 +68,15 @@ public static class PdfReport
             entry.AddPageRefField(Bookmark(s));
         }
 
-        // One chapter per area, each on a new page, each with its own outline entry (the PDF's bookmarks panel).
+        // One chapter per area (the first on a new page), each with its own outline entry (the PDF's bookmarks panel).
+        var first = true;
         foreach (var s in report.Sections)
         {
             var heading = section.AddParagraph(s.Title, StyleNames.Heading1);
-            heading.Format.PageBreakBefore = true;
+            heading.Format.PageBreakBefore = first;
+            heading.Format.KeepWithNext = true;
+            heading.Format.SpaceBefore = first ? Unit.Zero : Unit.FromPoint(18);
+            first = false;
             heading.AddBookmark(Bookmark(s));
             foreach (var card in s.Cards) Card(section, card);
         }
@@ -130,8 +134,7 @@ public static class PdfReport
     private static void Card(Section section, ReportCard card)
     {
         var table = section.AddTable();
-        table.Borders.Color = CardLine;
-        table.Borders.Width = 0.5;
+        table.Borders.Visible = false; // only a line around the card (below)
         table.Shading.Color = CardFill;
         table.LeftPadding = table.RightPadding = Unit.FromPoint(8);
         table.TopPadding = table.BottomPadding = Unit.FromPoint(3);
@@ -162,6 +165,8 @@ public static class PdfReport
                 if (line.State is { } s && line.Figure.Length < 24) f.Format.Font.Color = Colour(s);
             }
         }
+        if (table.Rows.Count > 0)
+            table.SetEdge(0, 0, table.Columns.Count, table.Rows.Count, Edge.Box, BorderStyle.Single, 0.75, CardLine);
         var gap = section.AddParagraph();
         gap.Format.SpaceAfter = Unit.FromPoint(8);
     }

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Cetox.Windows.Tests;
 
-/// <summary>The PDF report (inbox 42): it opens, has a page per area, a contents with links to every chapter, the
+/// <summary>The PDF report (inbox 42): it opens, has the cover and the chapters, a contents with links to every chapter, the
 /// chapters in the bookmarks panel, and nothing in its properties but "Cetox". Its text is checked for privacy in
 /// Core (ReportOutline), where it is built.</summary>
 public sealed class PdfReportTests
@@ -30,7 +30,7 @@ public sealed class PdfReportTests
 
         stream.Position = 0;
         using var pdf = PdfReader.Open(stream, PdfDocumentOpenMode.Modify); // read fully (never saved)
-        Assert.True(pdf.PageCount >= report.Sections.Count + 1, $"{pdf.PageCount} pages for {report.Sections.Count} chapters and the cover");
+        Assert.True(pdf.PageCount >= 2, $"{pdf.PageCount} pages: the cover, then the chapters");
         var links = pdf.Pages.Cast<PdfPage>().SelectMany(p => Enumerable.Range(0, p.Annotations.Count).Select(i => p.Annotations[i]))
             .Count(a => a.Elements.GetName("/Subtype") == "/Link");
         Assert.True(links >= report.Sections.Count, $"{links} links in the contents");
