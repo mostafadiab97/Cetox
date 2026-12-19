@@ -540,6 +540,10 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                     Assert.Contains("stays", Item(pressed)!.Name, StringComparison.Ordinal);
                 }
             // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
+            // (The list shows only the rows in view: scroll to its end, where this last group is.)
+            if (list.Patterns.Scroll.IsSupported && list.Patterns.Scroll.Pattern.VerticallyScrollable.Value)
+                list.Patterns.Scroll.Pattern.SetScrollPercent(-1, 100);
+            WaitUntil(() => Keep(four) is not null, 10);
             Keep(four)!.Invoke();
             WaitUntil(() => Item(inOneDrive) is { } i && i.Name.Contains("never removed", StringComparison.Ordinal), 10);
             Assert.Null(Box(inOneDrive));
