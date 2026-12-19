@@ -228,7 +228,7 @@ public sealed class HoldingStore
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
     /// whose drive letter changed is found on its new drive.</summary>
-    public IReadOnlyList<HoldingManifest> Batches() =>
+    public IReadOnlyList<HoldingManifest> Batches() => ExamplePc.Active ? [] : // the Example PC shows no real batches
         Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>().OrderBy(m => m.Made).ToList();
 
     /// <summary>Cetox's own lists that are sound (a damaged one is skipped, never fatal, and left for people to see).</summary>
@@ -615,6 +615,8 @@ public sealed class ActionLogFile(string path) : IActionLog
 
     public bool Append(string line)
     {
+        // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
+        if (ExamplePc.Active) return false;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
@@ -634,6 +636,7 @@ public sealed class ActionLogFile(string path) : IActionLog
 
     public IReadOnlyList<string> ReadAll()
     {
+        if (ExamplePc.Active) return []; // the Example PC shows no real log
         try
         {
             if (!File.Exists(Path)) return [];

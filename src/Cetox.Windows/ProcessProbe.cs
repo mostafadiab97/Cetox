@@ -12,7 +12,8 @@ namespace Cetox.Windows;
 public static class ProcessProbe
 {
     public static Task<IReadOnlyList<AppUsage>> MeasureAsync(TimeSpan interval, CancellationToken cancel = default) =>
-        Task.Run(() => Measure(interval, cancel), cancel); // off the window's thread, including the first sample
+        ExamplePc.Active ? Task.FromResult(ExamplePc.Running) // website pictures (inbox 35)
+            : Task.Run(() => Measure(interval, cancel), cancel); // off the window's thread, including the first sample
 
     private static async Task<IReadOnlyList<AppUsage>> Measure(TimeSpan interval, CancellationToken cancel)
     {

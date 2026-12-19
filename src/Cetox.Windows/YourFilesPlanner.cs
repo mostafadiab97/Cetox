@@ -48,13 +48,11 @@ public static class YourFilesPlanner
                     foreach (var set in CleanupMeasurer.Duplicates(roots, CleanupProbe.DuplicateMin, cancel))
                     {
                         var keeper = DuplicateRules.Keeper(set.Paths, Changed, main);
-                        var offered = set.Paths.Where(p => p != keeper)
-                            .Select(p => new PlannedFile(p, set.Size, Changed(p), loc.Id, RootOf(p), UserChose: true, KeepCopy: keeper))
-                            .Where(f => guard.Refuse(f) is null).ToList();
-                        if (offered.Count == 0) continue;
-                        files.AddRange(offered);
-                        groups.Add(new DuplicateGroup(groups.Count + 1, set.Size, set.Paths,
-                            new PlannedFile(keeper, set.Size, Changed(keeper), loc.Id, RootOf(keeper), UserChose: true)));
+                        var all = set.Paths.Select(p => new PlannedFile(p, set.Size, Changed(p), loc.Id, RootOf(p), UserChose: true)).ToList();
+                        // A group is shown when at least one copy may be removed, whichever copy the user keeps.
+                        if (all.Count(f => guard.Refuse(f) is null) < 1 || all.Count < 2) continue;
+                        files.AddRange(all.Where(f => f.Path != keeper && guard.Refuse(f) is null).Select(f => f with { KeepCopy = keeper }));
+                        groups.Add(new DuplicateGroup(groups.Count + 1, set.Size, set.Paths, all.First(f => f.Path == keeper), all));
                     }
                     break;
                 case CleanupCatalog.Leftovers:

@@ -168,3 +168,29 @@ public sealed class OldDriverTests
     [InlineData(@"C:\Windows\INF\oem1.inf", false)]
     public void Only_published_names_are_accepted(string inf, bool ok) => Assert.Equal(ok, OldDrivers.IsPublishedName(inf));
 }
+
+/// <summary>Admin actions on a standard account (D-056): the helper runs as the administrator who typed their name and
+/// password into Windows' prompt and answers only the pipe of the window's own account.</summary>
+public sealed class StandardAccountTests
+{
+    private const string Window = "S-1-5-21-1111111111-2222222222-3333333333-1001", Admin = "S-1-5-21-1111111111-2222222222-3333333333-500";
+    private const string Administrators = "S-1-5-32-544", Stranger = "S-1-5-21-9999999999-8888888888-7777777777-1002";
+
+    [Fact]
+    public void The_helper_answers_its_own_window_and_nobody_else()
+    {
+        Assert.True(AdminProtocol.PipeOwnerAccepted(Window, Admin, Administrators, Window));           // standard account
+        Assert.True(AdminProtocol.PipeOwnerAccepted(Admin, Admin, Administrators, Admin));             // administrator account
+        Assert.True(AdminProtocol.PipeOwnerAccepted(Administrators, Admin, Administrators, null));     // window already elevated
+        Assert.False(AdminProtocol.PipeOwnerAccepted(Stranger, Admin, Administrators, Window));        // another user's pipe
+        Assert.False(AdminProtocol.PipeOwnerAccepted(Window, Admin, Administrators, null));            // not named on the command line
+    }
+
+    [Theory]
+    [InlineData("S-1-5-21-1111111111-2222222222-3333333333-1001", true)]
+    [InlineData("S-1-12-1-1111111111-2222222222-3333333333-4444444444", true)]   // work or school account
+    [InlineData("S-1-5-32-544", false)]
+    [InlineData("S-1-5-18", false)]
+    [InlineData("S-1-5-21-1 && calc", false)]
+    public void Only_user_SIDs_are_taken_from_the_command_line(string sid, bool ok) => Assert.Equal(ok, AdminProtocol.IsUserSid(sid));
+}

@@ -19,6 +19,7 @@ public static class StartupProbe
 
     public static IReadOnlyList<StartupItem> Read()
     {
+        if (ExamplePc.Active) return ExamplePc.Startup; // website pictures (inbox 35)
         var items = new List<StartupItem>();
         ReadRun(items, Registry.CurrentUser, RunKey, Registry.CurrentUser, ApprovedRun, StartupScope.ThisUser);
         ReadRun(items, Registry.LocalMachine, RunKey, Registry.LocalMachine, ApprovedRun, StartupScope.AllUsers);

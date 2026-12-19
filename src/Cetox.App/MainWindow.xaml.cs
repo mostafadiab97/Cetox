@@ -105,6 +105,19 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync()
     {
+        if (ExamplePc.Active)
+        {
+            // Website pictures: a small "Example PC" label, no question at start; F12 saves the window as a picture.
+            ExampleLabel.Text = Texts.Current.ExamplePcLabel;
+            ExampleLabel.Visibility = Visibility.Visible;
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.F12) return;
+                e.Handled = true;
+                SaveExampleShot();
+            };
+            return;
+        }
         ShowUnseenCrash();
         var settings = App.State.Settings.Load();
         if (Updater.Repository is null) return;
@@ -114,6 +127,49 @@ public partial class MainWindow : Window
             return;
         }
         if (settings.CheckForUpdatesAtStart == true) await CheckForUpdateAsync(quietWhenNone: true);
+    }
+
+    /// <summary>
+    /// The window as a 1280 × 800 picture (website pictures, D-055): the window's content laid out at that size and
+    /// drawn into a picture, whatever the screen size (the CI runner's screen is smaller). Only for the Example PC, only
+    /// into the folder named by CETOX_EXAMPLE_SHOTS, named after the page: website-&lt;page&gt;.png.
+    /// </summary>
+    private void SaveExampleShot()
+    {
+        if (!ExamplePc.Active || Environment.GetEnvironmentVariable("CETOX_EXAMPLE_SHOTS") is not { Length: > 0 } folder) return;
+        if (Content is not FrameworkElement root) return;
+        var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about" : "overview";
+        const int width = 1280, height = 800;
+        var (oldWidth, oldHeight) = (root.Width, root.Height);
+        try
+        {
+            root.Width = width;
+            root.Height = height;
+            // Laid out here at the picture's size and drawn at once, before the window lays it out again at its own size
+            // (a full layout pass would clip it to the smaller screen).
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            var drawing = new DrawingVisual();
+            using (var dc = drawing.RenderOpen())
+            {
+                dc.DrawRectangle(TryFindResource("BackdropBase") as Brush ?? Background, null, new Rect(0, 0, width, height));
+                dc.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
+                    null, new Rect(0, 0, width, height));
+            }
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            picture.Render(drawing);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+            System.IO.Directory.CreateDirectory(folder);
+            using var file = System.IO.File.Create(System.IO.Path.Join(folder, $"website-{page}.png"));
+            png.Save(file);
+        }
+        finally
+        {
+            root.Width = oldWidth;
+            root.Height = oldHeight;
+            root.InvalidateMeasure();
+        }
     }
 
     public async Task CheckForUpdateAsync(bool quietWhenNone)

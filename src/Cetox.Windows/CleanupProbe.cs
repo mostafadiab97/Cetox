@@ -25,6 +25,12 @@ public static class CleanupProbe
     /// <summary>Measures every place, reporting each finished item (for a live list) and honouring Stop.</summary>
     public static Task<IReadOnlyList<CleanupItem>> MeasureAllAsync(IProgress<CleanupItem>? progress, CancellationToken cancel) => Task.Run(() =>
     {
+        if (ExamplePc.Active) // website pictures (inbox 35): nothing on this PC is read
+        {
+            var example = ExamplePc.Cleanup();
+            foreach (var item in example) progress?.Report(item);
+            return example;
+        }
         var now = DateTimeOffset.Now;
         var tokens = Tokens();
         var list = new List<CleanupItem>();
@@ -80,7 +86,7 @@ public static class CleanupProbe
     /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive). In a UI-test sandbox:
     /// the same names inside the sandbox.</summary>
     public static IReadOnlyList<string> UserFolders() => SandboxTokens is { } sandbox
-        ? SandboxFolders(sandbox, "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads").Where(Directory.Exists).ToList()
+        ? SandboxFolders(sandbox, "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads", @"OneDrive\Documents").Where(Directory.Exists).ToList()
         : new[]
         {
             Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,

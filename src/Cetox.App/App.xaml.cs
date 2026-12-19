@@ -59,10 +59,12 @@ public partial class App : Application
         ApplyTheme(e.Args);
         var args = e.Args;
         UseSandbox(args);
+        UseExamplePc(args);
         var report = Array.IndexOf(args, "--report");
+        var pdf = Array.IndexOf(args, "--report-pdf"); // the PDF report without a window (CI), "--hide-names" as on the page
         var selftest = Array.IndexOf(args, "--selftest");
         var scan = Array.IndexOf(args, "--scan");
-        if (report >= 0 || selftest >= 0)
+        if (report >= 0 || selftest >= 0 || pdf >= 0)
         {
             var code = 0;
             try
@@ -73,6 +75,12 @@ public partial class App : Application
                     State.Startup = StartupProbe.Read();
                     State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
                     File.WriteAllText(Arg(args, report), State.BuildReport());
+                }
+                if (pdf >= 0)
+                {
+                    State.Startup ??= StartupProbe.Read();
+                    using var file = File.Create(Arg(args, pdf));
+                    State.WritePdfReport(file, hideFileNames: args.Contains("--hide-names"));
                 }
                 if (selftest >= 0)
                 {
@@ -89,7 +97,7 @@ public partial class App : Application
             return;
         }
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
-        if (Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
+        if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
         if (Array.IndexOf(args, "--watch") >= 0)
         {
             var drives = WindowsProbe.ReadDrives();
@@ -117,7 +125,7 @@ public partial class App : Application
             await PointerCheck.RunAsync(main, Path.GetFullPath(args[pointer + 1]));
             return;
         }
-        await RecoverAsync();
+        if (!ExamplePc.Active) await RecoverAsync(); // the Example PC never touches the real holding area (review 0.10, 2)
     }
 
     /// <summary>
@@ -139,6 +147,17 @@ public partial class App : Application
         {
             State.ActionLog.Append(Cetox.Core.Actions.ActionLogFormat.Note("recovery-failed", "-", DateTimeOffset.Now, [ex.GetType().Name + ": " + ex.Message]));
         }
+    }
+
+    /// <summary>
+    /// "--example-pc" (website pictures, D-055, inbox 35): the pages show the invented Example PC instead of this PC.
+    /// A hidden test switch, like "--theme": in no menu and no user document, and only with CETOX_UI_TEST=1 like the
+    /// sandbox. In this mode nothing can be changed (no action log line is ever written, so no action runs).
+    /// </summary>
+    private static void UseExamplePc(string[] args)
+    {
+        if (!args.Contains("--example-pc") || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;
+        ExamplePc.Active = true;
     }
 
     /// <summary>

@@ -228,10 +228,16 @@ public static class CleanupMeasurer
                 var name = Normal(Path.GetFileName(folder));
                 if (name.Length < 3 || KeptFolders.Contains(Path.GetFileName(folder)) || known.Any(k => k.Contains(name, StringComparison.Ordinal) || name.Contains(k, StringComparison.Ordinal)))
                     continue;
-                if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(folder, true)) continue;
-                DateTime newest = Directory.GetCreationTimeUtc(folder);
-                var (bytes, _, _) = Walk(folder, null, null, cancel, (_, _, t) => { if (t > newest) newest = t; });
-                if (bytes >= minSize && newest < (now - untouched).UtcDateTime) list.Add((folder, bytes));
+                // One folder Windows will not let us read (an administrator's or a service's) is skipped; it must
+                // never make the whole place unreadable (inbox 38: the section showed nothing on the owner's PC).
+                try
+                {
+                    if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(folder, true)) continue;
+                    DateTime newest = Directory.GetCreationTimeUtc(folder);
+                    var (bytes, _, denied) = Walk(folder, null, null, cancel, (_, _, t) => { if (t > newest) newest = t; });
+                    if (!denied && bytes >= minSize && newest < (now - untouched).UtcDateTime) list.Add((folder, bytes));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
             }
         }
         return list.OrderByDescending(x => x.Item2).ToList();

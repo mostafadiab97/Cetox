@@ -13,7 +13,6 @@ public partial class StartupPage : UserControl
     private bool _loaded;
     private List<Row> _rows = [];
     private (IReadOnlyList<StartupItem> Items, bool On)? _last;
-    private static readonly bool CanElevate = AdminBridge.CanElevate();
 
     public sealed class Row(StartupItem item, string name, string publisher, string scope, string state, string program)
     {
@@ -25,7 +24,7 @@ public partial class StartupPage : UserControl
         public string Program { get; } = program;
         public bool Ticked { get; set; }
         /// <summary>Entries for everyone can be ticked on an administrator account: they go through Windows' prompt.</summary>
-        public bool Tickable => Item.Key is not null && (Item.Scope == StartupScope.ThisUser || CanElevate);
+        public bool Tickable => Item.Key is not null; // entries for everyone: Windows' prompt, on any account (D-056)
         public Visibility TickVisibility => Tickable ? Visibility.Visible : Visibility.Collapsed;
         public string AdminNote => Tickable ? "" : Texts.Current.StartupNeedsAdmin;
         public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;

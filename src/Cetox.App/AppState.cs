@@ -1,3 +1,4 @@
+using System.IO;
 using Cetox.Core;
 using Cetox.Core.Processes;
 using Cetox.Core.Reports;
@@ -45,6 +46,7 @@ public sealed class AppState
     /// <summary>Held batches older than the kept days, read on demand (a few small files).</summary>
     public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld(IReadOnlyList<Cetox.Core.Actions.HoldingManifest>? all = null)
     {
+        if (ExamplePc.Active) return [];
         all ??= Holding.Batches();
         var due = Cetox.Core.Actions.HoldingExpiry.Expired(all.Select(m => m.Batch), DateTimeOffset.Now, HoldingDays).Select(b => b.Id).ToHashSet();
         return all.Where(m => due.Contains(m.BatchId)).ToList();
@@ -78,6 +80,12 @@ public sealed class AppState
 
     private async Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>> ReadStatusAsync()
     {
+        if (ExamplePc.Active) // the invented Example PC has no Windows status of its own
+        {
+            Status = [];
+            StatusChanged?.Invoke();
+            return Status;
+        }
         var facts = await StatusProbe.ReadAllAsync();
         Status = Cetox.Core.Status.StatusPageModel.Build(Texts.Current, facts, WindowsProbe.ReadWindows());
         StatusChanged?.Invoke();
@@ -91,7 +99,7 @@ public sealed class AppState
     private Cetox.Core.Watch.SpaceHistory? _history;
 
     /// <summary>Loaded on first use; kept on this PC only.</summary>
-    public Cetox.Core.Watch.SpaceHistory History => _history ??= _historyStore.Load();
+    public Cetox.Core.Watch.SpaceHistory History => _history ??= ExamplePc.Active ? new() : _historyStore.Load();
 
     /// <summary>The user's warning level (FR-02).</summary>
     public int WarnPercent => Settings.Load().WarnBelowPercent is { } p && Cetox.Core.Watch.SpaceWarning.Choices.Contains(p) ? p : Cetox.Core.Watch.SpaceWarning.DefaultPercent;
@@ -99,6 +107,7 @@ public sealed class AppState
     /// <summary>Notes today's free space of every drive.</summary>
     public void RecordDrives(IReadOnlyList<Cetox.Core.DriveFacts> drives)
     {
+        if (ExamplePc.Active) return; // nothing of the Example PC is kept
         History.Record(drives, DateTimeOffset.Now);
         _historyStore.Save(History);
     }
@@ -115,8 +124,31 @@ public sealed class AppState
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, new ReportInput(
+    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames));
+
+    private ReportInput ReportInputNow(bool hideFileNames) => new(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped));
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped);
+
+    /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
+    /// (scrubbed like "Copy log").</summary>
+    public void WritePdfReport(Stream output, bool hideFileNames = false)
+    {
+        var t = Texts.Current;
+        var log = CrashLog.Scrub(Pages.CleanupPage.LogSummary(t)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        byte[]? coconut = null;
+        try
+        {
+            using var s = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/coconut-blue-512.png"))?.Stream;
+            if (s is not null)
+            {
+                using var copy = new MemoryStream();
+                s.CopyTo(copy);
+                coconut = copy.ToArray();
+            }
+        }
+        catch (IOException) { } // the cover without the picture
+        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames), log), output, coconut);
+    }
 }

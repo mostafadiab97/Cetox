@@ -51,6 +51,10 @@ public partial class CleanupPage : UserControl
 
         public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}";
 
+        public string UntickLabel => Texts.Current.Untick;
+        public string UntickName => Texts.Current.UntickName(Name);
+        public string UntickId => "Untick-" + Item.Location.Id;
+
         /// <summary>A place Cetox leaves to Windows itself offers a button that opens Windows' own page (Q47 A).</summary>
         public string? ActionLabel { get; init; }
         public string? ActionName { get; init; }
@@ -272,6 +276,8 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
+        if (detail.Length == 0) // never an empty block (inbox 38)
+            detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         var windowsOld = i.Location.Id == "windows-old" && !i.IsEmpty;
@@ -290,10 +296,37 @@ public partial class CleanupPage : UserControl
 
     private void UpdateTicked()
     {
+        var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
-        TickedText.Text = ticked.Count == 0 ? "" : Texts.Current.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
+        TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
+        SelectedList.ItemsSource = ticked;
+        SelectedToggle.IsEnabled = ticked.Count > 0;
+        if (ticked.Count == 0) SelectedList.Visibility = Visibility.Collapsed;
+        SelectedToggle.Content = SelectedList.Visibility == Visibility.Visible ? t.HideSelected : t.ShowSelected;
+        SelectionBar.Visibility = _rows.Count > 0 && MainView.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>"Show selected": the ticked places, each with a button to untick it, right above the bar.</summary>
+    private void OnToggleSelected(object sender, RoutedEventArgs e)
+    {
+        SelectedList.Visibility = SelectedList.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        UpdateTicked();
+    }
+
+    private void OnUntickFromBar(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: Row row }) return;
+        row.Ticked = false;
+        UpdateTicked();
+        if (SelectedList.Visibility == Visibility.Visible && ReviewButton.IsEnabled) SelectedToggle.Focus(); // focus never lost
+        else LookButton.Focus(); // the last one unticked: the bar's buttons are off now
+    }
+
+    /// <summary>The review (or its progress or result) is on screen instead of the list.</summary>
+    public bool InReview => ReviewView.Visibility == Visibility.Visible;
+
+    private double _mainOffset; // where the list was when Review opened: Back returns there (inbox 41)
 
     // ----- Review -----------------------------------------------------------------------------------------------------
 
@@ -309,6 +342,7 @@ public partial class CleanupPage : UserControl
             TickedText.Text = t.AdminSeparate; // one prompt per batch: Windows' places are a batch of their own
             return;
         }
+        if (admin.Count > 0 && ExamplePc.Active) return; // never the real prompt or the real PC in the Example PC (review 0.10, 1)
         _adminReview = admin.Count > 0;
         _adminLeftovers = false;
         _adminDrivers = false;
@@ -329,9 +363,11 @@ public partial class CleanupPage : UserControl
             var now = DateTimeOffset.Now;
             var safePlaces = places.Where(PlanBuilder.CanPlan).ToList();
             var yourPlaces = places.Where(YourFilesPlanner.Handles).ToList();
-            var (safe, found) = await Task.Run(() => (
-                PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
-                YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
+            var (safe, found) = ExamplePc.Active // website pictures: invented files, nothing on this PC is read
+                ? (ExamplePc.Planned(safePlaces), new YourFilesPlanner.Result([], []))
+                : await Task.Run(() => (
+                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
+                    YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
             if (mine != _review) return; // the user went back meanwhile
             _safe = safe;
             yours = found;
@@ -341,7 +377,7 @@ public partial class CleanupPage : UserControl
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
-        if (_safe.Count == 0 && yours.Files.Count == 0)
+        if (_safe.Count == 0 && yours.Files.Count == 0 && yours.Groups.Count == 0)
         {
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
@@ -350,7 +386,7 @@ public partial class CleanupPage : UserControl
         // Upper bound for choosing the way: every file that could be ticked.
         var bytes = _safe.Sum(f => f.Size) + yours.Files.Sum(f => f.Size);
         var rows = ListRows(t, places, _safe, yours, Protection.Guard());
-        _choices = rows.Where(r => r.Choosable || r.IsKeeper).ToList();
+        _choices = rows.Where(r => r.Choosable || r.Group is not null).ToList(); // every copy of a group follows "Keep this one"
         ReviewList.ItemsSource = rows;
         _planned = _safe;
 
@@ -412,19 +448,26 @@ public partial class CleanupPage : UserControl
         {
             var mine = safe.Where(f => f.PlaceId == place.Id).ToList();
             var offered = yours.Files.Where(f => f.PlaceId == place.Id).ToList();
-            if (mine.Count + offered.Count == 0) continue;
+            var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count : 0; // a group may offer only after "Keep this one"
+            if (mine.Count + offered.Count + groupsHere == 0) continue;
             rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f)));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
                 foreach (var g in yours.Groups)
                 {
-                    var copies = offered.Where(f => f.KeepCopy == g.Keeper && g.Copies.Contains(f.Path)).ToList();
-                    if (copies.Count == 0) continue;
-                    rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(g.Copies.Count, SizeFormat.Bytes(g.Size))));
-                    var keeper = g.KeeperFile; // its own time: "changed since the review" compares it
-                    rows.Add(new ReviewRow("   " + Line(keeper), keeper, group: g.Id, keeper: true, removable: guard.Refuse(keeper with { KeepCopy = copies[0].Path }) is null));
-                    rows.AddRange(copies.Select(f => new ReviewRow("   " + Line(f), f, group: g.Id)));
+                    // Every copy is listed: the one that stays, those that can be ticked, and those Cetox may never
+                    // touch (they say why; "Keep this one" still works on them). Inbox 37.
+                    var choice = new DuplicateChoice(g, offered, guard.Refuse);
+                    if (!choice.Copies.Any(c => choice.WhyNot(c) is null)) continue;
+                    rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(choice.Copies.Count, SizeFormat.Bytes(g.Size))));
+                    foreach (var copy in choice.Copies.OrderBy(c => c == choice.Keeper ? 0 : 1))
+                    {
+                        var file = (g.Files ?? []).Concat(offered).Concat([g.KeeperFile]).First(f => string.Equals(f.Path, copy, StringComparison.OrdinalIgnoreCase));
+                        var why = choice.WhyNot(copy);
+                        rows.Add(new ReviewRow("   " + Line(file), file with { KeepCopy = copy == choice.Keeper ? null : choice.Keeper }, group: g.Id,
+                            keeper: copy == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why)));
+                    }
                 }
             }
             else if (place.Scanner is CleanupCatalog.Leftovers or AdminCatalog.ProgramLeftovers)
@@ -456,16 +499,21 @@ public partial class CleanupPage : UserControl
         LeftoversNote.Visibility = Visibility.Collapsed;
         ReviewHeading.Text = t.ReviewHeading;
         ReviewList.ItemsSource = null;
-        if (!AdminBridge.CanElevate())
-        {
-            ShowReview(state: "report");
-            ReviewSummary.Text = t.AdminReportIntro;
-            ReviewList.ItemsSource = AdminReport(t, places).Select(l => new ReviewRow(l)).ToList();
-            return;
-        }
+        _adminPlaces = places;
+        // Every account gets Windows' own prompt (D-056): an administrator says Yes, a standard account asks for an
+        // administrator's name and password. Cetox never sees them. No at the prompt: nothing changed, the note for IT.
         if (places.Any(p => p.Id == OldDrivers.PlaceId))
         {
             await ReviewDrivers(t, mine);
+            return;
+        }
+        // Program leftovers go to the Recycle Bin of the account that moves them: on a standard account that would be
+        // the administrator's, out of reach, so the helper refuses; say so before any prompt (review 0.10, 4).
+        if (places.Any(p => p.Id == AdminCatalog.ProgramLeftovers) && !AdminBridge.CanElevate())
+        {
+            ShowReview(state: "report");
+            ReviewSummary.Text = t.LeftoversNeedAdminAccount + " " + t.AdminReportIntro;
+            ReviewList.ItemsSource = AdminReport(t, places).Select(l => new ReviewRow(l)).ToList();
             return;
         }
         ShowReview(state: "listing");
@@ -474,7 +522,8 @@ public partial class CleanupPage : UserControl
         if (mine != _review) return;
         if (found.Files is null)
         {
-            ReviewSummary.Text = found.Problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminFailed(found.Problem ?? "");
+            if (found.Problem == AdminBridge.Declined) ShowAdminReport(t);
+            else ReviewSummary.Text = t.AdminFailed(found.Problem ?? "");
             return;
         }
         var ids = places.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
@@ -547,6 +596,16 @@ public partial class CleanupPage : UserControl
         Recompute();
     }
 
+    private IReadOnlyList<CleanupLocation> _adminPlaces = [];
+
+    /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
+    private void ShowAdminReport(TextSet t)
+    {
+        ShowReview(state: "report");
+        ReviewSummary.Text = t.AdminDeclined + " " + t.AdminReportIntro;
+        ReviewList.ItemsSource = AdminReport(t, _adminPlaces).Select(l => new ReviewRow(l)).ToList();
+    }
+
     /// <summary>What IT needs to know: each place, where it is and how big it is (as far as this account can see).</summary>
     private List<string> AdminReport(TextSet t, IReadOnlyList<CleanupLocation> places)
     {
@@ -590,6 +649,13 @@ public partial class CleanupPage : UserControl
         }
     }
 
+    /// <summary>Why a copy has no tick box, in plain words (from the safety guard's reason).</summary>
+    private static string WhyNotText(TextSet t, string why) => why switch
+    {
+        "file is in a protected folder" => t.CopyProtected,
+        _ => t.CopyNotRemovable(why),
+    };
+
     /// <summary>A tick box in the review list: one file, or a leftover folder (all its files).</summary>
     private void OnReviewTick(object sender, RoutedEventArgs e)
     {
@@ -622,7 +688,9 @@ public partial class CleanupPage : UserControl
     {
         var t = Texts.Current;
         var ticked = _choices.Where(r => r.Ticked && r.File is not null).Select(r => r.File!).ToList();
-        _planned = _safe.Concat(ticked).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
+        // One entry per file; a duplicate's entry (naming the copy that stays) wins over the same file ticked as a big
+        // old file, so the "one copy stays" check always sees it (review 0.10, 11).
+        _planned = _safe.Concat(ticked.OrderBy(f => f.KeepCopy is null ? 1 : 0)).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
         var places = _planned.Select(f => f.PlaceId).Distinct().Count();
         // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
         _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);
@@ -704,7 +772,9 @@ public partial class CleanupPage : UserControl
 
     private void ShowReview(string state)
     {
+        if (MainView.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
         MainView.Visibility = Visibility.Collapsed;
+        SelectionBar.Visibility = Visibility.Collapsed;
         ReviewView.Visibility = Visibility.Visible;
         var review = state == "review";
         WayPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
@@ -746,6 +816,10 @@ public partial class CleanupPage : UserControl
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
         ReviewView.Visibility = Visibility.Collapsed;
         MainView.Visibility = Visibility.Visible;
+        UpdateTicked();
+        // Back to the same place in the list, with the same ticks (inbox 41); after the layout of the shown list.
+        var offset = _mainOffset;
+        _ = Dispatcher.InvokeAsync(() => MainView.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
         if (after) await LookAsync(); // the sizes changed: look again
     }
 
@@ -877,7 +951,12 @@ public partial class CleanupPage : UserControl
             App.State.Busy--;
             WorkBar.IsIndeterminate = false;
         }
-        var notStarted = run.Result is not null ? null : run.Problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminFailed(run.Problem ?? "");
+        if (run.Result is null && run.Problem == AdminBridge.Declined)
+        {
+            ShowAdminReport(t); // nothing changed; the note for IT
+            return;
+        }
+        var notStarted = run.Result is not null ? null : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
         if (restart) extra.Add(t.DriversRestart);
         _lastResult = run.Result;
@@ -1121,7 +1200,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>The log shown inside Cetox (no other program is started, L-01): one line per batch, newest first.</summary>
-    private static string LogSummary(TextSet t)
+    internal static string LogSummary(TextSet t)
     {
         var lines = ActionLogFormat.Parse(App.State.ActionLog.ReadAll());
         var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);

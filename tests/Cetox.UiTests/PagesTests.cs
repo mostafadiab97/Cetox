@@ -474,6 +474,216 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 37: a whole folder copied from Downloads into Documents (Explorer copy: new creation time), groups
+    /// of 2 and 3 copies, and one copy in OneDrive. "Keep this one" is pressed on each copy in turn; every time exactly
+    /// one copy stays, every other copy gets a tick box, the OneDrive copy says why it has none, nothing is ticked.</summary>
+    [Fact]
+    public void Keep_this_one_works_on_every_copy_of_a_copied_folder()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Path.Join(sandbox, "AppData", "Local", "Temp"));
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = DateTime.UtcNow.AddDays(-200);
+        string Put(string relative, int seed, bool copy)
+        {
+            var path = Path.Join(sandbox, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var bytes = new byte[11 << 20];
+            bytes[0] = (byte)seed; bytes[^1] = (byte)(seed * 7); // each group its own content
+            File.WriteAllBytes(path, bytes);
+            File.SetLastWriteTimeUtc(path, old);
+            File.SetCreationTimeUtc(path, copy ? DateTime.UtcNow : old);
+            return path;
+        }
+        var groups = new List<string[]>
+        {
+            new[] { Put(@"Downloads\Project\a\one.bin", 1, false), Put(@"Documents\Project\a\one.bin", 1, true) },
+            new[] { Put(@"Downloads\Project\b\deep\two.bin", 2, false), Put(@"Documents\Project\b\deep\two.bin", 2, true) },
+            new[] { Put(@"Downloads\Project\three.bin", 3, false), Put(@"Documents\Project\three.bin", 3, true), Put(@"Desktop\three.bin", 3, true) },
+        };
+        var inOneDrive = Put(@"OneDrive\Documents\four.bin", 4, false);
+        var four = Put(@"Downloads\four.bin", 4, true);
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-duplicates");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            var list = Find(window, "ReviewList");
+            CheckBox? Box(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
+                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
+            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => (i.Name ?? "").Contains(path, StringComparison.OrdinalIgnoreCase));
+            Button? Keep(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .FirstOrDefault(b => (b.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsButton();
+            WaitUntil(() => Item(four) is not null, 120);
+            Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
+            foreach (var copies in groups)
+                foreach (var pressed in copies.Reverse().Concat(copies))
+                {
+                    var keep = Keep(pressed);
+                    if (keep is not null) keep.Invoke(); // none on the copy that already stays
+                    WaitUntil(() => Box(pressed) is null, 10);
+                    foreach (var other in copies.Where(c => c != pressed))
+                    {
+                        WaitUntil(() => Box(other) is not null, 10);
+                        Assert.True(Box(other)!.IsChecked != true, "never ticked by Cetox");
+                    }
+                    Assert.Contains("stays", Item(pressed)!.Name, StringComparison.Ordinal);
+                }
+            // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
+            // (The list shows only the rows in view: scroll to its end, where this last group is.)
+            if (list.Patterns.Scroll.IsSupported && list.Patterns.Scroll.Pattern.VerticallyScrollable.Value)
+                list.Patterns.Scroll.Pattern.SetScrollPercent(-1, 100);
+            WaitUntil(() => Keep(four) is not null, 10);
+            Keep(four)!.Invoke();
+            WaitUntil(() => Item(inOneDrive) is { } i && i.Name.Contains("never removed", StringComparison.Ordinal), 10);
+            Assert.Null(Box(inOneDrive));
+            Assert.Null(Box(four));
+            Assert.False(Find(window, "CleanupAct").IsEnabled);
+            var problems = Scan(_app.ProcessId, "duplicates keep").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Inbox 41: the bar at the bottom of Clean up is always there with the selection and Review; Back from
+    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.</summary>
+    [Fact]
+    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        Directory.CreateDirectory(temp);
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = Path.Join(temp, "old.tmp");
+        File.WriteAllBytes(old, new byte[200_000]);
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Assert.False(Find(window, "TickedText").IsOffscreen, "the bar is visible");
+            Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            var main = Find(window, "CleanupMain");
+            var scroll = main.Patterns.Scroll.Pattern;
+            Tick(window, "Tick-user-temp");
+            scroll.SetScrollPercent(-1, 100); // to the end of the list
+            WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
+            var before = scroll.VerticalScrollPercent.Value;
+            Assert.StartsWith("1 selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            Find(window, "CleanupReview").AsButton().Invoke(); // in the bar: no scrolling up needed
+            WaitUntil(() => Find(window, "CleanupBack") is { IsOffscreen: false }, 60);
+            Find(window, "CleanupBack").AsButton().Invoke();
+            WaitUntil(() => !main.IsOffscreen, 10);
+            WaitUntil(() => Math.Abs(scroll.VerticalScrollPercent.Value - before) < 1, 5);
+            Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "the same ticks after Back");
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-15-SelectionBar.png"));
+            Find(window, "SelectedToggle").AsButton().Invoke();
+            var untick = Find(window, "Untick-user-temp", 5).AsButton();
+            var problems = Scan(_app.ProcessId, "selection bar").ToList();
+            untick.Invoke();
+            WaitUntil(() => Find(window, "Tick-user-temp").AsCheckBox().IsChecked != true, 5);
+            Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            Assert.False(Find(window, "CleanupReview").IsEnabled);
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Website pictures (D-055, inbox 35): the invented Example PC, made by the real app. Overview, Clean up,
+    /// Review and About in Light and Dark, window only, about 1280 × 800, saved as website-&lt;page&gt;-&lt;mode&gt;.png and
+    /// printed with the other screenshots. Nothing of this PC is shown and nothing is changed (no Act).</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void Website_pictures_of_the_Example_PC(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--example-pc" }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            var made = Path.Join(shots, "example-" + theme);
+            start.Environment["CETOX_EXAMPLE_SHOTS"] = made; // the app draws itself at 1280 x 800 (the runner's screen is smaller)
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Assert.Equal("Example PC", TextOf(Find(window, "ExampleLabel", 15)));
+            void Shot(string page)
+            {
+                Thread.Sleep(1500); // let bars and cards settle
+                var file = Path.Join(made, $"website-{page}.png");
+                if (File.Exists(file)) File.Delete(file);
+                window.Focus();
+                FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
+                WaitUntil(() => File.Exists(file) && new FileInfo(file).Length > 10_000, 15);
+                Thread.Sleep(300);
+                File.Copy(file, Path.Join(shots, $"website-{page}-{theme}.png"), overwrite: true);
+            }
+            Shot("overview");
+            var text = string.Join(" ", window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(e => e.Name));
+            Assert.Contains("Windows 11 Home", text, StringComparison.Ordinal);
+            Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Shot("cleanup");
+            Tick(window, "Tick-user-temp");
+            Tick(window, "Tick-chrome-cache");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 30);
+            var review = string.Join(" ", Find(window, "ReviewList").FindAllChildren().Select(i => i.Name));
+            Assert.Contains(@"C:\Users\Alex", review, StringComparison.Ordinal);
+            Assert.DoesNotContain(Environment.UserName, review, StringComparison.OrdinalIgnoreCase);
+            Shot("review");
+            Find(window, "CleanupBack").AsButton().Invoke();
+
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+            Shot("about");
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+        }
+    }
+
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>

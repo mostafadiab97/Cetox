@@ -5,7 +5,11 @@
        them (holding area, Recycle Bin, permanent; one pre-selected); the action button names what will happen; the
        result says what was done and what was left alone. The holding area and the log come first on the page (0.5.1). -->
   <Grid>
-    <ScrollViewer x:Name="MainView" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ScrollViewer x:Name="MainView" Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="CleanupMain">
       <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
         <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
         <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,4" />
@@ -81,10 +85,6 @@
         <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
           <Button x:Name="LookButton" Style="{StaticResource PrimaryButton}" Click="OnLook" AutomationProperties.AutomationId="CleanupLook" />
           <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="CleanupStop" />
-          <Button x:Name="ReviewButton" Style="{StaticResource PrimaryButton}" Click="OnReview" IsEnabled="False" Margin="12,0,0,0"
-                  AutomationProperties.AutomationId="CleanupReview" />
-          <TextBlock x:Name="TickedText" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" Margin="12,0,0,0"
-                     AutomationProperties.AutomationId="TickedText" />
         </WrapPanel>
         <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"
                  AutomationProperties.AutomationId="CleanupStatus" />
@@ -159,8 +159,39 @@
       </StackPanel>
     </ScrollViewer>
 
+    <!-- Always visible below the list (owner, inbox 41): what is ticked, and Review. "Show selected" lists the ticked
+         places with a button each to untick them, so nobody has to scroll back to find them. -->
+    <Border x:Name="SelectionBar" Grid.Row="1" Style="{StaticResource CardStyle}" Margin="24,0,24,12" MaxWidth="980" Visibility="Collapsed"
+            AutomationProperties.AutomationId="SelectionBar">
+      <StackPanel>
+        <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,10"
+                      Visibility="{Binding Visibility, ElementName=SelectedList}">
+        <ItemsControl x:Name="SelectedList" Visibility="Collapsed" Focusable="False" AutomationProperties.AutomationId="SelectedList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,2,0,2">
+                <Button DockPanel.Dock="Right" Content="{Binding UntickLabel}" Click="OnUntickFromBar" Style="{StaticResource SecondaryButton}"
+                        AutomationProperties.Name="{Binding UntickName}" AutomationProperties.AutomationId="{Binding UntickId}" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource SmallStyle}" Margin="12,0,12,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </ScrollViewer>
+        <DockPanel>
+          <Button x:Name="ReviewButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="OnReview" IsEnabled="False"
+                  AutomationProperties.AutomationId="CleanupReview" />
+          <Button x:Name="SelectedToggle" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToggleSelected" Margin="0,0,8,0"
+                  IsEnabled="False" AutomationProperties.AutomationId="SelectedToggle" />
+          <TextBlock x:Name="TickedText" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                     AutomationProperties.AutomationId="TickedText" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
     <!-- The review, the progress and the result share this area; the page behind is hidden meanwhile. -->
-    <Grid x:Name="ReviewView" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
+    <Grid x:Name="ReviewView" Grid.RowSpan="2" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -187,6 +218,8 @@
                         AutomationProperties.Name="{Binding TickName}" />
               <TextBlock DockPanel.Dock="Left" Text="{Binding StaysLabel}" Visibility="{Binding StaysVisibility}" FontWeight="SemiBold"
                          Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding WhyNot}" Visibility="{Binding WhyNotVisibility}" Style="{StaticResource SmallStyle}"
+                         Margin="8,0,0,0" VerticalAlignment="Center" />
               <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
                       Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
               <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
