@@ -72,9 +72,10 @@ public static class ExamplePc
     public static IReadOnlyList<CleanupItem> Cleanup()
     {
         var sizes = Sizes;
-        return CleanupCatalog.All.Select(loc => sizes.TryGetValue(loc.Id, out var s)
-            ? new CleanupItem(loc, s.Bytes, s.Files, [], NotReadable: loc.Risk == CleanupRisk.AdminOnly)
-            : new CleanupItem(loc, 0, 0, [], NotReadable: loc.Risk == CleanupRisk.AdminOnly)).ToList();
+        // Admin places are left out (empty): they would start the real Windows prompt and read this PC (review 0.10, 1).
+        return CleanupCatalog.All.Select(loc => sizes.TryGetValue(loc.Id, out var s) && loc.Risk != CleanupRisk.AdminOnly
+            ? new CleanupItem(loc, s.Bytes, s.Files, [])
+            : new CleanupItem(loc, 0, 0, [])).ToList();
     }
 
     /// <summary>The files a review lists for the ticked places (invented names).</summary>

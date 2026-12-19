@@ -131,7 +131,7 @@ public partial class WindowsPage : UserControl
         }
         catch (Exception ex) { why = ex.Message; }
         finally { IsEnabled = true; }
-        if (why is null && id == SwitchId.Animations) _animationsBefore = undoTo is null ? null : _animationsBefore ?? before;
+        if (why is null && id == SwitchId.Animations) _animationsBefore = undoTo is null ? null : before; // the state just before this change
         if (why is null)
         {
             if (undoTo is { } u) _undo[id] = u;

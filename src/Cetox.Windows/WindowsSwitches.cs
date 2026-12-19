@@ -61,15 +61,30 @@ public static class WindowsSwitches
     /// <summary>Sets every animation value as given (Undo passes the values read before the change).</summary>
     public static string? SetAnimations(AnimationSet set, IActionLog log, DateTimeOffset now)
     {
+        var before = ReadAnimations();
         if (!log.Append(ActionLogFormat.Note(set.AnyOn ? "setting-on" : "setting-off", Batch(now), now, ["Animations"]))) return "log";
+        var error = Apply(set);
+        // Never half changed (review 0.10, 9): if one value failed, every value goes back as it was.
+        if (error is not null && before is not null) Apply(before);
+        return error;
+    }
+
+    /// <summary>Sets the six values; the reason of the first that failed, or null.</summary>
+    private static string? Apply(AnimationSet set)
+    {
+        string? first = null;
+        void Check(bool ok)
+        {
+            if (!ok) first ??= new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
+        }
         var info = new AnimationInfo { Size = (uint)Marshal.SizeOf<AnimationInfo>(), MinAnimate = set.MinMax ? 1 : 0 };
-        var ok = SystemParametersInfo(SetClientAreaAnimation, 0, set.InsideApps ? 1 : 0, UpdateIniFile | SendChange)
-            & SystemParametersInfo(SetAnimation, info.Size, ref info, UpdateIniFile | SendChange)
-            & SystemParametersInfo(SetMenuAnimation, 0, set.Menus ? 1 : 0, UpdateIniFile | SendChange)
-            & SystemParametersInfo(SetComboBoxAnimation, 0, set.Lists ? 1 : 0, UpdateIniFile | SendChange)
-            & SystemParametersInfo(SetListBoxSmoothScrolling, 0, set.ListScrolling ? 1 : 0, UpdateIniFile | SendChange)
-            & SystemParametersInfo(SetToolTipAnimation, 0, set.Tips ? 1 : 0, UpdateIniFile | SendChange);
-        return ok ? null : new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
+        Check(SystemParametersInfo(SetClientAreaAnimation, 0, set.InsideApps ? 1 : 0, UpdateIniFile | SendChange));
+        Check(SystemParametersInfo(SetAnimation, info.Size, ref info, UpdateIniFile | SendChange));
+        Check(SystemParametersInfo(SetMenuAnimation, 0, set.Menus ? 1 : 0, UpdateIniFile | SendChange));
+        Check(SystemParametersInfo(SetComboBoxAnimation, 0, set.Lists ? 1 : 0, UpdateIniFile | SendChange));
+        Check(SystemParametersInfo(SetListBoxSmoothScrolling, 0, set.ListScrolling ? 1 : 0, UpdateIniFile | SendChange));
+        Check(SystemParametersInfo(SetToolTipAnimation, 0, set.Tips ? 1 : 0, UpdateIniFile | SendChange));
+        return first;
     }
 
     [StructLayout(LayoutKind.Sequential)]

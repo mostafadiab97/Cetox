@@ -89,6 +89,9 @@ public static class PdfReport
 
     public static string Bookmark(ReportSection s) => "section-" + s.Id;
 
+    /// <summary>Signs the PDF's font may not hold become words or simple signs (review 0.10, 12).</summary>
+    private static string Printable(string text) => text.Replace("✓", "+", StringComparison.Ordinal);
+
     private static void Styles(Document doc)
     {
         var normal = doc.Styles[StyleNames.Normal]!;
@@ -158,7 +161,7 @@ public static class PdfReport
                 var dot = text.AddFormattedText("● ");
                 dot.Color = Colour(state);
             }
-            text.AddText(line.Text);
+            text.AddText(Printable(line.Text));
             if (line.Figure is { } figure)
             {
                 var f = row.Cells[1].AddParagraph(figure);

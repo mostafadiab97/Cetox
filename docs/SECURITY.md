@@ -50,6 +50,11 @@ says how releases are made, what the update checks, what it does not check yet, 
   harmful program already running as you could change Cetox's files and wait until you approve Cetox's next Windows
   prompt. This is true of every program installed per user that asks for administrator rights. Only approve Windows'
   prompt right after you pressed a Cetox button that says Windows will ask.
+- **Standard accounts (0.10.0, D-056):** there an administrator types their name and password into Windows' prompt,
+  and the helper runs as that administrator. The same accepted risk then reaches further: a harmful program running
+  on the standard account could change Cetox's files before the administrator approves. An administrator should
+  approve only when the person at the PC just asked for it. The helper still accepts only the fixed list built into
+  Cetox, answers only the pipe of the window that started it, and writes nothing into the administrator's account.
 
 ## Reporting a problem
 

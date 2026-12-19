@@ -55,8 +55,9 @@ public partial class ReportPage : UserControl
             });
             Notice.Text = t.PdfSaved(path);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) // any failure: said in words, and no half-written file left behind (review 0.10, 12)
         {
+            try { File.Delete(path); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
             Notice.Text = t.MeasureFailed(ex.Message); // never fail silently
         }
         finally

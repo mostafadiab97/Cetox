@@ -97,7 +97,7 @@ public partial class App : Application
             return;
         }
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
-        if (Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
+        if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
         if (Array.IndexOf(args, "--watch") >= 0)
         {
             var drives = WindowsProbe.ReadDrives();
@@ -125,7 +125,7 @@ public partial class App : Application
             await PointerCheck.RunAsync(main, Path.GetFullPath(args[pointer + 1]));
             return;
         }
-        await RecoverAsync();
+        if (!ExamplePc.Active) await RecoverAsync(); // the Example PC never touches the real holding area (review 0.10, 2)
     }
 
     /// <summary>

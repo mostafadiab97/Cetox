@@ -316,6 +316,7 @@ public sealed record TextSet
     public required Func<int, string, string> TickedSummary { get; init; }
     public required string NothingTicked { get; init; }
     public required string ExamplePcLabel { get; init; }
+    public required string LeftoversNeedAdminAccount { get; init; }
     public required Func<string, string> ReportAreaName { get; init; }
     public required string ReportStatusNotChecked { get; init; }
     public required string ReportLogHeading { get; init; }
@@ -912,6 +913,7 @@ public static class Texts
         TickedSummary = (places, size) => $"{places} selected · {size}",
         NothingTicked = "Nothing selected yet: tick the places to clean.",
         ExamplePcLabel = "Example PC",
+        LeftoversNeedAdminAccount = "Program leftovers go to the Recycle Bin of the account that moves them, so they can only be cleaned while an administrator is signed in. Nothing was changed.",
         ReportAreaName = area => area switch
         {
             "Security" => "Security",

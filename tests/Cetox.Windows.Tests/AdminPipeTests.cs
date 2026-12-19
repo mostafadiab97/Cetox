@@ -1,0 +1,35 @@
+using System.IO.Pipes;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using Cetox.Core.Actions;
+using Xunit;
+
+namespace Cetox.Windows.Tests;
+
+/// <summary>The pipe the window opens for the administrator helper (D-056, review 0.10, 5): owned by this account,
+/// open only to this account and administrators, one instance, and accepted by the helper's own owner check.</summary>
+public sealed class AdminPipeTests
+{
+    [Fact]
+    public void The_pipe_is_owned_by_this_account_and_open_only_to_it_and_administrators()
+    {
+        var name = "cetox-admin-" + Guid.NewGuid().ToString("N");
+        using var server = AdminBridge.CreatePipe(name);
+        using var me = WindowsIdentity.GetCurrent();
+        var acl = server.GetAccessControl();
+        Assert.Equal(me.User, acl.GetOwner(typeof(SecurityIdentifier)));
+        var rules = acl.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>().ToList();
+        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        Assert.All(rules, r => Assert.True(r.IdentityReference.Equals(me.User) || r.IdentityReference.Equals(administrators),
+            $"unexpected entry for {r.IdentityReference}"));
+        Assert.Contains(rules, r => r.IdentityReference.Equals(administrators) && r.AccessControlType == AccessControlType.Allow);
+
+        var waiting = server.WaitForConnectionAsync();
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
+        client.Connect(5000);
+        Assert.True(waiting.Wait(5000));
+        var owner = (SecurityIdentifier)client.GetAccessControl().GetOwner(typeof(SecurityIdentifier))!;
+        Assert.True(AdminProtocol.PipeOwnerAccepted(owner.Value, me.User!.Value, me.Owner?.Value, me.User.Value));
+        Assert.Throws<IOException>(() => AdminBridge.CreatePipe(name).Dispose()); // never a second pipe of that name
+    }
+}

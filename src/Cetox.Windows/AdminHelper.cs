@@ -331,6 +331,22 @@ public static class AdminBridge
             return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
         }, cancel);
 
+    /// <summary>
+    /// The private pipe to the helper: owned by this account; only this account and administrators may open it (the
+    /// helper runs as an administrator, on a standard account as the one who typed their password into Windows'
+    /// prompt, D-056); one instance, so nobody can open a second one under the same name.
+    /// </summary>
+    public static NamedPipeServerStream CreatePipe(string name)
+    {
+        using var me = WindowsIdentity.GetCurrent();
+        var security = new PipeSecurity();
+        security.SetOwner(me.User!);
+        security.AddAccessRule(new PipeAccessRule(me.User!, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.ReadWrite,
+            System.Security.AccessControl.AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, security);
+    }
+
     /// <summary>One prompt, one helper, one pipe. Returns null when the talk ended well, otherwise the problem.</summary>
     private static async Task<string?> Session(string[] args, Func<StreamReader, StreamWriter, Task<string?>> talk, CancellationToken cancel)
     {
@@ -339,15 +355,8 @@ public static class AdminBridge
         var temp = Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\');
         if (SafetyGuard.Inside(exe, temp)) return "Cetox runs from the temporary folder; it never asks for administrator rights from there"; // L-01
         var name = "cetox-admin-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        // Only this account and administrators may open the pipe: the helper runs as an administrator, on a standard
-        // account as the one who typed their password into Windows' prompt (D-056).
         using var me = WindowsIdentity.GetCurrent();
-        var security = new PipeSecurity();
-        security.SetOwner(me.User!);
-        security.AddAccessRule(new PipeAccessRule(me.User!, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
-        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.ReadWrite,
-            System.Security.AccessControl.AccessControlType.Allow));
-        using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, security);
+        using var server = CreatePipe(name);
         args = [.. args, me.User!.Value];
         System.Diagnostics.Process? helper;
         try

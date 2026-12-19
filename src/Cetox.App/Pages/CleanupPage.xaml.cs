@@ -320,6 +320,7 @@ public partial class CleanupPage : UserControl
         row.Ticked = false;
         UpdateTicked();
         if (SelectedList.Visibility == Visibility.Visible && ReviewButton.IsEnabled) SelectedToggle.Focus(); // focus never lost
+        else LookButton.Focus(); // the last one unticked: the bar's buttons are off now
     }
 
     /// <summary>The review (or its progress or result) is on screen instead of the list.</summary>
@@ -341,6 +342,7 @@ public partial class CleanupPage : UserControl
             TickedText.Text = t.AdminSeparate; // one prompt per batch: Windows' places are a batch of their own
             return;
         }
+        if (admin.Count > 0 && ExamplePc.Active) return; // never the real prompt or the real PC in the Example PC (review 0.10, 1)
         _adminReview = admin.Count > 0;
         _adminLeftovers = false;
         _adminDrivers = false;
@@ -375,7 +377,7 @@ public partial class CleanupPage : UserControl
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
-        if (_safe.Count == 0 && yours.Files.Count == 0)
+        if (_safe.Count == 0 && yours.Files.Count == 0 && yours.Groups.Count == 0)
         {
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
@@ -446,7 +448,8 @@ public partial class CleanupPage : UserControl
         {
             var mine = safe.Where(f => f.PlaceId == place.Id).ToList();
             var offered = yours.Files.Where(f => f.PlaceId == place.Id).ToList();
-            if (mine.Count + offered.Count == 0) continue;
+            var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count : 0; // a group may offer only after "Keep this one"
+            if (mine.Count + offered.Count + groupsHere == 0) continue;
             rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f)));
             if (place.Scanner == CleanupCatalog.Duplicates)
@@ -502,6 +505,15 @@ public partial class CleanupPage : UserControl
         if (places.Any(p => p.Id == OldDrivers.PlaceId))
         {
             await ReviewDrivers(t, mine);
+            return;
+        }
+        // Program leftovers go to the Recycle Bin of the account that moves them: on a standard account that would be
+        // the administrator's, out of reach, so the helper refuses; say so before any prompt (review 0.10, 4).
+        if (places.Any(p => p.Id == AdminCatalog.ProgramLeftovers) && !AdminBridge.CanElevate())
+        {
+            ShowReview(state: "report");
+            ReviewSummary.Text = t.LeftoversNeedAdminAccount + " " + t.AdminReportIntro;
+            ReviewList.ItemsSource = AdminReport(t, places).Select(l => new ReviewRow(l)).ToList();
             return;
         }
         ShowReview(state: "listing");
@@ -676,7 +688,9 @@ public partial class CleanupPage : UserControl
     {
         var t = Texts.Current;
         var ticked = _choices.Where(r => r.Ticked && r.File is not null).Select(r => r.File!).ToList();
-        _planned = _safe.Concat(ticked).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
+        // One entry per file; a duplicate's entry (naming the copy that stays) wins over the same file ticked as a big
+        // old file, so the "one copy stays" check always sees it (review 0.10, 11).
+        _planned = _safe.Concat(ticked.OrderBy(f => f.KeepCopy is null ? 1 : 0)).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
         var places = _planned.Select(f => f.PlaceId).Distinct().Count();
         // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
         _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);

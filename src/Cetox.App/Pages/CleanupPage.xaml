@@ -164,7 +164,9 @@
     <Border x:Name="SelectionBar" Grid.Row="1" Style="{StaticResource CardStyle}" Margin="24,0,24,12" MaxWidth="980" Visibility="Collapsed"
             AutomationProperties.AutomationId="SelectionBar">
       <StackPanel>
-        <ItemsControl x:Name="SelectedList" Visibility="Collapsed" Margin="0,0,0,10" Focusable="False" AutomationProperties.AutomationId="SelectedList">
+        <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,10"
+                      Visibility="{Binding Visibility, ElementName=SelectedList}">
+        <ItemsControl x:Name="SelectedList" Visibility="Collapsed" Focusable="False" AutomationProperties.AutomationId="SelectedList">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <DockPanel Margin="0,2,0,2">
@@ -176,6 +178,7 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
         <DockPanel>
           <Button x:Name="ReviewButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="OnReview" IsEnabled="False"
                   AutomationProperties.AutomationId="CleanupReview" />
