@@ -54,10 +54,8 @@ public static class ExamplePc
     ];
 
     /// <summary>About 4 GB that is safe to clean, and the usual places that need a look.</summary>
-    public static IReadOnlyList<CleanupItem> Cleanup()
+    private static readonly Dictionary<string, (long Bytes, int Files)> Sizes = new()
     {
-        var sizes = new Dictionary<string, (long Bytes, int Files)>
-        {
             ["user-temp"] = (1600 * MB, 4210),
             ["chrome-cache"] = (1100 * MB, 9120),
             ["edge-cache"] = (420 * MB, 3100),
@@ -69,7 +67,11 @@ public static class ExamplePc
             ["old-downloads"] = (2300 * MB, 41),
             ["windows-temp"] = (0, 0),
             ["update-downloads"] = (0, 0),
-        };
+    };
+
+    public static IReadOnlyList<CleanupItem> Cleanup()
+    {
+        var sizes = Sizes;
         return CleanupCatalog.All.Select(loc => sizes.TryGetValue(loc.Id, out var s)
             ? new CleanupItem(loc, s.Bytes, s.Files, [], NotReadable: loc.Risk == CleanupRisk.AdminOnly)
             : new CleanupItem(loc, 0, 0, [], NotReadable: loc.Risk == CleanupRisk.AdminOnly)).ToList();
@@ -93,8 +95,15 @@ public static class ExamplePc
                 "teams-web-cache" => (Profile + @"\AppData\Local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\WV2Profile_tfw\Cache", new[] { @"Cache_Data\data_1", @"Cache_Data\data_2" }),
                 _ => ("", Array.Empty<string>()),
             };
-            var i = 0;
-            files.AddRange(names.Select(n => new PlannedFile(Path.Join(root, n), (37 + 91 * ++i) * MB / 10, old, place.Id, root)));
+            if (root.Length == 0 || !Sizes.TryGetValue(place.Id, out var total)) continue;
+            // As many files as the look counted, adding up to its size, so the review and the list agree.
+            var each = total.Bytes / total.Files;
+            for (var i = 0; i < total.Files; i++)
+            {
+                var name = i < names.Length ? names[i] : place.Id.Contains("cache") ? $@"Cache_Data\f_{i:x6}" : $"tmp{i * 7919 % 65536:X4}.tmp";
+                var size = i == total.Files - 1 ? total.Bytes - each * (total.Files - 1) : each / 2 + each * (i * 37 % 100) / 100;
+                files.Add(new PlannedFile(Path.Join(root, name), size, old, place.Id, root));
+            }
         }
         return files;
     }
