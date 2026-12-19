@@ -1,51 +1,32 @@
 # dev — status
-Updated: 2026-12-14 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-19 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.9.0 is handed over: built, reviewed, green on `v0.9` at `a2ca638` (run 49271531994: 474 unit, 75 Windows, 16
-screen tests, Velopack package built). Not published.** Turn status: ended because the release is handed over and
-needs the owner (rule 2 a, b).
+**0.10.0 in progress on `v0.10` (all parts built and green at `6e45907`, run 50493250806: 735 unit, 77 Windows,
+20 screen tests).** Now: cold helper review, then fixes, version 0.10.0, release files, website pictures, hand-over.
+Nothing published. Turn status: keep going (rule 2).
 
-**To publish (Project Lead, after the owner's yes):** merge `v0.9` into `main` (version 0.9.0 has no `-` suffix, so
-CI's release job uploads Setup.exe, the full package and the portable zip after the `release` environment approval).
-Release notes: the 0.9.0 entry of `CHANGELOG.md`. Checklist for the owner: `docs/TESTING.md`, v0.9.0, 20 steps.
-
-**In plain words, since the last update:**
-- **A helper that had not seen the work reviewed 0.9.0** (data safety and security). It found one real blocker:
-  duplicates made by copying would never have been removed (Cetox compared the wrong file time and called them
-  "changed"). Fixed and tested. Eight should-fix points too, all fixed or written down, among them:
-  - Program Files leftovers are offered only when no normal program can change the folder, so nothing can be
-    swapped in while they move to the Recycle Bin;
-  - leftovers go to the Recycle Bin only when it has room;
-  - the helper starts before the updater, so an update is never applied with administrator rights;
-  - the power mode names were mapped wrongly (a Balanced PC would have said "Best power efficiency").
-  - One risk is accepted and written in `docs/SECURITY.md`: Cetox installs per user, so a harmful program already
-    running as you could change Cetox's files and wait for you to approve its next prompt (true of every per-user
-    app that asks for administrator rights).
-- **CI then caught one of my fixes being too strict** (a wrong Windows ID for TrustedInstaller: no Program Files
-  leftover would ever have been offered). Fixed.
-- **Not checked automatically:** removing a real driver (checklist step 16), the real Windows prompt with Yes/No
-  (the CI machine has no prompt; steps 15 and 17), and how it looks on Windows 11 (the CI machine is Windows Server).
-## Done since last update
-- Review record: `docs/reviews/2026-12-14-code-review-0.9.md`. Fixes on `v0.9-fixes`, merged.
-- Version 0.9.0; `CHANGELOG.md`, `docs/TESTING.md` (20 steps), `docs/STATUS.md`, roadmap updated.
+**In plain words, what 0.10.0 holds so far:**
+- **Step 12, duplicates (37):** every copy of a group is now listed. A copy Cetox may never touch (OneDrive, Windows or
+  program folders) says "never removed: …" on its line instead of silently having no tick box. My best explanation
+  for your case: the Documents copy was in OneDrive (Windows often moves Documents there), which Cetox never touches.
+  The rules are tested over every pair of places, both directions, copied folders, 2 and 3 copies, "Keep this one" on
+  each copy; a screen test runs a copied folder like yours and passes.
+- **Step 13, leftovers (38):** likely cause found: a single AppData folder Windows does not let a normal account read
+  made the whole place "unreadable", shown with nothing in it. Now that folder is skipped, and a place Cetox cannot
+  read says so in words.
+- **Step 19, animations (39):** now switches what Windows' own "Animation effects" switch does (minimise and
+  maximise sliding, menus, lists, tips, inside apps); Undo restores each value.
+- **Standard account (40, D-056):** the admin buttons work there too; Windows asks for an administrator's name and
+  password; No gives "Nothing was changed" and the note for IT. Leftovers in Program Files are not moved into the
+  administrator's own Recycle Bin (you could not restore them); they need an administrator signed in.
+- **Clean up bar (41):** always visible at the bottom with "3 selected · 1.2 GB", Show selected (untick) and Review;
+  Back returns to the same place with the same ticks.
+- **PDF report (42):** Save as PDF with cover, coconut, contents with links and page numbers, cards in Cetox's
+  colours; same privacy as the text report. Library: PDFsharp/MigraDoc (MIT); Windows' own printing cannot make links.
+- **Website pictures (35):** made by the real app from the invented Example PC at 1280 × 800 (the CI screen is
+  smaller, so Cetox draws its own window). They will be pushed to `previews/website/` with the final version.
 ## Changes on GitHub
-- New branches `v0.9-fixes`, `v0.9-release` (both merged into `v0.9`); `v0.9` at `a2ca638`.
-- `sessions`: this status. No releases, tags or visibility changes; nothing on `main`.
-## Needs the owner
-1. **Yes to publish 0.9.0** (through the Project Lead, inbox). Then the owner's 20-step checklist.
-2. **Q51 (proposed). Power mode and background permission per app** (Q48 items 3 and 4): Windows gives other
-   programs no documented way to change them.
-   - **A (recommended):** Cetox shows the state and opens Windows' own page (built). Cost: one more click; nothing
-     breaks with a Windows update.
-   - **B:** Cetox changes them itself the undocumented way. Cost: against rule L-01; may break after a Windows update;
-     antivirus may find it suspicious.
-3. **Q52 (proposed). Website screenshots (inbox 30)** must show Windows 11 and a made-up user folder; the CI machine
-   is Windows Server with its own account name in paths.
-   - **A (recommended):** after 0.9.0 is installed on the test PC, the owner takes the 8 pictures with a short list I
-     write (Overview, Clean up, Review, About; Light and Dark; window only). Cost: about 10 minutes of the owner's
-     time; the Project Lead checks them for personal data before they go anywhere.
-   - **B:** a screenshot mode in Cetox that shows a made-up user folder and "Windows 11". Cost: a day of work, and the
-     pictures would show values that are not real.
+- New branch `v0.10` (from `main`). `sessions`: this status. No releases, tags or visibility changes.
 ## Inbox items handled
 - [x] 2026-12-10 8. 0.4.0 published by the Project Lead (checked on GitHub)
 - [x] 2026-12-10 9, 10 and 2026-12-12 11. Look items: green on `v0.5`
