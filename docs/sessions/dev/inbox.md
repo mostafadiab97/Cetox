@@ -11,8 +11,10 @@ Do not publish; report when green. Keep going until handed over (rule 2).
 - [ ] **37. Duplicates, step 12:** your screen test `PagesTests` (line ~531) already covers "Keep this one" on
   Downloads → the Documents copy gets a tick box, and it passes on CI, so the owner's case differs from the test's.
   Find the difference (his copies may sit in other folders, a group may have 3+ copies, the list may be long and
-  virtualised, or the button may be on the copy that is already kept); the owner is asked which folders his pair was
-  in. Add a test with realistic data (many groups, mixed folders) that fails today, then fix. Original note: after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
+  virtualised, or the button may be on the copy that is already kept); **the owner's case:** he copied a whole folder
+  from Downloads into Documents (Explorer copy), so there are many groups, each a file in `Downloads\<folder>\…`
+  and its copy in `Documents\<folder>\…` (sub-folders, copy-made dates), and he pressed "Keep this one" on a
+  Downloads copy. Add a test with realistic data (many groups, mixed folders) that fails today, then fix. Original note: after "Keep this one" on one copy, the other copy shows **no tick box** (expected: it
   is offered). Reproduce in a test, fix.
 - [ ] **38. Leftovers, step 13:** "Possible leftovers of removed programs" showed no content on the owner's PC. Check
   whether that is honest (nothing found) or the rules are still too strict (as with the TrustedInstaller ID). If the
