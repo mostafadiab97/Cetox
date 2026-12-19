@@ -357,9 +357,11 @@ public partial class CleanupPage : UserControl
             var now = DateTimeOffset.Now;
             var safePlaces = places.Where(PlanBuilder.CanPlan).ToList();
             var yourPlaces = places.Where(YourFilesPlanner.Handles).ToList();
-            var (safe, found) = await Task.Run(() => (
-                PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
-                YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
+            var (safe, found) = ExamplePc.Active // website pictures: invented files, nothing on this PC is read
+                ? (ExamplePc.Planned(safePlaces), new YourFilesPlanner.Result([], []))
+                : await Task.Run(() => (
+                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
+                    YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
             if (mine != _review) return; // the user went back meanwhile
             _safe = safe;
             yours = found;

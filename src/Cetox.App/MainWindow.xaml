@@ -79,6 +79,9 @@
       </TabItem>
     </TabControl>
   </DockPanel>
+  <!-- Website pictures only (--example-pc): a small label, so nobody takes the invented Example PC for a real one. -->
+  <TextBlock x:Name="ExampleLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,10" Visibility="Collapsed"
+             Style="{StaticResource SmallStyle}" AutomationProperties.AutomationId="ExampleLabel" />
   <!-- Colour mode switch (owner, inbox 9), over the bottom of the menu. It lives here, not inside the menu's template,
        so screen readers and keyboard users reach it (a template part of a tab control is hidden from them). -->
   <app:ThemeSwitch x:Name="Look" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188" Margin="12,0,0,16" />

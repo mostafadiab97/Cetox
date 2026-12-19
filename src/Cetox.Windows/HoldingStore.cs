@@ -615,6 +615,8 @@ public sealed class ActionLogFile(string path) : IActionLog
 
     public bool Append(string line)
     {
+        // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
+        if (ExamplePc.Active) return false;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);

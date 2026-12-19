@@ -621,6 +621,62 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Website pictures (D-055, inbox 35): the invented Example PC, made by the real app. Overview, Clean up,
+    /// Review and About in Light and Dark, window only, about 1280 × 800, saved as website-&lt;page&gt;-&lt;mode&gt;.png and
+    /// printed with the other screenshots. Nothing of this PC is shown and nothing is changed (no Act).</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void Website_pictures_of_the_Example_PC(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+        Directory.CreateDirectory(shots);
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--example-pc" }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Assert.Equal("Example PC", TextOf(Find(window, "ExampleLabel", 15)));
+            WaitUntil(() => window.BoundingRectangle.Width >= 1200, 10);
+            void Shot(string page)
+            {
+                Thread.Sleep(1500); // let bars and cards settle
+                Capture.Element(window).ToFile(Path.Join(shots, $"website-{page}-{theme}.png"));
+            }
+            Shot("overview");
+            var text = string.Join(" ", window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Select(e => e.Name));
+            Assert.Contains("Windows 11 Home", text, StringComparison.Ordinal);
+            Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Shot("cleanup");
+            Tick(window, "Tick-user-temp");
+            Tick(window, "Tick-chrome-cache");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 30);
+            var review = string.Join(" ", Find(window, "ReviewList").FindAllChildren().Select(i => i.Name));
+            Assert.Contains(@"C:\Users\Alex", review, StringComparison.Ordinal);
+            Assert.DoesNotContain(Environment.UserName, review, StringComparison.OrdinalIgnoreCase);
+            Shot("review");
+            Find(window, "CleanupBack").AsButton().Invoke();
+
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
+            Shot("about");
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+        }
+    }
+
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>

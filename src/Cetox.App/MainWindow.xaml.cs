@@ -105,6 +105,15 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync()
     {
+        if (ExamplePc.Active)
+        {
+            // Website pictures: about 1280 × 800, a small "Example PC" label, no question at start.
+            Width = 1280;
+            Height = 800;
+            ExampleLabel.Text = Texts.Current.ExamplePcLabel;
+            ExampleLabel.Visibility = Visibility.Visible;
+            return;
+        }
         ShowUnseenCrash();
         var settings = App.State.Settings.Load();
         if (Updater.Repository is null) return;

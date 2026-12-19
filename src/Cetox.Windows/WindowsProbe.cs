@@ -14,6 +14,7 @@ public static class WindowsProbe
 
     public static WindowsFacts ReadWindows()
     {
+        if (ExamplePc.Active) return ExamplePc.Windows; // website pictures (inbox 35)
         try
         {
             using var key = Registry.LocalMachine.OpenSubKey(CurrentVersionKey, writable: false);
@@ -34,6 +35,7 @@ public static class WindowsProbe
     /// <summary>Physical memory: total and still available (GlobalMemoryStatusEx; no rights needed).</summary>
     public static (long Total, long Available)? ReadMemory()
     {
+        if (ExamplePc.Active) return ExamplePc.Memory;
         var status = new MemoryStatus { Length = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MemoryStatus>() };
         return GlobalMemoryStatusEx(ref status) ? ((long)status.TotalPhys, (long)status.AvailPhys) : null;
     }
@@ -80,6 +82,7 @@ public static class WindowsProbe
 
     public static IReadOnlyList<DriveFacts> ReadDrives()
     {
+        if (ExamplePc.Active) return ExamplePc.Drives;
         var list = new List<DriveFacts>();
         foreach (var d in DriveInfo.GetDrives())
         {

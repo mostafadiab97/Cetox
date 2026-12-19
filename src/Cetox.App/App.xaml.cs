@@ -59,6 +59,7 @@ public partial class App : Application
         ApplyTheme(e.Args);
         var args = e.Args;
         UseSandbox(args);
+        UseExamplePc(args);
         var report = Array.IndexOf(args, "--report");
         var pdf = Array.IndexOf(args, "--report-pdf"); // the PDF report without a window (CI), "--hide-names" as on the page
         var selftest = Array.IndexOf(args, "--selftest");
@@ -146,6 +147,17 @@ public partial class App : Application
         {
             State.ActionLog.Append(Cetox.Core.Actions.ActionLogFormat.Note("recovery-failed", "-", DateTimeOffset.Now, [ex.GetType().Name + ": " + ex.Message]));
         }
+    }
+
+    /// <summary>
+    /// "--example-pc" (website pictures, D-055, inbox 35): the pages show the invented Example PC instead of this PC.
+    /// A hidden test switch, like "--theme": in no menu and no user document, and only with CETOX_UI_TEST=1 like the
+    /// sandbox. In this mode nothing can be changed (no action log line is ever written, so no action runs).
+    /// </summary>
+    private static void UseExamplePc(string[] args)
+    {
+        if (!args.Contains("--example-pc") || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;
+        ExamplePc.Active = true;
     }
 
     /// <summary>

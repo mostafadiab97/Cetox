@@ -315,6 +315,7 @@ public sealed record TextSet
     public required string ReviewButton { get; init; }
     public required Func<int, string, string> TickedSummary { get; init; }
     public required string NothingTicked { get; init; }
+    public required string ExamplePcLabel { get; init; }
     public required Func<string, string> ReportAreaName { get; init; }
     public required string ReportStatusNotChecked { get; init; }
     public required string ReportLogHeading { get; init; }
@@ -909,6 +910,7 @@ public static class Texts
         ReviewButton = "Review…",
         TickedSummary = (places, size) => $"{places} selected · {size}",
         NothingTicked = "Nothing selected yet: tick the places to clean.",
+        ExamplePcLabel = "Example PC",
         ReportAreaName = area => area switch
         {
             "Security" => "Security",

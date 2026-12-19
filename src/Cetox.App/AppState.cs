@@ -45,6 +45,7 @@ public sealed class AppState
     /// <summary>Held batches older than the kept days, read on demand (a few small files).</summary>
     public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld(IReadOnlyList<Cetox.Core.Actions.HoldingManifest>? all = null)
     {
+        if (ExamplePc.Active) return [];
         all ??= Holding.Batches();
         var due = Cetox.Core.Actions.HoldingExpiry.Expired(all.Select(m => m.Batch), DateTimeOffset.Now, HoldingDays).Select(b => b.Id).ToHashSet();
         return all.Where(m => due.Contains(m.BatchId)).ToList();
@@ -78,6 +79,12 @@ public sealed class AppState
 
     private async Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>> ReadStatusAsync()
     {
+        if (ExamplePc.Active) // the invented Example PC has no Windows status of its own
+        {
+            Status = [];
+            StatusChanged?.Invoke();
+            return Status;
+        }
         var facts = await StatusProbe.ReadAllAsync();
         Status = Cetox.Core.Status.StatusPageModel.Build(Texts.Current, facts, WindowsProbe.ReadWindows());
         StatusChanged?.Invoke();
@@ -91,7 +98,7 @@ public sealed class AppState
     private Cetox.Core.Watch.SpaceHistory? _history;
 
     /// <summary>Loaded on first use; kept on this PC only.</summary>
-    public Cetox.Core.Watch.SpaceHistory History => _history ??= _historyStore.Load();
+    public Cetox.Core.Watch.SpaceHistory History => _history ??= ExamplePc.Active ? new() : _historyStore.Load();
 
     /// <summary>The user's warning level (FR-02).</summary>
     public int WarnPercent => Settings.Load().WarnBelowPercent is { } p && Cetox.Core.Watch.SpaceWarning.Choices.Contains(p) ? p : Cetox.Core.Watch.SpaceWarning.DefaultPercent;
@@ -99,6 +106,7 @@ public sealed class AppState
     /// <summary>Notes today's free space of every drive.</summary>
     public void RecordDrives(IReadOnlyList<Cetox.Core.DriveFacts> drives)
     {
+        if (ExamplePc.Active) return; // nothing of the Example PC is kept
         History.Record(drives, DateTimeOffset.Now);
         _historyStore.Save(History);
     }
