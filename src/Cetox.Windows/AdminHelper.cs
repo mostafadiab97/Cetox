@@ -30,6 +30,10 @@ public static class AdminHelper
     public static int Run(string[] args)
     {
         if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] != ListArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
+        // The window's own account, last on the command line (D-056: on a standard account the helper runs as the
+        // administrator who typed their password into Windows' prompt).
+        var windowUser = args[^1].StartsWith("S-1-", StringComparison.Ordinal) ? args[^1] : null;
+        if (windowUser is not null && !AdminProtocol.IsUserSid(windowUser)) return 5;
         if (!IsElevated()) return 4;
         if (Environment.ProcessPath is not { } self
             || SafetyGuard.Inside(self, Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\'))) return 5; // never elevated from %TEMP% (L-01)
@@ -37,11 +41,16 @@ public static class AdminHelper
         {
             using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
             pipe.Connect(30_000);
-            // Only a pipe made by this same user's Cetox window is answered (.NET's own "current user only" check compares
-            // with the elevated token's owner, the Administrators group, so it is done here with the user's SID).
+            // Only a pipe made by the Cetox window that started this helper is answered (.NET's own "current user only"
+            // check compares with the elevated token's owner, the Administrators group, so it is done here).
+            bool otherAccount;
             using (var me = WindowsIdentity.GetCurrent())
-                if (pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner || (owner != me.User && owner != me.Owner))
-                    return 5; // me.Owner: a window that already runs as administrator (then Administrators owns what it makes)
+            {
+                if (pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner
+                    || !AdminProtocol.PipeOwnerAccepted(owner.Value, me.User!.Value, me.Owner?.Value, windowUser))
+                    return 5;
+                otherAccount = windowUser is not null && windowUser != me.User.Value;
+            }
             using var reader = new StreamReader(pipe, new UTF8Encoding(false));
             using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             void Send(string type, string? data = null) => writer.WriteLine(AdminProtocol.Write(new AdminProtocol.Message(type, data)));
@@ -91,7 +100,14 @@ public static class AdminHelper
             }
             // Leftovers go to the Recycle Bin only, and only when it can take them without Windows throwing anything away
             // (review 0.9, 3): otherwise the whole plan is refused, nothing touched.
-            if (plan!.Way == RemoveWay.RecycleBin && plan.Files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
+            // The Recycle Bin belongs to the account that moves the files: on a standard account that would be the
+            // administrator's bin, out of the user's reach, so program leftovers are not moved that way (D-056).
+            if (plan!.Way == RemoveWay.RecycleBin && otherAccount)
+            {
+                Send("refused", "program leftovers go to the Recycle Bin of the account that moves them; an administrator can clean them while signed in");
+                return 3;
+            }
+            if (plan.Way == RemoveWay.RecycleBin && plan.Files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
                     .Any(g => !ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size))))
             {
                 Send("refused", "the Recycle Bin is too small for these files");
@@ -323,8 +339,16 @@ public static class AdminBridge
         var temp = Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\');
         if (SafetyGuard.Inside(exe, temp)) return "Cetox runs from the temporary folder; it never asks for administrator rights from there"; // L-01
         var name = "cetox-admin-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        // Only this account and administrators may open the pipe: the helper runs as an administrator, on a standard
+        // account as the one who typed their password into Windows' prompt (D-056).
+        using var me = WindowsIdentity.GetCurrent();
+        var security = new PipeSecurity();
+        security.SetOwner(me.User!);
+        security.AddAccessRule(new PipeAccessRule(me.User!, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.ReadWrite,
+            System.Security.AccessControl.AccessControlType.Allow));
+        using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, security);
+        args = [.. args, me.User!.Value];
         System.Diagnostics.Process? helper;
         try
         {

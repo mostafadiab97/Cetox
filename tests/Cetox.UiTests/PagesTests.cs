@@ -474,6 +474,91 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 37: a whole folder copied from Downloads into Documents (Explorer copy: new creation time), groups
+    /// of 2 and 3 copies, and one copy in OneDrive. "Keep this one" is pressed on each copy in turn; every time exactly
+    /// one copy stays, every other copy gets a tick box, the OneDrive copy says why it has none, nothing is ticked.</summary>
+    [Fact]
+    public void Keep_this_one_works_on_every_copy_of_a_copied_folder()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(Path.Join(sandbox, "AppData", "Local", "Temp"));
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = DateTime.UtcNow.AddDays(-200);
+        string Put(string relative, int seed, bool copy)
+        {
+            var path = Path.Join(sandbox, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var bytes = new byte[11 << 20];
+            bytes[0] = (byte)seed; bytes[^1] = (byte)(seed * 7); // each group its own content
+            File.WriteAllBytes(path, bytes);
+            File.SetLastWriteTimeUtc(path, old);
+            File.SetCreationTimeUtc(path, copy ? DateTime.UtcNow : old);
+            return path;
+        }
+        var groups = new List<string[]>
+        {
+            new[] { Put(@"Downloads\Project\a\one.bin", 1, false), Put(@"Documents\Project\a\one.bin", 1, true) },
+            new[] { Put(@"Downloads\Project\b\deep\two.bin", 2, false), Put(@"Documents\Project\b\deep\two.bin", 2, true) },
+            new[] { Put(@"Downloads\Project\three.bin", 3, false), Put(@"Documents\Project\three.bin", 3, true), Put(@"Desktop\three.bin", 3, true) },
+        };
+        var inOneDrive = Put(@"OneDrive\Documents\four.bin", 4, false);
+        var four = Put(@"Downloads\four.bin", 4, true);
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            // Inbox 38: a place with nothing in it says so in words (this sandbox has no leftovers).
+            Assert.Contains(window.FindAllDescendants(cf => cf.ByControlType(ControlType.Edit)),
+                e => e.Patterns.Value.IsSupported && e.Patterns.Value.Pattern.Value.Value.StartsWith("No leftovers found", StringComparison.Ordinal));
+            Tick(window, "Tick-duplicates");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            var list = Find(window, "ReviewList");
+            CheckBox? Box(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
+                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
+            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => (i.Name ?? "").Contains(path, StringComparison.OrdinalIgnoreCase));
+            Button? Keep(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .FirstOrDefault(b => (b.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsButton();
+            WaitUntil(() => Item(four) is not null, 120);
+            Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
+            foreach (var copies in groups)
+                foreach (var pressed in copies.Reverse().Concat(copies))
+                {
+                    var keep = Keep(pressed);
+                    if (keep is not null) keep.Invoke(); // none on the copy that already stays
+                    WaitUntil(() => Box(pressed) is null, 10);
+                    foreach (var other in copies.Where(c => c != pressed))
+                    {
+                        WaitUntil(() => Box(other) is not null, 10);
+                        Assert.True(Box(other)!.IsChecked != true, "never ticked by Cetox");
+                    }
+                    Assert.Contains("stays", Item(pressed)!.Name, StringComparison.Ordinal);
+                }
+            // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
+            Keep(four)!.Invoke();
+            WaitUntil(() => Item(inOneDrive) is { } i && i.Name.Contains("never removed", StringComparison.Ordinal), 10);
+            Assert.Null(Box(inOneDrive));
+            Assert.Null(Box(four));
+            Assert.False(Find(window, "CleanupAct").IsEnabled);
+            var problems = Scan(_app.ProcessId, "duplicates keep").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>

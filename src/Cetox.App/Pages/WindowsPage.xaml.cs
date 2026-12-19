@@ -36,6 +36,7 @@ public partial class WindowsPage : UserControl
     private bool _loaded;
     private readonly Dictionary<SwitchId, bool> _undo = []; // the value before Cetox changed it, this session
     private readonly Dictionary<SwitchId, string> _notes = [];
+    private WindowsSwitches.AnimationSet? _animationsBefore; // every animation value before Cetox changed them
 
     public WindowsPage()
     {
@@ -115,11 +116,14 @@ public partial class WindowsPage : UserControl
         var t = Texts.Current;
         IsEnabled = false; // one change at a time
         string? why;
+        var before = id == SwitchId.Animations && undoTo is not null ? WindowsSwitches.ReadAnimations() : null;
+        var restore = id == SwitchId.Animations && undoTo is null ? _animationsBefore : null;
         try
         {
             // Off the window's thread: Windows tells every open window about the change and a hung one could stall it.
             why = await Task.Run(() => id switch
             {
+                SwitchId.Animations when restore is not null => WindowsSwitches.SetAnimations(restore!, App.State.ActionLog, DateTimeOffset.Now),
                 SwitchId.Animations => WindowsSwitches.SetAnimations(on, App.State.ActionLog, DateTimeOffset.Now),
                 SwitchId.Tips => WindowsSwitches.SetTips(on, App.State.ActionLog, DateTimeOffset.Now),
                 _ => "unknown",
@@ -127,6 +131,7 @@ public partial class WindowsPage : UserControl
         }
         catch (Exception ex) { why = ex.Message; }
         finally { IsEnabled = true; }
+        if (why is null && id == SwitchId.Animations) _animationsBefore = undoTo is null ? null : _animationsBefore ?? before;
         if (why is null)
         {
             if (undoTo is { } u) _undo[id] = u;

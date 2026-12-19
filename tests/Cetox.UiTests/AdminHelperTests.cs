@@ -21,7 +21,7 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
     private sealed record Talk(int ExitCode, List<AdminProtocol.Message> Messages, List<string> Logged);
 
     /// <summary>Starts the helper on a fresh pipe; answers its log lines with "ok" (or "no" when <paramref name="logWorks"/> is false).</summary>
-    private static Talk Run(string exe, string mode, string? hash, byte[]? plan, bool logWorks = true)
+    private static Talk Run(string exe, string mode, string? hash, byte[]? plan, bool logWorks = true, string? extra = null)
     {
         var name = "cetox-admin-" + Guid.NewGuid().ToString("N");
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
@@ -29,10 +29,13 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
         start.ArgumentList.Add(mode);
         start.ArgumentList.Add(name);
         if (hash is not null) start.ArgumentList.Add(hash);
+        if (extra is not null) start.ArgumentList.Add(extra);
         using var helper = Process.Start(start)!;
         var messages = new List<AdminProtocol.Message>();
         var logged = new List<string>();
-        if (server.WaitForConnectionAsync().Wait(TimeSpan.FromSeconds(60)))
+        var connect = server.WaitForConnectionAsync();
+        Task.WaitAny([connect, helper.WaitForExitAsync()], TimeSpan.FromSeconds(60)); // a refused command line ends at once
+        if (connect.IsCompletedSuccessfully)
         {
             using var reader = new StreamReader(server, new UTF8Encoding(false));
             using var writer = new StreamWriter(server, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
@@ -240,6 +243,10 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             using var bad = Process.Start(new ProcessStartInfo(exe, "--admin-batch not-a-pipe 00") { UseShellExecute = false })!;
             Assert.True(bad.WaitForExit(30_000));
             Assert.Equal(5, bad.ExitCode);
+            // The window's account on the command line must be a user's SID (D-056), never a group or anything else.
+            var group = Run(exe, "--admin-list", null, null, extra: "S-1-5-32-544");
+            Assert.Equal(5, group.ExitCode);
+            Assert.Equal(0, Run(exe, "--admin-list", null, null, extra: System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value).ExitCode);
         }
         finally
         {

@@ -272,6 +272,7 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
+        if (detail.Length == 0 && i.IsEmpty && !i.NotReadable) detail = t.NothingFoundIn(i.Location.Id); // never an empty block (inbox 38)
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         var windowsOld = i.Location.Id == "windows-old" && !i.IsEmpty;
@@ -350,7 +351,7 @@ public partial class CleanupPage : UserControl
         // Upper bound for choosing the way: every file that could be ticked.
         var bytes = _safe.Sum(f => f.Size) + yours.Files.Sum(f => f.Size);
         var rows = ListRows(t, places, _safe, yours, Protection.Guard());
-        _choices = rows.Where(r => r.Choosable || r.IsKeeper).ToList();
+        _choices = rows.Where(r => r.Choosable || r.Group is not null).ToList(); // every copy of a group follows "Keep this one"
         ReviewList.ItemsSource = rows;
         _planned = _safe;
 
@@ -419,12 +420,18 @@ public partial class CleanupPage : UserControl
             {
                 foreach (var g in yours.Groups)
                 {
-                    var copies = offered.Where(f => f.KeepCopy == g.Keeper && g.Copies.Contains(f.Path)).ToList();
-                    if (copies.Count == 0) continue;
-                    rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(g.Copies.Count, SizeFormat.Bytes(g.Size))));
-                    var keeper = g.KeeperFile; // its own time: "changed since the review" compares it
-                    rows.Add(new ReviewRow("   " + Line(keeper), keeper, group: g.Id, keeper: true, removable: guard.Refuse(keeper with { KeepCopy = copies[0].Path }) is null));
-                    rows.AddRange(copies.Select(f => new ReviewRow("   " + Line(f), f, group: g.Id)));
+                    // Every copy is listed: the one that stays, those that can be ticked, and those Cetox may never
+                    // touch (they say why; "Keep this one" still works on them). Inbox 37.
+                    var choice = new DuplicateChoice(g, offered, guard.Refuse);
+                    if (!choice.Copies.Any(c => choice.WhyNot(c) is null)) continue;
+                    rows.Add(new ReviewRow("   " + t.DuplicateGroupLine(choice.Copies.Count, SizeFormat.Bytes(g.Size))));
+                    foreach (var copy in choice.Copies.OrderBy(c => c == choice.Keeper ? 0 : 1))
+                    {
+                        var file = (g.Files ?? []).Concat(offered).Concat([g.KeeperFile]).First(f => string.Equals(f.Path, copy, StringComparison.OrdinalIgnoreCase));
+                        var why = choice.WhyNot(copy);
+                        rows.Add(new ReviewRow("   " + Line(file), file with { KeepCopy = copy == choice.Keeper ? null : choice.Keeper }, group: g.Id,
+                            keeper: copy == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why)));
+                    }
                 }
             }
             else if (place.Scanner is CleanupCatalog.Leftovers or AdminCatalog.ProgramLeftovers)
@@ -456,13 +463,9 @@ public partial class CleanupPage : UserControl
         LeftoversNote.Visibility = Visibility.Collapsed;
         ReviewHeading.Text = t.ReviewHeading;
         ReviewList.ItemsSource = null;
-        if (!AdminBridge.CanElevate())
-        {
-            ShowReview(state: "report");
-            ReviewSummary.Text = t.AdminReportIntro;
-            ReviewList.ItemsSource = AdminReport(t, places).Select(l => new ReviewRow(l)).ToList();
-            return;
-        }
+        _adminPlaces = places;
+        // Every account gets Windows' own prompt (D-056): an administrator says Yes, a standard account asks for an
+        // administrator's name and password. Cetox never sees them. No at the prompt: nothing changed, the note for IT.
         if (places.Any(p => p.Id == OldDrivers.PlaceId))
         {
             await ReviewDrivers(t, mine);
@@ -474,7 +477,8 @@ public partial class CleanupPage : UserControl
         if (mine != _review) return;
         if (found.Files is null)
         {
-            ReviewSummary.Text = found.Problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminFailed(found.Problem ?? "");
+            if (found.Problem == AdminBridge.Declined) ShowAdminReport(t);
+            else ReviewSummary.Text = t.AdminFailed(found.Problem ?? "");
             return;
         }
         var ids = places.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
@@ -547,6 +551,16 @@ public partial class CleanupPage : UserControl
         Recompute();
     }
 
+    private IReadOnlyList<CleanupLocation> _adminPlaces = [];
+
+    /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
+    private void ShowAdminReport(TextSet t)
+    {
+        ShowReview(state: "report");
+        ReviewSummary.Text = t.AdminDeclined + " " + t.AdminReportIntro;
+        ReviewList.ItemsSource = AdminReport(t, _adminPlaces).Select(l => new ReviewRow(l)).ToList();
+    }
+
     /// <summary>What IT needs to know: each place, where it is and how big it is (as far as this account can see).</summary>
     private List<string> AdminReport(TextSet t, IReadOnlyList<CleanupLocation> places)
     {
@@ -589,6 +603,13 @@ public partial class CleanupPage : UserControl
             Status.Text = Texts.Current.MeasureFailed(ex.Message);
         }
     }
+
+    /// <summary>Why a copy has no tick box, in plain words (from the safety guard's reason).</summary>
+    private static string WhyNotText(TextSet t, string why) => why switch
+    {
+        "file is in a protected folder" => t.CopyProtected,
+        _ => t.CopyNotRemovable(why),
+    };
 
     /// <summary>A tick box in the review list: one file, or a leftover folder (all its files).</summary>
     private void OnReviewTick(object sender, RoutedEventArgs e)
@@ -877,7 +898,12 @@ public partial class CleanupPage : UserControl
             App.State.Busy--;
             WorkBar.IsIndeterminate = false;
         }
-        var notStarted = run.Result is not null ? null : run.Problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminFailed(run.Problem ?? "");
+        if (run.Result is null && run.Problem == AdminBridge.Declined)
+        {
+            ShowAdminReport(t); // nothing changed; the note for IT
+            return;
+        }
+        var notStarted = run.Result is not null ? null : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
         if (restart) extra.Add(t.DriversRestart);
         _lastResult = run.Result;

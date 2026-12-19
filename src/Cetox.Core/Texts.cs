@@ -322,6 +322,9 @@ public sealed record TextSet
     public required string KeepThisCopy { get; init; }
     public required Func<string, string> KeepThisCopyName { get; init; }
     public required string CopyStays { get; init; }
+    public required Func<string, string> NothingFoundIn { get; init; }
+    public required string CopyProtected { get; init; }
+    public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
     public required string YourFilesNote { get; init; }
     public required string LeftoversNoPermanent { get; init; }
@@ -900,6 +903,17 @@ public static class Texts
         KeepThisCopy = "Keep this one",
         KeepThisCopyName = path => $"Keep this copy instead: {path}",
         CopyStays = "stays",
+        NothingFoundIn = id => id switch
+        {
+            "leftovers" => "No leftovers found. Cetox looks for folders of at least 100 MB, unchanged for half a year, whose name no installed program or publisher uses.",
+            "program-leftovers" => "No leftovers found. Cetox looks for Program Files folders of at least 100 MB, unchanged for half a year, that nothing installed uses and only administrators can change.",
+            "duplicates" => "No duplicates found (files of 10 MB or more in your folders).",
+            "big-old-files" => "No big old files found.",
+            "old-drivers" => "No old drivers found.",
+            _ => "Nothing found here.",
+        },
+        CopyProtected = "never removed: in OneDrive or a Windows or program folder",
+        CopyNotRemovable = why => $"never removed: {why}",
         DuplicateGroupLine = (copies, size) => $"{copies} identical copies, {size} each:",
         YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
@@ -912,13 +926,13 @@ public static class Texts
         AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => $"Move {size} to the Recycle Bin (Windows will ask)",
-        AdminListing = "Windows asks for administrator rights to list these files. Cetox never sees a password.",
+        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => $"The administrator step did not finish: {why}. Nothing else was changed.",
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
         ActAdmin = size => $"Delete {size} for good (Windows will ask)",
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
-        AdminReportIntro = "This account cannot approve administrator actions. Copy this report and send it to your IT department.",
+        AdminReportIntro = "If nobody can give an administrator's name and password, copy this report and send it to your IT department.",
         AdminReportTitle = "Cleaning that needs an administrator (from Cetox):",
         AdminReportHow = "An administrator can remove these with Windows' own Disk Cleanup (\"Clean up system files\") or with Cetox on an administrator account.",
         AdminReportOlder = "files not changed for at least a day",

@@ -37,6 +37,7 @@ public static class Protection
         // The user's own folders are protected unless the user ticked the very file (FR-15); see SafetyGuard.
         var personal = UserKnownFolders.Select(KnownFolder).OfType<string>().ToList();
         trees.AddRange(new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).OfType<string>());
+        if (CleanupProbe.SandboxTokens is { } sandbox) trees.Add(Path.Join(sandbox["UserProfile"], "OneDrive")); // screen tests: more protection only
         trees.AddRange(new[]
         {
             Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,

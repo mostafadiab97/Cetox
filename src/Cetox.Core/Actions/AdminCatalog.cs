@@ -163,6 +163,19 @@ public static class AdminProtocol
         catch (JsonException) { return null; }
     }
 
+    /// <summary>A user's SID as Cetox passes the window's account to the helper (local, domain, Microsoft or work
+    /// accounts); nothing else is accepted on the command line.</summary>
+    public static bool IsUserSid(string sid) =>
+        System.Text.RegularExpressions.Regex.IsMatch(sid, @"^S-1-(5-21|12-1)(-[0-9]{1,10}){4,5}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Whether the helper answers a pipe (D-056): one made by the account it runs as (or, when the window already ran
+    /// as administrator, owned by Administrators), or by the account of the window that started it (a standard account
+    /// where an administrator typed their name and password into Windows' prompt).
+    /// </summary>
+    public static bool PipeOwnerAccepted(string pipeOwner, string helperUser, string? helperTokenOwner, string? windowUser) =>
+        pipeOwner == helperUser || pipeOwner == helperTokenOwner || (windowUser is not null && pipeOwner == windowUser);
+
     public static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     public static string FilesJson(IReadOnlyList<PlannedFile> files) => JsonSerializer.Serialize(files, Json);

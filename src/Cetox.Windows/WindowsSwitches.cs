@@ -19,20 +19,73 @@ public static class WindowsSwitches
     public const string BackgroundPolicyKey = @"Software\Policies\Microsoft\Windows\AppPrivacy";
     public const string PowerPage = "ms-settings:powersleep", AppsPage = "ms-settings:appsfeatures";
 
+    /// <summary>
+    /// The animation settings as Windows has them (all documented SystemParametersInfo values): animations inside apps,
+    /// windows sliding when minimised and maximised (the one you see most), menus, drop-down lists, smooth scrolling in
+    /// lists and fading tips. Windows' own Settings → Accessibility → Visual effects → "Animation effects" switches
+    /// these together (inbox 39), and so does Cetox; Undo puts each one back as it was.
+    /// </summary>
+    public sealed record AnimationSet(bool InsideApps, bool MinMax, bool Menus, bool Lists, bool ListScrolling, bool Tips)
+    {
+        public bool AnyOn => InsideApps || MinMax || Menus || Lists || ListScrolling || Tips;
+
+        public static AnimationSet All(bool on) => new(on, on, on, on, on, on);
+    }
+
+    public static AnimationSet? ReadAnimations()
+    {
+        bool Get(uint action)
+        {
+            var value = false;
+            return SystemParametersInfo(action, 0, ref value, 0) ? value : throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        }
+        try
+        {
+            var info = new AnimationInfo { Size = (uint)Marshal.SizeOf<AnimationInfo>() };
+            if (!SystemParametersInfo(GetAnimation, info.Size, ref info, 0)) return null;
+            return new AnimationSet(Get(GetClientAreaAnimation), info.MinAnimate != 0, Get(GetMenuAnimation), Get(GetComboBoxAnimation),
+                Get(GetListBoxSmoothScrolling), Get(GetToolTipAnimation));
+        }
+        catch (System.ComponentModel.Win32Exception) { return null; }
+    }
+
     public static SwitchState Animations()
     {
-        var on = false;
-        var ok = SystemParametersInfo(GetClientAreaAnimation, 0, ref on, 0);
-        return new SwitchState(SwitchId.Animations, ok ? on : null, Locked: false, CanChange: ok);
+        var set = ReadAnimations();
+        return new SwitchState(SwitchId.Animations, set?.AnyOn, Locked: false, CanChange: set is not null);
     }
 
     /// <summary>Null when changed; otherwise why not ("log" when the log line could not be written).</summary>
-    public static string? SetAnimations(bool on, IActionLog log, DateTimeOffset now)
+    public static string? SetAnimations(bool on, IActionLog log, DateTimeOffset now) => SetAnimations(AnimationSet.All(on), log, now);
+
+    /// <summary>Sets every animation value as given (Undo passes the values read before the change).</summary>
+    public static string? SetAnimations(AnimationSet set, IActionLog log, DateTimeOffset now)
     {
-        if (!log.Append(ActionLogFormat.Note(on ? "setting-on" : "setting-off", Batch(now), now, ["Animations"]))) return "log";
-        return SystemParametersInfo(SetClientAreaAnimation, 0, on ? 1 : 0, UpdateIniFile | SendChange)
-            ? null : new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
+        if (!log.Append(ActionLogFormat.Note(set.AnyOn ? "setting-on" : "setting-off", Batch(now), now, ["Animations"]))) return "log";
+        var info = new AnimationInfo { Size = (uint)Marshal.SizeOf<AnimationInfo>(), MinAnimate = set.MinMax ? 1 : 0 };
+        var ok = SystemParametersInfo(SetClientAreaAnimation, 0, set.InsideApps ? 1 : 0, UpdateIniFile | SendChange)
+            & SystemParametersInfo(SetAnimation, info.Size, ref info, UpdateIniFile | SendChange)
+            & SystemParametersInfo(SetMenuAnimation, 0, set.Menus ? 1 : 0, UpdateIniFile | SendChange)
+            & SystemParametersInfo(SetComboBoxAnimation, 0, set.Lists ? 1 : 0, UpdateIniFile | SendChange)
+            & SystemParametersInfo(SetListBoxSmoothScrolling, 0, set.ListScrolling ? 1 : 0, UpdateIniFile | SendChange)
+            & SystemParametersInfo(SetToolTipAnimation, 0, set.Tips ? 1 : 0, UpdateIniFile | SendChange);
+        return ok ? null : new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AnimationInfo
+    {
+        public uint Size;
+        public int MinAnimate;
+    }
+
+    private const uint GetAnimation = 0x0048, SetAnimation = 0x0049, GetMenuAnimation = 0x1002, SetMenuAnimation = 0x1003,
+        GetComboBoxAnimation = 0x1004, SetComboBoxAnimation = 0x1005, GetListBoxSmoothScrolling = 0x1006, SetListBoxSmoothScrolling = 0x1007,
+        GetToolTipAnimation = 0x1016, SetToolTipAnimation = 0x1017;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint action, uint param, ref AnimationInfo value, uint winIni);
 
     /// <param name="currentUser">This user's hive (a test hive in tests).</param>
     /// <param name="machine">The machine hive for its Policies value (a test hive in tests).</param>

@@ -17,9 +17,10 @@ public sealed class ReviewRow : INotifyPropertyChanged
     private bool _keeper;
 
     public ReviewRow(string text, PlannedFile? file = null, int? group = null, string? folder = null, bool folderHeader = false, bool keeper = false,
-        bool removable = true)
+        bool removable = true, string? whyNot = null)
     {
         Removable = removable;
+        WhyNot = whyNot;
         Text = text;
         _file = file;
         Group = group;
@@ -56,6 +57,11 @@ public sealed class ReviewRow : INotifyPropertyChanged
     /// <summary>False for a copy the safety guard would never remove (for example one in OneDrive): it can stay, never go.</summary>
     public bool Removable { get; }
 
+    /// <summary>Why this copy can never be removed (shown instead of a tick box), or null.</summary>
+    public string? WhyNot { get; }
+
+    public Visibility WhyNotVisibility => WhyNot is not null && !_keeper ? Visibility.Visible : Visibility.Collapsed;
+
     public bool Choosable => (Removable && File is not null && File.UserChose) || IsFolderHeader;
     public Visibility TickVisibility => Choosable ? Visibility.Visible : Visibility.Collapsed;
     public Visibility KeepVisibility => Group is not null && File is not null ? Visibility.Visible : Visibility.Collapsed;
@@ -71,11 +77,12 @@ public sealed class ReviewRow : INotifyPropertyChanged
         _keeper = keeper;
         if (_file is not null) _file = _file with { KeepCopy = keeper ? null : keeperPath };
         if (keeper) Ticked = false;
-        foreach (var p in new[] { nameof(File), nameof(Choosable), nameof(TickVisibility), nameof(KeepVisibility), nameof(StaysVisibility), nameof(IsKeeper) })
+        foreach (var p in new[] { nameof(File), nameof(Choosable), nameof(TickVisibility), nameof(KeepVisibility), nameof(StaysVisibility), nameof(IsKeeper), nameof(WhyNotVisibility) })
             Changed(p);
     }
 
     private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-    public override string ToString() => (_keeper ? Texts.Current.CopyStays + " " : "") + Text; // saved as text and spoken
+    public override string ToString() => (_keeper ? Texts.Current.CopyStays + " " : "") + Text
+        + (WhyNot is not null && !_keeper ? " (" + WhyNot + ")" : ""); // saved as text and spoken
 }

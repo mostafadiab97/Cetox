@@ -187,6 +187,8 @@
                         AutomationProperties.Name="{Binding TickName}" />
               <TextBlock DockPanel.Dock="Left" Text="{Binding StaysLabel}" Visibility="{Binding StaysVisibility}" FontWeight="SemiBold"
                          Margin="0,0,6,0" VerticalAlignment="Center" />
+              <TextBlock DockPanel.Dock="Right" Text="{Binding WhyNot}" Visibility="{Binding WhyNotVisibility}" Style="{StaticResource SmallStyle}"
+                         Margin="8,0,0,0" VerticalAlignment="Center" />
               <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
                       Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
               <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />

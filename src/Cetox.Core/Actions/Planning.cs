@@ -96,12 +96,62 @@ public static class HoldingExpiry
 /// <summary>A set of identical files: every copy, and the one that stays (the user can choose another).</summary>
 /// <param name="KeeperFile">The copy that stays, as it was found (its own size and time), so it can be offered after
 /// "Keep this one" moves the role to another copy; never offered while it stays.</param>
-public sealed record DuplicateGroup(int Id, long Size, IReadOnlyList<string> Copies, PlannedFile KeeperFile)
+/// <param name="Files">Every copy as found (also those Cetox may never touch, so the review can say why).</param>
+public sealed record DuplicateGroup(int Id, long Size, IReadOnlyList<string> Copies, PlannedFile KeeperFile, IReadOnlyList<PlannedFile>? Files = null)
 {
     public string Keeper => KeeperFile.Path;
 }
 
 /// <summary>Duplicates (FR-15, Q45 A, D-052): which copy stays, and the rule that one always does.</summary>
+/// <summary>
+/// One group of identical files as the review shows it (FR-15, Q45 A): exactly one copy stays; every other copy that
+/// Cetox may touch is offered with its own tick box, none ticked; a copy Cetox may never touch (for example in
+/// OneDrive) says why and has no tick box. "Keep this one" moves the role of the copy that stays to any copy.
+/// </summary>
+public sealed class DuplicateChoice
+{
+    private readonly Dictionary<string, PlannedFile> _copies;
+    private readonly Dictionary<string, string?> _whyNot;
+
+    /// <param name="refuse">The safety guard's answer for a copy (null: it may be removed when ticked).</param>
+    public DuplicateChoice(DuplicateGroup group, IEnumerable<PlannedFile> offered, Func<PlannedFile, string?> refuse)
+    {
+        Group = group;
+        _copies = new(StringComparer.OrdinalIgnoreCase) { [group.Keeper] = group.KeeperFile with { KeepCopy = null } };
+        foreach (var f in (group.Files ?? []).Concat(offered).Where(f => group.Copies.Contains(f.Path, StringComparer.OrdinalIgnoreCase)))
+            _copies.TryAdd(f.Path, f with { KeepCopy = null });
+        _whyNot = _copies.ToDictionary(c => c.Key, c => refuse(c.Value with { KeepCopy = Other(c.Key) }), StringComparer.OrdinalIgnoreCase);
+        Keeper = group.Keeper;
+    }
+
+    public DuplicateGroup Group { get; }
+
+    /// <summary>The copy that stays now.</summary>
+    public string Keeper { get; private set; }
+
+    /// <summary>The copies listed (the one that stays first in the group's order).</summary>
+    public IReadOnlyList<string> Copies => _copies.Keys.ToList();
+
+    /// <summary>Why a copy can never be removed, or null.</summary>
+    public string? WhyNot(string path) => _whyNot.GetValueOrDefault(path);
+
+    /// <summary>A tick box for this copy: it is not the one that stays, and Cetox may remove it.</summary>
+    public bool CanTick(string path) => !string.Equals(path, Keeper, StringComparison.OrdinalIgnoreCase) && _copies.ContainsKey(path) && WhyNot(path) is null;
+
+    /// <summary>The file a tick on this copy puts in the plan (naming the copy that stays), or null.</summary>
+    public PlannedFile? Offer(string path) => CanTick(path) ? _copies[path] with { KeepCopy = Keeper } : null;
+
+    /// <summary>"Keep this one": this copy stays instead. False for a path that is not in the group.</summary>
+    public bool Keep(string path)
+    {
+        if (!_copies.ContainsKey(path)) return false;
+        Keeper = _copies.Keys.First(k => string.Equals(k, path, StringComparison.OrdinalIgnoreCase));
+        return true;
+    }
+
+    private string Other(string path) => _copies.Keys.FirstOrDefault(k => !string.Equals(k, path, StringComparison.OrdinalIgnoreCase)) ?? path;
+}
+
 public static class DuplicateRules
 {
     /// <summary>The copy that stays by default: one in the user's main folders (Documents, Pictures, Music, Videos),

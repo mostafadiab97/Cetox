@@ -75,6 +75,25 @@ public sealed class WindowsSwitchesTests : IDisposable
     }
 
     [Fact]
+    public void Every_animation_value_is_switched_and_put_back_exactly()
+    {
+        if (WindowsSwitches.ReadAnimations() is not { } before) return; // Windows did not answer: nothing to test here
+        try
+        {
+            Assert.Null(WindowsSwitches.SetAnimations(false, _log, Now));
+            Assert.Equal(WindowsSwitches.AnimationSet.All(false), WindowsSwitches.ReadAnimations());
+            Assert.Null(WindowsSwitches.SetAnimations(true, _log, Now));
+            Assert.Equal(WindowsSwitches.AnimationSet.All(true), WindowsSwitches.ReadAnimations());
+            Assert.Null(WindowsSwitches.SetAnimations(before, _log, Now)); // Undo: each value as it was
+            Assert.Equal(before, WindowsSwitches.ReadAnimations());
+        }
+        finally
+        {
+            WindowsSwitches.SetAnimations(before, _log, Now);
+        }
+    }
+
+    [Fact]
     public void The_power_mode_is_read_and_never_changed()
     {
         var state = WindowsSwitches.PowerMode();
