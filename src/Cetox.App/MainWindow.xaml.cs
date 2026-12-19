@@ -145,9 +145,10 @@ public partial class MainWindow : Window
         {
             root.Width = width;
             root.Height = height;
+            // Laid out here at the picture's size and drawn at once, before the window lays it out again at its own size
+            // (a full layout pass would clip it to the smaller screen).
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
-            root.UpdateLayout();
             var drawing = new DrawingVisual();
             using (var dc = drawing.RenderOpen())
             {
