@@ -79,7 +79,7 @@
       </TabItem>
     </TabControl>
   </DockPanel>
-  <!-- Website pictures only (--example-pc): a small label, so nobody takes the invented Example PC for a real one. -->
+  <!-- Website pictures only (the example-pc test switch): a small label, so nobody takes the invented Example PC for a real one. -->
   <TextBlock x:Name="ExampleLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,10" Visibility="Collapsed"
              Style="{StaticResource SmallStyle}" AutomationProperties.AutomationId="ExampleLabel" />
   <!-- Colour mode switch (owner, inbox 9), over the bottom of the menu. It lives here, not inside the menu's template,
