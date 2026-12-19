@@ -11,7 +11,7 @@
     <!-- The PDF report (inbox 42): MigraDoc and PDFsharp, MIT (D-010). -->
     <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.*" />
     <!-- PDFsharp brings an old version of this one (known vulnerabilities): the fixed one from Microsoft (MIT). -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Cetox.Core\Cetox.Core.csproj" />
