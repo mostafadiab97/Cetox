@@ -315,6 +315,19 @@ public sealed record TextSet
     public required string CleanupActNote { get; init; }
     /// <summary>Why a place has no tick box (review F-01), by <see cref="Cleanup.CleanupWays.WhyNot"/>.</summary>
     public required Func<string, string> NoTickWhy { get; init; }
+    public required string ShowFiles { get; init; }
+    public required Func<string, string> WhyEncryptedSource { get; init; }
+    public required Func<string, string> HoldingNotEncrypted { get; init; }
+    public required string HideFiles { get; init; }
+    public required string RestoreSelected { get; init; }
+    public required Func<string, string> ChooseHeldFile { get; init; }
+    public required Func<int, string, string> HoldingUnreachable { get; init; }
+    public required Func<int, string> HoldingFoundAgain { get; init; }
+    public required Func<string, string> RecoveryFailedNote { get; init; }
+    public required string ListNotSaved { get; init; }
+    public required string ExpiredListHeading { get; init; }
+    /// <summary>A note in the in-app log (review D-06, D-07): time, note type, its details.</summary>
+    public required Func<DateTimeOffset, string, IReadOnlyList<string>, string> NoteLogLine { get; init; }
     public required Func<Cleanup.WindowsWay, string> WindowsWayButton { get; init; }
     public required Func<Cleanup.WindowsWay, string, string> WindowsWayName { get; init; }
     public required Func<string, string> TickPlace { get; init; }
@@ -927,6 +940,26 @@ public static class Texts
         FindingCleanupTitle = size => $"About {size} could be cleaned safely",
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Tick them on Clean up and review the list before anything goes.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
+        ShowFiles = "Show files",
+        WhyEncryptedSource = drive => $"Some of your files are on an encrypted drive, and drive {drive} is not encrypted: held there, they would lie unencrypted. So the Recycle Bin, on their own drive, is chosen. You can still choose the holding area.",
+        HoldingNotEncrypted = drive => $"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held.",
+        HideFiles = "Hide files",
+        RestoreSelected = "Restore selected",
+        ChooseHeldFile = path => $"Choose {path}",
+        HoldingUnreachable = (batches, drives) => $"{(batches == 1 ? "1 held batch" : $"{batches} held batches")} on {drives} cannot be reached now: the drive is locked, not connected or not working. Nothing is lost; unlock or connect the drive and open Clean up again.",
+        HoldingFoundAgain = batches => $"Cetox found {(batches == 1 ? "1 held batch" : $"{batches} held batches")} from an earlier installation. {(batches == 1 ? "It is" : "They are")} listed below: restore or remove as before.",
+        RecoveryFailedNote = reason => $"At start, Cetox could not finish checking an earlier cleaning ({reason}). Nothing was changed by that; it tries again at the next start, and Show log has the details.",
+        ListNotSaved = " Cetox could not save the holding list, so a batch may still list files that are already done; each one is checked again before anything happens to it.",
+        ExpiredListHeading = "These batches:",
+        NoteLogLine = (time, type, details) => $"{time.ToLocalTime():d MMM yyyy, HH:mm} · " + type switch
+        {
+            "recovery-failed" => "Checking an earlier cleaning at start failed: " + string.Join("; ", details),
+            "holding-leftovers" => $"{details.Count:N0} {(details.Count == 1 ? "item" : "items")} left in a holding folder after its batch was gone (not deleted): " + string.Join("; ", details.Take(3)),
+            "found-again" => "Held files from an earlier installation found again: " + string.Join("; ", details),
+            "recycle-check" => "The Recycle Bin took fewer items than Cetox handed over: " + string.Join("; ", details),
+            "driver-remove" => $"Old drivers: removal of {details.Count:N0} started; the outcome was not recorded (Cetox stopped or the helper did not answer)",
+            _ => type,
+        },
         NoTickWhy = key => key switch
         {
             "recycle-bin" => "Cetox does not empty the Recycle Bin. Open it to check what is in it, then empty it there.",

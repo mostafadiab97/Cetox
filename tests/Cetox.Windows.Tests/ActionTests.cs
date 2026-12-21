@@ -103,6 +103,65 @@ public sealed class ActionTests : IDisposable
         Assert.False(Directory.Exists(HoldingStore.BatchFolder(HoldDrive, Sid, plan.Id)));
     }
 
+    /// <summary>D-061 (review R-01): uninstalling removes Cetox's own lists; a new installation finds the batch again
+    /// from the copy beside the held files, restores it with each file checked, and a copy that was changed is refused.</summary>
+    [Fact]
+    public void A_reinstalled_Cetox_finds_held_files_again_and_refuses_a_changed_copy()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("a.bin", 700, 11);
+        var b = Make(Path.Join("sub", "b.bin"), 900, 12);
+        var (hashA, hashB) = (Hash(a), Hash(b));
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        Assert.True(store.Begin(plan));
+        Assert.True(store.Finish(Run(plan), HoldDrive, plan.Made));
+        Directory.Delete(Path.Join(_root, "holding"), recursive: true); // what uninstalling does to Cetox's own lists
+
+        var fresh = Store();
+        Assert.DoesNotContain(fresh.Batches(), m => m.BatchId == plan.Id);
+        var found = Assert.Single(fresh.FindAgain(), m => m.BatchId == plan.Id);
+        Assert.Equal(2, found.Files.Count);
+        Assert.Contains(_log.ReadAll(), l => l.Contains("found-again", StringComparison.Ordinal) && l.Contains(plan.Id, StringComparison.Ordinal));
+        Assert.Empty(fresh.FindAgain()); // found once
+        var back = fresh.Restore(Assert.Single(fresh.Batches(), m => m.BatchId == plan.Id), RestoreConflict.KeepBoth);
+        Assert.All(back, r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.Equal(hashA, Hash(a));
+        Assert.Equal(hashB, Hash(b));
+        Assert.True(fresh.ListSaved);
+
+        // A copy whose held places point elsewhere, or without fingerprints, is never trusted.
+        var c = Make("c.bin", 300, 13);
+        var plan2 = Plan(RemoveWay.HoldingArea, c);
+        var second = Store();
+        Assert.True(second.Begin(plan2));
+        Assert.True(second.Finish(Run(plan2), HoldDrive, plan2.Made));
+        Directory.Delete(Path.Join(_root, "holding"), recursive: true);
+        var beside = Path.Join(HoldingStore.BatchFolder(HoldDrive, Sid, plan2.Id), "manifest.json");
+        var m2 = HoldingManifest.FromJson(File.ReadAllText(beside))!;
+        File.WriteAllText(beside, (m2 with { Files = m2.Files.Select(f => f with { Sha256 = null }).ToList() }).ToJson());
+        Assert.Empty(Store().FindAgain());
+    }
+
+    /// <summary>Review D-02: a batch whose drive cannot be reached is reported, not hidden.</summary>
+    [Fact]
+    public void A_batch_on_a_drive_that_cannot_be_reached_is_reported()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("a.bin", 400, 21);
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        Assert.True(store.Begin(plan));
+        Assert.True(store.Finish(Run(plan), HoldDrive, plan.Made));
+        // The list now names a drive that does not exist (unplugged, or a letter that went).
+        var index = Path.Join(_root, "holding", plan.Id + ".json");
+        var m = HoldingManifest.FromJson(File.ReadAllText(index))!;
+        File.WriteAllText(index, (m with { Drive = "Q:", Files = m.Files.Select(f => f with { Held = "Q" + f.Held[1..] }).ToList() }).ToJson());
+        var cut = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => []);
+        Assert.DoesNotContain(cut.Batches(), b => b.BatchId == plan.Id);
+        Assert.Equal("Q:", Assert.Single(cut.Unreachable(), b => b.BatchId == plan.Id).Drive);
+    }
+
     [Fact]
     public void Restoring_over_a_new_file_keeps_both_or_skips()
     {

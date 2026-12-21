@@ -71,7 +71,16 @@ public static class Protection
                 var ready = d.IsReady;
                 var fixedDisk = d.DriveType == DriveType.Fixed && !IsUsb(name);
                 var other = !name.Equals(windowsDrive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
-                list.Add(new DriveSpace(name, fixedDisk, ready, ready ? d.AvailableFreeSpace : 0, ready && fixedDisk && other && HoldingStore.CanHold(name)));
+                // BitLocker as Explorer shows it, for the encryption warning of the holding area (D-060).
+                bool? encrypted = null;
+                if (ready && fixedDisk)
+                    encrypted = Encryption.BitLocker(name) switch
+                    {
+                        Cetox.Core.Status.OnOff.On => true,
+                        Cetox.Core.Status.OnOff.Off => false,
+                        _ => (bool?)null,
+                    };
+                list.Add(new DriveSpace(name, fixedDisk, ready, ready ? d.AvailableFreeSpace : 0, ready && fixedDisk && other && HoldingStore.CanHold(name), encrypted));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

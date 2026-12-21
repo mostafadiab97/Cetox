@@ -37,7 +37,8 @@ public static class PlanBuilder
 /// <param name="Name">"D:"</param>
 /// <param name="Fixed">A fixed disk (not removable, network, optical or RAM disk).</param>
 /// <param name="CanHold">Cetox may create its holding folder at the drive's root.</param>
-public sealed record DriveSpace(string Name, bool Fixed, bool Ready, long Free, bool CanHold);
+/// <param name="Encrypted">BitLocker protection as Windows shows it: true on, false off, null not known.</param>
+public sealed record DriveSpace(string Name, bool Fixed, bool Ready, long Free, bool CanHold, bool? Encrypted = null);
 
 public enum PreselectWhy
 {
@@ -49,6 +50,9 @@ public enum PreselectWhy
     OtherDrivesFull,
     /// <summary>Neither the holding area nor the Recycle Bin can take the batch: nothing is pre-selected (Q39 A, D-044).</summary>
     NothingFits,
+    /// <summary>Your own files from an encrypted drive, and the holding drive is not encrypted: the Recycle Bin (on the
+    /// files' own drive), and the screen says why (D-060, review D-04).</summary>
+    EncryptedSource,
 }
 
 public sealed record Preselection(RemoveWay? Way, string? HoldingDrive, PreselectWhy Why);
@@ -64,12 +68,30 @@ public static class WayChooser
         Candidates(drives, windowsDrive).Where(d => d.Free - batchBytes >= Margin).OrderByDescending(d => d.Free)
             .Select(d => d.Name).FirstOrDefault();
 
-    public static Preselection Preselect(IEnumerable<DriveSpace> drives, string windowsDrive, long batchBytes, bool recycleBinFits)
+    public static Preselection Preselect(IEnumerable<DriveSpace> drives, string windowsDrive, long batchBytes, bool recycleBinFits,
+        IEnumerable<PlannedFile>? files = null)
     {
         var list = drives.ToList();
-        if (HoldingDrive(list, windowsDrive, batchBytes) is { } drive) return new(RemoveWay.HoldingArea, drive, PreselectWhy.HoldingArea);
+        if (HoldingDrive(list, windowsDrive, batchBytes) is { } drive)
+            return recycleBinFits && files is not null && LeavesEncryption(list, files, drive)
+                ? new(RemoveWay.RecycleBin, drive, PreselectWhy.EncryptedSource)
+                : new(RemoveWay.HoldingArea, drive, PreselectWhy.HoldingArea);
         if (!recycleBinFits) return new(null, null, PreselectWhy.NothingFits);
         return new(RemoveWay.RecycleBin, null, Candidates(list, windowsDrive).Any() ? PreselectWhy.OtherDrivesFull : PreselectWhy.NoOtherDrive);
+    }
+
+    /// <summary>
+    /// D-060 (review D-04): would the holding area put the user's own files from a drive known to be encrypted onto a
+    /// drive known not to be? Held copies do not keep encryption. Caches and temporary files do not count; a drive
+    /// whose state is not known never raises the warning.
+    /// </summary>
+    public static bool LeavesEncryption(IEnumerable<DriveSpace> drives, IEnumerable<PlannedFile> files, string holdingDrive)
+    {
+        var list = drives.ToList();
+        bool? Encrypted(string name) => list.FirstOrDefault(d => string.Equals(d.Name.TrimEnd('\\'), name.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))?.Encrypted;
+        if (Encrypted(holdingDrive) != false) return false;
+        return files.Where(f => f.UserChose && f.Path.Length >= 2).Select(f => f.Path[..2]).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Any(source => Encrypted(source) == true);
     }
 
     private static IEnumerable<DriveSpace> Candidates(IEnumerable<DriveSpace> drives, string windowsDrive) =>

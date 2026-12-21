@@ -304,6 +304,7 @@ public static class AdminBridge
         {
             var bytes = AdminProtocol.Bytes(infs.ToList());
             IReadOnlyList<OldDrivers.Outcome>? outcomes = null;
+            string? batch = null;
             var problem = await Session([AdminHelper.DriversArg, "{pipe}", AdminProtocol.Hash(bytes)], async (reader, writer) =>
             {
                 await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message("plan", Convert.ToBase64String(bytes))));
@@ -313,7 +314,9 @@ public static class AdminBridge
                     switch (m?.T)
                     {
                         case "log" when m.Data is { } line:
-                            var ok = ActionLogFormat.Parse([line]).FirstOrDefault() is { Type: "driver-remove" } && log.Append(line);
+                            var parsed = ActionLogFormat.Parse([line]).FirstOrDefault();
+                            var ok = parsed is { Type: OldDrivers.Intention } && log.Append(line);
+                            if (ok) batch = parsed!.Batch;
                             await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message(ok ? "ok" : "no")));
                             break;
                         case "result" when m.Data is { } json:
@@ -328,6 +331,11 @@ public static class AdminBridge
                 }
                 return "the administrator helper stopped";
             }, cancel);
+            // What really happened, per package (review D-07). A closing line that cannot be written is said.
+            if (outcomes is not null && batch is not null && !log.Append(OldDrivers.Closing(batch, outcomes, DateTimeOffset.Now)))
+                problem ??= "the closing line of the action log could not be written";
+            Cetox.Core.Diagnostics.Diag.Info("admin", $"old drivers: {outcomes?.Count(o => o.Done) ?? 0} removed, {outcomes?.Count(o => !o.Done) ?? 0} not"
+                + (problem is null ? "" : "; " + problem));
             return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
         }, cancel);
 

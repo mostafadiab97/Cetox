@@ -34,6 +34,8 @@
         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
           <StackPanel>
             <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
+            <TextBlock x:Name="HoldingNotice" Style="{StaticResource WarnStyle}" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,8"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingNotice" />
             <DockPanel x:Name="ConflictRow" Margin="0,0,0,10">
               <ComboBox x:Name="ConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
               <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
@@ -44,6 +46,8 @@
                   <StackPanel Margin="0,6" AutomationProperties.Name="{Binding Line}">
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="{Binding FilesText}" Style="{StaticResource SecondaryButton}" Click="OnHeldFiles" Margin="0,0,8,0"
+                                AutomationProperties.Name="{Binding FilesName}" AutomationProperties.AutomationId="HeldFiles" />
                         <Button Content="{Binding RestoreText}" Style="{StaticResource SecondaryButton}" Click="OnRestoreHeld"
                                 AutomationProperties.Name="{Binding RestoreName}" AutomationProperties.AutomationId="HeldRestore" />
                         <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="8,0,0,0"
@@ -60,6 +64,23 @@
                       </StackPanel>
                       <TextBlock Text="{Binding ConfirmText}" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
+                    <!-- The batch's files (review D-03): tick to restore only some; shown before removing for good. -->
+                    <StackPanel Visibility="{Binding FilesVisibility}" Margin="0,8,0,0">
+                      <ListBox ItemsSource="{Binding Files}" Style="{StaticResource ReadList}" MaxHeight="240"
+                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                               AutomationProperties.Name="{Binding FilesName}" AutomationProperties.AutomationId="HeldFileList">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate>
+                            <CheckBox IsChecked="{Binding Ticked, Mode=TwoWay}" AutomationProperties.Name="{Binding TickName}">
+                              <TextBlock Text="{Binding Line}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource SmallSize}" />
+                            </CheckBox>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                      <Button Content="{Binding RestoreSelectedText}" IsEnabled="{Binding AnyTicked}" Style="{StaticResource SecondaryButton}"
+                              Click="OnRestoreSelected" HorizontalAlignment="Left" Margin="0,8,0,0"
+                              AutomationProperties.Name="{Binding RestoreSelectedName}" AutomationProperties.AutomationId="HeldRestoreSelected" />
+                    </StackPanel>
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
