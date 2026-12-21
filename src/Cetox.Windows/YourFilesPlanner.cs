@@ -17,8 +17,7 @@ public static class YourFilesPlanner
         public IReadOnlyList<CopiedFolderGroup> CopiedFolders => Folders ?? [];
     }
 
-    public static bool Handles(CleanupLocation loc) =>
-        loc.Scanner is CleanupCatalog.BigOldFiles or CleanupCatalog.Duplicates or CleanupCatalog.Leftovers;
+    public static bool Handles(CleanupLocation loc) => CleanupWays.YourFilesPlanned(loc);
 
     /// <summary>Documents, Pictures, Music, Videos: the copy of a duplicate found there stays by default (Q45 A).</summary>
     public static IReadOnlyList<string> MainFolders() => CleanupProbe.SandboxTokens is { } sandbox

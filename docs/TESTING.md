@@ -208,5 +208,10 @@ Safe cleaning (7 steps)
 
 ## Where things are
 
-- Cetox is installed in `%LOCALAPPDATA%\Cetox` and keeps its one setting in `%APPDATA%\Cetox\settings.json`.
-  It writes no logs. Remove it with Settings → Apps → Installed apps → Cetox PC → Uninstall.
+- Cetox is installed in `%LOCALAPPDATA%\Cetox`. Its settings are in `%APPDATA%\Cetox\settings.json`.
+- On this PC only, in `%LOCALAPPDATA%\Cetox`: the action log (every file removed, held, restored), the diagnostic
+  log (7 days), the crash log, the space history and the holding lists.
+- Held files are in `<drive>:\Cetox Holding\<account>\<batch>` on the drive you chose, with a copy of their list
+  beside them. Uninstalling Cetox leaves them there; a reinstalled Cetox finds them again (D-061).
+- Remove Cetox with Settings → Apps → Installed apps → Cetox PC → Uninstall. The logs and history in its folder go
+  with it; settings and held files stay.

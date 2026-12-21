@@ -49,7 +49,7 @@ public partial class CleanupPage : UserControl
             set { _ticked = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ticked))); }
         }
 
-        public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}";
+        public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}" + (WhyNoTick.Length == 0 ? "" : " " + WhyNoTick);
 
         public string UntickLabel => Texts.Current.Untick;
         public string UntickName => Texts.Current.UntickName(Name);
@@ -59,6 +59,11 @@ public partial class CleanupPage : UserControl
         public string? ActionLabel { get; init; }
         public string? ActionName { get; init; }
         public Visibility ActionVisibility => ActionLabel is null ? Visibility.Collapsed : Visibility.Visible;
+        public WindowsWay Way { get; init; }
+
+        /// <summary>Why a place that holds something has no tick box (review F-01); empty when it has one.</summary>
+        public string WhyNoTick { get; init; } = "";
+        public Visibility WhyVisibility => WhyNoTick.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -281,13 +286,18 @@ public partial class CleanupPage : UserControl
             detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
-        var windowsOld = i.Location.Id == "windows-old" && !i.IsEmpty;
+        // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
+        // (review F-01, D-059).
+        var why = !canTick && !i.IsEmpty && !i.NotReadable && CleanupWays.WhyNot(i.Location) is { } key ? t.NoTickWhy(key) : "";
+        var way = why.Length > 0 ? CleanupWays.Way(i.Location) : WindowsWay.None;
         var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
             (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
         {
             Ticked = canTick && ticked.Contains(i.Location.Id),
-            ActionLabel = windowsOld ? t.OpenStorageSettings : null,
-            ActionName = windowsOld ? t.OpenStorageName : null,
+            ActionLabel = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageSettings : t.WindowsWayButton(way),
+            ActionName = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageName : t.WindowsWayName(way, words.Name),
+            Way = way,
+            WhyNoTick = why,
         };
         _rows.Add(row);
         return row;
@@ -407,6 +417,7 @@ public partial class CleanupPage : UserControl
         foreach (var d in holdDrives) DriveChoice.Items.Add(d);
         DriveChoice.SelectedItem = _preselect.HoldingDrive ?? holdDrives.FirstOrDefault();
         DriveRow.Visibility = holdDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        ShowWays(holding: true, recycle: true, permanent: true);
         WayHolding.IsEnabled = holdDrives.Count > 0;
         WayRecycle.IsEnabled = recycleFits;
         WayRecycleText.Text = recycleFits ? t.WayRecycle : t.WayRecycleNone;
@@ -562,20 +573,34 @@ public partial class CleanupPage : UserControl
         _choices = rows.Where(r => r.Choosable).ToList();
         ReviewList.ItemsSource = rows;
         _filling = true;
-        WayHolding.IsEnabled = false;
         WayHolding.IsChecked = false;
         // Leftovers go only to the Recycle Bin, so it must have room (review 0.9, 3); the helper checks again.
         var binFits = !_adminLeftovers || files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
             .All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size)));
+        // Each kind has exactly one way (AdminProtocol.Check): only that one is shown, with the sentence why (review
+        // F-03, U-01), so nothing looks pre-selected and no choice is shown without words or with a stale reason.
+        ShowWays(holding: false, recycle: _adminLeftovers, permanent: !_adminLeftovers);
+        WayRecycleText.Text = binFits ? t.WayRecycle : t.WayRecycleNone;
         WayRecycle.IsEnabled = _adminLeftovers && binFits;
         WayPermanent.IsEnabled = !_adminLeftovers;
         WayRecycle.IsChecked = _adminLeftovers && binFits;
-        WayPermanent.IsChecked = !_adminLeftovers; // the only way for each kind (AdminProtocol.Check)
+        WayPermanent.IsChecked = !_adminLeftovers; // the only way there is, said in WhyText
         WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
         Recompute();
+    }
+
+    /// <summary>Only the ways that apply are shown (review F-03, U-01); the drive choice and "remember" belong to the
+    /// normal review only.</summary>
+    private void ShowWays(bool holding, bool recycle, bool permanent)
+    {
+        WayHolding.Visibility = holding ? Visibility.Visible : Visibility.Collapsed;
+        WayRecycle.Visibility = recycle ? Visibility.Visible : Visibility.Collapsed;
+        WayPermanent.Visibility = permanent ? Visibility.Visible : Visibility.Collapsed;
+        RememberWay.Visibility = holding && recycle && permanent ? Visibility.Visible : Visibility.Collapsed;
+        if (!holding) DriveRow.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>Old drivers: Windows' driver store can be read without rights; each package gets its own tick box.</summary>
@@ -607,7 +632,7 @@ public partial class CleanupPage : UserControl
         _choices = rows.Where(r => r.Choosable).ToList();
         ReviewList.ItemsSource = rows;
         _filling = true;
-        WayHolding.IsEnabled = WayRecycle.IsEnabled = false;
+        ShowWays(holding: false, recycle: false, permanent: true); // Windows' own call is the only way (review F-03, U-01)
         WayHolding.IsChecked = WayRecycle.IsChecked = false;
         WayPermanent.IsEnabled = true;
         WayPermanent.IsChecked = true;
@@ -661,10 +686,24 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    /// <summary>Windows.old (Q47 A): Windows' own Storage page, where "Temporary files" removes it.</summary>
+    /// <summary>Windows' own way for a place Cetox does not remove (Q47 A, review F-01): Storage settings, the Recycle
+    /// Bin, or the Downloads folder (opened by Explorer with its full path, never a bare name, review X-06).</summary>
     private void OnRowAction(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true })?.Dispose(); }
+        if ((sender as FrameworkElement)?.DataContext is not Row row) return;
+        try
+        {
+            var start = row.Way switch
+            {
+                WindowsWay.RecycleBin => new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true },
+                WindowsWay.Downloads => new ProcessStartInfo(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+                {
+                    ArgumentList = { System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") },
+                },
+                _ => new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true },
+            };
+            Process.Start(start)?.Dispose();
+        }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
@@ -788,7 +827,10 @@ public partial class CleanupPage : UserControl
     private void UpdateHoldingText()
     {
         var t = Texts.Current;
-        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, _windowsDrive, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays) : t.WayHoldingNone;
+        // The drives that really get space: those of the planned files, but not the holding drive itself (review D-14).
+        var freed = HoldDrive is { } h ? string.Join(", ", _planned.Select(f => f.Path[..2].ToUpperInvariant()).Distinct()
+            .Where(x => !string.Equals(x, h.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)) : "";
+        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, freed, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays) : t.WayHoldingNone;
         UpdateAct();
     }
 

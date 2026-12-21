@@ -409,7 +409,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
             Assert.True(Find(window, "WayPermanent").AsRadioButton().IsChecked == true);
-            Assert.False(Find(window, "WayRecycle").IsEnabled || Find(window, "WayHolding").IsEnabled, "Windows' own files are only deleted");
+            // Only the one way there is, with its reason; no choice without words (review F-03, U-01).
+            Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayRecycle")));
+            Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayHolding")));
+            foreach (var radio in window.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)).Where(r => r.AutomationId.StartsWith("Way", StringComparison.Ordinal)))
+                Assert.False(string.IsNullOrWhiteSpace(radio.Name), radio.AutomationId + " has no words");
+            Assert.StartsWith("Windows' own files are only deleted for good", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
             Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
             var problems = Scan(_app.ProcessId, "admin review").ToList();
 

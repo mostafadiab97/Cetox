@@ -313,6 +313,10 @@ public sealed record TextSet
 
     // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
     public required string CleanupActNote { get; init; }
+    /// <summary>Why a place has no tick box (review F-01), by <see cref="Cleanup.CleanupWays.WhyNot"/>.</summary>
+    public required Func<string, string> NoTickWhy { get; init; }
+    public required Func<Cleanup.WindowsWay, string> WindowsWayButton { get; init; }
+    public required Func<Cleanup.WindowsWay, string, string> WindowsWayName { get; init; }
     public required Func<string, string> TickPlace { get; init; }
     public required string ReviewButton { get; init; }
     public required Func<int, string, string> TickedSummary { get; init; }
@@ -384,6 +388,7 @@ public sealed record TextSet
     public required string SaveList { get; init; }
     public required Func<string, string> ListSaved { get; init; }
     public required string WayHeading { get; init; }
+    /// <summary>Holding area on a drive; the drives that get space now (empty: none, the files are on that drive already).</summary>
     public required Func<string, string, int, string> WayHolding { get; init; }
     public required string WayHoldingNone { get; init; }
     public required string WayRecycle { get; init; }
@@ -536,7 +541,7 @@ public static class Texts
         StatusHeading = "Windows status",
         StatusIntro = "Security, updates, disk health and the problems Windows recorded.",
         NavAbout = "About",
-        LooksOnly = "Cetox changes nothing without your approval and sends nothing anywhere.",
+        LooksOnly = "Cetox changes nothing without your approval and sends nothing about you or your PC anywhere. It goes online only for the two things you allow: checking for updates, and the internet check on Windows status.",
 
         OverviewHeading = "This PC",
         WindowsHeading = "Windows",
@@ -552,7 +557,7 @@ public static class Texts
         FindingLowSpaceTitle = (drive, free, total, pct) => $"{drive} has {free} free of {total} ({pct:0.0}%)",
         FindingLowSpaceDetail = level => level <= 10 ? $"Below {level}% free, Windows updates can fail and the PC can slow down." : $"Below your warning level of {level}% free.",
         FindingStartupTitle = n => $"{n} programs start when you sign in",
-        FindingStartupDetail = "Each one adds a little to the sign-in time. You can review them now; turning them off comes later.",
+        FindingStartupDetail = "Each one adds a little to the sign-in time. Turn off the ones you don't need on Startup apps; you can turn them on again there.",
         ReviewAction = "Review",
         NothingToLookAt = "Nothing to look at right now.",
         WorthALook = n => $"Worth a look · {n}",
@@ -579,7 +584,7 @@ public static class Texts
         ScanFailed = reason => $"The scan stopped with an error: {reason}",
         OpenFolderFailed = reason => $"The folder could not be opened: {reason}",
         MeasureFailed = reason => $"Measuring failed: {reason}. Press Refresh to try again.",
-        UnexpectedError = reason => $"Something went wrong: {reason}\n\nCetox changed nothing. Please copy this message into your bug report.",
+        UnexpectedError = reason => $"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you.",
         UnreadableNote = count => $"{count:N0} folders could not be read (often system folders that need admin rights). Their size is not included.",
         CloudOnlyNote = size => $"{size} of cloud files appear here but take no space on this drive (online-only).",
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",
@@ -920,9 +925,31 @@ public static class Texts
         CopiesLine = (copies, size) => $"{copies} copies of {size} each",
         ChangedOn = d => $"changed {d:d MMM yyyy}",
         FindingCleanupTitle = size => $"About {size} could be cleaned safely",
-        FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Removing them comes in a later version.",
+        FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Tick them on Clean up and review the list before anything goes.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
-        CleanupActNote = "Places marked Safe can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how.",
+        NoTickWhy = key => key switch
+        {
+            "recycle-bin" => "Cetox does not empty the Recycle Bin. Open it to check what is in it, then empty it there.",
+            "old-downloads" => "Cetox lists old downloads but does not remove them. Open Downloads to sort them; big ones also appear under Big old files.",
+            "onedrive" => "Cetox does not remove OneDrive files. In OneDrive, \"Free up space\" keeps a file online only; Storage settings can do it for files you have not opened for a while.",
+            "windows-old" => "Windows removes this itself: Storage settings → Temporary files → Previous Windows installation.",
+            "hibernation" => "Cetox does not turn hibernation off. Only an administrator can, in Windows' power settings; the file goes with it.",
+            "check-first" => "Cetox does not remove this: it can hold things you want to keep. Clear it in the program it belongs to, if you are sure.",
+            _ => "Cetox only lists this.",
+        },
+        WindowsWayButton = way => way switch
+        {
+            Cleanup.WindowsWay.RecycleBin => "Open the Recycle Bin",
+            Cleanup.WindowsWay.Downloads => "Open Downloads",
+            _ => "Open Storage settings",
+        },
+        WindowsWayName = (way, place) => way switch
+        {
+            Cleanup.WindowsWay.RecycleBin => "Open the Recycle Bin in Windows",
+            Cleanup.WindowsWay.Downloads => "Open your Downloads folder in Windows",
+            _ => $"Open Windows' Storage settings for {place}",
+        },
+        CleanupActNote = "Places with a tick box can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how. A place without a tick box says why, and where Windows can do it.",
         TickPlace = name => $"Clean {name}",
         ReviewButton = "Review…",
         TickedSummary = (places, size) => $"{places} selected · {size}",
@@ -973,11 +1000,11 @@ public static class Texts
         DuplicateGroupLine = (copies, size) => $"{copies} identical copies, {size} each:",
         CopiedFolderLine = (copies, files, size) => $"Copied folder: {copies} identical copies, {files:N0} files and {size} each. One tick takes the whole copy; its folders go too once they are empty:",
         DiagnosticsHeading = "When something goes wrong",
-        DiagnosticsNote = "Cetox keeps a diagnostic log on this PC: what it looked at, what it decided and why, and any error, for the last 7 days. It never leaves this PC by itself. Copy it to send it to whoever helps you: paths, your user name and the PC name are hidden in the copy.",
+        DiagnosticsNote = "Cetox keeps a diagnostic log on this PC: what it looked at, what it decided and why, and any error, for the last 7 days. It never leaves this PC by itself. Copy it to send it to whoever helps you: paths are shortened, and file names, your user name and the PC name are hidden in the copy.",
         CopyDiagnostics = "Copy diagnostic log",
         DiagnosticsEmpty = "The diagnostic log is empty.",
-        DiagnosticsCopyTitle = v => $"Cetox {v} diagnostic log (paths and names hidden)",
-        DiagnosticsCopied = lines => $"Copied {lines:N0} {(lines == 1 ? "line" : "lines")}, with paths and names hidden. Paste it where you want.",
+        DiagnosticsCopyTitle = v => $"Cetox {v} diagnostic log (paths shortened, names hidden)",
+        DiagnosticsCopied = lines => $"Copied {lines:N0} {(lines == 1 ? "line" : "lines")}: paths shortened, file names and your names hidden. Check it before you send it.",
         FolderFiles = n => $"{n:N0} {(n == 1 ? "file" : "files")}",
         CopyIsMainFolder = "never removed: it is or holds one of your main folders",
         EmptyFolder = "empty folder",
@@ -1015,7 +1042,9 @@ public static class Texts
         SaveList = "Save list as text…",
         ListSaved = file => $"List saved: {file}",
         WayHeading = "How to remove them",
-        WayHolding = (drive, windowsDrive, days) => $"Holding area on drive {drive} — the space on {windowsDrive} comes free now, and you can restore everything for {days} days.",
+        WayHolding = (drive, freed, days) => freed.Length == 0
+            ? $"Holding area on drive {drive} — the files are on {drive} already, so this frees no space until they are removed for good; you can restore everything for {days} days."
+            : $"Holding area on drive {drive} — the space on {freed} comes free now, and you can restore everything for {days} days.",
         WayHoldingNone = "Holding area: no other fixed drive has room for this batch.",
         WayRecycle = "Recycle Bin: you can restore from Windows' Recycle Bin; the space comes free when the bin is emptied.",
         WayRecycleNone = "Recycle Bin: it has no room for this batch, so Windows would delete part of it for good.",

@@ -145,6 +145,9 @@
                             <TextBlock Text="{Binding Loss}" Style="{StaticResource SmallStyle}" Margin="0,4,0,0" />
                             <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
                                      TextWrapping="NoWrap" Margin="0,6,0,0" />
+                            <!-- A place without a tick box says why (review F-01). -->
+                            <TextBlock Text="{Binding WhyNoTick}" Visibility="{Binding WhyVisibility}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
                             <Button Content="{Binding ActionLabel}" Visibility="{Binding ActionVisibility}" Click="OnRowAction" HorizontalAlignment="Left"
                                     Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" AutomationProperties.Name="{Binding ActionName}" />
                           </StackPanel>
