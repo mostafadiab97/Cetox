@@ -1,48 +1,63 @@
 # dev — status
-Updated: 2026-12-21 12:05 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-21 14:10 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**Waiting for the whole-project review (inbox 54).** 0.11.0 is published from `main` (`d44ab63`; the owner's test 8/8).
-The 1.0 plan (inbox 53) is drafted on the Dev team's machine, not in the repository yet: sections for the polish list
-(with item 52), the user guide, installer, update, roll-back and uninstall, the untested list with a way to test each,
-a colleague test, three proposed versions, and six owner questions. It is finished and sent, with its questions,
-once the review's findings are in my inbox. No code for 1.0 until then. Turn status: ended, waiting for the Project
-Lead (rule 2 b).
+**0.12.0 is handed over: built, reviewed, green on `v0.12` at `e6498aa` (run 50793537799: 897 unit, 87 Windows,
+24 screen tests, 24 performance, package built). Not published.** Turn status: ended because the release is handed
+over and needs the owner (rule 2 a, b).
 
-One thing the draft already raises for the review: uninstalling while files are in a holding area on another drive
-would leave them there unseen today.
+**To publish (Project Lead, after the owner's yes):** merge `v0.12` into `main` (0.12.0 has no `-` suffix; the release
+job uploads it after the `release` approval). User notes: `docs/release-notes/0.12.0.md`. Checklist: `docs/TESTING.md`,
+v0.12.0, 10 steps.
 
-**0.11.0 hand-over (kept for reference):**
+**Close-out plan (inbox 57):** `docs/reviews/2026-12-21-closeout-plan.md` on `v0.12`: all 99 findings and the older
+open items, each with its test, in 0.12.0 (groups 2, 3, item 52), 0.13.0 (usability), 0.14.0 (speed and tests),
+0.15.0 (security), 0.16.0 (structure, docs), 0.17.0 (polish), then 1.0.0. Checked by a script: no finding left out.
 
-**In plain words:**
-- **Step 4, copied folder (inbox 49):** the cause: duplicates were compared only from 10 MB up, so a copied folder of
-  smaller files showed just its 3 big files. Now a copied folder is found whole and shown as one group with a line per
-  copy; one tick takes all its files, each checked against its twin in the copy that stays just before it goes. Its
-  folders left empty go too (only folders of the copy, with the delete that fails on a folder that is not empty) and
-  come back with a restore from the holding area. The result says per folder how many files went and why any stayed.
-  Default: the copy in a main folder (Videos) stays, as for single files (Q45 A); "Keep this one" on the Downloads copy
-  changes that (checklist step 4).
-- **Step 2, the bar (inbox 48):** it lay in its own band, which cut the list. It now floats over the list like a card;
-  the list's end has room for it, and keyboard focus is never hidden behind it. Checked in Light and Dark.
-- **Diagnostic log (inbox 50):** on this PC, 7 days or 5 MB; About → Copy diagnostic log hides paths, the user name,
-  the PC name, account numbers and e-mail addresses. Tested over many path forms and three non-Western calendars.
-- **Release notes and banner (inbox 45, 46):** `docs/release-notes/<version>.md` plus a build check (missing, more than
-  8 lines, or words like owner, checklist, step, test, feedback fail it). The banner is one line; What's new opens a
-  small box (8 lines, scrolls); buttons stay 36 px. Screenshots looked at (Light, Dark, with and without notes). They
-  showed one more thing, fixed: on a short window the menu ran under the colour switch; it now scrolls.
-- **Colours (inbox 47):** Brand's border and bar values; a new test measures 3 : 1 (the old border: 1.32 : 1).
-- **Helper review:** no blockers; 9 should-fix, 3 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.11.md`).
-- **Not checked automatically:** the restore through Windows' own Recycle Bin (checklist step 6), and how it looks on
-  the owner's PC. Step 8 of 0.10.0 (administrator password) stays untested; it is not repeated in this checklist.
+**Item 56, immutable releases: safe to switch on.** Velopack 1.2.161 (`vpk upload github --publish`, source read at
+that tag): it creates the release as a **draft**, uploads every file, and only then publishes it
+(`CreateDraftReleaseAsync` with `Draft = true`, `UploadAssetAsync` per file, `PublishReleaseAsync`). That is the
+order GitHub recommends for immutable releases. Our next step only edits the release notes (`gh release edit
+--notes-file`), which immutable releases still allow. One caution: if an upload ever fails half-way, a draft is left;
+a rerun then stops at "release exists", and the draft must be deleted by hand (drafts are not immutable).
+
+**In plain words, 0.12.0:**
+- **Honesty (D-059):** every Clean up place without a tick box says why, with Windows' own way where there is one
+  (Recycle Bin, Downloads, Storage settings); no "comes later"; admin and driver reviews show only their one way with
+  the reason; the error message no longer claims "Cetox changed nothing"; About, README, SECURITY, TESTING corrected.
+- **Held files (D-060, D-061):** found again after uninstall and reinstall (from the checked copy beside the files);
+  a drive that is not connected and a folder that was removed are told apart (the latter can be forgotten); "Show
+  files" and "Restore selected"; encrypted files bound for an unencrypted drive: warning, Recycle Bin pre-selected;
+  failures at start, leftovers and old drivers' outcomes in Show log.
+- **Reliability:** no update while files are being worked on (download progress shown); an 8 MB reserve so a full
+  Windows drive can still be cleaned; one Cetox window per account; the solid Clean up bar (item 52).
+- **Helper review:** no blockers; 6 should-fix, 5 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.12.md`).
+- **Screen tests:** an accessibility error now counts when a second scan a moment later finds it too (a self-refreshing
+  list was caught half rebuilt once); a real error is there both times.
+- **Not checked automatically:** uninstall and reinstall on a real PC (checklist step 8), BitLocker on the test PC
+  (step 7).
 ## Changes on GitHub
-- Branch `v0.11` (new, from `main` `d4f7be0`), at `e276034`. `sessions`: this status. No releases, tags or visibility
-  changes; nothing on `main`.
+- Branch `v0.12` (new, from `main` `b10158f`), at `e6498aa`. `sessions`: this status. No releases, tags, settings or
+  visibility changes; nothing on `main`; `website/` and `pages.yml` untouched.
 ## Needs the owner
-1. **Yes to publish 0.11.0** (through the Project Lead), then the 8-step checklist.
+1. **Yes to publish 0.12.0** (through the Project Lead), then the 10-step checklist.
+2. **Q59. Where should people send a problem (F-08)?** Today About and the error message say: copy the diagnostic log
+   and send it to whoever helps you.
+   - A (recommended): keep it so for now (colleagues and friends send it to the owner; no public channel).
+   - B: add a link to the repository's public issue page (anyone could read what is posted there).
+## For the Project Lead and Brand
+- Website lines that still promise more than the app (F-01 Check first / old downloads, F-03 "never pre-selected"
+  for Windows' own files, F-14 "red warnings"): Brand's to reword (the Dev team does not touch `website/`).
+- The README now points to "the project website (linked in the About box of this page)": the owner may add the
+  website address in the repository's About box (a setting).
 ## Inbox items handled
+- [x] 2026-12-21 55: review read (merged report and six area reports).
+- [x] 2026-12-21 56: checked: `vpk upload github` makes a draft, uploads, then publishes; safe with immutable releases.
+- [x] 2026-12-21 57: close-out plan written; 0.12.0 built and handed over.
+- [x] 2026-12-21 58: Q55 A, Q56 A, Q57 A built into 0.12.0.
 - [x] 2026-12-21 51: noted, not published again; `website/` and `pages.yml` left to the Project Lead.
-- [ ] 2026-12-21 52: in the 1.0 plan (no code yet).
-- [ ] 2026-12-21 53: plan drafted, held until the review (54).
-- [ ] 2026-12-21 54: waiting for the review's findings.
+- [x] 2026-12-21 52: done in 0.12.0 (solid bar).
+- [x] 2026-12-21 53: replaced by the close-out plan (57).
+- [x] 2026-12-21 54: review received (55).
 - [x] 2026-12-21 45–50: done in 0.11.0 (above).
 - [x] 2026-12-19 44: noted (0.10.0 published from `main` `d4f7be0`); not published again.
 - [x] 2026-12-19 35, 37–42: done in 0.10.0 (above). 43: noted, no code change (`environment: release` kept).
