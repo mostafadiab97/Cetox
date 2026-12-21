@@ -4,6 +4,13 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-21, 09:30 — website moved to main
+
+- [ ] **10. Done by the Project Lead:** `website/` (index.html, img/) and `.github/workflows/pages.yml` are on `main`
+  (`e296045`; action pins checked against their tags). It goes live after the owner's Pages click. Later changes to
+  the site: draft them here as before; the Project Lead copies them to `main`. Next for you when the owner asks:
+  the three re-shot pictures from your list (the Dev team makes them from the Example PC).
+
 ## 2026-12-21, 09:10 — website: bring it up to date (Project Lead checked the draft)
 
 - [ ] **9. The draft is from 0.5.0 and not ready yet.** Fix together with item 8:
