@@ -14,7 +14,9 @@ says how releases are made, what the update checks, what it does not check yet, 
 
 ## What the update checks
 
-- Cetox looks for a new version only when you ask, or at start if you chose that. It contacts GitHub only for this.
+- Cetox goes online in two cases only, both your choice: it looks for a new version on GitHub when you ask (or at
+  start, if you chose that), and "Check network" on Windows status opens Microsoft's test page. Nothing about you or
+  your PC is sent in either case.
 - **Nothing is downloaded before you press "Update and restart", and nothing is installed when Cetox closes.**
 - Before you press it, Cetox shows what is new in that version (the notes published with it).
 - Cetox never installs an older version without asking a separate question first.
@@ -35,7 +37,8 @@ says how releases are made, what the update checks, what it does not check yet, 
 - It never asks for, sees or stores a password. Admin actions go through Windows' own prompt, once per batch you
   approved.
 - It never starts cmd or PowerShell, never copies itself and never runs from the temporary folder.
-- It sends nothing anywhere. The report and the logs stay on your PC until you copy them yourself.
+- It sends nothing about you or your PC anywhere. The report and the logs stay on your PC until you copy them
+  yourself; the diagnostic copy shortens paths and hides file names, your user name and the PC name.
 - It never removes a file you have not seen listed and approved, and it logs every file it removes.
 
 ## The administrator helper (0.9.0)
@@ -59,5 +62,5 @@ says how releases are made, what the update checks, what it does not check yet, 
 ## Reporting a problem
 
 Please report security problems privately via GitHub's **"Report a vulnerability"** button on the repository's
-Security tab, not in a public issue. Tell us the Cetox version, what you did and what happened. You will get an
+Security tab (switched on), not in a public issue. Tell us the Cetox version, what you did and what happened. You will get an
 answer within a week. Please give us a reasonable time to fix the problem before you talk about it publicly.

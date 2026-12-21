@@ -88,7 +88,11 @@ public static class ActionLogFormat
     public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note) => JsonSerializer.Serialize(
         new Line(Version, "reconciled", batch, now, Results: results.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(), Note: note), Json);
 
-    /// <summary>A line before restoring or removing held files ("restore-started", "remove-started"), listing them.</summary>
+    /// <summary>Notes the in-app log shows (review D-06, D-07); the others are for people reading the file.</summary>
+    public static readonly IReadOnlySet<string> ShownNotes = new HashSet<string>(StringComparer.Ordinal)
+        { "recovery-failed", "holding-leftovers", "found-again", "forgotten", "recycle-check", OldDrivers.Intention };
+
+    /// <summary>A note line ("restore-started", "remove-started", "found-again", …) listing paths or details.</summary>
     public static string Note(string type, string batch, DateTimeOffset now, IEnumerable<string> paths) => JsonSerializer.Serialize(
         new Line(Version, type, batch, now, Files: paths.Select(p => new PlannedLine(p, 0)).ToList()), Json);
 

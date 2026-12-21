@@ -69,6 +69,8 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-060 | 2026-12-21 | Encrypted files and the holding drive (Q56 A) | A file from an encrypted drive that would go to an unencrypted holding drive: warning on the review screen and the Recycle Bin pre-selected for such files | C |
 | D-061 | 2026-12-21 | Held batches after a reinstall (Q57 A) | A copy of the holding list is kept beside the held files and checked before use, so a reinstalled Cetox finds the batches by itself | C |
 | D-062 | 2026-12-21 | 1.0 only when every point is closed; public right away (Q58 B, owner) | Versions stay 0.x until every open review point and known issue is closed; then 1.0 is shared publicly straight away (no colleague test round first). Colleagues' notes go into later versions | C |
+| D-063 | 2026-12-21 | Where to send a problem (Q59, owner) | Both, the user chooses: "Copy diagnostic log" to send to whoever helps them, or a link to the repository's public issue page, with a plain note that anything posted there is public | C |
+| D-064 | 2026-12-21 | Publish 0.12.0 (owner); immutable releases on | Owner's yes to publish 0.12.0; the owner switched on immutable releases after the Dev team checked the release job (draft, upload, publish) | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |

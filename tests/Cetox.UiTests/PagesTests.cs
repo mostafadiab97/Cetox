@@ -409,7 +409,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
             Assert.True(Find(window, "WayPermanent").AsRadioButton().IsChecked == true);
-            Assert.False(Find(window, "WayRecycle").IsEnabled || Find(window, "WayHolding").IsEnabled, "Windows' own files are only deleted");
+            // Only the one way there is, with its reason; no choice without words (review F-03, U-01).
+            Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayRecycle")));
+            Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayHolding")));
+            foreach (var radio in window.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)).Where(r => r.AutomationId.StartsWith("Way", StringComparison.Ordinal)))
+                Assert.False(string.IsNullOrWhiteSpace(radio.Name), radio.AutomationId + " has no words");
+            Assert.StartsWith("Windows' own files are only deleted for good", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
             Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
             var problems = Scan(_app.ProcessId, "admin review").ToList();
 
@@ -575,6 +580,31 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Review R-08: a second start of Cetox hands over to the window that is open and ends; one window.</summary>
+    [Fact]
+    public void A_second_start_brings_the_open_window_forward_and_ends()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light" }) start.ArgumentList.Add(a);
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            using var second = Process.Start(new ProcessStartInfo(exe) { ArgumentList = { "--theme", "light" } })!;
+            Assert.True(second.WaitForExit(30_000), "the second start ends by itself");
+            Assert.Equal(0, second.ExitCode);
+            Assert.Single(_app.GetAllTopLevelWindows(_automation));
+            Assert.False(_app.HasExited);
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+        }
+    }
+
     /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
     /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
     /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
@@ -619,6 +649,16 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             foreach (var id in Tabs)
                 if (window.FindFirstDescendant(cf => cf.ByAutomationId(id)) is { IsOffscreen: false } tab)
                     Assert.True(tab.BoundingRectangle.Bottom <= switchTop + 1, $"{id} ends at {tab.BoundingRectangle.Bottom}, the switch starts at {switchTop}");
+            // Review D-01, R-03, F-11: while files are worked on (the lock a cleaning holds), the update is refused and
+            // the offer stays; nothing is downloaded.
+            var lockPath = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.lock");
+            Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
+            using (new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
+            {
+                Find(window, "BannerYes").AsButton().Invoke();
+                WaitUntil(() => Find(window, "BannerText").Name.StartsWith("Cetox is removing, holding or restoring files", StringComparison.Ordinal), 10);
+                Assert.Equal("Update and restart", Find(window, "BannerYes").Name);
+            }
             var problems = Scan(_app.ProcessId, $"banner {theme}").ToList();
             foreach (var p in problems) output.WriteLine(p);
             Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
@@ -1233,13 +1273,25 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Axe errors on the window. A list that refreshes itself (Running apps) can be caught half rebuilt, which
+    /// Axe reports as an element in a passing state; so when errors are found the scan runs again after a moment and
+    /// only errors found both times count. A real error is there both times.</summary>
     private static IEnumerable<string> Scan(int processId, string page)
+    {
+        var first = ScanOnce(processId, page);
+        if (first.Count == 0) return first;
+        Thread.Sleep(1500);
+        var second = ScanOnce(processId, page).ToHashSet(StringComparer.Ordinal);
+        return first.Where(second.Contains).ToList();
+    }
+
+    private static List<string> ScanOnce(int processId, string page)
     {
         var config = Config.Builder.ForProcessId(processId).Build();
         var scanner = ScannerFactory.CreateScanner(config);
         var result = scanner.Scan(null);
-        foreach (var window in result.WindowScanOutputs)
-            foreach (var e in window.Errors)
-                yield return $"{page}: {e.Rule?.Description} — {e.Element?.Properties?.GetValueOrDefault("ControlType")} \"{e.Element?.Properties?.GetValueOrDefault("Name")}\"";
+        return result.WindowScanOutputs.SelectMany(w => w.Errors)
+            .Select(e => $"{page}: {e.Rule?.Description} — {e.Element?.Properties?.GetValueOrDefault("ControlType")} \"{e.Element?.Properties?.GetValueOrDefault("Name")}\"")
+            .ToList();
     }
 }

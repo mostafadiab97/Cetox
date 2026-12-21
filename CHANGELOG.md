@@ -2,6 +2,47 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.12.0 — Honest words, held files always in sight (review groups 2 and 3)
+
+The owner's test of 0.11.0 passed 8 of 8 steps (copied folder: N = 248 files); his note: the Clean up bar should not be
+see-through. Then the whole-project review of 0.11.0 (99 findings, `docs/reviews/2026-12-21-project-review.md`) and
+the owner's answers Q55–Q58 (D-059 to D-062): versions stay 0.x until every point is closed, in the order of the
+close-out plan (`docs/reviews/2026-12-21-closeout-plan.md`). 0.12.0 closes its groups 2 and 3 and item 52.
+
+**Honesty (D-059: words promise only what exists):**
+- Clean up: a place that holds something but has no tick box says why on its row (Recycle Bin, old downloads,
+  OneDrive, "Check first" caches, hibernation file, Windows.old) and offers Windows' own way where there is one
+  (Open the Recycle Bin, Open Downloads, Storage settings) (F-01).
+- Overview no longer says that turning off startup apps or removing caches "comes later" (F-02).
+- Reviews of Windows' own files, program leftovers and old drivers show only the one way that applies, with its
+  reason; no empty or stale choice (F-03, U-01).
+- The error message no longer claims "Cetox changed nothing" (F-08); About says exactly when Cetox goes online
+  (F-14); README for users (F-04); TESTING, SECURITY and the diagnostic note brought up to date (F-18, X-02).
+- The holding-area sentence names the drives that really get space (D-14).
+
+**Held files always in sight:**
+- After an uninstall and a new install, held batches are found again from the checked copy of their list beside the
+  files (D-061, R-01).
+- Batches on a drive that cannot be reached are named, never "nothing is held" (D-02).
+- "Show files" per batch, "Restore selected"; removing for good opens the list first; the expired card names each
+  batch (D-03).
+- Your files from an encrypted drive bound for an unencrypted holding drive: a warning, and the Recycle Bin
+  pre-selected (D-060, D-04).
+- A failed check at start, items left in a holding folder, batches found again and old drivers whose outcome is
+  unknown appear in Show log; "list not saved" after a restore or removal is said (D-06). Old drivers get a closing
+  log line with each package's outcome (D-07).
+
+**Reliability:**
+- Update and restart waits while a cleaning, restore or removal runs (in any window) and shows the download's
+  progress (D-01, R-03, F-11).
+- A completely full Windows drive: Cetox gives up the 8 MB it keeps beside its log, writes the line, says so, and
+  names the real cause when the holding list cannot be written (D-05, R-02).
+- One Cetox per account: a second start brings the open window forward; the sign-in check does nothing while a
+  window is open, which keeps the space history (R-08).
+- The Clean up bar is solid in every mode and lines up with the cards (item 52, U-05).
+
+**Helper review:** no blockers; 6 should-fix and 5 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.12.md`).
+
 ## 0.11.0 — Copied folders whole, diagnostic log, small update banner
 
 Owner's feedback on 0.10.0: steps 1, 3, 5, 6, 7, 9 and 10 passed; step 8 could not be tested (no administrator

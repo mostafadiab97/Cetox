@@ -49,7 +49,7 @@ public partial class CleanupPage : UserControl
             set { _ticked = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ticked))); }
         }
 
-        public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}";
+        public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}" + (WhyNoTick.Length == 0 ? "" : " " + WhyNoTick);
 
         public string UntickLabel => Texts.Current.Untick;
         public string UntickName => Texts.Current.UntickName(Name);
@@ -59,6 +59,11 @@ public partial class CleanupPage : UserControl
         public string? ActionLabel { get; init; }
         public string? ActionName { get; init; }
         public Visibility ActionVisibility => ActionLabel is null ? Visibility.Collapsed : Visibility.Visible;
+        public WindowsWay Way { get; init; }
+
+        /// <summary>Why a place that holds something has no tick box (review F-01); empty when it has one.</summary>
+        public string WhyNoTick { get; init; } = "";
+        public Visibility WhyVisibility => WhyNoTick.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -94,6 +99,62 @@ public partial class CleanupPage : UserControl
         }
 
         public Visibility ConfirmVisibility => Confirm ? Visibility.Visible : Visibility.Collapsed;
+
+        // The batch's files (review D-03): listed on demand, each with a tick box for "Restore selected". Removing for
+        // good opens the list first, so nothing goes that the user cannot see listed.
+        private IReadOnlyList<HeldFileRow>? _files;
+        private bool _showFiles;
+
+        public IReadOnlyList<HeldFileRow> Files => _files ??= Batch.Files.OrderBy(f => f.Original, StringComparer.OrdinalIgnoreCase)
+            .Select(f => new HeldFileRow(f, () => Changed(nameof(AnyTicked)))).ToList();
+
+        public bool ShowFiles
+        {
+            get => _showFiles;
+            set
+            {
+                _showFiles = value;
+                Changed(nameof(Files));
+                Changed(nameof(FilesVisibility));
+                Changed(nameof(FilesText));
+                Changed(nameof(FilesName)); // the button's spoken name follows its words (review 0.12, 5)
+            }
+        }
+
+        public Visibility FilesVisibility => ShowFiles ? Visibility.Visible : Visibility.Collapsed;
+        public string FilesText => ShowFiles ? Texts.Current.HideFiles : Texts.Current.ShowFiles;
+        public string FilesName => $"{FilesText}: {Line}";
+        public string FilesListName => Texts.Current.FilesOfBatch(Line);
+        public bool AnyTicked => _files?.Any(f => f.Ticked) == true;
+        public string RestoreSelectedText => Texts.Current.RestoreSelected;
+        public string RestoreSelectedName => $"{Texts.Current.RestoreSelected}: {Line}";
+
+        private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public override string ToString() => Line;
+    }
+
+    /// <summary>One held file in a batch's list (review D-03).</summary>
+    public sealed class HeldFileRow(HeldEntry entry, Action changed) : INotifyPropertyChanged
+    {
+        private bool _ticked;
+
+        public HeldEntry Entry { get; } = entry;
+        public string Line => $"{SizeFormat.Bytes(Entry.Size),10}   {Entry.Original}";
+        public string TickName => Texts.Current.ChooseHeldFile(Entry.Original);
+
+        public bool Ticked
+        {
+            get => _ticked;
+            set
+            {
+                _ticked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ticked)));
+                changed();
+            }
+        }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -281,13 +342,18 @@ public partial class CleanupPage : UserControl
             detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
-        var windowsOld = i.Location.Id == "windows-old" && !i.IsEmpty;
+        // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
+        // (review F-01, D-059).
+        var why = !canTick && !i.IsEmpty && !i.NotReadable && CleanupWays.WhyNot(i.Location) is { } key ? t.NoTickWhy(key) : "";
+        var way = why.Length > 0 ? CleanupWays.Way(i.Location) : WindowsWay.None;
         var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
             (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
         {
             Ticked = canTick && ticked.Contains(i.Location.Id),
-            ActionLabel = windowsOld ? t.OpenStorageSettings : null,
-            ActionName = windowsOld ? t.OpenStorageName : null,
+            ActionLabel = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageSettings : t.WindowsWayButton(way),
+            ActionName = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageName : t.WindowsWayName(way, words.Name),
+            Way = way,
+            WhyNoTick = why,
         };
         _rows.Add(row);
         return row;
@@ -399,7 +465,8 @@ public partial class CleanupPage : UserControl
         var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
         if (mine != _review) return;
-        _preselect = WayChooser.Preselect(drives, _windowsDrive, bytes, recycleFits);
+        _drives = drives;
+        _preselect = WayChooser.Preselect(drives, _windowsDrive, bytes, recycleFits, everything);
         var holdDrives = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= WayChooser.Margin).OrderByDescending(d => d.Free).Select(d => d.Name).ToList();
 
         _filling = true;
@@ -407,6 +474,7 @@ public partial class CleanupPage : UserControl
         foreach (var d in holdDrives) DriveChoice.Items.Add(d);
         DriveChoice.SelectedItem = _preselect.HoldingDrive ?? holdDrives.FirstOrDefault();
         DriveRow.Visibility = holdDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        ShowWays(holding: true, recycle: true, permanent: true);
         WayHolding.IsEnabled = holdDrives.Count > 0;
         WayRecycle.IsEnabled = recycleFits;
         WayRecycleText.Text = recycleFits ? t.WayRecycle : t.WayRecycleNone;
@@ -415,11 +483,12 @@ public partial class CleanupPage : UserControl
             PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
             PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(bytes)),
             PreselectWhy.NothingFits => t.WhyNothingFits,
+            PreselectWhy.EncryptedSource => t.WhyEncryptedSource(_preselect.HoldingDrive ?? ""),
             _ => "",
         };
         WhyText.Visibility = WhyText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         var remembered = App.State.Settings.Load().RemoveWay;
-        var way = remembered switch
+        var way = _preselect.Why == PreselectWhy.EncryptedSource ? RemoveWay.RecycleBin : remembered switch // D-060 before a remembered choice
         {
             "holding" when holdDrives.Count > 0 => RemoveWay.HoldingArea,
             "recycle" when recycleFits => RemoveWay.RecycleBin,
@@ -562,20 +631,34 @@ public partial class CleanupPage : UserControl
         _choices = rows.Where(r => r.Choosable).ToList();
         ReviewList.ItemsSource = rows;
         _filling = true;
-        WayHolding.IsEnabled = false;
         WayHolding.IsChecked = false;
         // Leftovers go only to the Recycle Bin, so it must have room (review 0.9, 3); the helper checks again.
         var binFits = !_adminLeftovers || files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
             .All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size)));
+        // Each kind has exactly one way (AdminProtocol.Check): only that one is shown, with the sentence why (review
+        // F-03, U-01), so nothing looks pre-selected and no choice is shown without words or with a stale reason.
+        ShowWays(holding: false, recycle: _adminLeftovers, permanent: !_adminLeftovers);
+        WayRecycleText.Text = binFits ? t.WayRecycle : t.WayRecycleNone;
         WayRecycle.IsEnabled = _adminLeftovers && binFits;
         WayPermanent.IsEnabled = !_adminLeftovers;
         WayRecycle.IsChecked = _adminLeftovers && binFits;
-        WayPermanent.IsChecked = !_adminLeftovers; // the only way for each kind (AdminProtocol.Check)
+        WayPermanent.IsChecked = !_adminLeftovers; // the only way there is, said in WhyText
         WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
         Recompute();
+    }
+
+    /// <summary>Only the ways that apply are shown (review F-03, U-01); the drive choice and "remember" belong to the
+    /// normal review only.</summary>
+    private void ShowWays(bool holding, bool recycle, bool permanent)
+    {
+        WayHolding.Visibility = holding ? Visibility.Visible : Visibility.Collapsed;
+        WayRecycle.Visibility = recycle ? Visibility.Visible : Visibility.Collapsed;
+        WayPermanent.Visibility = permanent ? Visibility.Visible : Visibility.Collapsed;
+        RememberWay.Visibility = holding && recycle && permanent ? Visibility.Visible : Visibility.Collapsed;
+        if (!holding) DriveRow.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>Old drivers: Windows' driver store can be read without rights; each package gets its own tick box.</summary>
@@ -607,7 +690,7 @@ public partial class CleanupPage : UserControl
         _choices = rows.Where(r => r.Choosable).ToList();
         ReviewList.ItemsSource = rows;
         _filling = true;
-        WayHolding.IsEnabled = WayRecycle.IsEnabled = false;
+        ShowWays(holding: false, recycle: false, permanent: true); // Windows' own call is the only way (review F-03, U-01)
         WayHolding.IsChecked = WayRecycle.IsChecked = false;
         WayPermanent.IsEnabled = true;
         WayPermanent.IsChecked = true;
@@ -661,10 +744,24 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    /// <summary>Windows.old (Q47 A): Windows' own Storage page, where "Temporary files" removes it.</summary>
+    /// <summary>Windows' own way for a place Cetox does not remove (Q47 A, review F-01): Storage settings, the Recycle
+    /// Bin, or the Downloads folder (opened by Explorer with its full path, never a bare name, review X-06).</summary>
     private void OnRowAction(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true })?.Dispose(); }
+        if ((sender as FrameworkElement)?.DataContext is not Row row) return;
+        try
+        {
+            var start = row.Way switch
+            {
+                WindowsWay.RecycleBin => new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true },
+                WindowsWay.Downloads => new ProcessStartInfo(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+                {
+                    ArgumentList = { System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") },
+                },
+                _ => new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true },
+            };
+            Process.Start(start)?.Dispose();
+        }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
@@ -785,10 +882,16 @@ public partial class CleanupPage : UserControl
 
     private string? HoldDrive => DriveChoice.SelectedItem as string;
 
+    private IReadOnlyList<DriveSpace> _drives = [];
+
     private void UpdateHoldingText()
     {
         var t = Texts.Current;
-        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, _windowsDrive, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays) : t.WayHoldingNone;
+        // The drives that really get space: those of the planned files, but not the holding drive itself (review D-14).
+        var freed = HoldDrive is { } h ? string.Join(", ", _planned.Select(f => f.Path[..2].ToUpperInvariant()).Distinct()
+            .Where(x => !string.Equals(x, h.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)) : "";
+        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, freed, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays)
+            + (WayChooser.LeavesEncryption(_drives, _planned, d) ? " " + t.HoldingNotEncrypted(d) : "") : t.WayHoldingNone; // D-060
         UpdateAct();
     }
 
@@ -899,7 +1002,7 @@ public partial class CleanupPage : UserControl
         var gate = ActionLock.TryTake(); // one Cetox window at a time works on files (review 0.5, 8)
         if (gate is null)
         {
-            ReviewSummary.Text = t.OtherWindowWorking;
+            ReviewSummary.Text = App.State.UpdateDownloading ? t.UpdateInProgress : t.OtherWindowWorking;
             return;
         }
         if (_adminReview)
@@ -935,7 +1038,12 @@ public partial class CleanupPage : UserControl
                     var holding = App.State.Holding;
                     // The account's holding folder stays pinned (cannot be renamed or swapped) for the whole batch (second review, 3).
                     using var pin = drive is null ? null : holding.Start(plan);
-                    if (drive is not null && pin is null) { notStarted = t.NotStartedHolding(drive); return null; }
+                    if (drive is not null && pin is null)
+                    {
+                        // Name the real cause: the list on this PC's own drive, or the holding drive (review D-05).
+                        notStarted = holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
+                        return null;
+                    }
                     var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
@@ -944,6 +1052,8 @@ public partial class CleanupPage : UserControl
                         extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
                         App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
                     }
+                    if (LogReserve.TakeUsed()) extra.Add(t.ReserveUsed); // the drive was full; said, then made again later
+                    LogReserve.Make();
                     return r;
                 });
             }
@@ -1051,7 +1161,7 @@ public partial class CleanupPage : UserControl
         using var gate = ActionLock.TryTake();
         if (gate is null)
         {
-            say(Texts.Current.OtherWindowWorking);
+            say(App.State.UpdateDownloading ? Texts.Current.UpdateInProgress : Texts.Current.OtherWindowWorking);
             return null;
         }
         var progress = new Progress<int>(report); // on the window's thread: see above
@@ -1172,13 +1282,38 @@ public partial class CleanupPage : UserControl
     private async Task ShowHoldingAsync()
     {
         var t = Texts.Current;
-        var (batches, expired) = await Task.Run(() => { var all = App.State.Holding.Batches(); return (all, App.State.ExpiredHeld(all)); });
+        var (batches, expired, away) = await Task.Run(() =>
+        {
+            var all = App.State.Holding.Batches();
+            return (all, App.State.ExpiredHeld(all), App.State.Holding.Unreachable());
+        });
         HeldList.ItemsSource = batches.Select(b => new HeldRow(b, t.HoldingBatchLine(b.Made, b.Drive, b.Files.Count, SizeFormat.Bytes(b.Bytes)))).ToList();
         HeldList.Visibility = batches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        HoldingEmpty.Visibility = batches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        HoldingEmpty.Visibility = batches.Count == 0 && away.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Never "nothing is held" while batches wait on a drive that cannot be reached (review D-02); batches found
+        // again after a reinstall (D-061) and a recovery that failed (review D-06) are said here too.
+        var notes = new List<string>();
+        var missing = away.Where(a => !a.DriveThere).ToList();
+        var gone = away.Where(a => a.DriveThere).ToList();
+        if (missing.Count > 0) notes.Add(t.HoldingUnreachable(missing.Count, string.Join(", ", missing.Select(a => a.Batch.Drive).Distinct(StringComparer.OrdinalIgnoreCase))));
+        if (gone.Count > 0) notes.Add(t.HoldingFolderGone(gone.Count, string.Join(", ", gone.Select(a => a.Batch.Drive).Distinct(StringComparer.OrdinalIgnoreCase))));
+        _gone = gone.Select(a => a.Batch).ToList();
+        HoldingForget.Content = t.ForgetBatches;
+        HoldingForget.Visibility = gone.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (App.State.FoundAgain > 0)
+        {
+            notes.Add(t.HoldingFoundAgain(App.State.FoundAgain));
+            App.State.FoundAgain = 0; // shown once
+        }
+        if (App.State.RecoveryProblem is { } problem) notes.Add(t.RecoveryFailedNote(problem));
+        HoldingNotice.Text = string.Join(Environment.NewLine, notes);
+        HoldingNotice.Visibility = notes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ConflictRow.Visibility = batches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _expired = expired;
-        ExpiredText.Text = expired.Count == 0 ? "" : t.ExpiredCard(expired.Count, SizeFormat.Bytes(expired.Sum(b => b.Bytes)), App.State.HoldingDays);
+        // The card names each batch it would remove (review D-03); "Show files" on that batch lists its files.
+        ExpiredText.Text = expired.Count == 0 ? "" : t.ExpiredCard(expired.Count, SizeFormat.Bytes(expired.Sum(b => b.Bytes)), App.State.HoldingDays)
+            + Environment.NewLine + t.ExpiredListHeading + Environment.NewLine
+            + string.Join(Environment.NewLine, expired.Select(b => "   " + t.HoldingBatchLine(b.Made, b.Drive, b.Files.Count, SizeFormat.Bytes(b.Bytes))));
         ExpiredCard.Visibility = expired.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (App.State.Reconciled is { Count: > 0 } found)
         {
@@ -1191,6 +1326,30 @@ public partial class CleanupPage : UserControl
     }
 
     private IReadOnlyList<HoldingManifest> _expired = [];
+    private IReadOnlyList<HoldingManifest> _gone = [];
+
+    /// <summary>After a restore or removal (review 0.12, 7): the reserve given up for its log lines is said, and made again.</summary>
+    private static string ReserveNote()
+    {
+        var used = LogReserve.TakeUsed();
+        _ = Task.Run(() => LogReserve.Make());
+        return used ? " " + Texts.Current.ReserveUsed : "";
+    }
+
+    /// <summary>"Forget these batches" (review 0.12, 3): only Cetox's lists of batches it can no longer reach go.</summary>
+    private async void OnForgetBatches(object sender, RoutedEventArgs e)
+    {
+        var listed = _gone;
+        if (listed.Count == 0) return;
+        HoldingForget.IsEnabled = false;
+        try
+        {
+            var forgotten = await Task.Run(() => listed.Count(b => App.State.Holding.Forget(b)));
+            HoldingResult.Text = Texts.Current.BatchesForgotten(forgotten, listed.Count);
+        }
+        finally { HoldingForget.IsEnabled = true; }
+        App.State.NotifyHolding();
+    }
 
     private async void OnExpiredRemove(object sender, RoutedEventArgs e)
     {
@@ -1202,7 +1361,7 @@ public partial class CleanupPage : UserControl
         try { removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say); }
         finally { ExpiredRemove.IsEnabled = true; } // also after an error (short review 0.5.1)
         if (removed is null) return;
-        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
@@ -1220,13 +1379,36 @@ public partial class CleanupPage : UserControl
         try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
-        HoldingResult.Text = Said(back, Texts.Current.RestoredResult);
+        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
     private void OnRemoveHeld(object sender, RoutedEventArgs e)
     {
-        if (RowOf(sender) is { } row) row.Confirm = true;
+        if (RowOf(sender) is not { } row) return;
+        row.ShowFiles = true; // the last step lists what goes (review D-03)
+        row.Confirm = true;
+    }
+
+    private void OnHeldFiles(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is { } row) row.ShowFiles = !row.ShowFiles;
+    }
+
+    /// <summary>Only the ticked files of one batch come back (review D-03); the rest stay held.</summary>
+    private async void OnRestoreSelected(object sender, RoutedEventArgs e)
+    {
+        if (RowOf(sender) is not { } row) return;
+        var only = row.Files.Where(f => f.Ticked).Select(f => f.Entry.Original).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (only.Count == 0) return;
+        var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
+        HeldList.IsEnabled = false;
+        IReadOnlyList<FileResult>? back;
+        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, only, progress), Working(only.Count), say => HoldingResult.Text = say); }
+        finally { HeldList.IsEnabled = true; }
+        if (back is null) return;
+        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
+        App.State.NotifyHolding();
     }
 
     private void OnRemoveHeldNo(object sender, RoutedEventArgs e)
@@ -1242,7 +1424,7 @@ public partial class CleanupPage : UserControl
         try { removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (removed is null) return;
-        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult);
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
@@ -1278,8 +1460,15 @@ public partial class CleanupPage : UserControl
     {
         var lines = ActionLogFormat.Parse(App.State.ActionLog.ReadAll());
         var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
-        var shown = lines.Where(l => l.Type is "finished" or "reconciled" or "startup-off" or "startup-on").Reverse().Take(200).Select(l =>
+        // Notes that tell of something the user should know (review D-06, D-07): a recovery that failed, files left in a
+        // holding folder, batches found again, a Recycle Bin that took fewer items, old drivers whose outcome is unknown.
+        var closed = lines.Where(l => l.Type == "reconciled").Select(l => l.Batch).ToHashSet(StringComparer.Ordinal);
+        var shown = lines.Where(l => l.Type is "finished" or "reconciled" or "startup-off" or "startup-on"
+                || ActionLogFormat.ShownNotes.Contains(l.Type) && !(l.Type == OldDrivers.Intention && closed.Contains(l.Batch)))
+            .Reverse().Take(200).Select(l =>
         {
+            if (ActionLogFormat.ShownNotes.Contains(l.Type))
+                return t.NoteLogLine(l.Time, l.Type, (l.Files ?? []).Select(f => f.Path).ToList());
             if (l.Type is "startup-off" or "startup-on") // startup apps turned off or on (FR-14): names only, no paths
             {
                 var names = (l.Files ?? []).Select(f => f.Path).ToList();

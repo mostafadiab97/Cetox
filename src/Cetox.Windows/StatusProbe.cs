@@ -67,30 +67,8 @@ public static class StatusProbe
         return key?.GetValue("UEFISecureBootEnabled") is int on ? on == 1 : null;
     }
 
-    /// <summary>BitLocker state as Explorer shows it (shell property; the WMI class needs admin rights).</summary>
-    private static OnOff BitLocker(string drive)
-    {
-        try
-        {
-            var type = Type.GetTypeFromProgID("Shell.Application");
-            if (type is null) return OnOff.Unknown;
-            dynamic shell = Activator.CreateInstance(type)!;
-            try
-            {
-                var item = shell.NameSpace(17).ParseName(drive + "\\"); // 17 = This PC
-                object? value = item?.ExtendedProperty("System.Volume.BitLockerProtection");
-                return value is int v ? v switch { 1 or 3 => OnOff.On, 2 => OnOff.Off, _ => OnOff.Unknown } : OnOff.Unknown;
-            }
-            finally
-            {
-                Marshal.FinalReleaseComObject(shell);
-            }
-        }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
-        {
-            return OnOff.Unknown;
-        }
-    }
+    /// <summary>BitLocker state as Explorer shows it (<see cref="Encryption.BitLocker"/>).</summary>
+    public static OnOff BitLocker(string drive) => Encryption.BitLocker(drive);
 
     /// <summary>Antivirus products as Windows Security Center knows them (not present on Windows Server).</summary>
     private static IReadOnlyList<AntivirusFacts> Antivirus()

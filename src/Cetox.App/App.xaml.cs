@@ -10,6 +10,9 @@ namespace Cetox.App;
 
 public partial class App : Application
 {
+    /// <summary>One window per account (review R-08); held until Cetox ends.</summary>
+    private static SingleInstance _instance = null!;
+
     public static AppState State { get; } = new();
 
     /// <summary>The colour mode in use: Light, Dark or HighContrast (<see cref="ThemeRule"/>).</summary>
@@ -106,7 +109,20 @@ public partial class App : Application
         }
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
         if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
-        if (Array.IndexOf(args, "--watch") >= 0)
+        // One Cetox window per account (review R-08). A later start hands over to the first and ends; "--watch" with a
+        // window open only notes the free space. A Cetox that is just closing (a restart) is waited for briefly.
+        var watching = Array.IndexOf(args, "--watch") >= 0;
+        var uiTest = Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"; // tests start Cetox right after closing it
+        // A closing Cetox lets go when its window closes, so half a second is enough to wait for a restart (review 0.12, 10).
+        _instance = SingleInstance.Take(TimeSpan.FromMilliseconds(watching ? 0 : uiTest ? 20_000 : 500));
+        if (!_instance.First)
+        {
+            // "--watch" with a window open does nothing: the open window keeps the space history (one writer).
+            if (!watching) _instance.HandOver(scan >= 0 && scan + 1 < args.Length ? Path.GetFullPath(args[scan + 1]) : null);
+            Shutdown(0);
+            return;
+        }
+        if (watching)
         {
             var drives = WindowsProbe.ReadDrives();
             State.RecordDrives(drives);
@@ -125,6 +141,13 @@ public partial class App : Application
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
+        main.Closed += (_, _) => _instance.Dispose(); // the next Cetox may start at once, even while this one ends
+        _instance.Listen(folder => _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+            main.Activate();
+            if (folder is not null) main.OpenSpaceAndScan(folder);
+        }));
         if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
         // UI tests only (gated like the sandbox): the pointer rule checked inside Cetox, then Cetox ends.
         var pointer = Array.IndexOf(args, "--pointer-check");
@@ -133,7 +156,11 @@ public partial class App : Application
             await PointerCheck.RunAsync(main, Path.GetFullPath(args[pointer + 1]));
             return;
         }
-        if (!ExamplePc.Active) await RecoverAsync(); // the Example PC never touches the real holding area (review 0.10, 2)
+        if (!ExamplePc.Active)
+        {
+            _ = Task.Run(() => LogReserve.Make()); // room for the log on a full drive later (review D-05)
+            await RecoverAsync();
+        } // the Example PC never touches the real holding area (review 0.10, 2)
     }
 
     /// <summary>
@@ -149,19 +176,20 @@ public partial class App : Application
         try
         {
             State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
-            if (State.Reconciled.Count > 0) State.NotifyHolding();
+            // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
+            State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);
+            if (State.Reconciled.Count > 0 || State.FoundAgain > 0) State.NotifyHolding();
         }
         catch (Exception ex)
         {
+            // Never only in the file (review D-06): the Clean up page says so too.
+            State.RecoveryProblem = ex.Message;
+            Cetox.Core.Diagnostics.Diag.Problem("recovery", "failed at start", ex);
             State.ActionLog.Append(Cetox.Core.Actions.ActionLogFormat.Note("recovery-failed", "-", DateTimeOffset.Now, [ex.GetType().Name + ": " + ex.Message]));
+            State.NotifyHolding();
         }
     }
 
-    /// <summary>
-    /// "--example-pc" (website pictures, D-055, inbox 35): the pages show the invented Example PC instead of this PC.
-    /// A hidden test switch, like "--theme": in no menu and no user document, and only with CETOX_UI_TEST=1 like the
-    /// sandbox. In this mode nothing can be changed (no action log line is ever written, so no action runs).
-    /// </summary>
     /// <summary>"--test-update version notes-file", only with CETOX_UI_TEST=1: the update banner with a made-up offer.</summary>
     private static void UseTestOffer(string[] args)
     {
@@ -173,6 +201,11 @@ public partial class App : Application
         Cetox.App.MainWindow.TestOffer = new UpdateCheck(UpdateState.Available, args[i + 1], Notes: Cetox.Core.Updates.UpdateRules.NotesForBanner(notes));
     }
 
+    /// <summary>
+    /// "--example-pc" (website pictures, D-055, inbox 35): the pages show the invented Example PC instead of this PC.
+    /// A hidden test switch, like "--theme": in no menu and no user document, and only with CETOX_UI_TEST=1 like the
+    /// sandbox. In this mode nothing can be changed (no action log line is ever written, so no action runs).
+    /// </summary>
     private static void UseExamplePc(string[] args)
     {
         if (!args.Contains("--example-pc") || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;

@@ -14,9 +14,13 @@ namespace Cetox.Windows;
 /// and administrators can open it. Before every use Cetox checks that it is not a link and is owned by this account
 /// (or by the administrators or the system), so another account cannot plant or read anything there.</item>
 /// <item>Cetox's own list of each batch, with a fingerprint (SHA-256) of every held file, is kept in the user's private
-/// app folder (%LOCALAPPDATA%\Cetox\holding). That list is the only one Cetox trusts. The "manifest.json" next to the
-/// held files is a copy for people and is never read. Held places are always worked out again from the batch folder
-/// and the original path; a file is put back only if its fingerprint matches.</item>
+/// app folder (%LOCALAPPDATA%\Cetox\holding). That list is the one Cetox works from. The "manifest.json" next to the
+/// held files is a copy of it (D-061, review R-01): read only by <see cref="FindAgain"/> when a batch has no list here
+/// (Cetox was uninstalled and installed again), and then only after checks that catch a damaged or stale copy. The copy
+/// lies in the user's own folder, so a program running as the user could change it, as it could change the user's own
+/// files; restoring from it still never overwrites a file and never runs with more than the user's rights. Held places
+/// are always worked out again from the batch folder and the original path; a file is put back only if its
+/// fingerprint matches.</item>
 /// <item>Restoring moves each file back with the same copy-check-delete as holding; removing deletes Cetox's own held
 /// copies. Both write their log line first and do nothing without it. Nothing here runs without the user's click,
 /// except setting things right after a crash at start.</item>
@@ -206,11 +210,18 @@ public sealed class HoldingStore
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
     {
+        ListNotWritten = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
-        return m.Problem() is null && Write(m);
+        if (m.Problem() is not null) return false;
+        ListNotWritten = !Write(m);
+        return !ListNotWritten;
     }
+
+    /// <summary>The last <see cref="Begin"/> failed because the list could not be written on this PC (its own drive
+    /// full, for example), not because of the holding drive: the message names the real cause (review D-05).</summary>
+    public bool ListNotWritten { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
     /// held nothing is removed. False: the list could not be saved (the user is told; the next start sets it right).</summary>
@@ -232,6 +243,101 @@ public sealed class HoldingStore
     /// whose drive letter changed is found on its new drive.</summary>
     public IReadOnlyList<HoldingManifest> Batches() => ExamplePc.Active ? [] : // the Example PC shows no real batches
         Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>().OrderBy(m => m.Made).ToList();
+
+    /// <summary>A held batch Cetox cannot reach now. <see cref="DriveThere"/>: false when its drive is missing (locked,
+    /// unplugged, failed); true when the drive is there but the batch's folder is gone or no longer safe to use.</summary>
+    public sealed record AwayBatch(HoldingManifest Batch, bool DriveThere);
+
+    /// <summary>Held batches Cetox cannot reach now, so the page says so instead of "nothing is held" (review D-02), and
+    /// says which of the two it is (review 0.12, 3).</summary>
+    public IReadOnlyList<AwayBatch> Unreachable() => ExamplePc.Active ? [] :
+        Lists().Where(m => m.State == HoldingManifest.Held && Locate(m) is null).OrderBy(m => m.Made)
+            .Select(m => new AwayBatch(m, DriveIsThere(m.Drive))).ToList();
+
+    private static bool DriveIsThere(string drive)
+    {
+        try { return new DriveInfo(drive.TrimEnd('\\') + "\\").IsReady; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+    }
+
+    /// <summary>
+    /// The user's "Forget" for a batch whose drive is there but whose folder is gone or no longer safe (review 0.12, 3):
+    /// only Cetox's own list goes, written to the action log first; nothing on any drive is touched. A batch on a
+    /// missing drive is never forgotten this way (it may come back).
+    /// </summary>
+    public bool Forget(HoldingManifest m)
+    {
+        if (!DriveIsThere(m.Drive) || Locate(m) is not null) return false;
+        if (!_log.Append(ActionLogFormat.Note("forgotten", m.BatchId, _clock(), m.Files.Select(f => f.Original)))) return false;
+        try { File.Delete(IndexPath(m.BatchId)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diag.Problem("holding", $"{m.BatchId}: could not forget", ex);
+            return false;
+        }
+        Diag.Info("holding", $"{m.BatchId}: forgotten by the user ({m.Files.Count} files no longer reachable)");
+        return true;
+    }
+
+    /// <summary>The list was saved after the last <see cref="Restore"/> or <see cref="Remove"/> (review D-06): false means
+    /// the batch may still show files that were already put back or removed, and the page says so.</summary>
+    public bool ListSaved { get; private set; } = true;
+
+    /// <summary>
+    /// D-061 (review R-01): batches held by this account that have no list in Cetox's own folder (Cetox was uninstalled,
+    /// which removes that folder, and installed again) are found again from the copy beside the held files. Checked
+    /// before use, against a damaged or stale copy: only in this account's own private holding folder (owned by the
+    /// account, not open to others, not a link); the copy must be sound, name the folder it is in, be a finished batch
+    /// and carry a fingerprint for every file; held places are worked out again from the folder, never taken from the
+    /// copy; only files that are really there with their listed size are taken. A restore then still checks each
+    /// file's fingerprint. Under the action lock at start. Each batch found is written to the action log.
+    /// </summary>
+    public IReadOnlyList<HoldingManifest> FindAgain()
+    {
+        if (ExamplePc.Active) return [];
+        // A batch with any list file here, even a damaged one, is known: the copy never replaces Cetox's own list.
+        bool Known(string id) => File.Exists(IndexPath(id));
+        var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var found = new List<HoldingManifest>();
+        foreach (var d in _holdDrives())
+        {
+            var drive = d.TrimEnd('\\').ToUpperInvariant();
+            if (Check(drive, _sid, create: false) is not null) continue;
+            string[] folders;
+            try { folders = Directory.GetDirectories(UserRoot(drive, _sid)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            foreach (var folder in folders)
+            {
+                var id = Path.GetFileName(folder);
+                if (!HoldingManifest.BatchIdPattern.IsMatch(id) || known.Contains(id) || Known(id) || IsLink(folder)) continue;
+                if (Read(Path.Join(folder, "manifest.json")) is not { } copy || Trusted(copy, drive, id) is not { } m) continue;
+                if (!Write(m)) continue;
+                known.Add(id);
+                found.Add(m);
+                if (!_log.Append(ActionLogFormat.Note("found-again", id, _clock(), [$"{m.Files.Count} files on {drive}"])))
+                    Diag.Problem("holding", $"{id}: found again, but the action log line could not be written"); // review 0.12, 9
+                Diag.Info("holding", $"{id}: found again on {drive} from the copy beside the files ({m.Files.Count} files)");
+            }
+        }
+        return found;
+    }
+
+    private HoldingManifest? Trusted(HoldingManifest copy, string drive, string id)
+    {
+        if (!string.Equals(copy.BatchId, id, StringComparison.Ordinal) || copy.State != HoldingManifest.Held || copy.Problem() is not null) return null;
+        if (copy.Files.Count == 0 || copy.Files.Any(f => f.Sha256 is null)) return null; // every file must be checkable
+        // Only files that are really there with their listed size: a stale copy (files restored or removed later, its
+        // update lost) never brings back what is gone (review 0.12, 4).
+        var files = copy.Files.Select(f => f with { Held = FileActions.HeldPath(drive, _sid, id, f.Original) })
+            .Where(f => HeldThere(f.Held, f.Size)).ToList();
+        return files.Count == 0 ? null : copy with { Drive = drive, Files = files };
+    }
+
+    private static bool HeldThere(string path, long size)
+    {
+        try { return !IsLink(path) && new FileInfo(path) is { Exists: true } info && info.Length == size; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return false; }
+    }
 
     /// <summary>Cetox's own lists that are sound (a damaged one is skipped, never fatal, and left for people to see).</summary>
     private List<HoldingManifest> Lists()
@@ -310,6 +416,7 @@ public sealed class HoldingStore
     /// Works from Cetox's own list of the batch as it is now, never from the copy passed in.</summary>
     public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null)
     {
+        ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
         if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
@@ -362,6 +469,7 @@ public sealed class HoldingStore
     /// A copy that is not there any more is reported as such; a copy that changed is left alone.</summary>
     public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null)
     {
+        ListSaved = true;
         var results = new List<FileResult>();
         foreach (var batch in batches)
         {
@@ -411,8 +519,13 @@ public sealed class HoldingStore
     /// <summary>The batch keeps the files still held; with none left, its list and folder go.</summary>
     private void Keep(HoldingManifest m, List<HeldEntry> stay)
     {
-        if (stay.Count == 0) Drop(m.Drive, m.BatchId);
-        else Write(m with { Files = stay });
+        if (stay.Count == 0)
+        {
+            Drop(m.Drive, m.BatchId);
+            ListSaved &= !File.Exists(IndexPath(m.BatchId));
+        }
+        else ListSaved &= Write(m with { Files = stay });
+        if (!ListSaved) Diag.Problem("holding", $"{m.BatchId}: the holding list could not be saved");
     }
 
     /// <summary>A batch with no file held any more: its list always goes (second review 0.5, finding 2). Its folder goes
@@ -420,6 +533,13 @@ public sealed class HoldingStore
     /// stay where they are and are written to the log, never deleted unseen.</summary>
     private void Drop(string drive, string batchId)
     {
+        // The copy beside the files goes first, so a later reinstall can never bring the batch back (review 0.12, 4).
+        try
+        {
+            var batchFolder = Folder(drive, batchId);
+            if (Directory.Exists(batchFolder) && !IsLink(batchFolder) && !IsLink(UserRoot(drive, _sid))) File.Delete(Path.Join(batchFolder, "manifest.json"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("holding", $"{batchId}: copy of the list not deleted", ex); }
         try { File.Delete(IndexPath(batchId)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var left = new List<string>();
@@ -591,8 +711,13 @@ public sealed class HoldingStore
     private bool Write(HoldingManifest m)
     {
         var json = m.ToJson();
-        var ok = Atomic(IndexPath(m.BatchId), json, tries: 3);
-        if (ok && Check(m.Drive, _sid, create: false) is null) Atomic(Path.Join(Folder(m.Drive, m.BatchId), "manifest.json"), json, tries: 1);
+        // The list lives on the Windows drive: on a full disk the reserve makes room once (review D-05).
+        var ok = Atomic(IndexPath(m.BatchId), json, tries: 3)
+            || (LogReserve.Full(_index) && LogReserve.Release() && Atomic(IndexPath(m.BatchId), json, tries: 1));
+        // The copy beside the files (D-061): what a reinstalled Cetox finds again. Its failure only costs that.
+        if (ok && Check(m.Drive, _sid, create: false) is null
+            && !Atomic(Path.Join(Folder(m.Drive, m.BatchId), "manifest.json"), json, tries: 3))
+            Diag.Problem("holding", $"{m.BatchId}: the copy of the list beside the held files could not be written");
         return ok;
     }
 
@@ -633,23 +758,44 @@ public sealed class ActionLogFile(string path) : IActionLog
     public static ActionLogFile ForCurrentUser() =>
         new(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.log"));
 
+    /// <summary>Where the reserve for a full disk lies (tests give their own; null: beside the real log).</summary>
+    public string? ReservePath { get; init; }
+
     public bool Append(string line)
     {
         // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
         if (ExamplePc.Active) return false;
+        Exception? last = null;
+        return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
+    }
+
+    private bool TryAppend(string line, out Exception? error)
+    {
+        error = null;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
             if (File.Exists(Path) && new FileInfo(Path).Length > Limit && ActionLogFormat.Unfinished(ReadAll()).Count == 0)
                 File.Move(Path, Path + ".1", overwrite: true);
-            using var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read);
+            // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
+            using var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1);
+            var start = stream.Length;
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            stream.Write(bytes);
-            stream.Flush(flushToDisk: true);
+            try
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            catch (IOException)
+            {
+                try { stream.SetLength(start); } catch (IOException) { } // never leave half a line before the next one
+                throw;
+            }
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            error = ex;
             return false;
         }
     }

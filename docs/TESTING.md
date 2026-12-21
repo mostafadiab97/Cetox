@@ -3,6 +3,32 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.12.0 (at most 10 steps)
+
+1. **About** → **Check for updates**. *Expected:* the notes of 0.12.0 are 7 short lines for users. **Update and
+   restart**; then "Version 0.12.0" on **About**, and the About text says Cetox goes online only for the two things
+   you allow.
+2. **Overview**. *Expected:* no card says that something "comes later" or "in a later version".
+3. **Clean up** → **Look**. *Expected:* **Recycle Bin**, **Old downloads** and any **Check first** place each say in
+   one line why they have no tick box; **Open the Recycle Bin** and **Open Downloads** open them in Windows.
+4. Scroll the list under the bar at the bottom, in **Light** and **Dark**. *Expected:* the bar is solid: no text of
+   the list shows through it; its sides line up with the cards.
+5. Tick **Windows temporary files** → **Review**. *Expected:* only "Delete permanently" is shown, with the sentence
+   why; no choice without words. Press **Back**.
+6. Hold a few of your own files (for example from **Big old files**, holding area). In **Held files** press **Show
+   files**. *Expected:* each file listed; tick one → **Restore selected** → only that file is back, the others still
+   held.
+7. If C: is BitLocker-encrypted and D: is not: review some of your files again. *Expected:* a line says D: is not
+   encrypted, and the Recycle Bin is pre-selected. (Skip if not so.)
+8. With files still held: uninstall Cetox (Settings → Apps), install it again from Setup.exe, open **Clean up**.
+   *Expected:* "Cetox found 1 held batch from an earlier installation"; the batch is listed and **Restore** works.
+9. With Cetox open, start it again from the Start menu. *Expected:* the open window comes to the front; no second
+   window.
+10. **Clean up** → **Show log**. *Expected:* the restore of step 6 and the batch found again in step 8 are listed.
+
+Tested automatically only: a completely full Windows drive (the reserve), an update pressed during a cleaning, a
+drive that cannot be reached.
+
 ## Manual test checklist — v0.11.0 (at most 10 steps)
 
 1. **About** → **Check for updates**. *Expected:* under the notes of 0.11.0 you see a few short lines for users (no
@@ -208,5 +234,10 @@ Safe cleaning (7 steps)
 
 ## Where things are
 
-- Cetox is installed in `%LOCALAPPDATA%\Cetox` and keeps its one setting in `%APPDATA%\Cetox\settings.json`.
-  It writes no logs. Remove it with Settings → Apps → Installed apps → Cetox PC → Uninstall.
+- Cetox is installed in `%LOCALAPPDATA%\Cetox`. Its settings are in `%APPDATA%\Cetox\settings.json`.
+- On this PC only, in `%LOCALAPPDATA%\Cetox`: the action log (every file removed, held, restored), the diagnostic
+  log (7 days), the crash log, the space history and the holding lists.
+- Held files are in `<drive>:\Cetox Holding\<account>\<batch>` on the drive you chose, with a copy of their list
+  beside them. Uninstalling Cetox leaves them there; a reinstalled Cetox finds them again (D-061).
+- Remove Cetox with Settings → Apps → Installed apps → Cetox PC → Uninstall. The logs and history in its folder go
+  with it; settings and held files stay.

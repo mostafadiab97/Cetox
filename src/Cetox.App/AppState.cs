@@ -55,6 +55,15 @@ public sealed class AppState
     /// <summary>Batches Cetox stopped in the middle of, worked out at start (shown once on Clean up).</summary>
     public IReadOnlyList<(string Batch, IReadOnlyList<Cetox.Core.Actions.FileResult> Results)> Reconciled { get; set; } = [];
 
+    /// <summary>An update is downloading and holds the action lock (review 0.12, 2): cleaning says that, not "another window".</summary>
+    public bool UpdateDownloading { get; set; }
+
+    /// <summary>Held batches found again at start from the copy beside their files (D-061); shown once.</summary>
+    public int FoundAgain { get; set; }
+
+    /// <summary>Why checking earlier cleanings at start failed (review D-06); null when it worked. Shown until it works.</summary>
+    public string? RecoveryProblem { get; set; }
+
     /// <summary>The last look was stopped before the end (the report says so; review 0.3, 14).</summary>
     public bool CleanupStopped { get; private set; }
 

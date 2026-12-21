@@ -1,7 +1,7 @@
 # Roadmap
 
 Confirmed 2026-12-07 (D-012); rearranged 2026-12-07 at the owner's request (D-017): **every scan and report feature
-comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing on the PC changes until 0.5. 0.5.0 (safe cleaning) built 2026-12-12; 0.6–0.9 shipped together as 0.9.0 (D-046, published 2026-12-14); 0.10.0 (fixes from its test, Clean up bar, PDF report, admin on a standard account) published 2026-12-19; 0.11.0 (copied folders whole, diagnostic log, small update banner) built 2026-12-21; Arabic keeps its later slot. Power mode and background permission per app open Windows' own page (no documented way to change them, L-01; Q51).
+comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing on the PC changes until 0.5. 0.5.0 (safe cleaning) built 2026-12-12; 0.6–0.9 shipped together as 0.9.0 (D-046, published 2026-12-14); 0.10.0 (fixes from its test, Clean up bar, PDF report, admin on a standard account) published 2026-12-19; 0.11.0 (copied folders whole, diagnostic log, small update banner) published 2026-12-21; then the close-out plan (D-062): 0.12.0 to 0.17.0 close every point of the whole-project review, then 1.0.0; 0.12.0 (honesty, held files in sight, reliability) built 2026-12-21; Arabic keeps its later slot. Power mode and background permission per app open Windows' own page (no documented way to change them, L-01; Q51).
 
 | Version | Theme | Contents | Why in this order |
 | --- | --- | --- | --- |

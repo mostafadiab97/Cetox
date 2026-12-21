@@ -17,6 +17,19 @@ public static class OldDrivers
     /// <summary>What the helper did with one package.</summary>
     public sealed record Outcome(string Inf, bool Done, string? Why, bool NeedsRestart);
 
+    /// <summary>The note the helper writes before it calls Windows ("driver-remove", the intention).</summary>
+    public const string Intention = "driver-remove";
+
+    /// <summary>What the in-app log calls the closing line.</summary>
+    public const string ClosingNote = "old drivers";
+
+    /// <summary>The closing log line with every package's outcome (review D-07): "log every deletion" is met by what
+    /// happened, not only by what was meant. Written by the window when the helper's result arrives, under the same
+    /// batch as the intention, so the in-app log shows it.</summary>
+    public static string Closing(string batch, IEnumerable<Outcome> outcomes, DateTimeOffset now) =>
+        ActionLogFormat.Reconciled(batch, outcomes.Select(o => new FileResult(o.Inf, 0, o.Done ? Actions.Outcome.Done : Actions.Outcome.Failed, o.Why)).ToList(),
+            now, ClosingNote);
+
     public static IReadOnlyList<DriverPackage> Candidates(IEnumerable<DriverPackage> packages, IReadOnlyCollection<string> inUse)
     {
         var used = new HashSet<string>(inUse, StringComparer.OrdinalIgnoreCase);

@@ -11,8 +11,8 @@ public interface IUpdateFeed
     /// <summary>Asks whether a version is offered. Never downloads the package.</summary>
     Task<UpdateOffer?> FindAsync();
 
-    /// <summary>Downloads the offered package (checked by its published size and checksum).</summary>
-    Task DownloadAsync(UpdateOffer offer);
+    /// <summary>Downloads the offered package (checked by its published size and checksum), reporting 0-100 per cent.</summary>
+    Task DownloadAsync(UpdateOffer offer, IProgress<int>? progress = null);
 
     /// <summary>Installs the downloaded package and restarts Cetox now.</summary>
     void ApplyAndRestart(UpdateOffer offer);
@@ -25,6 +25,10 @@ public enum InstallRefusal
 
     /// <summary>The offered version is not newer than the running one, and the user has not confirmed it separately.</summary>
     OlderNeedsConfirmation,
+
+    /// <summary>A cleaning, restore or removal is running (this window or another): updating would end it in the middle
+    /// (review D-01, R-03, F-11).</summary>
+    Busy,
 }
 
 /// <summary>
@@ -32,7 +36,9 @@ public enum InstallRefusal
 /// "Update now" (<see cref="InstallAsync"/>), never on quit; a version that is not newer than the running one needs its
 /// own confirmation; the release notes are shown before the click.
 /// </summary>
-public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion)
+/// <param name="takeLock">The action lock that every cleaning, restore and removal holds (null: one is running). Held from
+/// the download until the restart, so no cleaning can start in between; let go if the download fails.</param>
+public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDisposable?>? takeLock = null)
 {
     public UpdateOffer? Offer { get; private set; }
 
@@ -46,12 +52,22 @@ public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion)
     }
 
     /// <summary>Downloads and installs the offer. Null when it went ahead (Cetox restarts); otherwise why not.</summary>
-    public async Task<InstallRefusal?> InstallAsync(bool olderConfirmed)
+    public async Task<InstallRefusal?> InstallAsync(bool olderConfirmed, IProgress<int>? progress = null)
     {
         if (Offer is not { } offer) return InstallRefusal.NothingOffered;
         if (OfferIsNotNewer && !olderConfirmed) return InstallRefusal.OlderNeedsConfirmation;
-        await feed.DownloadAsync(offer).ConfigureAwait(true);
-        feed.ApplyAndRestart(offer);
+        var gate = takeLock is null ? null : takeLock();
+        if (takeLock is not null && gate is null) return InstallRefusal.Busy;
+        try
+        {
+            await feed.DownloadAsync(offer, progress).ConfigureAwait(true);
+            feed.ApplyAndRestart(offer); // Cetox ends here; Windows lets go of the lock with it
+        }
+        catch
+        {
+            gate?.Dispose(); // nothing was installed: cleaning may start again (review 0.12, 1)
+            throw;
+        }
         return null;
     }
 }

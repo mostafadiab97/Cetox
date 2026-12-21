@@ -16,13 +16,23 @@ public sealed class UpdateTests
             return Task.FromResult(offer);
         }
 
-        public Task DownloadAsync(UpdateOffer o)
+        public bool Fail { get; set; }
+
+        public Task DownloadAsync(UpdateOffer o, IProgress<int>? progress = null)
         {
             Calls.Add("download " + o.Version);
-            return Task.CompletedTask;
+            progress?.Report(50);
+            progress?.Report(100);
+            return Fail ? throw new IOException("network gone") : Task.CompletedTask;
         }
 
-        public void ApplyAndRestart(UpdateOffer o) => Calls.Add("apply " + o.Version);
+        public bool FailApply { get; set; }
+
+        public void ApplyAndRestart(UpdateOffer o)
+        {
+            Calls.Add("apply " + o.Version);
+            if (FailApply) throw new InvalidOperationException("no installer");
+        }
     }
 
     [Fact]
@@ -52,6 +62,51 @@ public sealed class UpdateTests
         Assert.Equal(["find"], feed.Calls); // nothing downloaded
         Assert.Null(await flow.InstallAsync(olderConfirmed: true));
         Assert.Contains("apply " + offered, feed.Calls);
+    }
+
+    /// <summary>Review D-01, R-03, F-11: never while a cleaning, restore or removal runs; the lock is held through the
+    /// download and let go when it fails; progress reaches the window.</summary>
+    [Fact]
+    public async Task No_update_while_files_are_being_worked_on_and_progress_is_reported()
+    {
+        var feed = new FakeFeed(new UpdateOffer("0.12.0", null));
+        var held = false;
+        var flow = new UpdateFlow(feed, "0.11.0", () => held ? null : new Gate(() => held = false, () => held = true));
+        await flow.CheckAsync();
+        held = true; // a cleaning holds the lock
+        Assert.Equal(InstallRefusal.Busy, await flow.InstallAsync(olderConfirmed: false));
+        Assert.Equal(["find"], feed.Calls); // nothing downloaded
+        held = false;
+        feed.Fail = true;
+        await Assert.ThrowsAsync<IOException>(() => flow.InstallAsync(olderConfirmed: false));
+        Assert.False(held, "a failed download lets go of the lock");
+        feed.Fail = false;
+        feed.FailApply = true; // installing fails after the download: the lock is let go too (review 0.12, 1)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => flow.InstallAsync(olderConfirmed: false));
+        Assert.False(held, "a failed install lets go of the lock");
+        feed.FailApply = false;
+        var seen = new List<int>();
+        Assert.Null(await flow.InstallAsync(olderConfirmed: false, new SyncProgress(seen.Add)));
+        Assert.Equal([50, 100], seen);
+        Assert.True(held, "held until Cetox restarts");
+    }
+
+    private sealed class Gate : IDisposable
+    {
+        private readonly Action _release;
+
+        public Gate(Action release, Action take)
+        {
+            _release = release;
+            take();
+        }
+
+        public void Dispose() => _release();
+    }
+
+    private sealed class SyncProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
     }
 
     [Fact]
