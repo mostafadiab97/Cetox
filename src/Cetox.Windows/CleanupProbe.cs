@@ -1,3 +1,4 @@
+using Cetox.Core.Diagnostics;
 using System.Runtime.InteropServices;
 using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
@@ -16,6 +17,9 @@ public static class CleanupProbe
 
     /// <summary>Copies smaller than this are not worth the time it takes to compare them.</summary>
     public const long DuplicateMin = 10L << 20;
+
+    /// <summary>A copied folder is offered from this size (one copy), whatever the size of its files (inbox 49).</summary>
+    public const long CopiedFolderMin = 1L << 20;
 
     /// <summary>Leftover folders: at least this big and untouched for this long.</summary>
     public const long LeftoverMin = 100L << 20;
@@ -56,8 +60,10 @@ public static class CleanupProbe
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or COMException)
             {
+                Diag.Problem("look", $"{loc.Id}: not readable", ex);
                 item = new CleanupItem(loc, 0, 0, [], NotReadable: true); // never stop the whole look for one place
             }
+            Diag.Info("look", $"{loc.Id}: {item.Files:N0} files, {item.Bytes:N0} bytes" + (item.NotReadable ? ", not readable" : ""));
             list.Add(item);
             progress?.Report(item);
         }
@@ -163,9 +169,11 @@ public static class CleanupProbe
 
     private static CleanupItem Duplicates(CleanupLocation loc, CancellationToken cancel)
     {
-        var sets = CleanupMeasurer.Duplicates(UserFolders(), DuplicateMin, cancel);
-        return new CleanupItem(loc, sets.Sum(s => s.Extra), sets.Sum(s => s.Paths.Count - 1),
-            sets.Take(20).Select(s => new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count)).ToList());
+        var found = CleanupMeasurer.FindDuplicates(UserFolders(), DuplicateMin, CopiedFolderMin, cancel);
+        var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
+            .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
+            .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();
+        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries);
     }
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)

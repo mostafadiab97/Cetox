@@ -172,6 +172,7 @@ public partial class OverviewPage : UserControl
         catch (Exception ex)
         {
             HeaviestName.Text = t.Unknown;
+            Cetox.Core.Diagnostics.Diag.Problem("overview", "shown to the user", ex);
             HeaviestDetail.Text = t.MeasureFailed(ex.Message);
         }
         try

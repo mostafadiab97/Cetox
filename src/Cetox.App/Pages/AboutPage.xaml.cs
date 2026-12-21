@@ -18,6 +18,9 @@ public partial class AboutPage : UserControl
         System.Windows.Automation.AutomationProperties.SetName(ProductName, t.AboutHeading);
         AboutText.Text = t.AboutText;
         LooksOnly.Text = t.LooksOnly;
+        DiagnosticsHeading.Text = t.DiagnosticsHeading;
+        DiagnosticsNote.Text = t.DiagnosticsNote;
+        CopyDiagnosticsButton.Content = t.CopyDiagnostics;
         Version.Text = t.VersionLine(AppState.AppVersion);
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
@@ -46,6 +49,28 @@ public partial class AboutPage : UserControl
     }
 
     private static readonly int[] DayChoices = [1, 3, 7, 14, 30, 90];
+
+    /// <summary>Copies the diagnostic log with paths, the user and the PC hidden (inbox 50). Nothing leaves the PC
+    /// without this click; the user pastes it where they choose.</summary>
+    private void OnCopyDiagnostics(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var text = AppState.DiagnosticCopy();
+        if (text.Length == 0)
+        {
+            DiagnosticsResult.Text = t.DiagnosticsEmpty;
+            return;
+        }
+        try
+        {
+            Clipboard.SetText($"Cetox {AppState.AppVersion} diagnostic log{Environment.NewLine}{text}");
+            DiagnosticsResult.Text = t.DiagnosticsCopied(text.Split('\n').Length - 1);
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            DiagnosticsResult.Text = t.ClipboardBusy; // never fail silently
+        }
+    }
 
     private void OnHoldingDays(object sender, SelectionChangedEventArgs e)
     {

@@ -82,6 +82,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         Network_check_runs_only_when_asked(window);
         Cleanup_look_finishes_and_changes_nothing(window);
         Overview_follows_a_new_warning_level_at_once(window);
+        Diagnostic_log_is_copied_with_paths_and_names_hidden(window);
     }
 
     /// <summary>0.3.1 fix, now tested (review 0.4, finding 4): a new warning level on About shows on Overview at once,
@@ -497,10 +498,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             File.SetCreationTimeUtc(path, copy ? DateTime.UtcNow : old);
             return path;
         }
+        // "Project" was copied from Downloads into Documents (inbox 49): one copied folder of 3 files. "three.bin" also
+        // has a third copy on the Desktop, so it is a group of its own as well.
+        Put(@"Downloads\Project\a\one.bin", 1, false); Put(@"Documents\Project\a\one.bin", 1, true);
+        Put(@"Downloads\Project\b\deep\two.bin", 2, false); Put(@"Documents\Project\b\deep\two.bin", 2, true);
         var groups = new List<string[]>
         {
-            new[] { Put(@"Downloads\Project\a\one.bin", 1, false), Put(@"Documents\Project\a\one.bin", 1, true) },
-            new[] { Put(@"Downloads\Project\b\deep\two.bin", 2, false), Put(@"Documents\Project\b\deep\two.bin", 2, true) },
+            new[] { Path.Join(sandbox, @"Downloads\Project"), Path.Join(sandbox, @"Documents\Project") },
             new[] { Put(@"Downloads\Project\three.bin", 3, false), Put(@"Documents\Project\three.bin", 3, true), Put(@"Desktop\three.bin", 3, true) },
         };
         var inOneDrive = Put(@"OneDrive\Documents\four.bin", 4, false);
@@ -519,13 +523,17 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Tick(window, "Tick-duplicates");
             Find(window, "CleanupReview").AsButton().Invoke();
             var list = Find(window, "ReviewList");
+            // A copied folder's row reads "…\Project\  (3 files)"; a file's row ends with its path.
+            static bool Names(string? name, string path) => (name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase)
+                || (name ?? "").Contains(path + "\\  (", StringComparison.OrdinalIgnoreCase);
             CheckBox? Box(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
-                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
-            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => (i.Name ?? "").Contains(path, StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(c => Names(c.Name, path))?.AsCheckBox();
+            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => Names((i.Name ?? "").Split(" (never")[0], path));
             Button? Keep(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
                 .FirstOrDefault(b => (b.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsButton();
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -539,6 +547,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                     }
                     Assert.Contains("stays", Item(pressed)!.Name, StringComparison.Ordinal);
                 }
+            // One tick on the copied folder (Documents' copy stays) puts all 3 of its files in the plan.
+            Keep(groups[0][1])?.Invoke();
+            WaitUntil(() => Box(groups[0][0]) is not null, 10);
+            Box(groups[0][0])!.IsChecked = true;
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
+            Box(groups[0][0])!.IsChecked = false;
+            WaitUntil(() => !Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
             // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
             // (The list shows only the rows in view: scroll to its end, where this last group is.)
             if (list.Patterns.Scroll.IsSupported && list.Patterns.Scroll.Pattern.VerticallyScrollable.Value)
@@ -966,6 +981,63 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Owner, 0.1.0 test 5: "Copy report" copied the self-test after a self-test had run.</summary>
+    /// <summary>Inbox 50: About → Copy diagnostic log copies what Cetox did (the look above is in it) with the user
+    /// folder, the user name and the PC name hidden.</summary>
+    private static void Diagnostic_log_is_copied_with_paths_and_names_hidden(Window window)
+    {
+        Find(window, "TabAbout").AsTabItem().Select();
+        Find(window, "CopyDiagnostics").AsButton().Invoke();
+        WaitUntil(() => Find(window, "DiagnosticsResult").Name.StartsWith("Copied", StringComparison.Ordinal), 10);
+        var text = ClipboardText();
+        Assert.Contains(" start: Cetox ", text, StringComparison.Ordinal);
+        Assert.Contains(" look: ", text, StringComparison.Ordinal);
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.DoesNotContain(profile, text, StringComparison.OrdinalIgnoreCase);
+        if (Environment.UserName.Length >= 3) Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+        if (Environment.MachineName.Length >= 3) Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The clipboard's text, read the documented way (OpenClipboard, CF_UNICODETEXT); retried while another
+    /// program holds it.</summary>
+    private static string ClipboardText()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            if (!NativeClipboard.OpenClipboard(IntPtr.Zero)) { Thread.Sleep(100); continue; }
+            try
+            {
+                var handle = NativeClipboard.GetClipboardData(13);
+                if (handle == IntPtr.Zero) return "";
+                var p = NativeClipboard.GlobalLock(handle);
+                try { return System.Runtime.InteropServices.Marshal.PtrToStringUni(p) ?? ""; }
+                finally { NativeClipboard.GlobalUnlock(handle); }
+            }
+            finally { NativeClipboard.CloseClipboard(); }
+        }
+        throw new InvalidOperationException("the clipboard stayed busy");
+    }
+
+    private static class NativeClipboard
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool OpenClipboard(IntPtr owner);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool CloseClipboard();
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr GetClipboardData(uint format);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        public static extern IntPtr GlobalLock(IntPtr memory);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool GlobalUnlock(IntPtr memory);
+    }
+
     private static void Report_and_self_test_are_copied_separately(Window window)
     {
         window.FindFirstDescendant(cf => cf.ByAutomationId("TabReport")).AsTabItem().Select();

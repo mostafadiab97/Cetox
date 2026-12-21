@@ -175,6 +175,7 @@ public partial class MainWindow : Window
     public async Task CheckForUpdateAsync(bool quietWhenNone)
     {
         var check = await App.State.Updater.CheckAsync();
+        Cetox.Core.Diagnostics.Diag.Info("update", $"check: {check.State}" + (check.Version is { } v ? " " + v : ""));
         if (!quietWhenNone || check.State == UpdateState.Available) About.ShowCheckResult(check);
         if (check.State != UpdateState.Available) return;
         var t = Texts.Current;
@@ -210,7 +211,10 @@ public partial class MainWindow : Window
             return;
         }
         if (await App.State.Updater.DownloadAndRestartAsync(olderConfirmed: _bannerOffersOlder) is { } error)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("update", "download or restart: " + error);
             ShowBanner(Texts.Current.UpdateFailed(error), Texts.Current.CheckForUpdates, Texts.Current.Later, firstRun: false);
+        }
     }
 
     private void OnBannerNo(object sender, RoutedEventArgs e)

@@ -45,13 +45,20 @@ public partial class App : Application
         // closes the program silently. Errors of background tasks nobody waited for are marked as seen.
         // An error on a background thread cannot be caught here and ends the program: it is written to crash.log first,
         // and the next start says so (owner's 0.5.0 test, inbox 19).
+        // The diagnostic log (inbox 50): on this PC only; "Copy diagnostic log" on About hides paths and names.
+        Cetox.Core.Diagnostics.Diag.Use(AppState.Diagnostics);
+        Cetox.Core.Diagnostics.Diag.Info("start", $"Cetox {AppState.AppVersion}; options: "
+            + string.Join(' ', e.Args.Where(a => a.StartsWith("--", StringComparison.Ordinal))));
         AppDomain.CurrentDomain.UnhandledException += (_, ev) =>
         {
-            if (ev.ExceptionObject is Exception error) CrashLog.ForCurrentUser().Write(error, AppState.AppVersion, closing: ev.IsTerminating);
+            if (ev.ExceptionObject is not Exception error) return;
+            Cetox.Core.Diagnostics.Diag.Problem("crash", ev.IsTerminating ? "closing" : "background", error);
+            CrashLog.ForCurrentUser().Write(error, AppState.AppVersion, closing: ev.IsTerminating);
         };
         DispatcherUnhandledException += (_, ev) =>
         {
             ev.Handled = true;
+            Cetox.Core.Diagnostics.Diag.Problem("crash", "shown and kept open", ev.Exception);
             CrashLog.ForCurrentUser().Write(ev.Exception, AppState.AppVersion, closing: false);
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         };

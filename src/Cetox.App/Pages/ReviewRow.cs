@@ -17,8 +17,9 @@ public sealed class ReviewRow : INotifyPropertyChanged
     private bool _keeper;
 
     public ReviewRow(string text, PlannedFile? file = null, int? group = null, string? folder = null, bool folderHeader = false, bool keeper = false,
-        bool removable = true, string? whyNot = null)
+        bool removable = true, string? whyNot = null, FolderChoice? copied = null)
     {
+        Copied = copied;
         Removable = removable;
         WhyNot = whyNot;
         Text = text;
@@ -32,6 +33,13 @@ public sealed class ReviewRow : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Text { get; private set; }
+
+    /// <summary>For a copy of a copied folder (inbox 49): the choice of its group. The row's file stands for the whole
+    /// folder; a tick puts all its files in the plan (<see cref="Planned"/>).</summary>
+    public FolderChoice? Copied { get; }
+
+    /// <summary>What a tick on this row puts in the plan: the file, or every file of a copied folder's copy.</summary>
+    public IReadOnlyList<PlannedFile> Planned => File is not { } f ? [] : Copied is { } c ? c.Offer(f.Path) : [f];
     public int? Group { get; }
     public string? Folder { get; }
     public bool IsFolderHeader { get; }

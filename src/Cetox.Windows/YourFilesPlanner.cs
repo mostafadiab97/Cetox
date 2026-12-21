@@ -11,7 +11,11 @@ namespace Cetox.Windows;
 /// </summary>
 public static class YourFilesPlanner
 {
-    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups);
+    /// <param name="Folders">Copied folders (inbox 49): one tick box per copy for all its files.</param>
+    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups, IReadOnlyList<CopiedFolderGroup>? Folders = null)
+    {
+        public IReadOnlyList<CopiedFolderGroup> CopiedFolders => Folders ?? [];
+    }
 
     public static bool Handles(CleanupLocation loc) =>
         loc.Scanner is CleanupCatalog.BigOldFiles or CleanupCatalog.Duplicates or CleanupCatalog.Leftovers;
@@ -29,6 +33,7 @@ public static class YourFilesPlanner
         var roots = userFolders ?? CleanupProbe.UserFolders();
         var files = new List<PlannedFile>();
         var groups = new List<DuplicateGroup>();
+        var folders = new List<CopiedFolderGroup>();
         string RootOf(string path) => roots.Where(r => SafetyGuard.Inside(path, r)).OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(path)!;
         void Offer(PlannedFile f)
         {
@@ -45,7 +50,8 @@ public static class YourFilesPlanner
                     break;
                 case CleanupCatalog.Duplicates:
                     var main = mainFolders ?? MainFolders();
-                    foreach (var set in CleanupMeasurer.Duplicates(roots, CleanupProbe.DuplicateMin, cancel))
+                    var found = CleanupMeasurer.FindDuplicates(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, cancel);
+                    foreach (var set in found.Files)
                     {
                         var keeper = DuplicateRules.Keeper(set.Paths, Changed, main);
                         var all = set.Paths.Select(p => new PlannedFile(p, set.Size, Changed(p), loc.Id, RootOf(p), UserChose: true)).ToList();
@@ -53,6 +59,20 @@ public static class YourFilesPlanner
                         if (all.Count(f => guard.Refuse(f) is null) < 1 || all.Count < 2) continue;
                         files.AddRange(all.Where(f => f.Path != keeper && guard.Refuse(f) is null).Select(f => f with { KeepCopy = keeper }));
                         groups.Add(new DuplicateGroup(groups.Count + 1, set.Size, set.Paths, all.First(f => f.Path == keeper), all));
+                    }
+                    foreach (var set in found.Folders)
+                    {
+                        // Every file of every copy as found; the copy that stays by the same rule as single files (the one
+                        // in the main folders, otherwise the one changed longest ago).
+                        var filesOf = set.Folders.ToDictionary(f => f, f => (IReadOnlyList<PlannedFile>)set.Files
+                            .Select((rel, i) => new PlannedFile(Path.Join(f, rel), set.Sizes[i], Changed(Path.Join(f, rel)), loc.Id, RootOf(f), UserChose: true)).ToList(),
+                            StringComparer.OrdinalIgnoreCase);
+                        var keeper = DuplicateRules.Keeper(set.Folders, f => filesOf[f].Max(x => x.ChangedUtc), main);
+                        var group = new CopiedFolderGroup(1000 + folders.Count + 1, set.Size, set.Folders, set.Files, filesOf, keeper);
+                        var choice = new FolderChoice(group, guard.Refuse, guard.RefuseFolder);
+                        if (!set.Folders.Any(f => choice.WhyNot(f) is null)) continue; // no copy could ever go
+                        folders.Add(group);
+                        files.AddRange(set.Folders.Where(choice.CanTick).SelectMany(choice.Offer));
                     }
                     break;
                 case CleanupCatalog.Leftovers:
@@ -62,7 +82,9 @@ public static class YourFilesPlanner
                     break;
             }
         }
-        return new Result(files, groups);
+        Cetox.Core.Diagnostics.Diag.Info("review", $"your files: {files.Count:N0} offered, {groups.Count} duplicate groups, {folders.Count} copied folders"
+            + (folders.Count > 0 ? " (" + string.Join("; ", folders.Select(g => $"{g.Folders.Count} copies of {g.Files.Count:N0} files, keeps {Cetox.Core.Diagnostics.Diag.P(g.Keeper)}")) + ")" : ""));
+        return new Result(files, groups, folders);
     }
 
     private static DateTime Changed(string path)

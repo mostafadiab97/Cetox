@@ -77,6 +77,71 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.All(r.Files, f => Assert.True(f.UserChose));
     }
 
+    /// <summary>The owner's 0.10.0 step 4 (inbox 49): a folder of many small files and sub-folders copied from Downloads
+    /// into Videos. 0.10.0 found and removed only its 3 big files. Now the copy is one group, one tick takes all its files,
+    /// its empty folders go after them, and the kept copy is untouched.</summary>
+    [Theory]
+    [InlineData(RemoveWay.Permanent)]
+    [InlineData(RemoveWay.HoldingArea)]
+    public void A_folder_copied_into_Videos_is_removed_whole_and_the_kept_copy_stays(RemoveWay way)
+    {
+        string downloads = Path.Join(_root, "Downloads"), videos = Path.Join(_root, "Videos");
+        var rel = Enumerable.Range(1, 40).Select(i => Path.Join(i % 2 == 0 ? "Day 1" : Path.Join("Day 2", "Clips"), $"IMG_{i:0000}.jpg"))
+            .Concat([Path.Join("Big", "a.mp4"), Path.Join("Big", "b.mp4"), Path.Join("Big", "c.mp4"), "notes.txt"]).ToList();
+        foreach (var r in rel)
+            foreach (var place in new[] { downloads, videos })
+            {
+                var path = Path.Join(place, "Trip", r);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var bytes = new byte[r.EndsWith(".mp4", StringComparison.Ordinal) ? CleanupProbe.DuplicateMin + 1 : 40_000 + r.Length];
+                Array.Fill(bytes, (byte)r.Length);
+                File.WriteAllBytes(path, bytes);
+            }
+        Directory.CreateDirectory(Tokens["AppData"]);
+        Directory.CreateDirectory(Tokens["LocalAppData"]);
+        var guard = new SafetyGuard([], [], personal: [downloads, videos]);
+        var found = YourFilesPlanner.Plan([Place("duplicates")], Tokens, Now, guard, userFolders: [downloads, videos], installed: [], mainFolders: [videos]);
+        Assert.Empty(found.Groups); // the 3 big files are part of the folder
+        var group = Assert.Single(found.CopiedFolders);
+        Assert.Equal(Path.Join(videos, "Trip"), group.Keeper); // the copy in a main folder stays by default (Q45 A)
+        var choice = new FolderChoice(group, guard.Refuse, guard.RefuseFolder);
+        Assert.True(choice.Keep(Path.Join(downloads, "Trip"))); // the owner keeps the one in Downloads
+        var plan = choice.Offer(Path.Join(videos, "Trip"));
+        Assert.Equal(rel.Count, plan.Count);
+
+        // The holding area lies on another fixed drive (the runner has D:); without one only the permanent way runs.
+        var drive = DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == DriveType.Fixed && d.IsReady
+            && !Path.GetTempPath().StartsWith(d.Name, StringComparison.OrdinalIgnoreCase))?.Name.TrimEnd('\\');
+        if (way == RemoveWay.HoldingArea && drive is null) return;
+        var log = new ActionLogFile(Path.Join(_root, "log", "actions.jsonl"));
+        var batch = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, way == RemoveWay.HoldingArea ? drive : null, plan, DateTimeOffset.Now, Confirmed: true);
+        var store = new HoldingStore(log, Path.Join(_root, "index"));
+        try
+        {
+            if (way == RemoveWay.HoldingArea) Assert.True(store.Begin(batch));
+            var result = new ActionRunner(new FileActions(new ShellRecycleBin()), log, guard).Run(batch);
+            Assert.Equal(rel.Count, result.Count(Outcome.Done));
+            Assert.False(Directory.Exists(Path.Join(videos, "Trip")), "the copied folder is gone, sub-folders too");
+            Assert.True(Directory.Exists(videos));
+            Assert.Equal(rel.Count, Directory.GetFiles(Path.Join(downloads, "Trip"), "*", SearchOption.AllDirectories).Length);
+            Assert.Equal(5, result.Folders!.Count(f => f.Outcome == Outcome.Done)); // Trip, Day 1, Day 2, Day 2\Clips, Big
+            Assert.Contains("CopiedFolders", log.ReadAll()[0]);
+            if (way != RemoveWay.HoldingArea) return;
+            Assert.True(store.Finish(result, drive!, batch.Made));
+            var held = Assert.Single(store.Batches(), b => b.BatchId == batch.Id);
+            Assert.Equal(5, held.Folders!.Count);
+            var back = store.Restore(held, RestoreConflict.Skip);
+            Assert.Equal(rel.Count, back.Count(r => r.Outcome == Outcome.Done));
+            Assert.Equal(rel.Count, Directory.GetFiles(Path.Join(videos, "Trip"), "*", SearchOption.AllDirectories).Length);
+        }
+        finally
+        {
+            if (drive is not null)
+                try { Directory.Delete(HoldingStore.BatchFolder(drive, HoldingStore.CurrentSid(), batch.Id), true); }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
     [Fact]
     public void A_folder_that_normal_programs_can_change_is_never_a_program_leftover()
     {

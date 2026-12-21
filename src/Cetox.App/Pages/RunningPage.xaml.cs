@@ -70,6 +70,7 @@ public partial class RunningPage : UserControl
         }
         catch (Exception ex)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("running", "shown to the user", ex);
             Status.Text = t.MeasureFailed(ex.Message); // never stay on "Measuring…"
         }
         finally

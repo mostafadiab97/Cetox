@@ -219,6 +219,7 @@ public partial class CleanupPage : UserControl
         }
         catch (Exception ex)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
             if (_cancel == mine) Status.Text = t.MeasureFailed(ex.Message); // never fail silently
         }
         finally
@@ -374,6 +375,7 @@ public partial class CleanupPage : UserControl
         }
         catch (Exception ex)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
@@ -448,12 +450,27 @@ public partial class CleanupPage : UserControl
         {
             var mine = safe.Where(f => f.PlaceId == place.Id).ToList();
             var offered = yours.Files.Where(f => f.PlaceId == place.Id).ToList();
-            var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count : 0; // a group may offer only after "Keep this one"
+            var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count + yours.CopiedFolders.Count : 0; // a group may offer only after "Keep this one"
             if (mine.Count + offered.Count + groupsHere == 0) continue;
             rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f)));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
+                // Copied folders first (inbox 49): one row per copy, one tick box for all its files; the copy that stays
+                // and "Keep this one" as for single files.
+                foreach (var g in yours.CopiedFolders)
+                {
+                    var choice = new FolderChoice(g, guard.Refuse, guard.RefuseFolder);
+                    rows.Add(new ReviewRow("   " + t.CopiedFolderLine(g.Folders.Count, g.Files.Count, SizeFormat.Bytes(g.Size))));
+                    foreach (var folder in g.Folders.OrderBy(f => f == choice.Keeper ? 0 : 1))
+                    {
+                        var first = g.FilesOf[folder][0];
+                        var stands = first with { Path = folder, Size = g.Size, KeepCopy = null, CopyFolder = folder };
+                        var why = choice.WhyNot(folder);
+                        rows.Add(new ReviewRow($"   {SizeFormat.Bytes(g.Size),10}   {folder}\\  ({t.FolderFiles(g.Files.Count)})", stands, group: g.Id,
+                            keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice));
+                    }
+                }
                 foreach (var g in yours.Groups)
                 {
                     // Every copy is listed: the one that stays, those that can be ticked, and those Cetox may never
@@ -523,7 +540,11 @@ public partial class CleanupPage : UserControl
         if (found.Files is null)
         {
             if (found.Problem == AdminBridge.Declined) ShowAdminReport(t);
-            else ReviewSummary.Text = t.AdminFailed(found.Problem ?? "");
+            else
+            {
+                Cetox.Core.Diagnostics.Diag.Problem("admin", "listing: " + (found.Problem ?? "no reason given"));
+                ReviewSummary.Text = t.AdminFailed(found.Problem ?? "");
+            }
             return;
         }
         var ids = places.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
@@ -567,6 +588,7 @@ public partial class CleanupPage : UserControl
         try { old = await Task.Run(DriverStore.Old); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
@@ -645,6 +667,7 @@ public partial class CleanupPage : UserControl
         try { Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
             Status.Text = Texts.Current.MeasureFailed(ex.Message);
         }
     }
@@ -653,6 +676,7 @@ public partial class CleanupPage : UserControl
     private static string WhyNotText(TextSet t, string why) => why switch
     {
         "file is in a protected folder" => t.CopyProtected,
+        "folder is or holds one of your main folders" => t.CopyIsMainFolder,
         _ => t.CopyNotRemovable(why),
     };
 
@@ -677,6 +701,7 @@ public partial class CleanupPage : UserControl
     {
         if (sender is not Button { DataContext: ReviewRow row } || row.Group is not { } group || row.Candidate is not { } chosen) return;
         _bulk = true;
+        row.Copied?.Keep(chosen.Path); // a copied folder: its files now name their twins in this copy
         foreach (var r in _choices.Where(r => r.Group == group))
             r.SetKeeper(ReferenceEquals(r, row), chosen.Path);
         _bulk = false;
@@ -687,7 +712,7 @@ public partial class CleanupPage : UserControl
     private void Recompute()
     {
         var t = Texts.Current;
-        var ticked = _choices.Where(r => r.Ticked && r.File is not null).Select(r => r.File!).ToList();
+        var ticked = _choices.Where(r => r.Ticked).SelectMany(r => r.Planned).ToList();
         // One entry per file; a duplicate's entry (naming the copy that stays) wins over the same file ticked as a big
         // old file, so the "one copy stays" check always sees it (review 0.10, 11).
         _planned = _safe.Concat(ticked.OrderBy(f => f.KeepCopy is null ? 1 : 0)).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
@@ -804,6 +829,7 @@ public partial class CleanupPage : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
             ReviewSummary.Text = Texts.Current.MeasureFailed(ex.Message); // never fail silently
         }
     }
@@ -896,6 +922,7 @@ public partial class CleanupPage : UserControl
             }
             catch (Exception ex)
             {
+                Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
                 notStarted = t.MeasureFailed(ex.Message); // never fail silently
             }
             finally
@@ -956,6 +983,7 @@ public partial class CleanupPage : UserControl
             ShowAdminReport(t); // nothing changed; the note for IT
             return;
         }
+        if (run.Problem is { } said) Cetox.Core.Diagnostics.Diag.Info("admin", "batch: " + said);
         var notStarted = run.Result is not null ? null : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
         if (restart) extra.Add(t.DriversRestart);
@@ -1038,6 +1066,7 @@ public partial class CleanupPage : UserControl
             });
             foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
                 if (result.Count(o) is var n and > 0) lines.Add(t.ResultLeft(o, n));
+            lines.AddRange(CopiedFolderLines(t, plan, result));
             foreach (var (d, before) in freeBefore)
                 try { lines.Add(t.FreedMeasured(d, new DriveInfo(d + "\\").AvailableFreeSpace - before)); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
@@ -1056,10 +1085,28 @@ public partial class CleanupPage : UserControl
 
     private bool _showAll;
 
+    /// <summary>Per copied folder (inbox 49): how many of its files went, its empty folders, and why anything stayed.</summary>
+    private static IEnumerable<string> CopiedFolderLines(TextSet t, CleanupPlan plan, BatchResult result)
+    {
+        foreach (var copy in plan.Files.Where(f => f.CopyFolder is not null).GroupBy(f => f.CopyFolder!, StringComparer.OrdinalIgnoreCase))
+        {
+            var paths = copy.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var mine = result.Files.Where(r => paths.Contains(r.Path)).ToList();
+            bool Under(FileResult f) => string.Equals(f.Path, copy.Key, StringComparison.OrdinalIgnoreCase)
+                || f.Path.StartsWith(copy.Key + "\\", StringComparison.OrdinalIgnoreCase);
+            var folders = (result.Folders ?? []).Where(Under).ToList();
+            var why = ActionLogFormat.WhyLeft(t, mine.Select(r => new ActionLogFormat.ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)));
+            yield return t.CopiedFolderResult(copy.Key, mine.Count(r => r.Outcome == Outcome.Done), mine.Count,
+                folders.Count(f => f.Outcome == Outcome.Done), folders.Count(f => f.Outcome != Outcome.Done), why);
+        }
+    }
+
     private static List<string> WhichLines(TextSet t, BatchResult result, bool problemsOnly) =>
-        result.Files.Where(f => !problemsOnly || f.Outcome != Outcome.Done)
-            .OrderBy(f => f.Outcome == Outcome.Done)
-            .Select(f => $"{(f.Outcome == Outcome.Done ? t.WayName(result.Way) : t.ResultLeft(f.Outcome, 1).Split(':')[0])}   {f.Path}{(f.Reason is { } r ? "   (" + r + ")" : "")}")
+        result.Files.Select(f => (f, Folder: false)).Concat((result.Folders ?? []).Select(f => (f, Folder: true)))
+            .Where(x => !problemsOnly || x.f.Outcome != Outcome.Done)
+            .OrderBy(x => x.f.Outcome == Outcome.Done)
+            .Select(x => $"{(x.f.Outcome == Outcome.Done ? t.WayName(result.Way) : t.ResultLeft(x.f.Outcome, 1).Split(':')[0])}   {x.f.Path}"
+                + (x.Folder ? "\\   (" + t.EmptyFolder + ")" : "") + (x.f.Reason is { } r ? "   (" + r + ")" : ""))
             .ToList();
 
     private void OnShowWhich(object sender, RoutedEventArgs e)

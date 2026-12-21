@@ -83,6 +83,53 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
 
+    public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, RemoveWay way)
+    {
+        var results = new List<FileResult>();
+        if (!Directory.Exists(folder) || Linked(folder)) return results;
+        // Every folder of the tree, links and junctions left out (never entered, and they keep their parent non-empty).
+        var all = new List<string>();
+        var stack = new Stack<string>();
+        stack.Push(folder);
+        while (stack.Count > 0)
+        {
+            var d = stack.Pop();
+            all.Add(d);
+            try
+            {
+                foreach (var sub in Directory.EnumerateDirectories(d))
+                    if (!Linked(sub)) stack.Push(sub);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // it stays; its parent then too
+        }
+        foreach (var d in all.OrderByDescending(d => d.Length))
+        {
+            try
+            {
+                if (Directory.EnumerateFileSystemEntries(d).Any()) continue; // still holds something: stays
+                if (way == RemoveWay.RecycleBin)
+                {
+                    var r = recycleBin.Recycle(d);
+                    if (r.Kind != ActKind.Done)
+                    {
+                        results.Add(new(d, 0, Outcome.Failed, r.Reason ?? "Windows could not move it to the Recycle Bin"));
+                        continue;
+                    }
+                }
+                else Directory.Delete(Win32Path(d), recursive: false); // only ever removes an empty folder
+                results.Add(new(d, 0, Outcome.Done));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                results.Add(new(d, 0, Outcome.Failed, ex.Message)); // never fail silently
+            }
+        }
+        return results;
+
+        static bool Linked(string path) =>
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 && Cetox.Core.Space.SpaceScanner.IsLink(path, true);
+    }
+
     /// <summary>A failure whose file is not there any more is "already gone", not an error (inbox 26).</summary>
     private static ActResult GoneMeanwhile(ActResult r, string path) =>
         r.Kind == ActKind.Failed && !File.Exists(path) && !Directory.Exists(path) ? new ActResult(ActKind.Gone) : r;

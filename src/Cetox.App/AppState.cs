@@ -121,6 +121,14 @@ public sealed class AppState
     }
     public Updater Updater { get; } = new();
 
+    /// <summary>The diagnostic log of this account (inbox 50): %LOCALAPPDATA%\Cetox\diagnostics, kept on this PC.</summary>
+    public static Cetox.Core.Diagnostics.DiagnosticLog Diagnostics { get; } = new(System.IO.Path.Join(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "diagnostics"));
+
+    /// <summary>The diagnostic log for "Copy diagnostic log": paths, the user and the PC hidden (inbox 50).</summary>
+    public static string DiagnosticCopy() => Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, Diagnostics.ReadAll(),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 

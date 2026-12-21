@@ -21,7 +21,10 @@ public enum RemoveWay
 /// their personal folders, never from system or Cetox folders.</param>
 /// <param name="KeepCopy">For a duplicate: the copy that stays (Q45 A). The file is touched only while that copy is
 /// still there, and a plan may never remove a copy that is meant to stay.</param>
-public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, string PlaceId, string Root, bool UserChose = false, string? KeepCopy = null);
+/// <param name="CopyFolder">For a file of a copied folder the user chose as a whole (inbox 49): that folder. After the
+/// batch, its folders left empty are removed too, and only folders that are empty then.</param>
+public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, string PlaceId, string Root, bool UserChose = false, string? KeepCopy = null,
+    string? CopyFolder = null);
 
 /// <summary>
 /// A batch: the files the user saw listed and the way chosen. Nothing outside <see cref="Files"/> is ever touched.
@@ -67,7 +70,10 @@ public sealed record FileResult(string Path, long Size, Outcome Outcome, string?
 
 /// <summary>The result of a batch. <see cref="LogComplete"/> is false when the closing log line could not be written
 /// (the user is told; the opening line with the full list was written before the first file).</summary>
-public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<FileResult> Files, bool Started, bool LogComplete)
+/// <param name="Folders">Folders of copied folders that were empty after the batch and removed (Done), or that Cetox
+/// could not remove (with the reason). Never a folder that still held anything.</param>
+public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<FileResult> Files, bool Started, bool LogComplete,
+    IReadOnlyList<FileResult>? Folders = null)
 {
     public int Count(Outcome o) => Files.Count(f => f.Outcome == o);
     public long Bytes(Outcome o) => Files.Where(f => f.Outcome == o).Sum(f => f.Size);

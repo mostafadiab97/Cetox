@@ -50,6 +50,18 @@
           <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </Border>
+      <!-- Inbox 50: the diagnostic log stays on this PC; this button copies it with paths and names hidden. -->
+      <TextBlock x:Name="DiagnosticsHeading" Style="{StaticResource SectionLabel}" Margin="0,20,0,0" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <TextBlock x:Name="DiagnosticsNote" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,0,0,12" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="CopyDiagnosticsButton" Style="{StaticResource SecondaryButton}" Click="OnCopyDiagnostics" AutomationProperties.AutomationId="CopyDiagnostics" />
+            <TextBlock x:Name="DiagnosticsResult" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsResult" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
       <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="0,18,0,0" />
     </StackPanel>
   </ScrollViewer>
