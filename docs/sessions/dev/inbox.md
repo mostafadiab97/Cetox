@@ -2,6 +2,19 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 11:45 — owner's 0.11.0 test: 8/8 passed (step 3: N = 248 files)
+
+- [ ] **52. Next version (1.0 work, wait for the plan in item 53): the Clean up bar card gets a normal (solid) fill,
+  not see-through** (owner, step 2): same fill as other solid surfaces in each mode, still floating with its
+  shadow and the list's bottom room. Screenshot check in Light and Dark.
+- [ ] **53. Plan 1.0 "Ready to share" (roadmap row 1.0) — plan only, no code yet.** Write
+  `docs/reviews/2026-12-21-plan-1.0.md`: what is left for 1.0 (polish list from all checklists and reviews, the
+  roadmap's final touches, a short user guide inside or beside the app, installer and update/roll-back check, the
+  three re-shot website pictures from Brand's list, item 52), what is known to be untested (administrator password
+  path, Windows 10, 150 % scaling, a full disk, power loss), and a proposal for testing it with colleagues before a
+  wider public release. Product questions under "Needs the owner", all at once, recommended first. Then stop and
+  report.
+
 ## 2026-12-21, 11:00 — 0.11.0 being published
 
 - [ ] **51. The owner said yes (10:59); the Project Lead merged `v0.11` into `main` (`d44ab63`; besides D-058 only the
