@@ -2,6 +2,29 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 09:05 — owner's 0.10.0 test: steps 1, 3, 5, 6, 7, 9, 10 passed; 8 not testable (no admin password)
+
+Next version **0.11.0** = these items + inbox 45–47 (banner, user notes, darker colours). One release, at most 10
+steps, keep going until handed over, do not publish.
+
+- [ ] **48. Clean up bar cuts the cards (step 2, screenshot):** the bottom bar sits on a solid rectangle that cuts the
+  page's cards in half above it. Make it look intended: the bar floats as glass like the cards (no solid band), and
+  the list gets bottom padding equal to the bar's height so the last card can scroll fully above it. Screenshot
+  check in Light and Dark.
+- [ ] **49. Duplicates: only 3 files of a copied folder were removed (step 4).** The owner's Documents is in OneDrive,
+  so he copied a folder from Downloads into **Videos**; Cetox found it but removed only 3 files, not the whole copied
+  folder. Find out why (only 3 groups found? only 3 ticked, because each group needs its own tick? files skipped
+  without a reason? empty folders left behind?). Then: (a) a way to choose a **whole copied folder** at once ("Keep
+  the folder in Downloads, remove this copy": one tick for all its duplicate files), (b) after removal, sub-folders
+  left empty by Cetox are removed too (into the same batch, restorable), (c) the result says how many files of the
+  folder were removed and why any were not. Add the owner's case to the generic duplicate test (folder copy into
+  Videos, many files, sub-folders).
+- [ ] **50. A diagnostic log (owner: "add a log to track Cetox actions whenever something goes wrong").** Besides the
+  action log, a local diagnostic log of what Cetox decided and why (each place looked at, how many files found,
+  skipped and the reason, each batch step, errors with their Windows message), rolling (for example the last 7 days
+  or 5 MB), kept only on this PC. **About → Copy diagnostic log** copies it with paths, user and PC name masked, ready
+  to paste to us. No personal data ever leaves the PC without that click. Test the masking.
+
 ## 2026-12-21, 08:35 — the update banner (owner: "WHAT IS THAT?")
 
 Owner's screenshot (0.9.0 offering 0.10.0): the banner is about a third of the window tall, the "Update and restart"
