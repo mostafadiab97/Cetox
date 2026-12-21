@@ -2,6 +2,12 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 11:55 — whole-project review running
+
+- [ ] **54. The Project Lead is running a whole-project review of 0.11.0 (`d44ab63`) now** (data safety, security,
+  code and tests, UI, usability, reliability). Its findings will feed the 1.0 plan (item 53): you may start the plan,
+  but do not finish or send its questions until the review is in this inbox. No code for 1.0 before that.
+
 ## 2026-12-21, 11:45 — owner's 0.11.0 test: 8/8 passed (step 3: N = 248 files)
 
 - [ ] **52. Next version (1.0 work, wait for the plan in item 53): the Clean up bar card gets a normal (solid) fill,
