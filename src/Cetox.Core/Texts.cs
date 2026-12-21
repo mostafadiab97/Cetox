@@ -96,12 +96,8 @@ public sealed record TextSet
     public required string ColumnFile { get; init; }
     public required string ColumnModified { get; init; }
     public required string BiggestFilesHeading { get; init; }
-    public required string TileScanned { get; init; }
-    public required string TileFiles { get; init; }
-    public required string TileTook { get; init; }
-    public required string TileUnreadable { get; init; }
-    public required Func<double, string> Seconds { get; init; }
-    public required Func<long, string> FolderCount { get; init; }
+    /// <summary>The Space page's one line after a scan (review U-02: the four tiles folded into it).</summary>
+    public required Func<string, long, long, double, string> ScanDoneSize { get; init; }
     public required string FolderTreeHeading { get; init; }
     public required string OwnFiles { get; init; }
     public required string LinkNotFollowed { get; init; }
@@ -651,12 +647,7 @@ public static class Texts
         ColumnShare = "Share",
         ColumnFile = "File",
         ColumnModified = "Last changed",
-        TileScanned = "Scanned",
-        TileFiles = "Files",
-        TileTook = "Took",
-        TileUnreadable = "Not readable",
-        Seconds = s => E($"{s:0} s"),
-        FolderCount = n => n == 1 ? "1 folder" : E($"{n:N0} folders"),
+        ScanDoneSize = (size, files, folders, seconds) => E($"Done: {size} in {files:N0} files and {folders:N0} folders, {seconds:0.0} seconds."),
         BiggestFilesHeading = "Biggest files",
         FolderTreeHeading = "Folders, biggest first",
         OwnFiles = "(files directly in this folder)",

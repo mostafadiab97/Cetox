@@ -3,8 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Cetox.App.Pages">
   <!-- Space (D-030): command bar, figures of the last scan, biggest folders as rows with bars, biggest files. -->
-  <DockPanel Margin="{StaticResource PagePadding}">
-    <StackPanel DockPanel.Dock="Top">
+  <!-- Review U-02: the page scrolls; the lists come first and take the room the window has (at least 320 px, set in
+       code from the visible height), the space history sits under them. -->
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                SizeChanged="OnSizeChanged">
+  <Grid Margin="{StaticResource PagePadding}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel x:Name="Top" Grid.Row="0" SizeChanged="OnSizeChanged">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
       <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
       <!-- Review F-05: the way from "what fills the drive" to "what can go". -->
@@ -20,72 +29,12 @@
         <Button x:Name="ScanButton" Style="{StaticResource PrimaryButton}" Click="OnScan" AutomationProperties.AutomationId="Scan" />
         <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
       </WrapPanel>
-      <UniformGrid x:Name="Figures" Rows="1" Columns="4" Margin="0,0,0,12" Visibility="Collapsed">
-        <Border Style="{StaticResource TileStyle}" Margin="0,0,10,0">
-          <StackPanel>
-            <TextBlock x:Name="ScannedLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="ScannedFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
-          <StackPanel>
-            <TextBlock x:Name="FilesLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="FilesFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
-          <StackPanel>
-            <TextBlock x:Name="TookLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="TookFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
-          </StackPanel>
-        </Border>
-        <Border Style="{StaticResource TileStyle}" Margin="10,0,0,0">
-          <StackPanel>
-            <TextBlock x:Name="UnreadableLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="UnreadableFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
       <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}"
                AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
       <TextBox x:Name="Notes" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}" Margin="0,4,0,12"
                AutomationProperties.AutomationId="ScanNotes" />
-      <!-- Space history (0.4, FR-02): free space per day and what grew since the previous scan of the same folder. -->
-      <Grid x:Name="HistoryRow" Margin="0,0,0,12" Visibility="Collapsed">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="16" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Border Grid.Column="0" Style="{StaticResource CardStyle}">
-          <StackPanel>
-            <TextBlock x:Name="HistoryHeading" Style="{StaticResource SectionLabel}" />
-            <TextBlock x:Name="HistoryEmpty" Style="{StaticResource SmallStyle}" />
-            <ItemsControl x:Name="HistoryBars" Height="70" Focusable="False" AutomationProperties.AutomationId="HistoryBars">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <Border Width="9" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom" CornerRadius="2" Background="{Binding Brush}"
-                          ToolTip="{Binding Spoken}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-          <StackPanel>
-            <TextBlock x:Name="GrewHeading" Style="{StaticResource SectionLabel}" />
-            <TextBox x:Name="GrewText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="NoWrap"
-                     AutomationProperties.AutomationId="WhatGrew" />
-          </StackPanel>
-        </Border>
-      </Grid>
     </StackPanel>
-    <Grid>
+    <Grid x:Name="Lists" Grid.Row="1" MinHeight="320">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="3*" />
         <ColumnDefinition Width="16" />
@@ -145,5 +94,40 @@
         </DockPanel>
       </Border>
     </Grid>
-  </DockPanel>
+      <!-- Space history (0.4, FR-02): free space per day and what grew since the previous scan of the same folder. -->
+      <Grid x:Name="HistoryRow" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="16" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock x:Name="HistoryHeading" Style="{StaticResource SectionLabel}" />
+            <TextBlock x:Name="HistoryEmpty" Style="{StaticResource SmallStyle}" />
+            <ItemsControl x:Name="HistoryBars" Height="70" Focusable="False" AutomationProperties.AutomationId="HistoryBars">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Width="9" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom" CornerRadius="2" Background="{Binding Brush}"
+                          ToolTip="{Binding Spoken}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+          <StackPanel>
+            <TextBlock x:Name="GrewHeading" Style="{StaticResource SectionLabel}" />
+            <TextBox x:Name="GrewText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="NoWrap"
+                     AutomationProperties.AutomationId="WhatGrew" />
+          </StackPanel>
+        </Border>
+      </Grid>
+  </Grid>
+  </ScrollViewer>
 </UserControl>

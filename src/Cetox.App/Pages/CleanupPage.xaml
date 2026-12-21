@@ -232,11 +232,12 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" MinHeight="120" />
+        <RowDefinition x:Name="ListRow" Height="*" MinHeight="120" />
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <TextBlock x:Name="ReviewHeading" Grid.Row="0" Style="{StaticResource TitleStyle}" />
-      <DockPanel Grid.Row="1" Margin="0,4,0,8">
+      <StackPanel Grid.Row="1">
+      <DockPanel Margin="0,4,0,8">
         <Button x:Name="SaveListButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
                 AutomationProperties.AutomationId="SaveList" />
         <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="0,0,8,0"
@@ -244,9 +245,22 @@
         <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewSummary" />
       </DockPanel>
+      <!-- The result (review U-08): what happened first, in a card right under "Done"; the files left alone follow in a
+           list only as tall as its rows. -->
+      <Border x:Name="ResultPanel" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Visibility="Collapsed">
+        <DockPanel>
+          <Border x:Name="ResultChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="0,0,16,0" VerticalAlignment="Top">
+            <Path x:Name="ResultIcon" Style="{StaticResource IconStyle}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Fine}" />
+          </Border>
+          <TextBox x:Name="ResultText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
+                   VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ResultText" />
+        </DockPanel>
+      </Border>
+      </StackPanel>
       <!-- Safe places' files: listed, all included. The user's own files (FR-15): a tick box each, none ticked; duplicates
            show the copy that stays and "Keep this one" on the others; a leftover folder's tick box ticks all its files. -->
-      <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" AutomationProperties.AutomationId="ReviewList">
+      <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               AutomationProperties.AutomationId="ReviewList">
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel>
@@ -259,7 +273,9 @@
                          Margin="8,0,0,0" VerticalAlignment="Center" />
               <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
                       Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
-              <TextBlock Text="{Binding Text}" VerticalAlignment="Center" />
+              <TextBlock ToolTip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding Shown, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Where, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
+              </TextBlock>
             </DockPanel>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -296,13 +312,6 @@
         <StackPanel x:Name="WorkPanel" Visibility="Collapsed">
           <ProgressBar x:Name="WorkBar" Style="{StaticResource BarStyle}" Margin="0,0,0,8" AutomationProperties.AutomationId="WorkBar" />
           <TextBlock x:Name="WorkText" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
-
-        <!-- The result. -->
-        <StackPanel x:Name="ResultPanel" Visibility="Collapsed">
-          <TextBlock x:Name="ResultHeading" Style="{StaticResource SectionLabel}" />
-          <TextBox x:Name="ResultText" Style="{StaticResource SelectableText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                   AutomationProperties.AutomationId="ResultText" />
         </StackPanel>
 
         <WrapPanel Margin="0,8,0,0">

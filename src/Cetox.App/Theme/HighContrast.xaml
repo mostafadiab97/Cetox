@@ -1,7 +1,8 @@
 <!-- High-contrast colours: the colours the user chose in Windows, no glass, no gradients. Every Cetox colour has one
      key, and every mode file has every key (a test compares them). Styles live in Styles.xaml. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
   <SolidColorBrush x:Key="Paper" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="Sidebar" Color="{x:Static SystemColors.WindowColor}" />
   <SolidColorBrush x:Key="SidebarGlass" Color="{x:Static SystemColors.WindowColor}" />
@@ -48,4 +49,18 @@
   <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-glow-512.png" />
   <DropShadowEffect x:Key="FloatShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
   <DropShadowEffect x:Key="BannerLogoShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
+  <!-- States (review U-06, U-07): an edge on hover and selection and Windows' grey for "not now" in high contrast;
+       in Light and Dark the edge is invisible and "not now" fades, as before. -->
+  <SolidColorBrush x:Key="StateEdge" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="StateEdgeOnAccent" Color="{x:Static SystemColors.HighlightTextColor}" />
+  <SolidColorBrush x:Key="BarEdge" Color="{x:Static SystemColors.WindowTextColor}" />
+  <SolidColorBrush x:Key="HoverMark" Color="{x:Static SystemColors.HighlightColor}" />
+  <SolidColorBrush x:Key="ReadSelected" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="DisabledInk" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="DisabledLine" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="DisabledFill" Color="{x:Static SystemColors.WindowColor}" />
+  <SolidColorBrush x:Key="DisabledFillLine" Color="{x:Static SystemColors.GrayTextColor}" />
+  <SolidColorBrush x:Key="DisabledOnFill" Color="{x:Static SystemColors.GrayTextColor}" />
+  <sys:Double x:Key="DisabledOpacity">1</sys:Double>
+  <sys:Double x:Key="DisabledSoftOpacity">1</sys:Double>
 </ResourceDictionary>

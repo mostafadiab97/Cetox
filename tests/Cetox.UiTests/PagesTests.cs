@@ -34,6 +34,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     [InlineData("dark", false)]
     [InlineData("light", true)]
     [InlineData("dark", true)]
+    [InlineData("contrast", false)] // review U-07: the high-contrast file, drawn with the runner's system colours
     public void Every_page_opens_and_has_no_accessibility_errors(string theme, bool solid)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
@@ -55,7 +56,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         // "glass" when transparency effects are on in Windows, else "solid" (Glass.cs); --solid is always solid.
         var look = window.Properties.ItemStatus.ValueOrDefault ?? "";
         output.WriteLine($"{theme}{(solid ? " --solid" : "")}: look = {look}");
-        if (solid) Assert.Equal("solid", look);
+        if (solid || theme == "contrast") Assert.Equal("solid", look); // high contrast never uses glass
         // CI sets CETOX_EXPECT_GLASS=1 (transparency effects are on there), so a glass run that silently fell back to solid
         // fails instead of passing as "glass covered" (review 0.4, finding 3).
         else if (Environment.GetEnvironmentVariable("CETOX_EXPECT_GLASS") == "1") Assert.Equal("glass", look);

@@ -144,6 +144,7 @@ public sealed class ThemeRuleTests
     [Theory]
     [InlineData(true, "dark", ThemeChoice.Light, false, "HighContrast")] // high contrast beats everything
     [InlineData(false, "dark", ThemeChoice.Light, false, "Dark")]        // --theme beats the user's choice (tests)
+    [InlineData(false, "contrast", ThemeChoice.Dark, true, "HighContrast")] // the contrast file for pictures (U-07)
     [InlineData(false, "light", ThemeChoice.Dark, true, "Light")]
     [InlineData(false, null, ThemeChoice.Light, true, "Light")]          // the user's choice beats Windows
     [InlineData(false, null, ThemeChoice.Dark, false, "Dark")]

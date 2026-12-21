@@ -26,6 +26,8 @@ public partial class RunningPage : UserControl
     public RunningPage()
     {
         InitializeComponent();
+        foreach (var (column, path) in new[] { (ColApp, "App"), (ColCpu, "Cpu"), (ColCount, "Count") }) TableColumns.Trim(column, path);
+        TableColumns.Share(List, (ColApp, 1, 160)); // review U-03
         var t = Texts.Current;
         Heading.Text = t.RunningHeading;
         Intro.Text = t.RunningIntro;

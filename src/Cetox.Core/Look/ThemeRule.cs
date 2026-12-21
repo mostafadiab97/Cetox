@@ -10,7 +10,8 @@ public enum ThemeChoice
 
 /// <summary>
 /// Which colour file Cetox uses. Order: Windows high contrast always wins (the user's own colours, accessibility);
-/// then "--theme light|dark" (tests and screenshots); then the choice in the menu; with "System", Windows' app mode.
+/// then "--theme light|dark|contrast" (tests and screenshots; "contrast" draws the
+/// high-contrast file with the PC's normal system colours, review U-07); then the choice in the menu; with "System", Windows' app mode.
 /// Re-applied whenever one of these changes, so the window repaints without a restart.
 /// </summary>
 public static class ThemeRule
@@ -18,7 +19,7 @@ public static class ThemeRule
     public const string Light = "Light", Dark = "Dark", HighContrast = "HighContrast";
 
     public static string Mode(bool highContrast, string? forced, ThemeChoice choice, bool windowsAppsDark) =>
-        highContrast ? HighContrast
+        highContrast || forced is "contrast" ? HighContrast
         : forced is "dark" ? Dark
         : forced is "light" ? Light
         : choice switch

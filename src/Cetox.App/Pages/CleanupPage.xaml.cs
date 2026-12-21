@@ -240,7 +240,6 @@ public partial class CleanupPage : UserControl
         WorkStop.Content = t.Stop;
         ShowWhichButton.Content = t.ShowWhich;
         UndoButton.Content = t.RestoreBatch;
-        ResultHeading.Text = t.ResultHeading;
         AutomationProperties.SetName(ResultText, t.ResultHeading);
         AutomationProperties.SetName(WorkBar, t.ResultHeading);
         _windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
@@ -521,6 +520,7 @@ public partial class CleanupPage : UserControl
     {
         var rows = new List<ReviewRow>(safe.Count + yours.Files.Count + places.Count * 2);
         static string Line(PlannedFile f) => $"{SizeFormat.Bytes(f.Size),10}   {f.Path}";
+        static string Shown(PlannedFile f) => ReviewLine.Shown(SizeFormat.Bytes(f.Size), f.Path); // name first (F-06, U-04)
         foreach (var place in places)
         {
             var mine = safe.Where(f => f.PlaceId == place.Id).ToList();
@@ -528,7 +528,7 @@ public partial class CleanupPage : UserControl
             var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count + yours.CopiedFolders.Count : 0; // a group may offer only after "Keep this one"
             if (mine.Count + offered.Count + groupsHere == 0) continue;
             rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
-            rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f)));
+            rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
                 // Copied folders first (inbox 49): one row per copy, one tick box for all its files; the copy that stays
@@ -558,7 +558,7 @@ public partial class CleanupPage : UserControl
                         var file = (g.Files ?? []).Concat(offered).Concat([g.KeeperFile]).First(f => string.Equals(f.Path, copy, StringComparison.OrdinalIgnoreCase));
                         var why = choice.WhyNot(copy);
                         rows.Add(new ReviewRow("   " + Line(file), file with { KeepCopy = copy == choice.Keeper ? null : choice.Keeper }, group: g.Id,
-                            keeper: copy == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why)));
+                            keeper: copy == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why)) { Shown = "   " + Shown(file), Where = ReviewLine.Where(file.Path, file.Root) });
                     }
                 }
             }
@@ -567,10 +567,11 @@ public partial class CleanupPage : UserControl
                 foreach (var folder in offered.GroupBy(f => f.Root, StringComparer.OrdinalIgnoreCase))
                 {
                     rows.Add(new ReviewRow($"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\ ({folder.Count():N0})", folder: folder.Key, folderHeader: true));
-                    rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)));
+                    rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)
+                        { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key) }));
                 }
             }
-            else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f)));
+            else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
         }
         return rows;
     }
@@ -962,7 +963,12 @@ public partial class CleanupPage : UserControl
         WorkStop.Visibility = state == "work" ? Visibility.Visible : Visibility.Collapsed;
         BackButton.Visibility = state == "work" ? Visibility.Collapsed : Visibility.Visible;
         ResultPanel.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
-        ResultHeading.Visibility = Visibility.Collapsed; // the page heading says "Done"
+        // Review U-08: on the result the list is only as tall as its rows (none: no box at all); elsewhere it fills.
+        var result = state == "result";
+        ListRow.Height = result ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        ListRow.MinHeight = result ? 0 : 120;
+        ReviewList.MaxHeight = result ? 360 : double.PositiveInfinity;
+        ReviewList.Visibility = result && ReviewList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
         UndoButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.HoldingArea } r && r.Count(Outcome.Done) > 0
             ? Visibility.Visible : Visibility.Collapsed;
@@ -1232,6 +1238,11 @@ public partial class CleanupPage : UserControl
         }
         lines.AddRange(extra);
         ResultText.Text = string.Join(Environment.NewLine, lines);
+        // The chip: a tick when everything planned went; "worth a look" when something stayed or nothing started.
+        var clean = notStarted is null && result is { Started: true } && result.Files.All(f => f.Outcome == Outcome.Done);
+        ResultChip.Style = (Style)FindResource(clean ? "ChipFine" : "ChipAttention");
+        ResultIcon.Data = (Geometry)FindResource(clean ? "IconCheck" : "IconWarning");
+        ResultIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, clean ? "Fine" : "Attention");
         ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
         ReviewSummary.Text = "";
         // The review list now shows what happened to each file, problems first (Show which).
@@ -1272,6 +1283,7 @@ public partial class CleanupPage : UserControl
         if (_lastResult is not { } result) return;
         _showAll = !_showAll;
         ReviewList.ItemsSource = WhichLines(Texts.Current, result, problemsOnly: !_showAll).Select(l => new ReviewRow(l)).ToList();
+        ReviewList.Visibility = ReviewList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowWhichButton.Content = _showAll ? Texts.Current.HideWhich : Texts.Current.ShowWhich;
     }
 

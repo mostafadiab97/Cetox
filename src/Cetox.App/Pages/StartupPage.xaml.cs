@@ -36,6 +36,9 @@ public partial class StartupPage : UserControl
     public StartupPage()
     {
         InitializeComponent();
+        foreach (var (column, path) in new[] { (ColName, "Name"), (ColState, "State"), (ColPublisher, "Publisher"), (ColScope, "Scope"), (ColProgram, "Program") })
+            TableColumns.Trim(column, path);
+        TableColumns.Share(List, (ColName, 3, 130), (ColPublisher, 2, 90), (ColProgram, 4, 140)); // review U-03
         var t = Texts.Current;
         Heading.Text = t.StartupHeading;
         Intro.Text = t.StartupIntro;
