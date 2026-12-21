@@ -2,6 +2,16 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 16:50 — 0.12.0 being published; Q59
+
+- [ ] **59. The owner said yes (16:44); the Project Lead merged `v0.12` into `main` (`24fa533`; only decisions differ).**
+  Do not publish again. Immutable releases are now on (checked through the API); watch that the 0.12.0 release
+  finishes cleanly with them.
+- [ ] **60. Q59 (D-063): both ways, the user chooses.** About and the error message offer "Copy diagnostic log" (to send
+  to whoever helps you) **and** "Report on GitHub" (opens the repository's public issue page, address from the
+  update source, never written in a file), with one plain line that anything posted there is public and the copied log
+  should be checked first. Into 0.13.0. Then go on with 0.13.0 as planned; keep going until handed over.
+
 ## 2026-12-21, 12:45 — owner's answers on the review (D-059 to D-062)
 
 - [ ] **57. Plan change: no "1.0 plan" now.** Versions stay **0.x** (next: **0.12.0**) until **every** review point
