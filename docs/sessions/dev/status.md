@@ -1,8 +1,9 @@
 # dev — status
 Updated: 2026-12-21 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.13.0 is handed over: built, reviewed, green on `v0.13` (code at `7f9c6f9`, run 50839559486; then only the review record, `docs/reviews/2026-12-21-code-review-0.13.md`: 925 unit and Windows tests,
-25 screen tests incl. a new high-contrast run, performance, package built). Not published.** Turn status: ended
+**0.13.0 is handed over: built, reviewed, green on `v0.13` (code at `7f9c6f9`, run 50839559486: 925 unit and Windows tests, 25 screen tests incl. a new
+high-contrast run, performance, package built; after it only the review record
+`docs/reviews/2026-12-21-code-review-0.13.md` was added). Not published.** Turn status: ended
 because the release is handed over and needs the owner (rule 2 a, b).
 
 **To publish (Project Lead, after the owner's yes):** merge `v0.13` into `main` (0.13.0 has no `-` suffix; the release
