@@ -4,6 +4,24 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-21, 09:10 — website: bring it up to date (Project Lead checked the draft)
+
+- [ ] **9. The draft is from 0.5.0 and not ready yet.** Fix together with item 8:
+  - **Pictures:** `img/` still holds the old shots from GitHub's test PC ("Windows Server", "Security chip: Not
+    found", "Host Process"). Replace all with the Example PC pictures from `docs/sessions/dev/previews/website/`
+    (re-encode to WebP as you did; keep the "Example PC" label visible).
+  - **Version:** "version 0.5.0" twice. Do not write a number at all ("latest version"), so the page never goes stale;
+    the download link already points at the latest release.
+  - **Licence answer** ("The licence is still being finalised; all rights are reserved"): now decided (D-049).
+    Rename the question to "Is the code public?" and say: the code is public on GitHub (source available) under the
+    PolyForm Shield 1.0.0 licence; free to use; you may read and change it but not use it to build a competing
+    product. Never "open source".
+  - **Features:** add what 0.9.0 and 0.10.0 brought (startup apps on/off with Undo, duplicates and leftovers through
+    the holding area, admin cleaning behind Windows' own prompt, the PDF report for IT, Light/Dark/System switch). Keep
+    it honest and short; no claims we cannot show.
+  - **`__REPO__`:** leave the placeholder; the Project Lead fills it when moving the site to `main`.
+  - Then mark the website **ready** in your status, with the list of what changed, for the owner's yes.
+
 ## 2026-12-19 — website pictures ready
 
 - [ ] **8. Website pictures:** 8 PNGs from the real app with an invented "Example PC" are in
