@@ -1,7 +1,7 @@
 # dev — status
 Updated: 2026-12-21 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.13.0 is handed over: built, reviewed, green on `v0.13` at `7f9c6f9` (run 50839559486: 925 unit and Windows tests,
+**0.13.0 is handed over: built, reviewed, green on `v0.13` (code at `7f9c6f9`, run 50839559486; then only the review record, `docs/reviews/2026-12-21-code-review-0.13.md`: 925 unit and Windows tests,
 25 screen tests incl. a new high-contrast run, performance, package built). Not published.** Turn status: ended
 because the release is handed over and needs the owner (rule 2 a, b).
 
@@ -34,7 +34,7 @@ RELEASES, releases.win.json); its text is the user notes.
 - **Brand's pictures:** `docs/sessions/dev/previews/website/` on this branch: cleanup re-shot with three places ticked,
   startup with Undo (new), report-cover.png (new), and the others re-shot from 0.13.0 (README there).
 ## Changes on GitHub
-- Branch `v0.13` (new, from `main` `24fa533`), at `7f9c6f9`. `sessions`: this status and the website pictures. No
+- Branch `v0.13` (new, from `main` `24fa533`), code at `7f9c6f9` plus the review record. `sessions`: this status and the website pictures. No
   releases, tags, settings or visibility changes; nothing on `main`; `website/` and `pages.yml` untouched.
 ## Needs the owner
 1. **Yes to publish 0.13.0** (through the Project Lead), then the 10-step checklist.
