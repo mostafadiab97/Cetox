@@ -17,8 +17,9 @@ with one line that anything posted there is public. About also links the website
   "Save list as text" (F-06, U-04).
 - A nearly full Windows drive leads to Clean up from Overview's card and from Space (F-05).
 - Each action's failure says what failed in its own words ("Could not save the PDF", "Could not check the network")
-  (F-07); "How Cetox works" on Overview and one line under the holding area (F-09); "Copy note for IT" on the
-  administrator group, no password prompt (F-12).
+  (F-07); "How Cetox works" on Overview, one line under the holding area, and **Help for this page** with a short
+  text for every page (F-09; Brand can use the same texts on the website); "Copy note for IT" on the administrator
+  group, no password prompt (F-12).
 - The report reads the startup list, running apps and Windows status itself, has memory, and the text carries the
   action log like the PDF; a test checks that every line of the PDF is in the text (F-10).
 - Numbers and dates in English format whatever the region setting (R-04).
@@ -36,6 +37,11 @@ with one line that anything posted there is public. About also links the website
 - Store apps, shortcut names and program folders count as programs still there; a folder with saved games, password
   safes, mail or databases is never called a leftover (D-08).
 - The hidden Example PC mode no longer reaches the real startup switch.
+
+**Helper review (before hand-over):** 11 points, all fixed: the action log in both reports is now hidden like the
+diagnostic copy (other accounts, the account number, the work OneDrive's company, file names); network folders and
+the log are read off the window's thread; the result's tick only when nothing needs a word; English number format in
+the log; three wordings; Overview's button leaves an open review alone; tests for program folders and log hiding.
 
 **Website pictures (Brand's list):** Clean up with three places ticked, Startup apps with Undo, the PDF cover, all from
 the invented Example PC.

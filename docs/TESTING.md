@@ -9,7 +9,8 @@ tests in CI). Feedback by step number: "test 3 failed: …".
    GitHub**, **Website** and **Release notes**, and a line that anything posted on GitHub is public. Press **Report on
    GitHub**. *Expected:* your browser opens the new-issue page of Cetox's repository (close it without posting).
 2. **Overview**. *Expected:* a card "How Cetox works" with three short steps. **Got it** hides it; after closing and
-   starting Cetox again it stays hidden.
+   starting Cetox again it stays hidden. Press **Help for this page** (above the colour mode) on two pages.
+   *Expected:* a short text about that page; Esc closes it.
 3. **Clean up** → **Look** → tick **Temporary files** → **Review**. *Expected:* each row shows size, then the file
    name, then its folder in grey; pointing at a row shows the whole path. **Back**.
 4. In the group **Windows (needs administrator rights)** press **Copy note for IT**. *Expected:* no Windows password
