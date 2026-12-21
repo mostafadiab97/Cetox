@@ -626,9 +626,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Inbox 41: the bar at the bottom of Clean up is always there with the selection and Review; Back from
-    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.</summary>
-    [Fact]
-    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling()
+    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.
+    /// Inbox 48: the bar floats over the list; at the end of the list the last card lies fully above it. Light and Dark
+    /// are photographed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
@@ -643,7 +647,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         try
         {
             var start = new ProcessStartInfo(exe);
-            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            foreach (var a in new[] { "--theme", theme, "--sandbox", sandbox }) start.ArgumentList.Add(a);
             start.Environment["CETOX_UI_TEST"] = "1";
             _app = Application.Launch(start);
             var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
@@ -660,6 +664,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
             var before = scroll.VerticalScrollPercent.Value;
             Assert.StartsWith("1 selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            // At the end of the list nothing of it lies under the floating bar (inbox 48).
+            var barTop = new[] { "TickedText", "SelectedToggle", "CleanupReview" }.Min(id => Find(window, id).BoundingRectangle.Top) - 12;
+            var lowest = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Text).Or(cf.ByControlType(ControlType.CheckBox)))
+                .Where(e => !e.IsOffscreen).Max(e => e.BoundingRectangle.Bottom);
+            Assert.True(lowest <= barTop, $"the last card ends at {lowest}, the bar starts at {barTop}");
+            var shots0 = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots0);
+            Capture.Element(window).ToFile(Path.Join(shots0, $"{theme}-16-SelectionBar-end.png"));
             Find(window, "CleanupReview").AsButton().Invoke(); // in the bar: no scrolling up needed
             WaitUntil(() => Find(window, "CleanupBack") is { IsOffscreen: false }, 60);
             Find(window, "CleanupBack").AsButton().Invoke();
@@ -668,7 +680,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "the same ticks after Back");
             var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
             Directory.CreateDirectory(shots);
-            Capture.Element(window).ToFile(Path.Join(shots, "light-15-SelectionBar.png"));
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-15-SelectionBar.png"));
             Find(window, "SelectedToggle").AsButton().Invoke();
             var untick = Find(window, "Untick-user-temp", 5).AsButton();
             var problems = Scan(_app.ProcessId, "selection bar").ToList();

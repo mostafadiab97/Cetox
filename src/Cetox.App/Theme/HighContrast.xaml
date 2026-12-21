@@ -46,5 +46,6 @@
        these keys when the user's window colour is light). No shadow. -->
   <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/coconut-glow-128.png" />
   <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-glow-512.png" />
+  <DropShadowEffect x:Key="FloatShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
   <DropShadowEffect x:Key="BannerLogoShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
 </ResourceDictionary>

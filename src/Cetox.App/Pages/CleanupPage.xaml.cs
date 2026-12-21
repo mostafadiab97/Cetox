@@ -708,6 +708,19 @@ public partial class CleanupPage : UserControl
         Recompute();
     }
 
+    /// <summary>The floating bar (inbox 48): the list's bottom margin is the bar's height, so the last card can be
+    /// scrolled fully above it; without the bar, the page's normal margin.</summary>
+    private void OnSelectionBarSize(object sender, SizeChangedEventArgs e) => FitUnderBar();
+
+    private void OnSelectionBarShown(object sender, DependencyPropertyChangedEventArgs e) => FitUnderBar();
+
+    private void FitUnderBar()
+    {
+        var pad = (Thickness)FindResource("PagePadding");
+        var extra = SelectionBar.IsVisible ? SelectionBar.ActualHeight + SelectionBar.Margin.Bottom + 12 : 0;
+        MainContent.Margin = new Thickness(pad.Left, pad.Top, pad.Right, pad.Bottom + extra);
+    }
+
     /// <summary>The plan is the Safe places' files plus every ticked file, each duplicate naming the copy that stays.</summary>
     private void Recompute()
     {

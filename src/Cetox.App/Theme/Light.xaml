@@ -80,5 +80,7 @@
        stays (taskbar, Alt+Tab, Start, installer). -->
   <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/coconut-blue-128.png" />
   <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-blue-512.png" />
+  <!-- A floating bar (inbox 48): a soft shadow above it says it lies over the list. -->
+  <DropShadowEffect x:Key="FloatShadow" Color="#143C78" Opacity="0.16" BlurRadius="16" ShadowDepth="3" Direction="90" />
   <DropShadowEffect x:Key="BannerLogoShadow" Color="#143C78" Opacity="0.22" BlurRadius="18" ShadowDepth="10" Direction="270" />
 </ResourceDictionary>
