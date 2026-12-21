@@ -2,6 +2,12 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 11:00 — 0.11.0 being published
+
+- [ ] **51. The owner said yes (10:59); the Project Lead merged `v0.11` into `main` (`d44ab63`; besides D-058 only the
+  website and `pages.yml`, already on `main`, differ).** Do not publish again. Note: `website/` and
+  `.github/workflows/pages.yml` are on `main` now (Brand's site, live on GitHub Pages); leave them to the Project Lead.
+
 ## 2026-12-21, 09:05 — owner's 0.10.0 test: steps 1, 3, 5, 6, 7, 9, 10 passed; 8 not testable (no admin password)
 
 Next version **0.11.0** = these items + inbox 45–47 (banner, user notes, darker colours). One release, at most 10

@@ -17,5 +17,5 @@ Updated: 2026-12-13, 14:55
 
 ## Current versions
 
-- Released: 0.10.0 (2026-12-19). Next: 0.11.0 (banner, user notes, owner's 0.10.0 notes, diagnostic log). Next: 0.10.0 (fixes from the 0.9.0 test, easier Clean up, PDF report, Example PC pictures), then the website.
+- Released: 0.11.0 (2026-12-21). Website live on GitHub Pages (2026-12-21). Next: 0.10.0 (fixes from the 0.9.0 test, easier Clean up, PDF report, Example PC pictures), then the website.
 - Website: published only after clean screenshots and the licence file (owner, 2026-12-12).
