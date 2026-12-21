@@ -65,6 +65,10 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-056 | 2026-12-19 | Admin actions on a standard account (Q53, owner) | Like any admin action in Windows: the button can be clicked, Windows' own prompt asks for an administrator's name and password, and if they are valid the action runs. Cetox never sees the password. If nobody can give it (No at the prompt), the note for IT stays as the fallback. Accepted risk (0.10 review, `docs/SECURITY.md`): the administrator's password runs Cetox's own program file, which the standard account can change, as with every per-user app asking for administrator rights | C |
 | D-057 | 2026-12-19 | Publish 0.10.0 (owner) | Owner's yes to publish 0.10.0 | C |
 | D-058 | 2026-12-21 | Publish 0.11.0 (owner) | Owner's yes to publish 0.11.0 | C |
+| D-059 | 2026-12-21 | Review: "Check first" and old downloads (Q55 A) | The app, website and texts promise only what exists; real removal of those places comes later | C |
+| D-060 | 2026-12-21 | Encrypted files and the holding drive (Q56 A) | A file from an encrypted drive that would go to an unencrypted holding drive: warning on the review screen and the Recycle Bin pre-selected for such files | C |
+| D-061 | 2026-12-21 | Held batches after a reinstall (Q57 A) | A copy of the holding list is kept beside the held files and checked before use, so a reinstalled Cetox finds the batches by itself | C |
+| D-062 | 2026-12-21 | 1.0 only when every point is closed; public right away (Q58 B, owner) | Versions stay 0.x until every open review point and known issue is closed; then 1.0 is shared publicly straight away (no colleague test round first). Colleagues' notes go into later versions | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |

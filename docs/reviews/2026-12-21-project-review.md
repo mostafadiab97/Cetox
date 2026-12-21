@@ -63,4 +63,8 @@ the build check on user release notes; Core free of Windows calls and warning-fr
 
 ## Discussion log
 
-(answers recorded here as the owner gives them)
+- 2026-12-21: owner switched on the `main` ruleset (no deletion, no force push) and private vulnerability reporting
+  (X-01 part, X-02 part; checked through the GitHub API). Immutable releases wait for the Dev team's check.
+- Q55 A: words promise only what exists (F-01 by wording). Q56 A: warn and pre-select the Recycle Bin (D-04).
+  Q57 A: holding list copy beside the held files (R-01). Q58 B: no colleague round; 1.0 public once every point is
+  closed; until then 0.x versions; colleagues' notes into later versions.
