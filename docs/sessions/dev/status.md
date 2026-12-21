@@ -1,14 +1,17 @@
 # dev — status
-Updated: 2026-12-21 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-21 12:05 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.11.0 is handed over: built, reviewed, green on `v0.11` at `cfe9036` (run 50756469463: 862 unit, 82 Windows,
-23 screen tests, 23 performance, package built); docs-only commit `e276034` on top. Not published.** Turn status:
-ended because the release is handed over and needs the owner (rule 2 a, b).
+**Waiting for the whole-project review (inbox 54).** 0.11.0 is published from `main` (`d44ab63`; the owner's test 8/8).
+The 1.0 plan (inbox 53) is drafted on the Dev team's machine, not in the repository yet: sections for the polish list
+(with item 52), the user guide, installer, update, roll-back and uninstall, the untested list with a way to test each,
+a colleague test, three proposed versions, and six owner questions. It is finished and sent, with its questions,
+once the review's findings are in my inbox. No code for 1.0 until then. Turn status: ended, waiting for the Project
+Lead (rule 2 b).
 
-**To publish (Project Lead, after the owner's yes):** merge `v0.11` into `main` (0.11.0 has no `-` suffix; the release
-job uploads it after the `release` environment approval). From this version the update message and the GitHub release
-show `docs/release-notes/0.11.0.md` (6 short user lines), never the CHANGELOG. Checklist: `docs/TESTING.md`, v0.11.0,
-8 steps.
+One thing the draft already raises for the review: uninstalling while files are in a holding area on another drive
+would leave them there unseen today.
+
+**0.11.0 hand-over (kept for reference):**
 
 **In plain words:**
 - **Step 4, copied folder (inbox 49):** the cause: duplicates were compared only from 10 MB up, so a copied folder of
@@ -36,6 +39,10 @@ show `docs/release-notes/0.11.0.md` (6 short user lines), never the CHANGELOG. C
 ## Needs the owner
 1. **Yes to publish 0.11.0** (through the Project Lead), then the 8-step checklist.
 ## Inbox items handled
+- [x] 2026-12-21 51: noted, not published again; `website/` and `pages.yml` left to the Project Lead.
+- [ ] 2026-12-21 52: in the 1.0 plan (no code yet).
+- [ ] 2026-12-21 53: plan drafted, held until the review (54).
+- [ ] 2026-12-21 54: waiting for the review's findings.
 - [x] 2026-12-21 45–50: done in 0.11.0 (above).
 - [x] 2026-12-19 44: noted (0.10.0 published from `main` `d4f7be0`); not published again.
 - [x] 2026-12-19 35, 37–42: done in 0.10.0 (above). 43: noted, no code change (`environment: release` kept).
