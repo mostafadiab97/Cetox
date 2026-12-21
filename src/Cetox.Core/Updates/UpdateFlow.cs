@@ -61,13 +61,13 @@ public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDi
         try
         {
             await feed.DownloadAsync(offer, progress).ConfigureAwait(true);
+            feed.ApplyAndRestart(offer); // Cetox ends here; Windows lets go of the lock with it
         }
         catch
         {
-            gate?.Dispose(); // nothing was installed: cleaning may start again
+            gate?.Dispose(); // nothing was installed: cleaning may start again (review 0.12, 1)
             throw;
         }
-        feed.ApplyAndRestart(offer); // Cetox ends here; Windows lets go of the lock with it
         return null;
     }
 }

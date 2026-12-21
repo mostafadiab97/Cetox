@@ -37,8 +37,11 @@ close-out plan (`docs/reviews/2026-12-21-closeout-plan.md`). 0.12.0 closes its g
   progress (D-01, R-03, F-11).
 - A completely full Windows drive: Cetox gives up the 8 MB it keeps beside its log, writes the line, says so, and
   names the real cause when the holding list cannot be written (D-05, R-02).
-- One Cetox per account: a second start brings the open window forward (R-08).
+- One Cetox per account: a second start brings the open window forward; the sign-in check does nothing while a
+  window is open, which keeps the space history (R-08).
 - The Clean up bar is solid in every mode and lines up with the cards (item 52, U-05).
+
+**Helper review:** no blockers; 6 should-fix and 5 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.12.md`).
 
 ## 0.11.0 — Copied folders whole, diagnostic log, small update banner
 

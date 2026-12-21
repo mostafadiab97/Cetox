@@ -333,7 +333,7 @@ public static class AdminBridge
             }, cancel);
             // What really happened, per package (review D-07). A closing line that cannot be written is said.
             if (outcomes is not null && batch is not null && !log.Append(OldDrivers.Closing(batch, outcomes, DateTimeOffset.Now)))
-                problem ??= "the closing line of the action log could not be written";
+                problem ??= Cetox.Core.Texts.Current.AdminLogNotClosed;
             Cetox.Core.Diagnostics.Diag.Info("admin", $"old drivers: {outcomes?.Count(o => o.Done) ?? 0} removed, {outcomes?.Count(o => !o.Done) ?? 0} not"
                 + (problem is null ? "" : "; " + problem));
             return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));

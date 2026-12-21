@@ -26,7 +26,13 @@ public sealed class UpdateTests
             return Fail ? throw new IOException("network gone") : Task.CompletedTask;
         }
 
-        public void ApplyAndRestart(UpdateOffer o) => Calls.Add("apply " + o.Version);
+        public bool FailApply { get; set; }
+
+        public void ApplyAndRestart(UpdateOffer o)
+        {
+            Calls.Add("apply " + o.Version);
+            if (FailApply) throw new InvalidOperationException("no installer");
+        }
     }
 
     [Fact]
@@ -75,6 +81,10 @@ public sealed class UpdateTests
         await Assert.ThrowsAsync<IOException>(() => flow.InstallAsync(olderConfirmed: false));
         Assert.False(held, "a failed download lets go of the lock");
         feed.Fail = false;
+        feed.FailApply = true; // installing fails after the download: the lock is let go too (review 0.12, 1)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => flow.InstallAsync(olderConfirmed: false));
+        Assert.False(held, "a failed install lets go of the lock");
+        feed.FailApply = false;
         var seen = new List<int>();
         Assert.Null(await flow.InstallAsync(olderConfirmed: false, new SyncProgress(seen.Add)));
         Assert.Equal([50, 100], seen);

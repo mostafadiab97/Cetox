@@ -143,6 +143,58 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain(Store().FindAgain(), m => m.BatchId == plan2.Id);
     }
 
+    /// <summary>Review 0.12, 6: what the found-again checks really do with a copy beside the files. Held places in the
+    /// copy are ignored; a copy naming another batch or a batch still being held is refused; a stale copy brings back
+    /// only files that are really there; a held file whose content no longer matches its fingerprint is not restored.</summary>
+    [Fact]
+    public void A_damaged_or_stale_copy_never_brings_back_what_is_not_there()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("a.bin", 800, 31);
+        var b = Make("b.bin", 800, 32);
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        Assert.True(store.Begin(plan));
+        Assert.True(store.Finish(Run(plan), HoldDrive, plan.Made));
+        var folder = HoldingStore.BatchFolder(HoldDrive, Sid, plan.Id);
+        var beside = Path.Join(folder, "manifest.json");
+        var good = HoldingManifest.FromJson(File.ReadAllText(beside))!;
+        void Copy(HoldingManifest m) => File.WriteAllText(beside, m.ToJson());
+        void Forget() => Directory.Delete(Path.Join(_root, "holding"), recursive: true);
+        Forget();
+
+        Copy(good with { BatchId = "20201231-235959-abcd" });
+        Assert.DoesNotContain(Store().FindAgain(), m => m.BatchId == plan.Id || m.BatchId == "20201231-235959-abcd");
+        Copy(good with { State = HoldingManifest.Holding });
+        Assert.DoesNotContain(Store().FindAgain(), m => m.BatchId == plan.Id);
+
+        // Held places pointing elsewhere are ignored: worked out again from the folder.
+        Copy(good with { Files = good.Files.Select(f => f with { Held = @"C:\Windows\System32\x.dll" }).ToList() });
+        var found = Assert.Single(Store().FindAgain(), m => m.BatchId == plan.Id);
+        Assert.All(found.Files, f => Assert.StartsWith(folder, f.Held, StringComparison.OrdinalIgnoreCase));
+        Forget();
+
+        // Stale: one held file is gone; only the other comes back into the list.
+        var heldA = good.Files.Single(f => f.Original == a).Held;
+        var heldB = good.Files.Single(f => f.Original == b).Held;
+        File.Delete(heldA);
+        Copy(good);
+        var stale = Assert.Single(Store().FindAgain(), m => m.BatchId == plan.Id);
+        Assert.Equal([b], stale.Files.Select(f => f.Original));
+        Forget();
+
+        // A held file changed in place (same size): its fingerprint no longer matches, so it is not restored.
+        var bytes = File.ReadAllBytes(heldB);
+        bytes[0] ^= 0xFF;
+        File.WriteAllBytes(heldB, bytes);
+        Copy(good);
+        var fresh = Store();
+        var batch = Assert.Single(fresh.FindAgain(), m => m.BatchId == plan.Id);
+        var back = Assert.Single(fresh.Restore(batch, RestoreConflict.KeepBoth));
+        Assert.NotEqual(Outcome.Done, back.Outcome);
+        Assert.False(File.Exists(b));
+    }
+
     /// <summary>Review D-02: a batch whose drive cannot be reached is reported, not hidden.</summary>
     [Fact]
     public void A_batch_on_a_drive_that_cannot_be_reached_is_reported()
@@ -159,7 +211,22 @@ public sealed class ActionTests : IDisposable
         File.WriteAllText(index, (m with { Drive = "Q:", Files = m.Files.Select(f => f with { Held = "Q" + f.Held[1..] }).ToList() }).ToJson());
         var cut = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => []);
         Assert.DoesNotContain(cut.Batches(), b => b.BatchId == plan.Id);
-        Assert.Equal("Q:", Assert.Single(cut.Unreachable(), b => b.BatchId == plan.Id).Drive);
+        var away = Assert.Single(cut.Unreachable(), b => b.Batch.BatchId == plan.Id);
+        Assert.Equal("Q:", away.Batch.Drive);
+        Assert.False(away.DriveThere);
+        Assert.False(cut.Forget(away.Batch)); // a missing drive may come back: never forgotten
+
+        // Review 0.12, 3: the drive is there but the batch folder was removed by hand: said so, and it can be forgotten.
+        var b2 = Make("b2.bin", 400, 22);
+        var plan2 = Plan(RemoveWay.HoldingArea, b2);
+        Assert.True(store.Begin(plan2));
+        Assert.True(store.Finish(Run(plan2), HoldDrive, plan2.Made));
+        Directory.Delete(HoldingStore.BatchFolder(HoldDrive, Sid, plan2.Id), recursive: true);
+        var gone = Assert.Single(store.Unreachable(), x => x.Batch.BatchId == plan2.Id);
+        Assert.True(gone.DriveThere);
+        Assert.True(store.Forget(gone.Batch));
+        Assert.DoesNotContain(store.Unreachable(), x => x.Batch.BatchId == plan2.Id);
+        Assert.Contains(_log.ReadAll(), l => l.Contains("\"forgotten\"", StringComparison.Ordinal) && l.Contains(plan2.Id, StringComparison.Ordinal));
     }
 
     [Fact]

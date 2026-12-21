@@ -257,8 +257,13 @@ public partial class MainWindow : Window
         BannerText.Text = t.UpdateDownloading(version, 0);
         var progress = new Progress<int>(p => BannerText.Text = t.UpdateDownloading(version, p));
         string? error;
+        App.State.UpdateDownloading = true;
         try { error = await App.State.Updater.DownloadAndRestartAsync(olderConfirmed: _bannerOffersOlder, progress); }
-        finally { BannerYes.IsEnabled = BannerNo.IsEnabled = true; }
+        finally
+        {
+            App.State.UpdateDownloading = false;
+            BannerYes.IsEnabled = BannerNo.IsEnabled = true;
+        }
         if (error == t.UpdateBusy)
             ShowBanner(t.UpdateBusy, t.UpdateNow, t.Later, firstRun: false, _offerNotes, _bannerOffersOlder);
         else if (error is not null)

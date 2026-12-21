@@ -117,12 +117,14 @@ public partial class CleanupPage : UserControl
                 Changed(nameof(Files));
                 Changed(nameof(FilesVisibility));
                 Changed(nameof(FilesText));
+                Changed(nameof(FilesName)); // the button's spoken name follows its words (review 0.12, 5)
             }
         }
 
         public Visibility FilesVisibility => ShowFiles ? Visibility.Visible : Visibility.Collapsed;
         public string FilesText => ShowFiles ? Texts.Current.HideFiles : Texts.Current.ShowFiles;
         public string FilesName => $"{FilesText}: {Line}";
+        public string FilesListName => Texts.Current.FilesOfBatch(Line);
         public bool AnyTicked => _files?.Any(f => f.Ticked) == true;
         public string RestoreSelectedText => Texts.Current.RestoreSelected;
         public string RestoreSelectedName => $"{Texts.Current.RestoreSelected}: {Line}";
@@ -1000,7 +1002,7 @@ public partial class CleanupPage : UserControl
         var gate = ActionLock.TryTake(); // one Cetox window at a time works on files (review 0.5, 8)
         if (gate is null)
         {
-            ReviewSummary.Text = t.OtherWindowWorking;
+            ReviewSummary.Text = App.State.UpdateDownloading ? t.UpdateInProgress : t.OtherWindowWorking;
             return;
         }
         if (_adminReview)
@@ -1159,7 +1161,7 @@ public partial class CleanupPage : UserControl
         using var gate = ActionLock.TryTake();
         if (gate is null)
         {
-            say(Texts.Current.OtherWindowWorking);
+            say(App.State.UpdateDownloading ? Texts.Current.UpdateInProgress : Texts.Current.OtherWindowWorking);
             return null;
         }
         var progress = new Progress<int>(report); // on the window's thread: see above
@@ -1291,7 +1293,13 @@ public partial class CleanupPage : UserControl
         // Never "nothing is held" while batches wait on a drive that cannot be reached (review D-02); batches found
         // again after a reinstall (D-061) and a recovery that failed (review D-06) are said here too.
         var notes = new List<string>();
-        if (away.Count > 0) notes.Add(t.HoldingUnreachable(away.Count, string.Join(", ", away.Select(b => b.Drive).Distinct(StringComparer.OrdinalIgnoreCase))));
+        var missing = away.Where(a => !a.DriveThere).ToList();
+        var gone = away.Where(a => a.DriveThere).ToList();
+        if (missing.Count > 0) notes.Add(t.HoldingUnreachable(missing.Count, string.Join(", ", missing.Select(a => a.Batch.Drive).Distinct(StringComparer.OrdinalIgnoreCase))));
+        if (gone.Count > 0) notes.Add(t.HoldingFolderGone(gone.Count, string.Join(", ", gone.Select(a => a.Batch.Drive).Distinct(StringComparer.OrdinalIgnoreCase))));
+        _gone = gone.Select(a => a.Batch).ToList();
+        HoldingForget.Content = t.ForgetBatches;
+        HoldingForget.Visibility = gone.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (App.State.FoundAgain > 0)
         {
             notes.Add(t.HoldingFoundAgain(App.State.FoundAgain));
@@ -1318,6 +1326,30 @@ public partial class CleanupPage : UserControl
     }
 
     private IReadOnlyList<HoldingManifest> _expired = [];
+    private IReadOnlyList<HoldingManifest> _gone = [];
+
+    /// <summary>After a restore or removal (review 0.12, 7): the reserve given up for its log lines is said, and made again.</summary>
+    private static string ReserveNote()
+    {
+        var used = LogReserve.TakeUsed();
+        _ = Task.Run(() => LogReserve.Make());
+        return used ? " " + Texts.Current.ReserveUsed : "";
+    }
+
+    /// <summary>"Forget these batches" (review 0.12, 3): only Cetox's lists of batches it can no longer reach go.</summary>
+    private async void OnForgetBatches(object sender, RoutedEventArgs e)
+    {
+        var listed = _gone;
+        if (listed.Count == 0) return;
+        HoldingForget.IsEnabled = false;
+        try
+        {
+            var forgotten = await Task.Run(() => listed.Count(b => App.State.Holding.Forget(b)));
+            HoldingResult.Text = Texts.Current.BatchesForgotten(forgotten, listed.Count);
+        }
+        finally { HoldingForget.IsEnabled = true; }
+        App.State.NotifyHolding();
+    }
 
     private async void OnExpiredRemove(object sender, RoutedEventArgs e)
     {
@@ -1329,7 +1361,7 @@ public partial class CleanupPage : UserControl
         try { removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say); }
         finally { ExpiredRemove.IsEnabled = true; } // also after an error (short review 0.5.1)
         if (removed is null) return;
-        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved);
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
@@ -1347,7 +1379,7 @@ public partial class CleanupPage : UserControl
         try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
-        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved);
+        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
@@ -1375,7 +1407,7 @@ public partial class CleanupPage : UserControl
         try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, only, progress), Working(only.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
-        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved);
+        HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 
@@ -1392,7 +1424,7 @@ public partial class CleanupPage : UserControl
         try { removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (removed is null) return;
-        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved);
+        HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
         App.State.NotifyHolding();
     }
 

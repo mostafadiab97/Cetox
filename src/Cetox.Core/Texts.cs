@@ -203,6 +203,7 @@ public sealed record TextSet
     public required string UpdateNow { get; init; }
     public required string WhatsNew { get; init; }
     public required string UpdateBusy { get; init; }
+    public required string UpdateInProgress { get; init; }
     public required string NotStartedHoldingList { get; init; }
     public required string ReserveUsed { get; init; }
     public required Func<string, int, string> UpdateDownloading { get; init; }
@@ -320,12 +321,17 @@ public sealed record TextSet
     /// <summary>Why a place has no tick box (review F-01), by <see cref="Cleanup.CleanupWays.WhyNot"/>.</summary>
     public required Func<string, string> NoTickWhy { get; init; }
     public required string ShowFiles { get; init; }
+    public required Func<string, string> FilesOfBatch { get; init; }
+    public required string AdminLogNotClosed { get; init; }
     public required Func<string, string> WhyEncryptedSource { get; init; }
     public required Func<string, string> HoldingNotEncrypted { get; init; }
     public required string HideFiles { get; init; }
     public required string RestoreSelected { get; init; }
     public required Func<string, string> ChooseHeldFile { get; init; }
     public required Func<int, string, string> HoldingUnreachable { get; init; }
+    public required Func<int, string, string> HoldingFolderGone { get; init; }
+    public required string ForgetBatches { get; init; }
+    public required Func<int, int, string> BatchesForgotten { get; init; }
     public required Func<int, string> HoldingFoundAgain { get; init; }
     public required Func<string, string> RecoveryFailedNote { get; init; }
     public required string ListNotSaved { get; init; }
@@ -949,12 +955,17 @@ public static class Texts
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Tick them on Clean up and review the list before anything goes.",
         CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
         ShowFiles = "Show files",
+        FilesOfBatch = line => $"Files of {line}",
+        AdminLogNotClosed = "the closing line of the action log could not be written",
         WhyEncryptedSource = drive => $"Some of your files are on an encrypted drive, and drive {drive} is not encrypted: held there, they would lie unencrypted. So the Recycle Bin, on their own drive, is chosen. You can still choose the holding area.",
         HoldingNotEncrypted = drive => $"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held.",
         HideFiles = "Hide files",
         RestoreSelected = "Restore selected",
         ChooseHeldFile = path => $"Choose {path}",
-        HoldingUnreachable = (batches, drives) => $"{(batches == 1 ? "1 held batch" : $"{batches} held batches")} on {drives} cannot be reached now: the drive is locked, not connected or not working. Nothing is lost; unlock or connect the drive and open Clean up again.",
+        HoldingUnreachable = (batches, drives) => $"{(batches == 1 ? "1 held batch" : $"{batches} held batches")} on {drives} cannot be reached now: the drive is locked, not connected or not working. Cetox keeps {(batches == 1 ? "it" : "them")} in its list; unlock or connect the drive and open Clean up again.",
+        HoldingFolderGone = (batches, drives) => $"{(batches == 1 ? "1 held batch" : $"{batches} held batches")} on {drives} {(batches == 1 ? "is" : "are")} no longer where Cetox put {(batches == 1 ? "it" : "them")}: the folder was removed, or its permissions were changed. Cetox cannot restore {(batches == 1 ? "it" : "them")}. Forget {(batches == 1 ? "it" : "them")} to stop this note; anything still in that folder stays there.",
+        ForgetBatches = "Forget these batches",
+        BatchesForgotten = (done, all) => done == all ? $"Forgotten: {done:N0} {(done == 1 ? "batch" : "batches")} (written to the log; nothing on the drive was touched)." : $"Forgotten: {done:N0} of {all:N0} batches; the others could not be (see Show log).",
         HoldingFoundAgain = batches => $"Cetox found {(batches == 1 ? "1 held batch" : $"{batches} held batches")} from an earlier installation. {(batches == 1 ? "It is" : "They are")} listed below: restore or remove as before.",
         RecoveryFailedNote = reason => $"At start, Cetox could not finish checking an earlier cleaning ({reason}). Nothing was changed by that; it tries again at the next start, and Show log has the details.",
         ListNotSaved = " Cetox could not save the holding list, so a batch may still list files that are already done; each one is checked again before anything happens to it.",
@@ -964,6 +975,7 @@ public static class Texts
             "recovery-failed" => "Checking an earlier cleaning at start failed: " + string.Join("; ", details),
             "holding-leftovers" => $"{details.Count:N0} {(details.Count == 1 ? "item" : "items")} left in a holding folder after its batch was gone (not deleted): " + string.Join("; ", details.Take(3)),
             "found-again" => "Held files from an earlier installation found again: " + string.Join("; ", details),
+            "forgotten" => $"A held batch Cetox could no longer reach was forgotten ({details.Count:N0} {(details.Count == 1 ? "file" : "files")}); nothing on the drive was touched",
             "recycle-check" => "The Recycle Bin took fewer items than Cetox handed over: " + string.Join("; ", details),
             "driver-remove" => $"Old drivers: removal of {details.Count:N0} started; the outcome was not recorded (Cetox stopped or the helper did not answer)",
             _ => type,
@@ -1126,6 +1138,7 @@ public static class Texts
         NotStartedLog = "Nothing was removed: Cetox could not write its action log first. Is the disk full?",
         HoldingListNotSaved = drive => $"Cetox could not save its list of this batch. The files are safe in the holding area on drive {drive}; Cetox sets the list right the next time it starts.",
         UndoNotFound = "Cetox could not find this batch in the holding area any more. See Holding area below.",
+        UpdateInProgress = "Cetox is downloading an update and restarts when it is done. Clean up after that.",
         OtherWindowWorking = "Cetox is already working on files (in this window or another one). Try again in a moment.",
         CloseWhileWorking = "Cetox is working on files. Press Stop, wait for the result, then close Cetox.",
         RecycleMaybePermanent = n => $"Windows may have deleted up to {n:N0} of these files permanently instead of putting them in the Recycle Bin: the bin gained fewer files than Cetox handed it.",

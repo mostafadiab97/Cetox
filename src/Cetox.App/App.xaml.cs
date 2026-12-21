@@ -113,11 +113,12 @@ public partial class App : Application
         // window open only notes the free space. A Cetox that is just closing (a restart) is waited for briefly.
         var watching = Array.IndexOf(args, "--watch") >= 0;
         var uiTest = Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"; // tests start Cetox right after closing it
-        _instance = SingleInstance.Take(TimeSpan.FromSeconds(watching ? 0 : uiTest ? 20 : 3));
+        // A closing Cetox lets go when its window closes, so half a second is enough to wait for a restart (review 0.12, 10).
+        _instance = SingleInstance.Take(TimeSpan.FromMilliseconds(watching ? 0 : uiTest ? 20_000 : 500));
         if (!_instance.First)
         {
-            if (watching) State.RecordDrives(WindowsProbe.ReadDrives());
-            else _instance.HandOver(scan >= 0 && scan + 1 < args.Length ? Path.GetFullPath(args[scan + 1]) : null);
+            // "--watch" with a window open does nothing: the open window keeps the space history (one writer).
+            if (!watching) _instance.HandOver(scan >= 0 && scan + 1 < args.Length ? Path.GetFullPath(args[scan + 1]) : null);
             Shutdown(0);
             return;
         }

@@ -44,9 +44,12 @@ public sealed class SingleInstance : IDisposable
         _show.Set();
     }
 
-    /// <summary>The first window: called on a background thread each time a later start asks; with its folder, if any.</summary>
+    /// <summary>The first window: called on a background thread each time a later start asks; with its folder, if any.
+    /// A folder left from an earlier hand-over that was never read is dropped first (review 0.12, 10).</summary>
     public void Listen(Action<string?> show)
     {
+        try { File.Delete(_forward); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var thread = new Thread(() =>
         {
             while (true)
