@@ -8,6 +8,8 @@ pictures in, no version numbers, licence wording per D-049 ("source available", 
 pictures would sell better if re-shot (list below), but the site doesn't wait for them.
 
 ## Done since last update
+- **Owner (2026-12-21): the nine page cards as a 3 × 3 grid** (one column on narrow screens), titles level with
+  their icons. Checked again: 0 accessibility problems, no sideways scroll.
 - **Inbox 9 + 8 (website up to date):**
   - Pictures: the eight Example PC pictures (`docs/sessions/dev/previews/website/`) as WebP under the page's names;
     Overview, Clean up and Review switch with Light/Dark; the "Example PC" label stays visible. Old test-PC
