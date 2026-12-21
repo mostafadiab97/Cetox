@@ -170,7 +170,7 @@ public partial class App : Application
         string? notes;
         try { notes = System.IO.File.ReadAllText(args[i + 2]); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { notes = null; }
-        MainWindow.TestOffer = new UpdateCheck(UpdateState.Available, args[i + 1], Notes: Cetox.Core.Updates.UpdateRules.NotesForBanner(notes));
+        Cetox.App.MainWindow.TestOffer = new UpdateCheck(UpdateState.Available, args[i + 1], Notes: Cetox.Core.Updates.UpdateRules.NotesForBanner(notes));
     }
 
     private static void UseExamplePc(string[] args)
