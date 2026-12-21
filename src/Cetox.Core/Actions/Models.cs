@@ -66,7 +66,15 @@ public enum Outcome
 
 /// <param name="Sha256">For a file moved to the holding area: the SHA-256 (hex) of the copy Cetox checked, kept in Cetox's
 /// own list so that a restore puts back exactly that content (review 0.5, B1).</param>
-public sealed record FileResult(string Path, long Size, Outcome Outcome, string? Reason = null, string? HeldAt = null, string? Sha256 = null);
+public sealed record FileResult(string Path, long Size, Outcome Outcome, string? Reason = null, string? HeldAt = null, string? Sha256 = null)
+{
+    /// <summary>The reason given when the file Windows opened is not at the listed place (a link, a network folder or a
+    /// substituted drive). Kept as "changed since the review" in the log, so an older Cetox still reads it; shown with
+    /// its own words (review R-05).</summary>
+    public const string ElsewhereReason = "its real place is not the listed one (a link, a network folder or a substituted drive)";
+
+    public bool Elsewhere => Outcome == Outcome.SkippedChanged && Reason == ElsewhereReason;
+}
 
 /// <summary>The result of a batch. <see cref="LogComplete"/> is false when the closing log line could not be written
 /// (the user is told; the opening line with the full list was written before the first file).</summary>
@@ -76,6 +84,21 @@ public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<Fi
     IReadOnlyList<FileResult>? Folders = null)
 {
     public int Count(Outcome o) => Files.Count(f => f.Outcome == o);
+
+    /// <summary>One line per reason something was left alone; "not where the list says" apart from "changed" (R-05).</summary>
+    public IEnumerable<string> LeftLines(TextSet t)
+    {
+        foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
+        {
+            var n = Files.Count(f => f.Outcome == o && !f.Elsewhere);
+            if (n > 0) yield return t.ResultLeft(o, n);
+        }
+        if (Files.Count(f => f.Elsewhere) is var away and > 0) yield return t.ResultLeftElsewhere(away);
+    }
+
+    /// <summary>The short word for one file's result, for "Show which".</summary>
+    public static string LeftWord(TextSet t, FileResult f) =>
+        (f.Elsewhere ? t.ResultLeftElsewhere(1) : t.ResultLeft(f.Outcome, 1)).Split(':')[0];
     public long Bytes(Outcome o) => Files.Where(f => f.Outcome == o).Sum(f => f.Size);
 
     /// <summary>Nothing was done because the opening log line could not be written (for example a full disk).</summary>

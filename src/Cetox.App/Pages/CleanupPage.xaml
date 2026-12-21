@@ -140,6 +140,9 @@
             </StackPanel>
           </Border>
         </UniformGrid>
+        <!-- Review R-05: the user's folders on a network or substituted drive, named in one line. -->
+        <TextBlock x:Name="AwayNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
+                   AutomationProperties.AutomationId="AwayNote" />
         <ItemsControl x:Name="Groups" Focusable="False" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupGroups">
           <ItemsControl.ItemTemplate>
             <DataTemplate>

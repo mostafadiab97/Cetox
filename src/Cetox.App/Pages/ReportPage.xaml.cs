@@ -26,13 +26,39 @@ public partial class ReportPage : UserControl
         AutomationProperties.SetName(SelfTestText, t.SelfTestHeading);
     }
 
+    private Task? _collecting;
+
+    /// <summary>Shows the report at once with what is known, reads what is missing (review F-10) and shows it again.</summary>
     public void Refresh()
     {
         Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
         Notice.Text = "";
+        if (_collecting is { IsCompleted: false }) return;
+        if (App.State.Startup is not null && App.State.Running is not null && App.State.Status is not null) return;
+        _collecting = CollectAsync();
     }
 
-    private void OnHideNames(object sender, RoutedEventArgs e) => Refresh();
+    private async Task CollectAsync()
+    {
+        CopyButton.IsEnabled = PdfButton.IsEnabled = false;
+        Notice.Text = Texts.Current.ReportCollecting;
+        try
+        {
+            await App.State.CollectForReportAsync();
+            Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
+        }
+        finally
+        {
+            CopyButton.IsEnabled = PdfButton.IsEnabled = true;
+            if (Notice.Text == Texts.Current.ReportCollecting) Notice.Text = "";
+        }
+    }
+
+    private void OnHideNames(object sender, RoutedEventArgs e)
+    {
+        Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
+        Notice.Text = "";
+    }
 
     private void OnCopy(object sender, RoutedEventArgs e) => Notice.Text = Copy(Text.Text);
 

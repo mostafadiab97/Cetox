@@ -284,7 +284,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         {
             // Links are not followed for the file itself, but a folder on the way could have become a junction, or the
             // path could run through a substituted drive: the file Windows opened is not where the list says (review 0.5, 9).
-            fail = new ActResult(ActKind.Gone, "its real place is not the listed one (a link or a substituted drive)");
+            fail = new ActResult(ActKind.Gone, FileResult.ElsewhereReason);
             handle.Dispose();
             return null;
         }

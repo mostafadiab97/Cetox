@@ -141,19 +141,38 @@ public sealed class AppState
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames));
+    /// <summary>The report as text: the same sections as the PDF, the action log included (review F-10).</summary>
+    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames), LogForReport());
+
+    private static string[] LogForReport() =>
+        CrashLog.Scrub(Pages.CleanupPage.LogSummary(Texts.Current)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>
+    /// Review F-10: the report reads the startup list, the running apps and the Windows status itself, so IT gets the
+    /// same report whichever pages the user happened to open. A part that cannot be read says so in the report.
+    /// </summary>
+    public async Task CollectForReportAsync()
+    {
+        try { Startup ??= await Task.Run(StartupProbe.Read); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "startup list not read", ex); }
+        try { Running ??= await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1)); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
+        try { if (Status is null) await LoadStatusAsync(again: false); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "Windows status not read", ex); }
+    }
 
     private ReportInput ReportInputNow(bool hideFileNames) => new(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped);
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
+        WindowsProbe.ReadMemory() is { } m ? new MemoryFacts(m.Total, m.Available) : null);
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>
     public void WritePdfReport(Stream output, bool hideFileNames = false)
     {
         var t = Texts.Current;
-        var log = CrashLog.Scrub(Pages.CleanupPage.LogSummary(t)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        var log = LogForReport();
         byte[]? coconut = null;
         try
         {

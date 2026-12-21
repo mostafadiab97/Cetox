@@ -69,6 +69,9 @@ jobs:
           grep -q "Edition: Windows" report.txt
           grep -q "C: .* free of " report.txt
           grep -q "Startup apps:" report.txt
+          grep -q "Memory: .* in use of " report.txt        # review F-10: memory facts
+          grep -q "Programs using the most memory" report.txt # collected without opening the page
+          grep -q "Cetox's action log" report.txt           # the log, as in the PDF
           for name in "$USERNAME" "$COMPUTERNAME"; do
             [ -n "$name" ] || { echo "::error::user or PC name unknown, privacy check impossible"; exit 1; }
             if grep -qiF "$name" report.txt; then echo "::error::report contains the user or PC name"; exit 1; fi

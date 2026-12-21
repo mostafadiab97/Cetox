@@ -402,8 +402,15 @@ public static class CleanupMeasurer
                 {
                     if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(folder, true)) continue;
                     DateTime newest = Directory.GetCreationTimeUtc(folder);
-                    var (bytes, _, denied) = Walk(folder, null, null, cancel, (_, _, t) => { if (t > newest) newest = t; });
-                    if (!denied && bytes >= minSize && newest < (now - untouched).UtcDateTime) list.Add((folder, bytes));
+                    var userData = false;
+                    var (bytes, _, denied) = Walk(folder, null, null, cancel, (p, _, t) =>
+                    {
+                        if (t > newest) newest = t;
+                        if (UserDataKinds.Contains(Path.GetExtension(p))) userData = true;
+                    });
+                    // A folder that holds saved games, a password safe, mail or a database is never offered as a
+                    // leftover: its program may live on outside the uninstall list (review D-08).
+                    if (!denied && !userData && bytes >= minSize && newest < (now - untouched).UtcDateTime) list.Add((folder, bytes));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
             }
@@ -421,6 +428,29 @@ public static class CleanupMeasurer
         "npm", "pnpm", "nvm", "Arduino15", "ms-playwright", "pypoetry", "Python", "Spotify", "discord", "Slack", "Code",
         "JetBrains", "GitHubDesktop", "Docker", "Docker Desktop", "fontconfig", "CEF", "Electron",
     };
+
+    /// <summary>File kinds that hold the user's own data (saved games, password safes, mail, databases): a folder with
+    /// one of them is not called a leftover (review D-08).</summary>
+    public static readonly HashSet<string> UserDataKinds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".sav", ".kdbx", ".kdb", ".pst", ".ost", ".sqlite", ".sqlite3", ".db", ".mdb", ".accdb", ".wallet",
+    };
+
+    /// <summary>
+    /// The names a Store (MSIX) package goes by, from its full name ("SpotifyAB.SpotifyMusic_1.2.3.0_x64__zpdnekdrzrea0"):
+    /// the package name and each of its dotted parts of at least five letters ("SpotifyAB", "SpotifyMusic"). Store apps
+    /// have no uninstall entry, so without these their AppData folders looked left behind (review D-08).
+    /// </summary>
+    public static IEnumerable<string> StorePackageNames(IEnumerable<string> fullNames)
+    {
+        foreach (var full in fullNames)
+        {
+            var name = full.Split('_')[0];
+            if (name.Length == 0) continue;
+            yield return name;
+            foreach (var part in name.Split('.').Where(p => Normal(p).Length >= 5)) yield return part;
+        }
+    }
 
     private static string Normal(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 }

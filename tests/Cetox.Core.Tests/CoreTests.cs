@@ -121,6 +121,38 @@ public class HealthReportTests
 {
     private static readonly WindowsFacts Win = new("Windows 10 Pro", "24H2", "26100", 4000);
 
+    /// <summary>Review F-10: the text and the PDF hold the same facts (every line and figure of the PDF's outline is in
+    /// the text), memory included, and the text carries the action log too.</summary>
+    [Fact]
+    public void Text_and_PDF_hold_the_same_facts_with_memory_and_the_log()
+    {
+        var drives = new[] { new DriveFacts("C:", 512_110_190_592L, 32L * 1024 * 1024 * 1024) };
+        var startup = new[] { new StartupItem("Helper", "\"C:\\h.exe\"", "C:\\h.exe", StartupScope.ThisUser, StartupSource.RegistryRun, true, "Maker", null, true) };
+        var running = new[] { new AppUsage("browser", "Browser", 3, 900L * 1024 * 1024, 12.5, false) };
+        var status = new[] { new Cetox.Core.Status.StatusCheck(Cetox.Core.Status.CheckArea.Updates, "Restart", Cetox.Core.Status.CheckState.Attention, "A restart is waiting") };
+        var input = new ReportInput("0.13.0", new DateTimeOffset(2026, 12, 21, 16, 30, 0, TimeSpan.Zero), Win, drives, null, startup, running, null,
+            Status: status, Memory: new MemoryFacts(16L << 30, 7L << 30));
+        string[] log = ["2026-12-21 10:00  Holding area: 3 files, 3 ✓ · 0 —"];
+        var text = HealthReport.Build(Texts.English, input, log);
+        var doc = ReportOutline.Build(Texts.English, input, log);
+        foreach (var line in doc.Summary.Lines.Concat(doc.Sections.SelectMany(s => s.Cards.SelectMany(c => c.Lines))))
+        {
+            Assert.Contains(line.Text, text, StringComparison.Ordinal);
+            if (line.Figure is { } f) Assert.Contains(f, text, StringComparison.Ordinal);
+        }
+        Assert.Contains("Memory: 9.0 GB in use of 16.0 GB", text, StringComparison.Ordinal);
+        Assert.Contains(Texts.English.ReportLogHeading, text, StringComparison.Ordinal);
+        Assert.Contains("Holding area: 3 files", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_status_that_could_not_be_read_is_said_in_the_text_too()
+    {
+        var input = new ReportInput("0.13.0", DateTimeOffset.Now, Win, [], null, null, null, null);
+        Assert.Contains(Texts.English.ReportStatusNotChecked, HealthReport.Build(Texts.English, input), StringComparison.Ordinal);
+        Assert.Contains(Texts.English.ReportMemoryUnknown, HealthReport.Build(Texts.English, input), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Report_holds_what_it_is_given_and_flags_low_space()
     {
@@ -166,5 +198,24 @@ public class HealthReportTests
         {
             Directory.Delete(profile, recursive: true);
         }
+    }
+}
+
+/// <summary>Review R-05: a file whose real place is elsewhere is counted with its own words, not as "changed".</summary>
+public sealed class ResultLineTests
+{
+    [Fact]
+    public void Not_where_the_list_says_has_its_own_line()
+    {
+        var r = new Cetox.Core.Actions.BatchResult("b", Cetox.Core.Actions.RemoveWay.RecycleBin,
+        [
+            new(@"C:\a", 1, Cetox.Core.Actions.Outcome.SkippedChanged, "changed since the review"),
+            new(@"H:\b", 1, Cetox.Core.Actions.Outcome.SkippedChanged, Cetox.Core.Actions.FileResult.ElsewhereReason),
+            new(@"H:\c", 1, Cetox.Core.Actions.Outcome.SkippedChanged, Cetox.Core.Actions.FileResult.ElsewhereReason),
+        ], true, true);
+        var lines = r.LeftLines(Texts.English).ToList();
+        Assert.Contains(Texts.English.ResultLeft(Cetox.Core.Actions.Outcome.SkippedChanged, 1), lines);
+        Assert.Contains(Texts.English.ResultLeftElsewhere(2), lines);
+        Assert.StartsWith("Not where the list says", Cetox.Core.Actions.BatchResult.LeftWord(Texts.English, r.Files[1]), StringComparison.Ordinal);
     }
 }

@@ -76,7 +76,7 @@ public static class YourFilesPlanner
                     }
                     break;
                 case CleanupCatalog.Leftovers:
-                    foreach (var (folder, _) in CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], installed ?? CleanupProbe.InstalledNames(),
+                    foreach (var (folder, _) in CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], installed ?? CleanupProbe.ProgramsStillThere(),
                                  CleanupProbe.LeftoverMin, CleanupProbe.LeftoverUntouched, now, cancel))
                         CleanupMeasurer.Walk(folder, null, null, cancel, (p, s, t) => Offer(new PlannedFile(p, s, t, loc.Id, folder, UserChose: true)));
                     break;

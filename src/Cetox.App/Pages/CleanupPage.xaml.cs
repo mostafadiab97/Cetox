@@ -265,6 +265,9 @@ public partial class CleanupPage : UserControl
         var found = new List<CleanupItem>();
         var next = 0;
         Status.Text = t.CleanupLooking(PlaceName(t, CleanupCatalog.All[0].Id));
+        IReadOnlyList<string> away = ExamplePc.Active ? [] : CleanupProbe.AwayUserFolders();
+        AwayNote.Text = away.Count == 0 ? "" : t.NotLookedAtAway(string.Join(", ", away));
+        AwayNote.Visibility = away.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         var progress = new Progress<CleanupItem>(item =>
         {
             if (_cancel != mine) return;
@@ -1228,8 +1231,7 @@ public partial class CleanupPage : UserControl
                 RemoveWay.RecycleBin => t.ResultRecycled(done, size),
                 _ => t.ResultDeleted(done, size),
             });
-            foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
-                if (result.Count(o) is var n and > 0) lines.Add(t.ResultLeft(o, n));
+            lines.AddRange(result.LeftLines(t)); // "not where the list says" apart from "changed" (R-05)
             lines.AddRange(CopiedFolderLines(t, plan, result));
             foreach (var (d, before) in freeBefore)
                 try { lines.Add(t.FreedMeasured(d, new DriveInfo(d + "\\").AvailableFreeSpace - before)); }
@@ -1274,7 +1276,7 @@ public partial class CleanupPage : UserControl
         result.Files.Select(f => (f, Folder: false)).Concat((result.Folders ?? []).Select(f => (f, Folder: true)))
             .Where(x => !problemsOnly || x.f.Outcome != Outcome.Done)
             .OrderBy(x => x.f.Outcome == Outcome.Done)
-            .Select(x => $"{(x.f.Outcome == Outcome.Done ? t.WayName(result.Way) : t.ResultLeft(x.f.Outcome, 1).Split(':')[0])}   {x.f.Path}"
+            .Select(x => $"{(x.f.Outcome == Outcome.Done ? t.WayName(result.Way) : BatchResult.LeftWord(t, x.f))}   {x.f.Path}"
                 + (x.Folder ? "\\   (" + t.EmptyFolder + ")" : "") + (x.f.Reason is { } r ? "   (" + r + ")" : ""))
             .ToList();
 

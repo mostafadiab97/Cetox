@@ -83,13 +83,12 @@ public partial class App : Application
                 if (report >= 0)
                 {
                     if (scan >= 0) State.LastScan = await Cetox.Core.Space.SpaceScanner.ScanAsync(Arg(args, scan));
-                    State.Startup = StartupProbe.Read();
-                    State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
+                    await State.CollectForReportAsync(); // startup, running apps, Windows status (review F-10)
                     File.WriteAllText(Arg(args, report), State.BuildReport());
                 }
                 if (pdf >= 0)
                 {
-                    State.Startup ??= StartupProbe.Read();
+                    await State.CollectForReportAsync();
                     using var file = File.Create(Arg(args, pdf));
                     State.WritePdfReport(file, hideFileNames: args.Contains("--hide-names"));
                 }

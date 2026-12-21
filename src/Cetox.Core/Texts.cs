@@ -369,6 +369,11 @@ public sealed record TextSet
     public required string LeftoversNeedAdminAccount { get; init; }
     public required Func<string, string> ReportAreaName { get; init; }
     public required string ReportStatusNotChecked { get; init; }
+    /// <summary>Review F-10: installed memory and how much is in use, in both reports.</summary>
+    public required Func<string, string, string> ReportMemory { get; init; }
+    public required string ReportMemoryUnknown { get; init; }
+    /// <summary>Shown on Report while it reads the startup list, the running apps and the Windows status (F-10).</summary>
+    public required string ReportCollecting { get; init; }
     public required string ReportLogHeading { get; init; }
     public required string ReportContents { get; init; }
     public required string ReportPageWord { get; init; }
@@ -455,6 +460,9 @@ public sealed record TextSet
     public required Func<int, string, string> ResultRecycled { get; init; }
     public required Func<int, string, string> ResultDeleted { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> ResultLeft { get; init; }
+    public required Func<int, string> ResultLeftElsewhere { get; init; }
+    /// <summary>Review R-05: the user's folders on a network or substituted drive are not looked at.</summary>
+    public required Func<string, string> NotLookedAtAway { get; init; }
     public required Func<string, long, string> FreedMeasured { get; init; }
     public required string ShowWhich { get; init; }
     public required string HideWhich { get; init; }
@@ -1070,7 +1078,10 @@ public static class Texts
             "Network" => "Network",
             _ => area,
         },
-        ReportStatusNotChecked = "Windows status was not checked in this session (open Windows status first).",
+        ReportStatusNotChecked = "Windows status could not be read just now.",
+        ReportMemory = (used, total) => $"Memory: {used} in use of {total}",
+        ReportMemoryUnknown = "Memory: could not be read",
+        ReportCollecting = "Reading the startup list, the running apps and the Windows status…",
         ReportLogHeading = "Cetox's action log",
         ReportContents = "Contents",
         ReportPageWord = "Page",
@@ -1179,6 +1190,8 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGone => E($"Already gone (removed by their own program meanwhile): {n:N0}"),
             _ => E($"Windows refused, left alone: {n:N0}"),
         },
+        ResultLeftElsewhere = n => E($"Not where the list says (a link, a network folder or a substituted drive), left alone: {n:N0}"),
+        NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive (slow, and Cetox cannot remove files there): {folders}",
         FreedMeasured = (drive, delta) => delta >= 0
             ? E($"{drive} has {SizeFormat.Bytes(delta)} more free space now (measured).")
             : E($"Free space on {drive} went down by {SizeFormat.Bytes(-delta)} while Cetox worked (other programs write to the disk too)."),

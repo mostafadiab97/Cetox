@@ -33,8 +33,7 @@ public static class ReportOutline
     {
         string Mask(string path) => PathPrivacy.Mask(path, input.UserProfile);
         // A log line holds paths inside a sentence: the user folder is masked wherever it appears.
-        string MaskAnywhere(string line) => string.IsNullOrEmpty(input.UserProfile) ? line
-            : line.Replace(input.UserProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        string MaskAnywhere(string line) => HealthReport.MaskAnywhere(line, input.UserProfile);
         string File(string folder, string name) => Mask(Path.Join(folder, input.HideFileNames ? PathPrivacy.HiddenName(t, name) : name));
 
         var flagged = input.Drives.Where(HealthReport.IsLow).Select(d => new ReportLine($"{d.Name} {HealthReport.DriveLine(t, d)}", CheckState.Attention))
@@ -51,6 +50,7 @@ public static class ReportOutline
             new ReportLine($"{t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}"),
             new ReportLine($"{t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}"),
             new ReportLine($"{t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}"),
+            new ReportLine(HealthReport.MemoryLine(t, input.Memory)),
         ]);
         var status = input.Status is { Count: > 0 } checks
             ? checks.GroupBy(c => c.Area).Select(g => new ReportCard(t.ReportAreaName(g.Key.ToString()), g.Select(c => StatusLine(t, c)).ToList())).ToList()
@@ -66,6 +66,7 @@ public static class ReportOutline
             var lines = new List<ReportLine> { new(t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)) };
             if (scan.Cancelled) lines.Add(new ReportLine(t.ScanStopped, CheckState.Attention));
             if (scan.UnreadableFolders > 0) lines.Add(new ReportLine(t.UnreadableNote(scan.UnreadableFolders)));
+            if (root.CloudOnlySize > 0) lines.Add(new ReportLine(t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))));
             sections.Add(new ReportSection("space", t.ReportScanOf(Mask(root.FullPath)),
             [
                 new ReportCard(null, lines),
