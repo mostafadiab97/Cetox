@@ -614,6 +614,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.Contains("Line 12", Find(window, "BannerNotes").Name, StringComparison.Ordinal);
             Assert.Equal("Hide what's new", buttons[0].Name);
             Capture.Element(window).ToFile(Path.Join(shots, $"banner-{theme}-notes.png"));
+            // The window is shorter now: the menu scrolls; no menu item lies under the colour mode switch.
+            var switchTop = Find(window, "LookGroup").BoundingRectangle.Top;
+            foreach (var id in Tabs)
+                if (window.FindFirstDescendant(cf => cf.ByAutomationId(id)) is { IsOffscreen: false } tab)
+                    Assert.True(tab.BoundingRectangle.Bottom <= switchTop + 1, $"{id} ends at {tab.BoundingRectangle.Bottom}, the switch starts at {switchTop}");
             var problems = Scan(_app.ProcessId, $"banner {theme}").ToList();
             foreach (var p in problems) output.WriteLine(p);
             Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));

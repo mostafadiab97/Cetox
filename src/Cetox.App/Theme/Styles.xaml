@@ -380,7 +380,11 @@
                   <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource DisplayFont}" FontSize="19"
                              FontWeight="Bold" Foreground="{DynamicResource Ink}" Margin="10,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-                <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                <!-- The padding below keeps room for the colour mode switch, which lies over this corner (MainWindow). On a
+                     short window (an open update message) the menu scrolls inside that space instead of running under it. -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                  <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                </ScrollViewer>
               </DockPanel>
             </Border>
             <Border Grid.Column="1" Background="{TemplateBinding Background}">
