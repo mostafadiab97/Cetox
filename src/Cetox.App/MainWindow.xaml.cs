@@ -194,6 +194,8 @@ public partial class MainWindow : Window
         if (check.State != UpdateState.Available) return;
         var t = Texts.Current;
         var notes = t.UpdateNotesHeading(check.Version!) + Environment.NewLine + (check.Notes ?? t.UpdateNoNotes);
+        _offer = check;
+        _offerNotes = notes;
         if (check.NotNewer) // an older (or the same) version: its own question, never the highlighted button (D-048)
             ShowBanner(t.UpdateOlder(check.Version!, AppState.AppVersion), t.UpdateInstallOlder, t.Later, firstRun: false, notes, older: true);
         else
@@ -201,6 +203,8 @@ public partial class MainWindow : Window
     }
 
     private bool _bannerOffersOlder;
+    private UpdateCheck? _offer;
+    private string? _offerNotes;
 
     private void ShowBanner(string text, string yes, string no, bool firstRun, string? notes = null, bool older = false)
     {
@@ -236,11 +240,39 @@ public partial class MainWindow : Window
             await CheckForUpdateAsync(quietWhenNone: true);
             return;
         }
-        if (await App.State.Updater.DownloadAndRestartAsync(olderConfirmed: _bannerOffersOlder) is { } error)
+        var t = Texts.Current;
+        // Never while files are being worked on, in this window or another (review D-01, R-03, F-11): the offer stays.
+        if (App.State.Busy > 0 || !ActionLockFree())
+        {
+            Cetox.Core.Diagnostics.Diag.Info("update", "refused: a cleaning, restore or removal is running");
+            ShowBanner(t.UpdateBusy, t.UpdateNow, t.Later, firstRun: false, _offerNotes, _bannerOffersOlder);
+            return;
+        }
+        // The banner stays up while the package downloads, with its progress (review F-11).
+        var version = _offer?.Version ?? "";
+        UpdateBanner.Visibility = Visibility.Visible;
+        BannerWhatsNew.Visibility = Visibility.Collapsed;
+        BannerNotesFrame.Visibility = Visibility.Collapsed;
+        BannerYes.IsEnabled = BannerNo.IsEnabled = false;
+        BannerText.Text = t.UpdateDownloading(version, 0);
+        var progress = new Progress<int>(p => BannerText.Text = t.UpdateDownloading(version, p));
+        string? error;
+        try { error = await App.State.Updater.DownloadAndRestartAsync(olderConfirmed: _bannerOffersOlder, progress); }
+        finally { BannerYes.IsEnabled = BannerNo.IsEnabled = true; }
+        if (error == t.UpdateBusy)
+            ShowBanner(t.UpdateBusy, t.UpdateNow, t.Later, firstRun: false, _offerNotes, _bannerOffersOlder);
+        else if (error is not null)
         {
             Cetox.Core.Diagnostics.Diag.Problem("update", "download or restart: " + error);
-            ShowBanner(Texts.Current.UpdateFailed(error), Texts.Current.CheckForUpdates, Texts.Current.Later, firstRun: false);
+            ShowBanner(t.UpdateFailed(error), t.CheckForUpdates, t.Later, firstRun: false);
         }
+        else UpdateBanner.Visibility = Visibility.Collapsed; // a test offer: nothing to install
+    }
+
+    private static bool ActionLockFree()
+    {
+        using var probe = Cetox.Windows.ActionLock.TryTake();
+        return probe is not null;
     }
 
     private void OnBannerNo(object sender, RoutedEventArgs e)

@@ -32,7 +32,7 @@ public sealed class Updater
             var feed = new VelopackFeed(repo);
             if (!feed.Manager.IsInstalled) return new(UpdateState.NotInstalled);
             var running = feed.Manager.CurrentVersion?.ToString() ?? AppState.AppVersion;
-            _flow = new UpdateFlow(feed, running);
+            _flow = new UpdateFlow(feed, running, () => Cetox.Windows.ActionLock.TryTake()); // never during a cleaning (review R-03)
             return await _flow.CheckAsync().ConfigureAwait(true) is { } offer
                 ? new(UpdateState.Available, offer.Version, Notes: UpdateRules.NotesForBanner(offer.NotesMarkdown), NotNewer: _flow.OfferIsNotNewer)
                 : new(UpdateState.UpToDate);
@@ -45,15 +45,16 @@ public sealed class Updater
     }
 
     /// <summary>Only from the user's "Update now" (and, for an older version, its own yes). Null: Cetox restarts.</summary>
-    public async Task<string?> DownloadAndRestartAsync(bool olderConfirmed)
+    public async Task<string?> DownloadAndRestartAsync(bool olderConfirmed, IProgress<int>? progress = null)
     {
         if (_flow is null) return null;
         try
         {
-            return await _flow.InstallAsync(olderConfirmed).ConfigureAwait(true) switch
+            return await _flow.InstallAsync(olderConfirmed, progress).ConfigureAwait(true) switch
             {
                 null => null,
                 InstallRefusal.OlderNeedsConfirmation => Cetox.Core.Texts.Current.UpdateOlderNotConfirmed,
+                InstallRefusal.Busy => Cetox.Core.Texts.Current.UpdateBusy,
                 _ => Cetox.Core.Texts.Current.UpdateNothingOffered,
             };
         }
@@ -76,10 +77,10 @@ public sealed class Updater
             return _info is null ? null : new UpdateOffer(_info.TargetFullRelease.Version.ToString(), _info.TargetFullRelease.NotesMarkdown);
         }
 
-        public async Task DownloadAsync(UpdateOffer offer)
+        public async Task DownloadAsync(UpdateOffer offer, IProgress<int>? progress = null)
         {
             if (_info is null) throw new InvalidOperationException("Nothing was offered.");
-            await Manager.DownloadUpdatesAsync(_info).ConfigureAwait(true);
+            await Manager.DownloadUpdatesAsync(_info, p => progress?.Report(p)).ConfigureAwait(true);
         }
 
         public void ApplyAndRestart(UpdateOffer offer)

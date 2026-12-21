@@ -188,8 +188,10 @@
     <!-- Always visible at the bottom (owner, inbox 41): what is ticked, and Review. "Show selected" lists the ticked
          places with a button each to untick them, so nobody has to scroll back to find them. It floats over the list
          like a card (inbox 48): no band of its own cuts the cards; the list scrolls on underneath it. -->
-    <Border x:Name="SelectionBar" Grid.RowSpan="2" VerticalAlignment="Bottom" Style="{StaticResource CardStyle}" Effect="{DynamicResource FloatShadow}"
-            Margin="24,0,24,12" MaxWidth="980" Visibility="Collapsed" SizeChanged="OnSelectionBarSize" IsVisibleChanged="OnSelectionBarShown"
+    <!-- Solid, never see-through (owner, item 52; review U-05): it floats over text, so it keeps the solid card colour
+         in every mode, as floating things must (Styles.xaml). Its sides line up with the cards (page padding). -->
+    <Border x:Name="SelectionBar" Grid.RowSpan="2" VerticalAlignment="Bottom" Style="{StaticResource CardStyle}" Background="{DynamicResource Card}"
+            Effect="{DynamicResource FloatShadow}" Margin="40,0,40,12" MaxWidth="980" Visibility="Collapsed" SizeChanged="OnSelectionBarSize" IsVisibleChanged="OnSelectionBarShown"
             AutomationProperties.AutomationId="SelectionBar">
       <StackPanel>
         <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,10"

@@ -10,6 +10,9 @@ namespace Cetox.App;
 
 public partial class App : Application
 {
+    /// <summary>One window per account (review R-08); held until Cetox ends.</summary>
+    private static SingleInstance _instance = null!;
+
     public static AppState State { get; } = new();
 
     /// <summary>The colour mode in use: Light, Dark or HighContrast (<see cref="ThemeRule"/>).</summary>
@@ -106,7 +109,19 @@ public partial class App : Application
         }
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
         if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
-        if (Array.IndexOf(args, "--watch") >= 0)
+        // One Cetox window per account (review R-08). A later start hands over to the first and ends; "--watch" with a
+        // window open only notes the free space. A Cetox that is just closing (a restart) is waited for briefly.
+        var watching = Array.IndexOf(args, "--watch") >= 0;
+        var uiTest = Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"; // tests start Cetox right after closing it
+        _instance = SingleInstance.Take(TimeSpan.FromSeconds(watching ? 0 : uiTest ? 20 : 3));
+        if (!_instance.First)
+        {
+            if (watching) State.RecordDrives(WindowsProbe.ReadDrives());
+            else _instance.HandOver(scan >= 0 && scan + 1 < args.Length ? Path.GetFullPath(args[scan + 1]) : null);
+            Shutdown(0);
+            return;
+        }
+        if (watching)
         {
             var drives = WindowsProbe.ReadDrives();
             State.RecordDrives(drives);
@@ -125,6 +140,13 @@ public partial class App : Application
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
+        main.Closed += (_, _) => _instance.Dispose(); // the next Cetox may start at once, even while this one ends
+        _instance.Listen(folder => _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+            main.Activate();
+            if (folder is not null) main.OpenSpaceAndScan(folder);
+        }));
         if (scan >= 0 && scan + 1 < args.Length) main.OpenSpaceAndScan(args[scan + 1]);
         // UI tests only (gated like the sandbox): the pointer rule checked inside Cetox, then Cetox ends.
         var pointer = Array.IndexOf(args, "--pointer-check");
@@ -133,7 +155,11 @@ public partial class App : Application
             await PointerCheck.RunAsync(main, Path.GetFullPath(args[pointer + 1]));
             return;
         }
-        if (!ExamplePc.Active) await RecoverAsync(); // the Example PC never touches the real holding area (review 0.10, 2)
+        if (!ExamplePc.Active)
+        {
+            _ = Task.Run(() => LogReserve.Make()); // room for the log on a full drive later (review D-05)
+            await RecoverAsync();
+        } // the Example PC never touches the real holding area (review 0.10, 2)
     }
 
     /// <summary>

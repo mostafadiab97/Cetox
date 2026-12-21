@@ -1036,7 +1036,12 @@ public partial class CleanupPage : UserControl
                     var holding = App.State.Holding;
                     // The account's holding folder stays pinned (cannot be renamed or swapped) for the whole batch (second review, 3).
                     using var pin = drive is null ? null : holding.Start(plan);
-                    if (drive is not null && pin is null) { notStarted = t.NotStartedHolding(drive); return null; }
+                    if (drive is not null && pin is null)
+                    {
+                        // Name the real cause: the list on this PC's own drive, or the holding drive (review D-05).
+                        notStarted = holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
+                        return null;
+                    }
                     var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
@@ -1045,6 +1050,8 @@ public partial class CleanupPage : UserControl
                         extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
                         App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
                     }
+                    if (LogReserve.TakeUsed()) extra.Add(t.ReserveUsed); // the drive was full; said, then made again later
+                    LogReserve.Make();
                     return r;
                 });
             }

@@ -202,6 +202,10 @@ public sealed record TextSet
     public required Func<string, string> UpdateAvailable { get; init; }
     public required string UpdateNow { get; init; }
     public required string WhatsNew { get; init; }
+    public required string UpdateBusy { get; init; }
+    public required string NotStartedHoldingList { get; init; }
+    public required string ReserveUsed { get; init; }
+    public required Func<string, int, string> UpdateDownloading { get; init; }
     public required string HideWhatsNew { get; init; }
     public required Func<string, string> UpdateNotesHeading { get; init; }
     public required string UpdateNoNotes { get; init; }
@@ -731,6 +735,10 @@ public static class Texts
         UpToDate = "Cetox is up to date.",
         UpdateAvailable = v => $"Cetox {v} is available",
         WhatsNew = "What's new",
+        NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
+        ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
+        UpdateBusy = "Cetox is removing, holding or restoring files right now. Update when that has finished; nothing is downloaded before.",
+        UpdateDownloading = (version, percent) => $"Downloading Cetox {version}: {percent} % (Cetox restarts when it is done)",
         HideWhatsNew = "Hide what's new",
         UpdateNow = "Update and restart",
         UpdateNotesHeading = v => $"What is new in {v}:",

@@ -207,11 +207,18 @@ public sealed class HoldingStore
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
     {
+        ListNotWritten = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
-        return m.Problem() is null && Write(m);
+        if (m.Problem() is not null) return false;
+        ListNotWritten = !Write(m);
+        return !ListNotWritten;
     }
+
+    /// <summary>The last <see cref="Begin"/> failed because the list could not be written on this PC (its own drive
+    /// full, for example), not because of the holding drive: the message names the real cause (review D-05).</summary>
+    public bool ListNotWritten { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
     /// held nothing is removed. False: the list could not be saved (the user is told; the next start sets it right).</summary>
@@ -654,7 +661,9 @@ public sealed class HoldingStore
     private bool Write(HoldingManifest m)
     {
         var json = m.ToJson();
-        var ok = Atomic(IndexPath(m.BatchId), json, tries: 3);
+        // The list lives on the Windows drive: on a full disk the reserve makes room once (review D-05).
+        var ok = Atomic(IndexPath(m.BatchId), json, tries: 3)
+            || (LogReserve.Full(_index) && LogReserve.Release() && Atomic(IndexPath(m.BatchId), json, tries: 1));
         // The copy beside the files (D-061): what a reinstalled Cetox finds again. Its failure only costs that.
         if (ok && Check(m.Drive, _sid, create: false) is null
             && !Atomic(Path.Join(Folder(m.Drive, m.BatchId), "manifest.json"), json, tries: 3))
@@ -699,23 +708,43 @@ public sealed class ActionLogFile(string path) : IActionLog
     public static ActionLogFile ForCurrentUser() =>
         new(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.log"));
 
+    /// <summary>Where the reserve for a full disk lies (tests give their own; null: beside the real log).</summary>
+    public string? ReservePath { get; init; }
+
     public bool Append(string line)
     {
         // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
         if (ExamplePc.Active) return false;
+        Exception? last = null;
+        return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
+    }
+
+    private bool TryAppend(string line, out Exception? error)
+    {
+        error = null;
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
             if (File.Exists(Path) && new FileInfo(Path).Length > Limit && ActionLogFormat.Unfinished(ReadAll()).Count == 0)
                 File.Move(Path, Path + ".1", overwrite: true);
             using var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read);
+            var start = stream.Length;
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            stream.Write(bytes);
-            stream.Flush(flushToDisk: true);
+            try
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            catch (IOException)
+            {
+                try { stream.SetLength(start); } catch (IOException) { } // never leave half a line before the next one
+                throw;
+            }
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            error = ex;
             return false;
         }
     }
