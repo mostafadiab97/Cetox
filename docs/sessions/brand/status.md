@@ -1,17 +1,34 @@
 # brand — status
-Updated: 2026-12-12, 19:15 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-21, 10:30 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
-**Now:** the owner asked (in this chat) to see the darker border and bar values before approving, and for a
-website for GitHub Pages. Both are ready as drafts: `glass/v3/compare-border-bar-values.png` and `website/`
-(one page, 0 accessibility problems, nothing loaded from other sites). Three questions for the owner below.
-Earlier: All inbox entries (1–6) are done. `brand-sheet.md` now matches 0.5.0: the tagline, transparent coconuts inside the
-app, the white tile outside, and the whole window as glass over Cetox's own background. Proposed: darker values for
-two weak borders and bars (3 : 1). I found one honesty problem: the About page still says "Cetox only looks. It
-changes nothing on this PC", which is no longer true since 0.5.0 cleans (with approval). A corrected line is under
-"Notes for other chats".
+**The website is ready for the owner's yes** (`website/`, up to date with 0.10.0). Inbox 7–9 done: Example PC
+pictures in, no version numbers, licence wording per D-049 ("source available", never "open source"), the 0.9.0 and
+0.10.0 features added and two lines that had become untrue removed. `__REPO__` left for the Project Lead. Three
+pictures would sell better if re-shot (list below), but the site doesn't wait for them.
 
 ## Done since last update
+- **Inbox 9 + 8 (website up to date):**
+  - Pictures: the eight Example PC pictures (`docs/sessions/dev/previews/website/`) as WebP under the page's names;
+    Overview, Clean up and Review switch with Light/Dark; the "Example PC" label stays visible. Old test-PC
+    pictures replaced.
+  - No version number anywhere ("always the latest version"); sizes "about 80 MB" / "about 75 MB".
+  - Licence: FAQ "Is the code public?" (source available, PolyForm Shield 1.0.0, free to use, read and change but no
+    competing product); footer link to `LICENSE.md` (now on `main`).
+  - Features: nine pages (Windows settings added); startup apps off/on with Undo; asking an app to close; Clean up's
+    four groups as the app names them (Safe, Check first, Your files, Needs IT (admin rights)) with your own files
+    chosen one by one; administrator cleaning behind Windows' own prompt; holding area kept as long as you choose;
+    the selection bar; the PDF report; Light/Dark/System; updates after your click.
+  - **Corrected two claims that 0.9.0 made untrue:** "Cetox removes … nothing of yours" and "Never: touching your
+    own documents". The "Never" list now says what holds: your own files are never ticked for you, apps are never
+    ended by force, Windows is never changed in undocumented ways, Cetox never sees an administrator's password.
+  - Checked: axe-core 0 problems (light/dark, desktop/phone), no sideways scroll, every claim against the release
+    notes, D-049 to D-056 and `Texts.cs` of `v0.10`. Pictures: `website/check/`.
+- **Inbox 7:** `brand-sheet.md` voice section: "source available" and "free to use", never "open source" (D-049).
+- **Inbox 8, re-shoot advice** (`website/README.md`): (1) Clean up with the three Safe places ticked so the bar shows
+  a total and an active Review, plus something in Check first; (2) a Startup apps picture with one app turned off and
+  Undo visible (new in 0.9.0, not pictured yet); (3) optional, the PDF report cover.
+
 - **Owner's request: see the new values.** `glass/v3/compare-border-bar-values.png`: the 0.5.0 look (whole-window
   glass) now vs proposed, Light (button border and bars) and Dark (button border).
 - **Owner's request: a website for GitHub Pages.** `website/` (draft): `index.html` and `img/`, README with
@@ -52,11 +69,16 @@ changes nothing on this PC", which is no longer true since 0.5.0 cleans (with ap
 - Nothing deleted on GitHub, nothing published, no other branch touched.
 
 ## Needs the owner
-- Nothing open. Answered 2026-12-12: website goes public **after** clean screenshots and the licence-file update (A);
-  address: the free GitHub Pages address, own domain later (A); darker border and bar values: **yes, in a later
-  version** (A).
+- **Website: publish it?** It's ready (`website/`, pictures in `website/check/`). A. Yes, publish now (recommended):
+  it matches 0.10.0, the pictures are from the invented Example PC, the licence is named; the Project Lead fills in
+  `__REPO__`, copies it to `main`, adds the workflow, and the owner makes the one Settings click (Pages → GitHub
+  Actions). · B. Wait for the re-shot pictures (Clean up with a selection, Startup apps): a little more convincing,
+  costs one more Dev picture run and a few days.
 
 ## Notes for other chats
+- **Project Lead: website ready.** On the owner's yes: fill `__REPO__` (10 places in `index.html`; or let the workflow's
+  `sed` step do it), copy `index.html` and `img/` to `website/` on `main`, add `pages.yml` from `website/README.md`.
+- **Dev team (optional):** re-shot pictures, see `website/README.md` → "Pictures that would sell better".
 - **Project Lead — owner's answers of 2026-12-12 to record:** (1) website published only after the Dev team's clean
   screenshots and `LICENSE.md` updated to PolyForm Shield 1.0.0 (O-006); then copy `website/` to `main`, add
   `pages.yml` (draft in `website/README.md`), and ask the owner for the one Settings click (Pages → GitHub Actions);
@@ -85,12 +107,17 @@ changes nothing on this PC", which is no longer true since 0.5.0 cleans (with ap
 - [x] 2026-12-10 4. Name check (report only)
 - [x] 2026-12-10 5. Record tagline, transparent sidebar coconut, whole-window glass in `brand-sheet.md`
 - [x] 2026-12-12 6. Darker non-text values (Light border and bar) and the coconut rule in `brand-sheet.md`
+- [x] 2026-12-21 7. Licence wording (D-049): "source available", never "open source" (sheet and website)
+- [x] 2026-12-21 8. Website pictures from the Example PC in the draft; re-shoot advice
+- [x] 2026-12-21 9. Website up to date with 0.10.0; **ready for the owner's yes**
 
 ## Ideas for later
 - Animated coconut (owner's idea): straw and umbrella move a little, with a glass-clink sound. Layered parts ready
   (`assets/parts-layered/`); see `ideas/icon-animation.md`. Needs his decision on where it plays and on sound.
 
 ## Next
+- On the owner's answer: nothing more from Brand for publishing; if re-shot pictures come, swap them in (and add a
+  startup picture to the page).
 - After the owner's answers: apply the website choices; swap in the clean screenshots when they arrive.
 - Wait for new inbox entries. When Arabic starts: an Arabic tagline and a check of the coconut and banner in a
   right-to-left layout.

@@ -1,6 +1,7 @@
-# Cetox PC website (draft, Brand & Marketing, 2026-12-12)
+# Cetox PC website (Brand & Marketing; first draft 2026-12-12, brought up to 0.10.0 on 2026-12-21)
 
-The product website, meant for GitHub Pages: `https://<owner>.github.io/cetox/` (the owner's GitHub account name in front). **Draft: not published.**
+The product website, meant for GitHub Pages: `https://<owner>.github.io/cetox/` (the owner's GitHub account name in front).
+**Ready for the owner's yes (2026-12-21); not published.**
 Publishing is the owner's decision; the Project Lead and the Dev team move it (Brand never publishes).
 
 ## What it is
@@ -12,10 +13,10 @@ Publishing is the owner's decision; the Project Lead and the Dev team move it (B
 - **Cetox's own look, not reqochet's:** the app's sky-blue and blue-slate colours and its glass over soft clouds
   (`../brand-sheet.md`), the coconuts (blue in Light, glowing in Dark), the app's outline icons, and the tagline as the
   headline. Follows the visitor's light/dark setting, with System · Light · Dark at the top, like the app.
-- Sections: tagline and download · three promises (looks first, says it plainly, asks before it touches) · the eight
-  pages with a screenshot · how cleaning works (4 steps, the three ways) · what it never does and what it doesn't do
+- Sections: tagline and download · three promises (looks first, says it plainly, asks before it touches) · the nine
+  pages with a screenshot · how cleaning works (four groups, 4 steps, the three ways) · what it never does and what it doesn't do
   yet · privacy · download (installer, portable, unsigned note with SHA-256) · questions · footer.
-- Every claim was checked against 0.5.0 (release notes, `Texts.cs`, decisions, product principles), for example the
+- Every claim was checked against the released app (release notes, `Texts.cs`, decisions, product principles), e.g. the
   two cases where the app goes online (update check: GitHub; internet check: Microsoft's test page, only on a click).
 
 ## Ideas taken from the reqochet and workspace sites (structure, not look)
@@ -32,27 +33,42 @@ people ask first" list; an accessibility check in light and dark at phone and de
   repository name).
 - **Links say `__REPO__`:** no account name is stored in the repository (privacy rule). The workflow replaces it
   with the repository name when it publishes; in a local preview the GitHub links don't work.
-- Pictures of the result: `check/light-desktop.webp`, `check/dark-desktop.webp`, `check/light-phone.webp`,
+- Pictures of the result (updated 2026-12-21): `check/light-desktop.webp`, `check/dark-desktop.webp`, `check/light-phone.webp`,
   `check/dark-phone.webp`.
 
-## Owner's choices (2026-12-12)
+## Up to date with 0.10.0 (2026-12-21, inbox 7–9)
 
-- **When:** publish after the two fixes below (clean screenshots, licence file), not before.
-- **Address:** the free GitHub Pages address, `https://<owner>.github.io/cetox/`. An own domain may come later; it
-  can be added without changing the page.
+- **Pictures:** all eight from the real app on the invented Example PC (`docs/sessions/dev/previews/website/`, D-055),
+  as WebP, 1280 × 800, with the "Example PC" label. Overview, Clean up and Review in Light and Dark follow the
+  visitor's mode; About pictures are kept in `img/` for later use. No test-machine pictures are left.
+- **No version number anywhere** ("always the latest version"); sizes as "about 80 MB" and "about 75 MB".
+- **Licence (D-049):** "Is the code public?": source available on GitHub under PolyForm Shield 1.0.0, free to use,
+  read and change it but don't build a competing product. Never "open source". Footer links to `LICENSE.md`.
+- **0.9.0 and 0.10.0 features:** nine pages (Windows settings added), startup apps off/on with Undo, asking an app to
+  close (never by force), the four groups in Clean up (Safe, Check first, Your files, Needs IT) with your own files
+  chosen one by one, administrator cleaning behind Windows' own prompt (Cetox never sees the password), the holding
+  area kept as long as you choose, the selection bar, the PDF report, Light/Dark/System. "Never" and "Not yet" lists
+  rewritten (the old "never touches your documents" was no longer true since 0.9.0).
+- **`__REPO__`** left in the links (10 places) for the Project Lead to fill in.
+- Checked: axe-core light/dark, desktop/phone: 0 problems; no sideways scroll; every claim against the 0.9.0/0.10.0
+  release notes, decisions D-049 to D-056 and `Texts.cs` of `v0.10`; network wording unchanged (still only the
+  update check and the button-press internet check).
 
-## Before publishing
+## Pictures that would sell better if re-shot (inbox 8)
 
-1. **Clean screenshots (Dev team).** The screenshots are real 0.5.0 screens from the test machine (CI). They show
-   "Windows Server", a test account name in file paths, and "0.4.0" in two title bars, so I cropped the title bar and
-   left out the Review and Result screens. Wanted: Overview, Clean up, Review and About in Light and Dark, on Windows
-   11, with a made-up user folder and without the update question, at 1280 × 800 (window only). They replace
-   `img/*.webp` under the same names; the page needs no other change.
-2. **Licence wording.** The licence is decided (PolyForm Shield 1.0.0, O-006), but `LICENSE.md` on `main` still says
-   "all rights reserved", so the page says the licence "is still being finalised". Once `LICENSE.md` is updated, the
-   FAQ answer and footer should name the licence.
-3. **Per release:** update "version 0.5.0" (3 places) and the two file sizes. The download links always point to
-   the newest release, so they don't change.
+1. **Clean up with a selection** (most useful): the three Safe places ticked, so the bar at the bottom shows the
+   total and an active **Review** button (the 0.10.0 selection bar). Today's picture shows nothing ticked and a
+   greyed Review, which reads as "nothing happens". Also give the Example PC a little in **Check first** (for example
+   an offline-music cache), so all four totals have a number instead of "0 bytes".
+2. **Startup apps** (new in 0.9.0, not pictured at all): a few apps, one turned off with the **Undo** button
+   visible. This is the feature people ask for most in a PC tool.
+3. Optional: the **PDF report** cover, for the Report card.
+If re-shot under the same names, the page needs no change; a startup picture needs one small addition (Brand).
+
+## Owner's choices (2026-12-12), still valid
+
+- Publish only when ready (now: screenshots and licence done). Address: the free GitHub Pages address, own domain
+  later.
 
 ## How to publish (Project Lead / Dev team; owner once in Settings)
 

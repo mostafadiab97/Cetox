@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cetox PC — an honest PC health tool for Windows</title>
-<meta name="description" content="Cetox PC shows what fills your C: drive and what slows your PC, explains it in plain words, and changes nothing without your approval. Free to download for Windows 10 and 11.">
+<meta name="description" content="Cetox PC shows what fills your C: drive and what slows your PC, explains it in plain words, and changes nothing without your approval. Free to use, for Windows 10 and 11.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#E2EFFB" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1A2440" media="(prefers-color-scheme: dark)">
@@ -16,7 +16,8 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <!-- Cetox PC website. __REPO__ is replaced with the repository (owner/name) when the site is published (pages.yml).
      One file, no outside requests: no web fonts, no analytics, no cookies.
-     Colours are the app's own (brand-sheet.md, Theme/Light.xaml and Dark.xaml of 0.5.0). -->
+     Colours are the app's own (brand-sheet.md, Theme/Light.xaml and Dark.xaml). No version number anywhere: the
+     download links always point at the latest release. -->
 <style>
   :root {
     --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
@@ -143,6 +144,12 @@
 
   /* Cleaning steps */
   .clean { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; align-items: start; }
+  .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }
+  .groups .card { padding: 16px 18px; display: grid; gap: 4px; }
+  .groups b { font-size: 17px; }
+  .groups .tag { margin-left: 0; font-size: 14px; padding: 1px 10px; }
+  .groups span { color: var(--muted); font-size: 15px; }
+  .shots { display: grid; gap: 22px; }
   ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 12px; }
   ol.steps li { counter-increment: s; position: relative; padding: 16px 18px 16px 62px; }
   ol.steps li::before { content: counter(s); position: absolute; left: 18px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
@@ -195,12 +202,14 @@
     .hero .card { grid-template-columns: 1fr; padding: 32px 26px; text-align: left; }
     .hero .coconut { width: 190px; justify-self: start; }
     .three, .two, .clean, .files { grid-template-columns: 1fr; }
+    .groups { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 520px) {
     body { font-size: 16px; }
     .top .btn { display: none; }
     .wrap { padding: 0 16px; }
     .get .card, .two .card, .privacy { padding: 22px 20px; }
+    .groups { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -245,7 +254,7 @@
           <a class="btn primary" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Setup.exe">Download for Windows</a>
           <a class="btn secondary" href="#cleaning">See how it cleans</a>
         </div>
-        <p class="fineprint">Free to download · version 0.5.0 · no account, nothing to sign up for</p>
+        <p class="fineprint">Free to use · always the latest version · no account, nothing to sign up for</p>
       </div>
     </div>
   </div>
@@ -276,23 +285,24 @@
   <section id="what" aria-labelledby="what-h">
     <div class="wrap">
       <h2 id="what-h">What Cetox looks at</h2>
-      <p class="sub">Eight pages, each answering one question about your PC. Everything you see comes from your own PC, read the moment you look.</p>
+      <p class="sub">Nine pages, each answering one question about your PC. Everything you see comes from your own PC, read the moment you look.</p>
       <figure>
         <div class="shot">
-          <img class="only-light" src="img/overview-light.webp" alt="Cetox Overview page in light mode: one item worth a look, memory in use, the heaviest app, startup apps, Windows version, and free space on drives C: and D:" width="995" height="625" loading="lazy">
-          <img class="only-dark" src="img/overview-dark.webp" alt="Cetox Overview page in dark mode: one item worth a look, memory in use, the heaviest app, startup apps, Windows version, and free space on drives C: and D:" width="995" height="625" loading="lazy">
+          <img class="only-light" src="img/overview-light.webp" alt="Cetox Overview page in light mode: drive C: has 12 GB free of 237 GB and is worth a look, with memory in use, the heaviest app, startup apps, the Windows version and both drives" width="1280" height="800" loading="lazy">
+          <img class="only-dark" src="img/overview-dark.webp" alt="Cetox Overview page in dark mode: drive C: has 12 GB free of 237 GB and is worth a look, with memory in use, the heaviest app, startup apps, the Windows version and both drives" width="1280" height="800" loading="lazy">
         </div>
-        <figcaption>Overview, in the colour mode your PC uses. Screenshot from Cetox 0.5.0 on a test machine.</figcaption>
+        <figcaption>Overview, in the colour mode your PC uses. All pictures are from the real app, showing an invented "Example PC".</figcaption>
       </figure>
       <div class="pages" style="margin-top:28px">
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg></div><b>Overview</b><span>What's worth a look today, at a glance.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg></div><b>Space</b><span>Where your space went: biggest folders and files, and what grew.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6M18 6l-8 8M10 14l3 3-5 4H3v-5z"/></svg></div><b>Clean up</b><span>What could be removed, how big it is and what removing it would cost.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></div><b>Startup apps</b><span>Which programs start with Windows.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Running apps</b><span>Which apps use the most memory and processor right now.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></div><b>Startup apps</b><span>Which programs start with Windows. Turn them off or on, with Undo.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Running apps</b><span>Which apps use the most memory and processor right now. Ask one to close, the normal way.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div><b>Windows settings</b><span>Animations and tips, switched here. Power mode and background apps, shown with Windows' own page one click away.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><b>Windows status</b><span>Security, updates, disk health and the problems Windows recorded.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Report</b><span>Everything on one page, ready to send to whoever helps you with your PC.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></div><b>About</b><span>Updates, space warnings, and how long removed files are kept.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Report</b><span>Everything in one place, as text or as a PDF with chapters and links, ready for whoever helps you with your PC.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></div><b>About</b><span>Updates, space warnings, how long removed files are kept, and Light, Dark or System.</span></div>
       </div>
     </div>
   </section>
@@ -300,24 +310,42 @@
   <section id="cleaning" aria-labelledby="clean-h">
     <div class="wrap">
       <h2 id="clean-h">Cleaning, the careful way</h2>
-      <p class="sub">Cetox removes only places it marks <span class="tag fine">Safe</span>: temporary files, error reports, picture previews and app caches. Nothing of yours.</p>
+      <p class="sub">Cetox sorts what it finds into four groups and tells you, for each place, what removing it would cost. Nothing is ticked for you.</p>
+      <div class="groups">
+        <div class="card"><b><span class="tag fine">Safe</span></b><span>Temporary files, error reports, picture previews, app caches. Programs make new ones when needed.</span></div>
+        <div class="card"><b>Check first</b><span>Things that cost something to bring back, like offline music, developer downloads or OneDrive copies. Read the line, then decide.</span></div>
+        <div class="card"><b>Your files</b><span>Duplicate files, big files untouched for six months, old downloads. Listed one by one; you choose each file.</span></div>
+        <div class="card"><b>Needs IT (admin rights)</b><span>Windows' own temporary files, Windows Update downloads, old drivers, leftovers of removed programs. Windows' own prompt asks for an administrator first.</span></div>
+      </div>
       <div class="clean">
         <ol class="steps">
-          <li class="card"><b>Look.</b><span>Cetox shows each place, its size, and what removing it would cost ("Folders show previews a little slower once").</span></li>
+          <li class="card"><b>Look and tick.</b><span>Each place shows its size and what removing it would cost ("Folders show previews a little slower once"). The bar at the bottom keeps your selection.</span></li>
           <li class="card"><b>Review every file.</b><span>Before anything is removed you get the full list, and can save it. Only those files are touched; a file that changed since is left alone.</span></li>
           <li class="card"><b>Choose how.</b>
             <div class="ways">
-              <span class="way"><b>Holding area</b> on another drive: space on C: comes free now, everything can be restored for 7 days.</span>
+              <span class="way"><b>Holding area</b> on another drive: space on C: comes free now, everything can be restored for as long as you choose (7 days unless you change it).</span>
               <span class="way"><b>Recycle Bin</b>: restore the Windows way.</span>
               <span class="way"><b>Delete permanently</b>: never pre-selected.</span>
             </div>
           </li>
           <li class="card"><b>See what really happened.</b><span>What was moved, what was left alone and why, and how much space C: actually gained, measured.</span></li>
         </ol>
-        <figure>
-          <div class="shot"><img src="img/cleanup-light.webp" alt="Cetox Clean up page: totals for safe to clean, check first, your files and needs IT, then temporary files and picture previews, each marked Safe with what removing them would cost" width="995" height="625" loading="lazy"></div>
-          <figcaption>Clean up in Cetox 0.5.0. Your own folders (Documents, Desktop, Pictures, Downloads, OneDrive) are protected by a separate check.</figcaption>
-        </figure>
+        <div class="shots">
+          <figure>
+            <div class="shot">
+              <img class="only-light" src="img/cleanup-light.webp" alt="Cetox Clean up page: totals for safe to clean, check first, your files and needs IT, then temporary files, error reports and picture previews, each marked Safe with what removing them would cost" width="1280" height="800" loading="lazy">
+              <img class="only-dark" src="img/cleanup-dark.webp" alt="Cetox Clean up page in dark mode: totals for safe to clean, check first, your files and needs IT, then temporary files, error reports and picture previews, each marked Safe" width="1280" height="800" loading="lazy">
+            </div>
+            <figcaption>Clean up: what each place holds, and what removing it would cost.</figcaption>
+          </figure>
+          <figure>
+            <div class="shot">
+              <img class="only-light" src="img/review-light.webp" alt="Cetox Review page: the full list of 13,330 files to be removed, a button to save the list, and the three ways to remove them with the holding area selected" width="1280" height="800" loading="lazy">
+              <img class="only-dark" src="img/review-dark.webp" alt="Cetox Review page in dark mode: the full list of files to be removed and the three ways to remove them, with the holding area selected" width="1280" height="800" loading="lazy">
+            </div>
+            <figcaption>Review: every file is listed before anything is removed.</figcaption>
+          </figure>
+        </div>
       </div>
     </div>
   </section>
@@ -334,20 +362,20 @@
             <li>A health score, red warnings or countdowns</li>
             <li>Driver updating</li>
             <li>Ads, or anything running in the background you didn't ask for</li>
-            <li>Touching your own documents, pictures or downloads</li>
-            <li>Forcing a file that another program is using: it's left alone and reported</li>
+            <li>Ticking your own files for you: you choose each one</li>
+            <li>Ending an app by force: it only asks the app to close</li>
+            <li>Changing Windows in undocumented ways: where Windows has its own page, Cetox opens it</li>
+            <li>Seeing an administrator's password: Windows' own prompt asks for it</li>
           </ul>
         </div>
         <div class="card">
           <h3>Not yet</h3>
           <ul class="plain">
-            <li>Turning startup apps off and on, with undo <small>(next)</small></li>
-            <li>Removing duplicates and leftovers of uninstalled programs</li>
-            <li>Cleaning that needs administrator rights, through one Windows prompt per batch you approve</li>
-            <li>Official Windows switches, with undo</li>
+            <li>Startup entries of Microsoft Store apps and scheduled tasks <small>(shown elsewhere in Windows, not yet in Cetox)</small></li>
+            <li>A code-signed installer <small>(see Download)</small></li>
             <li>Arabic <small>(planned)</small></li>
           </ul>
-          <p class="fineprint">Today Cetox shows these things; it doesn't change them. It never asks for administrator rights in this version.</p>
+          <p class="fineprint">Cetox is still growing. What's listed on this page is in the version you download today.</p>
         </div>
       </div>
     </div>
@@ -360,7 +388,9 @@
         <ul class="plain">
           <li>No account, no tracking, nothing about you or your PC is sent anywhere.</li>
           <li>Cetox goes online in two cases, and only if you say so. <b>Updates:</b> it asks once whether it may check for new versions when it starts; if you say yes, it contacts GitHub only for that, and asks before updating. <b>Internet check:</b> on Windows status, only when you press the button, it asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.</li>
-          <li>The report and the log of what was removed stay on your PC. You decide whether to send the report to anyone.</li>
+          <li>Updates show what's new first and install only after your click.</li>
+          <li>When something needs an administrator, Windows' own prompt asks for the password. Cetox never sees it.</li>
+          <li>The report (text or PDF) and the log of what was removed stay on your PC. You decide whether to send the report to anyone.</li>
           <li>This website loads nothing from other sites and sets no cookies.</li>
         </ul>
       </div>
@@ -371,16 +401,16 @@
     <div class="wrap">
       <div class="card glass">
         <h2 id="dl-h">Download Cetox PC</h2>
-        <p class="sub" style="margin-bottom:0">Version 0.5.0 · Windows 10 (version 1809 or newer) and Windows 11, 64-bit · nothing else to install.</p>
+        <p class="sub" style="margin-bottom:0">Always the latest version · Windows 10 (version 1809 or newer) and Windows 11, 64-bit · nothing else to install.</p>
         <div class="files">
           <div class="file">
             <h3>Installer</h3>
-            <p><code>Cetox-win-Setup.exe</code> · 76 MB. Installs for your account only, without administrator rights, and can update itself.</p>
+            <p><code>Cetox-win-Setup.exe</code> · about 80 MB. Installs for your account only, without administrator rights, and updates itself after your click.</p>
             <a class="btn primary small" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Setup.exe">Download the installer</a>
           </div>
           <div class="file">
             <h3>Portable</h3>
-            <p><code>Cetox-win-Portable.zip</code> · 69 MB. Unzip and run, nothing installed. Updates only through the installer.</p>
+            <p><code>Cetox-win-Portable.zip</code> · about 75 MB. Unzip and run, nothing installed. Updates only through the installer.</p>
             <a class="btn secondary small" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Portable.zip">Download the zip</a>
           </div>
         </div>
@@ -397,15 +427,15 @@
         <details><summary>Will Cetox make my PC faster?</summary>
           <p>It doesn't promise that. It shows what fills your drive, what starts with Windows and what uses memory right now, so you can see where the problem is. A nearly full C: drive does slow Windows down, and freeing space there helps; Cetox tells you how much space was really gained.</p></details>
         <details><summary>Can it delete something I need?</summary>
-          <p>It removes only places marked Safe, never your own folders, and only after you've seen the full list. The holding area keeps everything for 7 days, so you can restore it. Permanent deletion is never pre-selected.</p></details>
+          <p>Nothing is ticked for you, your own files are chosen one by one, and you see the full list before anything goes. The holding area keeps everything for as long as you choose (7 days unless you change it), so you can restore it. Folders of removed programs never go straight to permanent deletion, and permanent deletion is never pre-selected.</p></details>
         <details><summary>Does it need administrator rights?</summary>
-          <p>No. Version 0.5.0 never asks for them. Cleaning that needs them will come later, with one Windows prompt for each batch you approve.</p></details>
+          <p>Not for most things. Cleaning Windows' own files, old drivers and leftovers in Program Files needs them: Windows' own prompt asks once for each batch you approve. On a standard account, someone who knows an administrator's password can type it there; Cetox never sees it. If nobody can, Cetox gives you a note for IT instead.</p></details>
         <details><summary>Why does Windows warn me when I run the installer?</summary>
           <p>The installer isn't code-signed yet, so SmartScreen doesn't know it. Choose More info, then Run anyway, and check the SHA-256 on the release page if you want to be sure the file is ours.</p></details>
         <details><summary>What does it cost?</summary>
-          <p>Cetox is free to download. There's no trial that ends and nothing to buy inside the app.</p></details>
-        <details><summary>Is it open source?</summary>
-          <p>The source code is public on GitHub, so you can read every line. The licence is still being finalised; until then, all rights are reserved.</p></details>
+          <p>Nothing. Cetox is free to use, with no trial that ends and nothing to buy inside the app.</p></details>
+        <details><summary>Is the code public?</summary>
+          <p>Yes. Every line is on GitHub (source available), under the <a href="https://github.com/__REPO__/blob/main/LICENSE.md">PolyForm Shield 1.0.0</a> licence. Cetox is free to use. You may read the code and change it, but not use it to build a product that competes with Cetox.</p></details>
         <details><summary>Which languages?</summary>
           <p>English. Arabic is planned; the app is already built so that it can read right to left.</p></details>
       </div>
@@ -420,6 +450,7 @@
     <span>Cetox PC</span>
     <a href="https://github.com/__REPO__">Source on GitHub</a>
     <a href="https://github.com/__REPO__/releases">Releases</a>
+    <a href="https://github.com/__REPO__/blob/main/LICENSE.md">Licence: PolyForm Shield 1.0.0</a>
     <span>© the Cetox authors</span>
   </div>
 </footer>

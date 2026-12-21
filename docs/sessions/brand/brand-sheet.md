@@ -89,8 +89,12 @@ yes. Like a good mechanic: it shows you the worn part, tells you the cost of wai
 - **Short.** One idea per sentence; any technical term explained in a few words.
 - **Playful only in the brand line.** The tagline may wink; screens, results and warnings never do.
 
+**Licence wording (D-049):** say "source available" and "free to use"; the code is public under PolyForm Shield 1.0.0
+(read it, change it, but don't build a competing product with it). **Never "open source"**: that term means an
+OSI-approved licence, which Cetox doesn't have.
+
 **Words we use:** worth a look, free (space), starts with Windows, could not check, holding area, Recycle Bin, review,
 remove, undo, with your approval.
-**Words we never use:** boost, speed up ×%, optimise, junk, threats/infected (for files), critical/urgent (unless it
+**Words we never use:** open source (see above), boost, speed up ×%, optimise, junk, threats/infected (for files), critical/urgent (unless it
 is), health score, "your PC is at risk", "fix all", free trial, limited offer. No exclamation marks, no countdowns, no
 ads (product principles, `CLAUDE.md`).
