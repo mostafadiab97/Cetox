@@ -123,7 +123,7 @@ public sealed class ActionTests : IDisposable
         var found = Assert.Single(fresh.FindAgain(), m => m.BatchId == plan.Id);
         Assert.Equal(2, found.Files.Count);
         Assert.Contains(_log.ReadAll(), l => l.Contains("found-again", StringComparison.Ordinal) && l.Contains(plan.Id, StringComparison.Ordinal));
-        Assert.Empty(fresh.FindAgain()); // found once
+        Assert.DoesNotContain(fresh.FindAgain(), m => m.BatchId == plan.Id); // found once (other tests may hold batches too)
         var back = fresh.Restore(Assert.Single(fresh.Batches(), m => m.BatchId == plan.Id), RestoreConflict.KeepBoth);
         Assert.All(back, r => Assert.Equal(Outcome.Done, r.Outcome));
         Assert.Equal(hashA, Hash(a));
@@ -140,7 +140,7 @@ public sealed class ActionTests : IDisposable
         var beside = Path.Join(HoldingStore.BatchFolder(HoldDrive, Sid, plan2.Id), "manifest.json");
         var m2 = HoldingManifest.FromJson(File.ReadAllText(beside))!;
         File.WriteAllText(beside, (m2 with { Files = m2.Files.Select(f => f with { Sha256 = null }).ToList() }).ToJson());
-        Assert.Empty(Store().FindAgain());
+        Assert.DoesNotContain(Store().FindAgain(), m => m.BatchId == plan2.Id);
     }
 
     /// <summary>Review D-02: a batch whose drive cannot be reached is reported, not hidden.</summary>
