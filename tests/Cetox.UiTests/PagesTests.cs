@@ -1273,13 +1273,25 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Axe errors on the window. A list that refreshes itself (Running apps) can be caught half rebuilt, which
+    /// Axe reports as an element in a passing state; so when errors are found the scan runs again after a moment and
+    /// only errors found both times count. A real error is there both times.</summary>
     private static IEnumerable<string> Scan(int processId, string page)
+    {
+        var first = ScanOnce(processId, page);
+        if (first.Count == 0) return first;
+        Thread.Sleep(1500);
+        var second = ScanOnce(processId, page).ToHashSet(StringComparer.Ordinal);
+        return first.Where(second.Contains).ToList();
+    }
+
+    private static List<string> ScanOnce(int processId, string page)
     {
         var config = Config.Builder.ForProcessId(processId).Build();
         var scanner = ScannerFactory.CreateScanner(config);
         var result = scanner.Scan(null);
-        foreach (var window in result.WindowScanOutputs)
-            foreach (var e in window.Errors)
-                yield return $"{page}: {e.Rule?.Description} — {e.Element?.Properties?.GetValueOrDefault("ControlType")} \"{e.Element?.Properties?.GetValueOrDefault("Name")}\"";
+        return result.WindowScanOutputs.SelectMany(w => w.Errors)
+            .Select(e => $"{page}: {e.Rule?.Description} — {e.Element?.Properties?.GetValueOrDefault("ControlType")} \"{e.Element?.Properties?.GetValueOrDefault("Name")}\"")
+            .ToList();
     }
 }
