@@ -39,7 +39,9 @@
   <SolidColorBrush x:Key="Accent" Color="#1A6BC9" />
   <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Button2" Color="#A8FFFFFF" />
-  <SolidColorBrush x:Key="Button2Line" Color="#2E1E5AAA" />
+  <!-- Secondary button border and bar fill reach 3 : 1 against what is next to them (Brand's sheet, owner's yes
+       2026-12-12, inbox 47). -->
+  <SolidColorBrush x:Key="Button2Line" Color="#6683A9" />
   <SolidColorBrush x:Key="Hover" Color="#0F1E82E6" />
   <!-- Selected menu item: soft fill (on Sidebar), accent text, accent bar at the left (Accent). -->
   <SolidColorBrush x:Key="NavSelected" Color="#1C1E82E6" />
@@ -47,8 +49,8 @@
   <!-- Bars: fill on track (track on Card). -->
   <SolidColorBrush x:Key="BarBack" Color="#211E6ED2" />
   <LinearGradientBrush x:Key="BarFill" StartPoint="0,0" EndPoint="1,0">
-    <GradientStop Color="#5BC2F2" Offset="0" />
-    <GradientStop Color="#1F7AE0" Offset="1" />
+    <GradientStop Color="#2784DC" Offset="0" />
+    <GradientStop Color="#1659B0" Offset="1" />
   </LinearGradientBrush>
   <!-- Status: always with an icon and a word, never colour alone. -->
   <SolidColorBrush x:Key="Attention" Color="#A84B05" />

@@ -201,6 +201,8 @@ public sealed record TextSet
     public required string UpToDate { get; init; }
     public required Func<string, string> UpdateAvailable { get; init; }
     public required string UpdateNow { get; init; }
+    public required string WhatsNew { get; init; }
+    public required string HideWhatsNew { get; init; }
     public required Func<string, string> UpdateNotesHeading { get; init; }
     public required string UpdateNoNotes { get; init; }
     public required Func<string, string, string> UpdateOlder { get; init; }
@@ -708,7 +710,9 @@ public static class Texts
         AutoCheck = "Check for updates when Cetox starts",
         Checking = "Checking…",
         UpToDate = "Cetox is up to date.",
-        UpdateAvailable = v => $"Version {v} is available.",
+        UpdateAvailable = v => $"Cetox {v} is available",
+        WhatsNew = "What's new",
+        HideWhatsNew = "Hide what's new",
         UpdateNow = "Update and restart",
         UpdateNotesHeading = v => $"What is new in {v}:",
         UpdateNoNotes = "This release has no notes. Read about it on Cetox's GitHub page before you update.",

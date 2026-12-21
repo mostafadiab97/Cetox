@@ -105,6 +105,11 @@ public partial class MainWindow : Window
 
     private async Task OnLoadedAsync()
     {
+        if (TestOffer is { } offer)
+        {
+            ShowOffer(offer);
+            return;
+        }
         if (ExamplePc.Active)
         {
             // Website pictures: a small "Example PC" label, no question at start; F12 saves the window as a picture.
@@ -177,6 +182,15 @@ public partial class MainWindow : Window
         var check = await App.State.Updater.CheckAsync();
         Cetox.Core.Diagnostics.Diag.Info("update", $"check: {check.State}" + (check.Version is { } v ? " " + v : ""));
         if (!quietWhenNone || check.State == UpdateState.Available) About.ShowCheckResult(check);
+        ShowOffer(check);
+    }
+
+    /// <summary>Screen tests only (CETOX_UI_TEST=1 with "--test-update version notes-file"): a made-up offer, so the
+    /// banner can be measured and photographed. Nothing is downloaded; "Update and restart" only closes the banner.</summary>
+    public static UpdateCheck? TestOffer { get; set; }
+
+    private void ShowOffer(UpdateCheck check)
+    {
         if (check.State != UpdateState.Available) return;
         var t = Texts.Current;
         var notes = t.UpdateNotesHeading(check.Version!) + Environment.NewLine + (check.Notes ?? t.UpdateNoNotes);
@@ -197,8 +211,18 @@ public partial class MainWindow : Window
         BannerNo.Content = no;
         BannerYes.Style = (Style)FindResource(older ? "SecondaryButton" : "PrimaryButton");
         BannerNotes.Text = notes ?? "";
-        BannerNotesBox.Visibility = notes is null ? Visibility.Collapsed : Visibility.Visible;
+        BannerNotesFrame.Visibility = Visibility.Collapsed; // opened by "What's new"
+        BannerWhatsNew.Content = Texts.Current.WhatsNew;
+        BannerWhatsNew.Visibility = notes is null ? Visibility.Collapsed : Visibility.Visible;
         UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>"What's new": the notes in their small box, or closed again.</summary>
+    private void OnBannerWhatsNew(object sender, RoutedEventArgs e)
+    {
+        var open = BannerNotesFrame.Visibility != Visibility.Visible;
+        BannerNotesFrame.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        BannerWhatsNew.Content = open ? Texts.Current.HideWhatsNew : Texts.Current.WhatsNew;
     }
 
     private async void OnBannerYes(object sender, RoutedEventArgs e)

@@ -575,6 +575,56 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
+    /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
+    /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_update_banner_is_one_line_with_normal_buttons_and_a_small_notes_box(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var notes = Path.Join(Path.GetTempPath(), "cetox-notes-" + Guid.NewGuid().ToString("N")[..8] + ".md");
+        File.WriteAllLines(notes, Enumerable.Range(1, 12).Select(i => $"- Line {i} of what is new in this version."));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--test-update", "9.9.9", notes }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            var text = Find(window, "BannerText");
+            Assert.Equal("Cetox 9.9.9 is available", text.Name);
+            var buttons = new[] { "BannerWhatsNew", "BannerYes", "BannerNo" }.Select(id => Find(window, id)).ToList();
+            foreach (var b in buttons)
+                Assert.InRange(b.BoundingRectangle.Height, 34, 40); // the normal button height, never stretched
+            Assert.True(buttons.Select(b => b.BoundingRectangle.Top).Distinct().Count() == 1, "the buttons are on one line");
+            Assert.InRange(text.BoundingRectangle.Height, 1, 40); // one line of text
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, $"banner-{theme}.png"));
+            buttons[0].AsButton().Invoke();
+            var box = Find(window, "BannerNotesBox");
+            WaitUntil(() => box.BoundingRectangle.Height > 0, 10);
+            Assert.InRange(box.BoundingRectangle.Height, 60, 172); // about 8 lines at most
+            Assert.True(box.Patterns.Scroll.IsSupported && box.Patterns.Scroll.Pattern.VerticallyScrollable.Value, "12 lines scroll inside the box");
+            Assert.Contains("Line 12", Find(window, "BannerNotes").Name, StringComparison.Ordinal);
+            Assert.Equal("Hide what's new", buttons[0].Name);
+            Capture.Element(window).ToFile(Path.Join(shots, $"banner-{theme}-notes.png"));
+            var problems = Scan(_app.ProcessId, $"banner {theme}").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            File.Delete(notes);
+        }
+    }
+
     /// <summary>Inbox 41: the bar at the bottom of Clean up is always there with the selection and Review; Back from
     /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.</summary>
     [Fact]

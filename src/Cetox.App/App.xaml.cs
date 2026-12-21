@@ -67,6 +67,7 @@ public partial class App : Application
         var args = e.Args;
         UseSandbox(args);
         UseExamplePc(args);
+        UseTestOffer(args);
         var report = Array.IndexOf(args, "--report");
         var pdf = Array.IndexOf(args, "--report-pdf"); // the PDF report without a window (CI), "--hide-names" as on the page
         var selftest = Array.IndexOf(args, "--selftest");
@@ -161,6 +162,17 @@ public partial class App : Application
     /// A hidden test switch, like "--theme": in no menu and no user document, and only with CETOX_UI_TEST=1 like the
     /// sandbox. In this mode nothing can be changed (no action log line is ever written, so no action runs).
     /// </summary>
+    /// <summary>"--test-update version notes-file", only with CETOX_UI_TEST=1: the update banner with a made-up offer.</summary>
+    private static void UseTestOffer(string[] args)
+    {
+        var i = Array.IndexOf(args, "--test-update");
+        if (i < 0 || i + 2 >= args.Length || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;
+        string? notes;
+        try { notes = System.IO.File.ReadAllText(args[i + 2]); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { notes = null; }
+        MainWindow.TestOffer = new UpdateCheck(UpdateState.Available, args[i + 1], Notes: Cetox.Core.Updates.UpdateRules.NotesForBanner(notes));
+    }
+
     private static void UseExamplePc(string[] args)
     {
         if (!args.Contains("--example-pc") || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;

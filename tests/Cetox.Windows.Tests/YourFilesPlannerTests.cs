@@ -94,7 +94,7 @@ public sealed class YourFilesPlannerTests : IDisposable
                 var path = Path.Join(place, "Trip", r);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 var bytes = new byte[r.EndsWith(".mp4", StringComparison.Ordinal) ? CleanupProbe.DuplicateMin + 1 : 40_000 + r.Length];
-                Array.Fill(bytes, (byte)r.Length);
+                Array.Fill(bytes, (byte)(rel.IndexOf(r) + 1)); // each file its own content, the same in both copies
                 File.WriteAllBytes(path, bytes);
             }
         Directory.CreateDirectory(Tokens["AppData"]);
