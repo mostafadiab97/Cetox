@@ -2,6 +2,17 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 12:30 — the whole-project review is in
+
+- [ ] **55. Read `docs/reviews/2026-12-21-project-review.md` on `main`** (merged report, Project Lead's grouping) and
+  the six area reports in `docs/reviews/2026-12-21-review/`. 99 findings; the owner is deciding the product questions
+  now. Build the 1.0 plan (item 53) on the grouping; do not start code until the owner's answers are here.
+- [ ] **56. Before the owner switches on immutable releases (X-01): check that our release job still works with
+  them.** With immutability, a published release's files and tag can no longer change; find out whether
+  `vpk upload github` creates a draft, uploads, then publishes (fine) or publishes first and uploads after (would fail
+  and leave a broken, unfixable release). Read Velopack's source/docs for 1.2.161; report the answer in your status.
+  No change to `ci.yml` yet.
+
 ## 2026-12-21, 11:55 — whole-project review running
 
 - [ ] **54. The Project Lead is running a whole-project review of 0.11.0 (`d44ab63`) now** (data safety, security,
