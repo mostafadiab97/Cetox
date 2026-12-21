@@ -2,6 +2,25 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 08:35 — the update banner (owner: "WHAT IS THAT?")
+
+Owner's screenshot (0.9.0 offering 0.10.0): the banner is about a third of the window tall, the "Update and restart"
+button stretches to the full banner height, and the text is the whole internal `CHANGELOG.md` section, starting with
+"Owner's feedback on 0.9.0: 17 of 20 steps passed…". That text also is the public GitHub release body (ci.yml lines
+~114–116 and ~161–162). Both are wrong. For the next version (with the owner's 0.10.0 results):
+
+- [ ] **45. User release notes, separate from the CHANGELOG.** Each version gets a short "What's new" written for
+  users: 3–6 plain lines, no owner, no checklist, no step numbers, no test talk (for example `docs/release-notes/<version>.md`;
+  your choice). CI uses only that for the update feed and the GitHub release body. A check fails the build when the
+  file is missing, longer than about 8 lines, or contains words like "owner", "checklist", "step", "test",
+  "feedback". `CHANGELOG.md` stays the internal history.
+- [ ] **46. A small update banner.** One line: "Cetox 0.x.y is available" · **What's new** (opens the notes in a
+  small box with its own scroll, at most about 8 lines high) · **Update and restart** · **Later**. Buttons at their
+  normal size (never stretched to the banner height), same styles as elsewhere. A screen test with a test feed
+  checks the banner's height and the button sizes and takes Light and Dark screenshots; look at them.
+- [ ] **47. Darker border and bar colours** the owner approved for "a later version" (Brand's `brand-sheet.md`, 3 : 1).
+Note: the 0.9.0 app on a PC keeps its old banner until it is updated once; only the notes it shows can change.
+
 ## 2026-12-19, 17:05 — 0.10.0 being published
 
 - [ ] **44. The owner said yes (17:01); the Project Lead merged `v0.10` into `main` (`d4f7be0`; only
