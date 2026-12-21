@@ -91,5 +91,20 @@
   <!-- Colour mode switch (owner, inbox 9), over the bottom of the menu. It lives here, not inside the menu's template,
        so screen readers and keyboard users reach it (a template part of a tab control is hidden from them). -->
   <app:ThemeSwitch x:Name="Look" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188" Margin="12,0,0,16" />
+  <!-- Review F-09: help for the page in view, above the colour mode switch; the text opens in a card beside it. -->
+  <Button x:Name="HelpButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188"
+          Margin="12,0,0,92" Click="OnHelp" AutomationProperties.AutomationId="HelpButton" />
+  <Popup x:Name="HelpPopup" PlacementTarget="{Binding ElementName=HelpButton}" Placement="Right" HorizontalOffset="12" StaysOpen="False"
+         AllowsTransparency="True" PopupAnimation="Fade">
+    <Border Style="{StaticResource CardStyle}" Background="{DynamicResource Card}" Width="420" Padding="18,14" PreviewKeyDown="OnHelpKey">
+      <StackPanel>
+        <TextBlock x:Name="HelpHeading" Style="{StaticResource SectionLabel}" />
+        <TextBlock x:Name="HelpText" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="HelpText" />
+        <Button x:Name="HelpClose" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnHelpClose"
+                AutomationProperties.AutomationId="HelpClose" />
+      </StackPanel>
+    </Border>
+  </Popup>
   </Grid>
 </Window>

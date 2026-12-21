@@ -72,6 +72,16 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitForPage(window, id);
             Capture.Element(window).ToFile(Path.Join(shots, $"{name}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
             problems.AddRange(Scan(_app.ProcessId, $"{name} {id}"));
+            if (theme == "light" && !solid) // review F-09: every page has its help
+            {
+                Find(window, "HelpButton").AsButton().Invoke();
+                var help = _app.GetAllTopLevelWindows(_automation).SelectMany(w => w.FindAllDescendants(cf => cf.ByAutomationId("HelpText")))
+                    .Concat(_automation.GetDesktop().FindAllDescendants(cf => cf.ByAutomationId("HelpText"))).FirstOrDefault();
+                Assert.True(help is not null && TextOf(help).Length > 40, $"no help text on {id}");
+                if (id == "TabCleanup") Capture.Element(window).ToFile(Path.Join(shots, "light-17-Help.png"));
+                FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.ESCAPE);
+                Thread.Sleep(300);
+            }
         }
 
         foreach (var p in problems) output.WriteLine(p);

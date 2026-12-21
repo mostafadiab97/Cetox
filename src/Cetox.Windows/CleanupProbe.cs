@@ -200,7 +200,6 @@ public static class CleanupProbe
         return new CleanupItem(loc, found.Sum(f => f.Bytes), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Folder, f.Bytes)).ToList());
     }
 
-    /// <summary>Names and publishers of installed programs (both registry views, this user and the PC).</summary>
     /// <summary>
     /// Every name a program on this PC goes by, for AppData leftovers (review D-08): installed programs and Store apps,
     /// the names of Start-menu and desktop shortcuts (a portable program the user starts), and the folders in Program

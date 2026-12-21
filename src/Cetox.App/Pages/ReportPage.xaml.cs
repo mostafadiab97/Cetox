@@ -34,8 +34,7 @@ public partial class ReportPage : UserControl
         Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
         Notice.Text = "";
         if (_collecting is { IsCompleted: false }) return;
-        if (App.State.Startup is not null && App.State.Running is not null && App.State.Status is not null) return;
-        _collecting = CollectAsync();
+        _collecting = CollectAsync(); // reads only what is missing, and the action log again
     }
 
     private async Task CollectAsync()

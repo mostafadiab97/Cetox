@@ -144,8 +144,14 @@ public sealed class AppState
     /// <summary>The report as text: the same sections as the PDF, the action log included (review F-10).</summary>
     public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames), LogForReport());
 
-    private static string[] LogForReport() =>
-        CrashLog.Scrub(Pages.CleanupPage.LogSummary(Texts.Current)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+    private string[]? _reportLog;
+
+    /// <summary>The action log for both reports, hidden like the diagnostic copy; read once and again in
+    /// <see cref="CollectForReportAsync"/> on a background thread (the log can be several megabytes).</summary>
+    private string[] LogForReport() => _reportLog ??= ReadReportLog();
+
+    private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, Pages.CleanupPage.LogSummary(Texts.Current),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
 
     /// <summary>
     /// Review F-10: the report reads the startup list, the running apps and the Windows status itself, so IT gets the
@@ -159,6 +165,8 @@ public sealed class AppState
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
         try { if (Status is null) await LoadStatusAsync(again: false); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "Windows status not read", ex); }
+        try { _reportLog = await Task.Run(ReadReportLog); } // fresh, after any cleaning since the last report
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "action log not read", ex); }
     }
 
     private ReportInput ReportInputNow(bool hideFileNames) => new(

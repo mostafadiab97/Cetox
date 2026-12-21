@@ -54,7 +54,7 @@ public static class ReportOutline
         ]);
         var status = input.Status is { Count: > 0 } checks
             ? checks.GroupBy(c => c.Area).Select(g => new ReportCard(t.ReportAreaName(g.Key.ToString()), g.Select(c => StatusLine(t, c)).ToList())).ToList()
-            : [new ReportCard(null, [new ReportLine(t.ReportStatusNotChecked)])];
+            : input.Status is null ? [new ReportCard(null, [new ReportLine(t.ReportStatusNotChecked)])] : [];
         sections.Add(new ReportSection("windows", t.StatusHeading, [windowsCard, .. status]));
 
         sections.Add(new ReportSection("drives", t.DrivesHeading, input.Drives.Select(d => new ReportCard(d.Name,
@@ -114,7 +114,7 @@ public static class ReportOutline
         if (input.Running is { } running)
             sections.Add(new ReportSection("running", t.RunningHeading,
             [
-                new ReportCard(null, running.Take(10).Select(a => new ReportLine($"{a.Name} ×{a.ProcessCount} · CPU "
+                new ReportCard(null, running.Take(10).Select(a => new ReportLine($"{a.Name} ×{a.ProcessCount} · " + t.ReportCpu + " "
                     + (a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%"), Figure: SizeFormat.Bytes(a.PrivateBytes))).ToList()),
             ]));
 

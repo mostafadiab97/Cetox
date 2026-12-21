@@ -58,7 +58,7 @@ public static class ActionLogFormat
             if (o == Outcome.Failed)
             {
                 var top = these.GroupBy(r => Short(r.Reason, t.LogNoReason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(2)
-                    .Select(g => $"{g.Key} ×{g.Count():N0}");
+                    .Select(g => string.Create(Texts.EnglishFormat, $"{g.Key} ×{g.Count():N0}"));
                 part += " (" + string.Join("; ", top) + ")";
             }
             parts.Add(part);

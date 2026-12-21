@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         NavHeader(TabStatus, "IconShield", t.NavStatus);
         NavHeader(TabReport, "IconReport", t.NavReport);
         NavHeader(TabAbout, "IconInfo", t.NavAbout);
+        HelpButton.Content = t.HelpButton;
         Overview.ScanRequested += OpenSpaceAndScan;
         Overview.CleanRequested += OpenCleanupAndLook;
         Space.CleanRequested += OpenCleanupAndLook;
@@ -101,7 +102,8 @@ public partial class MainWindow : Window
             // Hidden the same way as the diagnostic copy (D-063; review X-05).
             Clipboard.SetText(Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, _crashDetails.Length > 0 ? _crashDetails : CrashText.Text,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName));
-            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied; // set, not appended again
+            // Set, not appended again; the "GitHub is public" line stays, since pasting comes next (item 60).
+            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied + " " + Texts.Current.GitHubPublic;
         }
         catch (System.Runtime.InteropServices.ExternalException) { } // the clipboard is busy: the button can be pressed again
     }
@@ -110,14 +112,42 @@ public partial class MainWindow : Window
     private async void OpenCleanupAndLook()
     {
         Nav.SelectedItem = TabCleanup;
+        // A review or a cleaning in progress is left as it is: only the page is shown (helper review 0.13, 8).
+        if (Cleanup.InReview || App.State.Busy > 0) return;
         await Cleanup.LookAsync();
     }
 
     private void OnCrashDismiss(object sender, RoutedEventArgs e) => CrashBanner.Visibility = Visibility.Collapsed;
 
+    /// <summary>Review F-09: the short help of the page in view (Texts.HelpFor, keyed by the tab's name).</summary>
+    private void OnHelp(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var page = Nav.SelectedItem is TabItem tab ? tab.Name.Replace("Tab", "", StringComparison.Ordinal) : "Overview";
+        HelpHeading.Text = Nav.SelectedItem is TabItem shown ? AutomationProperties.GetName(shown) : t.HelpButton;
+        HelpText.Text = t.HelpFor(page);
+        HelpClose.Content = t.HelpClose;
+        HelpPopup.IsOpen = true;
+        HelpClose.Focus();
+    }
+
+    private void OnHelpKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+        e.Handled = true;
+        OnHelpClose(sender, e);
+    }
+
+    private void OnHelpClose(object sender, RoutedEventArgs e)
+    {
+        HelpPopup.IsOpen = false;
+        HelpButton.Focus();
+    }
+
     private void OnCrashReport(object sender, RoutedEventArgs e)
     {
-        if (!Links.Open(Cetox.Core.Updates.ProjectLinks.NewIssue(Updater.Repository))) CrashText.Text = Texts.Current.NoProjectLink;
+        if (!Links.Open(Cetox.Core.Updates.ProjectLinks.NewIssue(Updater.Repository)))
+            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.NoProjectLink;
     }
 
     private async Task OnLoadedAsync()
@@ -160,6 +190,7 @@ public partial class MainWindow : Window
     {
         if (!ExamplePc.Active || Environment.GetEnvironmentVariable("CETOX_EXAMPLE_SHOTS") is not { Length: > 0 } folder) return;
         if (Content is not FrameworkElement root) return;
+        System.Windows.Input.Keyboard.ClearFocus(); // no focus ring in a website picture (it is drawn for the window's own size)
         var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about"
             : Nav.SelectedItem == TabStartup ? "startup" : "overview";
         const int width = 1280, height = 800;

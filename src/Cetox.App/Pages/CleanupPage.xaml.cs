@@ -253,6 +253,17 @@ public partial class CleanupPage : UserControl
 
     private void OnStop(object sender, RoutedEventArgs e) => _cancel?.Cancel();
 
+    /// <summary>Review R-05: the user's folders on a network or substituted drive, named in one line.</summary>
+    private async Task ShowAwayAsync(TextSet t, CancellationTokenSource look)
+    {
+        IReadOnlyList<string> away = [];
+        try { away = ExamplePc.Active ? [] : await Task.Run(CleanupProbe.AwayUserFolders); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("cleanup", "network folders not checked", ex); }
+        if (_cancel != look && _cancel is not null) return; // a newer look owns the line
+        AwayNote.Text = away.Count == 0 ? "" : t.NotLookedAtAway(string.Join(", ", away));
+        AwayNote.Visibility = away.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     public async Task LookAsync()
     {
         var t = Texts.Current;
@@ -265,9 +276,8 @@ public partial class CleanupPage : UserControl
         var found = new List<CleanupItem>();
         var next = 0;
         Status.Text = t.CleanupLooking(PlaceName(t, CleanupCatalog.All[0].Id));
-        IReadOnlyList<string> away = ExamplePc.Active ? [] : CleanupProbe.AwayUserFolders();
-        AwayNote.Text = away.Count == 0 ? "" : t.NotLookedAtAway(string.Join(", ", away));
-        AwayNote.Visibility = away.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        AwayNote.Visibility = Visibility.Collapsed;
+        _ = ShowAwayAsync(t, mine); // a network folder can take long to answer: never on the window's thread
         var progress = new Progress<CleanupItem>(item =>
         {
             if (_cancel != mine) return;
@@ -530,7 +540,7 @@ public partial class CleanupPage : UserControl
             var offered = yours.Files.Where(f => f.PlaceId == place.Id).ToList();
             var groupsHere = place.Scanner == CleanupCatalog.Duplicates ? yours.Groups.Count + yours.CopiedFolders.Count : 0; // a group may offer only after "Keep this one"
             if (mine.Count + offered.Count + groupsHere == 0) continue;
-            rows.Add(new ReviewRow($"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}"));
+            rows.Add(new ReviewRow(string.Create(Texts.EnglishFormat, $"{PlaceName(t, place.Id)} · {mine.Count + offered.Count:N0} · {SizeFormat.Bytes(mine.Sum(f => f.Size) + offered.Sum(f => f.Size))}")));
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
@@ -569,7 +579,7 @@ public partial class CleanupPage : UserControl
             {
                 foreach (var folder in offered.GroupBy(f => f.Root, StringComparer.OrdinalIgnoreCase))
                 {
-                    rows.Add(new ReviewRow($"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\ ({folder.Count():N0})", folder: folder.Key, folderHeader: true));
+                    rows.Add(new ReviewRow(string.Create(Texts.EnglishFormat, $"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\ ({folder.Count():N0})"), folder: folder.Key, folderHeader: true));
                     rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)
                         { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key) }));
                 }
@@ -713,7 +723,6 @@ public partial class CleanupPage : UserControl
 
     private IReadOnlyList<CleanupLocation> _adminPlaces = [];
 
-    /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
     /// <summary>"Copy note for IT" (review F-12): the same note as after declining the prompt, copied straight away, with
     /// no administrator prompt at all; for a colleague whose work laptop has no administrator password.</summary>
     private void OnCopyNoteForIt(object sender, RoutedEventArgs e)
@@ -729,6 +738,7 @@ public partial class CleanupPage : UserControl
         catch (System.Runtime.InteropServices.ExternalException) { Status.Text = t.ClipboardBusy; }
     }
 
+    /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
     private void ShowAdminReport(TextSet t)
     {
         ShowReview(state: "report");
@@ -1241,7 +1251,8 @@ public partial class CleanupPage : UserControl
         lines.AddRange(extra);
         ResultText.Text = string.Join(Environment.NewLine, lines);
         // The chip: a tick when everything planned went; "worth a look" when something stayed or nothing started.
-        var clean = notStarted is null && result is { Started: true } && result.Files.All(f => f.Outcome == Outcome.Done);
+        var clean = notStarted is null && result is { Started: true, LogComplete: true } && extra.Count == 0
+            && result.Files.All(f => f.Outcome == Outcome.Done) && (result.Folders ?? []).All(f => f.Outcome == Outcome.Done);
         ResultChip.Style = (Style)FindResource(clean ? "ChipFine" : "ChipAttention");
         ResultIcon.Data = (Geometry)FindResource(clean ? "IconCheck" : "IconWarning");
         ResultIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, clean ? "Fine" : "Attention");
@@ -1514,7 +1525,7 @@ public partial class CleanupPage : UserControl
             if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
             var done = results.Count(r => r.Outcome == Outcome.Done);
             var why = ActionLogFormat.WhyLeft(t, results, File.Exists);
-            return t.LogLine(l.Time, what, results.Count, $"{done:N0} ✓ · {results.Count - done:N0} —" + (why.Length > 0 ? ": " + why : ""));
+            return t.LogLine(l.Time, what, results.Count, string.Create(Texts.EnglishFormat, $"{done:N0} ✓ · {results.Count - done:N0} —") + (why.Length > 0 ? ": " + why : ""));
         }).ToList();
         return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);
     }

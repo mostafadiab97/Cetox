@@ -2,6 +2,44 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.13.0 — Easier to use, a complete report (review group 4)
+
+0.12.0 was published from `main` on 2026-12-21 (immutable release, five files); the owner's checklist result for it is
+still to come. 0.13.0 closes the close-out plan's usability group (`docs/reviews/2026-12-21-closeout-plan.md`) and
+item 60 (D-063).
+
+**Reporting a problem (D-063, item 60):** About and the error message offer **Report on GitHub** (the repository's
+public new-issue page; the address comes from the update source, never from a file) next to **Copy diagnostic log**,
+with one line that anything posted there is public. About also links the website and the release notes.
+
+**Usability:**
+- Review list: size, then the file name, then the folder shortened and in grey; the full path as a tooltip and in
+  "Save list as text" (F-06, U-04).
+- A nearly full Windows drive leads to Clean up from Overview's card and from Space (F-05).
+- Each action's failure says what failed in its own words ("Could not save the PDF", "Could not check the network")
+  (F-07); "How Cetox works" on Overview and one line under the holding area (F-09); "Copy note for IT" on the
+  administrator group, no password prompt (F-12).
+- The report reads the startup list, running apps and Windows status itself, has memory, and the text carries the
+  action log like the PDF; a test checks that every line of the PDF is in the text (F-10).
+- Numbers and dates in English format whatever the region setting (R-04).
+- Space scrolls; its lists take the window's height (at least 320 px); the four tiles became the one status line;
+  history under the lists (U-02). Startup and Running tables: wide columns share the width, text ends in "…" with a
+  tooltip (U-03). Result screen: the summary first in a card, the files left alone in a box only as tall as needed
+  (U-08).
+- Keyboard focus ring on tick boxes and radio buttons (U-06). High contrast: hover and selection show an edge in the
+  highlight colour, bar tracks an outline, greyed controls Windows' grey text (U-07, 0.2 #13); a high-contrast picture
+  run in CI.
+
+**Data safety and reliability:**
+- Your folders on a network or substituted drive are not walked and are named in one line; a file whose real place
+  is elsewhere is reported as such, not as "changed" (R-05).
+- Store apps, shortcut names and program folders count as programs still there; a folder with saved games, password
+  safes, mail or databases is never called a leftover (D-08).
+- The hidden Example PC mode no longer reaches the real startup switch.
+
+**Website pictures (Brand's list):** Clean up with three places ticked, Startup apps with Undo, the PDF cover, all from
+the invented Example PC.
+
 ## 0.12.0 — Honest words, held files always in sight (review groups 2 and 3)
 
 The owner's test of 0.11.0 passed 8 of 8 steps (copied folder: N = 248 files); his note: the Clean up bar should not be

@@ -111,7 +111,7 @@ public static class HealthReport
                 sb.AppendLine(StatusLine(t, c));
             sb.AppendLine();
         }
-        else
+        else if (input.Status is null) // an empty reading (the Example PC) has nothing to say
         {
             sb.AppendLine(t.StatusHeading);
             sb.AppendLine($"  {t.ReportStatusNotChecked}");
@@ -159,7 +159,7 @@ public static class HealthReport
             foreach (var a in running.Take(10))
             {
                 var cpu = a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-                sb.AppendLine($"  {SizeFormat.Bytes(a.PrivateBytes),10}  {a.Name} ×{a.ProcessCount} · CPU {cpu}"); // as in the PDF
+                sb.AppendLine($"  {SizeFormat.Bytes(a.PrivateBytes),10}  {a.Name} ×{a.ProcessCount} · {t.ReportCpu} {cpu}"); // as in the PDF
             }
             sb.AppendLine();
         }
@@ -173,6 +173,15 @@ public static class HealthReport
         }
         return sb.ToString();
     }
+
+    /// <summary>
+    /// The action log as the reports show it (helper review 0.13, 1): hidden the way "Copy diagnostic log" hides it —
+    /// every path shortened, file names, other accounts, the account number (SID), the work OneDrive's company name,
+    /// e-mail addresses, the user name and the PC name — because the report may be pasted where anyone can read it.
+    /// </summary>
+    public static string[] MaskLog(TextSet t, string log, string? userProfile, string? userName, string? machineName) =>
+        Diagnostics.DiagnosticMask.Mask(t, log, userProfile, userName, machineName)
+            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>A log line holds paths inside a sentence: the user folder is masked wherever it appears.</summary>
     public static string MaskAnywhere(string line, string? userProfile) => string.IsNullOrEmpty(userProfile) ? line

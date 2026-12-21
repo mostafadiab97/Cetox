@@ -3,6 +3,38 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.13.0 (at most 10 steps)
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.13.0"; About has **Report on
+   GitHub**, **Website** and **Release notes**, and a line that anything posted on GitHub is public. Press **Report on
+   GitHub**. *Expected:* your browser opens the new-issue page of Cetox's repository (close it without posting).
+2. **Overview**. *Expected:* a card "How Cetox works" with three short steps. **Got it** hides it; after closing and
+   starting Cetox again it stays hidden.
+3. **Clean up** → **Look** → tick **Temporary files** → **Review**. *Expected:* each row shows size, then the file
+   name, then its folder in grey; pointing at a row shows the whole path. **Back**.
+4. In the group **Windows (needs administrator rights)** press **Copy note for IT**. *Expected:* no Windows password
+   prompt; pasted into Notepad, a short note listing those places.
+5. **Space** → scan C:, then make the window small (drag a corner). *Expected:* the page scrolls; the two lists stay
+   tall; one line "Done: … GB in … files and … folders, … seconds" instead of four tiles. **Open Clean up** opens Clean
+   up.
+6. Keep the window small: **Startup apps**, then **Running apps**. *Expected:* no column is cut off at the card's
+   edge; a long name ends in "…" and shows in full when you point at it.
+7. Close Cetox, start it, go straight to **Report** (open no other page). *Expected:* after a moment the text lists
+   your startup apps, the programs using the most memory, Windows status, "Memory: … in use of …" and Cetox's action
+   log; **Save as PDF** has the same parts.
+8. **Clean up**: press Tab until a ticked box has focus, in **Light** and in **Dark**. *Expected:* a clear ring
+   around the box and its label.
+9. Windows Settings → Accessibility → **Contrast themes** → Night sky → Apply; in Cetox point at buttons and rows,
+   look at **Overview**'s bars and a greyed button (**Stop**). *Expected:* a coloured edge on what you point at, bars
+   with an outline, the greyed button in grey text. Set the contrast theme back to None.
+10. Clean up **Temporary files** to the holding area. *Expected:* under "Done" first a card with what was moved and
+    the space measured (a tick when everything went, "!" when some files were left alone); below it a short box with
+    only the files left alone, or no box at all when none were.
+
+Tested automatically only: the low-space card leading to Clean up, folders on a network or substituted drive (not
+looked at, named in one line), Store-app and saved-game folders never called leftovers, numbers and dates in English
+format on any region setting, every error sentence of each action.
+
 ## Manual test checklist — v0.12.0 (at most 10 steps)
 
 1. **About** → **Check for updates**. *Expected:* the notes of 0.12.0 are 7 short lines for users. **Update and

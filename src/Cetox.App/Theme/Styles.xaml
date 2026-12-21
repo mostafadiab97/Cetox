@@ -19,6 +19,16 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- Tick boxes and radio buttons (review U-06): a rounded rectangle around box and label, not a pill. -->
+  <Style x:Key="FocusRingBox">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border Margin="-4" BorderThickness="2" CornerRadius="7" BorderBrush="{DynamicResource Focus}" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
 
   <!-- Text -->
   <Style x:Key="TitleStyle" TargetType="TextBlock">
@@ -782,7 +792,7 @@
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <!-- Review U-06: the ring outside box and label, like the buttons; a ticked box (accent on accent) showed none. -->
-    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBox}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
@@ -818,7 +828,7 @@
   <Style TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBox}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">

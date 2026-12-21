@@ -86,6 +86,12 @@ public sealed record TextSet
     public required Func<string, string> ScanFailed { get; init; }
     public required Func<string, string> OpenFolderFailed { get; init; }
     public required Func<string, string> MeasureFailed { get; init; }
+    /// <summary>Windows status could not be read (its button says "Look again", review F-07).</summary>
+    public required Func<string, string> StatusReadFailed { get; init; }
+    /// <summary>Review F-09: one short help text per page, behind "Help for this page".</summary>
+    public required string HelpButton { get; init; }
+    public required string HelpClose { get; init; }
+    public required Func<string, string> HelpFor { get; init; }
     public required Func<string, string> UnexpectedError { get; init; }
     public required Func<long, string> UnreadableNote { get; init; }
     public required Func<string, string> CloudOnlyNote { get; init; }
@@ -372,6 +378,7 @@ public sealed record TextSet
     /// <summary>Review F-10: installed memory and how much is in use, in both reports.</summary>
     public required Func<string, string, string> ReportMemory { get; init; }
     public required string ReportMemoryUnknown { get; init; }
+    public required string ReportCpu { get; init; }
     /// <summary>Shown on Report while it reads the startup list, the running apps and the Windows status (F-10).</summary>
     public required string ReportCollecting { get; init; }
     public required string ReportLogHeading { get; init; }
@@ -646,6 +653,22 @@ public static class Texts
         ScanFailed = reason => E($"The scan stopped with an error: {reason}"),
         OpenFolderFailed = reason => E($"The folder could not be opened: {reason}"),
         MeasureFailed = reason => E($"Measuring failed: {reason}. Press Refresh to try again."),
+        StatusReadFailed = reason => $"Could not read Windows status: {reason}. Press Look again to try again.",
+        HelpButton = "Help for this page",
+        HelpClose = "Close",
+        HelpFor = page => page switch
+        {
+            "Overview" => "A short look at this PC: memory, the heaviest app, startup apps, Windows and your drives. Cards under \"Worth a look\" say what may need you and open the page about it. Looking changes nothing.",
+            "Space" => "Pick a drive or folder and press Scan: Cetox adds up folder sizes, biggest first, and lists the biggest files. It opens no file and removes nothing. To free space, Open Clean up.",
+            "Cleanup" => "Look measures the places that usually fill a PC. Tick places and press Review: you see every file before anything happens, then choose how: the holding area (you can bring files back for some days), the Recycle Bin, or for good. A place without a tick box says why, and where Windows can do it.",
+            "Startup" => "Programs that start when you sign in. Tick some and turn them off or on at startup with Windows' own switch; nothing is deleted. Undo puts the last change back. It takes effect the next time you sign in.",
+            "Running" => "Programs using the most memory and processor right now. A program with a window can be asked to close, as if you closed it yourself; Cetox never ends a program by force.",
+            "Windows" => "Windows settings that make a PC feel heavy, each with what it does. Changes use Windows' own documented switches, and each can be set back the same way.",
+            "Status" => "How Windows is doing: security, updates, disks, sign-in and recorded problems, each with one plain sentence. Reading it changes nothing. The network check runs only when you press its button.",
+            "Report" => "A report to send to whoever helps you with your PC: text to copy or a PDF. Your user folder is shown as %USERPROFILE%, never your user name or PC name; tick Hide file names to hide those too.",
+            "About" => "The version, updates (only after you agree), the diagnostic log and where to report a problem. Anything posted on GitHub is public, so check a copied log before you paste it there.",
+            _ => "",
+        },
         UnexpectedError = reason => E($"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you, or About → Report on GitHub opens a public page for a report."),
         UnreadableNote = count => E($"{count:N0} folders could not be read (often system folders that need admin rights). Their size is not included."),
         CloudOnlyNote = size => E($"{size} of cloud files appear here but take no space on this drive (online-only)."),
@@ -781,7 +804,7 @@ public static class Texts
         IntroTitle = "How Cetox works",
         IntroSteps = "1. Look: Cetox measures and lists; this changes nothing.  2. Review: you see every file before anything happens to it.  3. Choose how: hold them for a few days, the Recycle Bin, or for good. Nothing changes before step 3.",
         IntroDone = "Got it",
-        HoldingExplain = "Files you chose to hold wait here on another drive for a few days, so you can bring them back. After that Cetox asks before they go for good.",
+        HoldingExplain = "Files you chose to hold wait here, in the holding area on one of your drives, for a few days, so you can bring them back. After that Cetox asks before they go for good.",
         LookFailed = reason => E($"Cetox could not finish looking: {reason}. Press Look to try again; nothing was changed."),
         ReviewFailed = reason => E($"Cetox could not list the files to review: {reason}. Press Back, then Review to try again; nothing was changed."),
         OpenWayFailed = reason => E($"Windows could not open it: {reason}."),
@@ -1081,6 +1104,7 @@ public static class Texts
         ReportStatusNotChecked = "Windows status could not be read just now.",
         ReportMemory = (used, total) => $"Memory: {used} in use of {total}",
         ReportMemoryUnknown = "Memory: could not be read",
+        ReportCpu = "CPU",
         ReportCollecting = "Reading the startup list, the running apps and the Windows status…",
         ReportLogHeading = "Cetox's action log",
         ReportContents = "Contents",

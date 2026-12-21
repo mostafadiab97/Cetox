@@ -29,7 +29,7 @@ public sealed class LocalDiskTests
         }
         finally
         {
-            DefineDosDeviceW(RemoveDefinition | ExactMatchOnRemove, drive, target);
+            Assert.True(DefineDosDeviceW(RemoveDefinition | ExactMatchOnRemove, drive, target), "the test drive was not removed");
             Directory.Delete(target);
         }
     }
@@ -38,4 +38,25 @@ public sealed class LocalDiskTests
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool DefineDosDeviceW(uint flags, string deviceName, string? targetPath);
+}
+
+/// <summary>Review D-08: a portable program in the user's Programs folder counts as still there.</summary>
+public sealed class ProgramsStillThereTests
+{
+    [Fact]
+    public void A_folder_in_the_users_Programs_folder_is_a_program_still_there()
+    {
+        var name = "CetoxPortableTest" + Guid.NewGuid().ToString("N")[..6];
+        var folder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", name);
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Assert.Contains(name, CleanupProbe.ProgramsStillThere());
+            Assert.DoesNotContain(name, CleanupProbe.InstalledNames()); // Program Files leftovers keep their own rule
+        }
+        finally
+        {
+            Directory.Delete(folder);
+        }
+    }
 }

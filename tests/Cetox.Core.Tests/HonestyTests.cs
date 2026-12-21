@@ -58,7 +58,7 @@ public sealed class HonestyTests
         var users = Directory.GetFiles(Path.Join(dir!.FullName, "src", "Cetox.App"), "*.cs", SearchOption.AllDirectories)
             .Where(f => File.ReadAllText(f).Contains("MeasureFailed(", StringComparison.Ordinal))
             .Select(Path.GetFileName).Order().ToList();
-        Assert.Equal(["RunningPage.xaml.cs", "StatusPage.xaml.cs"], users);
+        Assert.Equal(["RunningPage.xaml.cs"], users);
     }
 
     [Theory]

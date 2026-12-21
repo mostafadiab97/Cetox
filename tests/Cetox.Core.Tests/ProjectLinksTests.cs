@@ -20,6 +20,8 @@ public sealed class ProjectLinksTests
     [InlineData("cetox")]
     [InlineData("a/b/c")]
     [InlineData("owner/../x")]
+    [InlineData("owner/.")]
+    [InlineData("owner/..")]
     [InlineData("owner/repo?x=1")]
     [InlineData("https://evil.example/owner/repo")]
     [InlineData("-owner/repo")]

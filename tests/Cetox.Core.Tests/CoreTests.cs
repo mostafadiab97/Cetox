@@ -145,6 +145,21 @@ public class HealthReportTests
         Assert.Contains("Holding area: 3 files", text, StringComparison.Ordinal);
     }
 
+    /// <summary>Helper review 0.13, 1: the log in the reports hides what the diagnostic copy hides.</summary>
+    [Fact]
+    public void The_log_in_the_reports_hides_names_accounts_and_the_company()
+    {
+        const string profile = @"C:\Users\alex.smith";
+        var log = string.Join("\n",
+            @"2026-12-21 10:00  Left in a holding folder: D:\Cetox Holding\S-1-5-21-1111-2222-3333-1001\b1\C\Users\alex.smith\OneDrive - Contoso\wedding.jpg",
+            @"2026-12-21 10:01  Removed for good: C:\Users\bob\Documents\salary 2026.xlsx",
+            "2026-12-21 10:02  Moved to the holding area on DESKTOP-7Q2: 3 files");
+        var text = string.Join("\n", HealthReport.MaskLog(Texts.English, log, profile, "alex.smith", "DESKTOP-7Q2"));
+        foreach (var secret in new[] { "alex.smith", "Contoso", "wedding", "S-1-5-21", "bob", "salary", "DESKTOP-7Q2" })
+            Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(3, HealthReport.MaskLog(Texts.English, log, profile, "alex.smith", "DESKTOP-7Q2").Length);
+    }
+
     [Fact]
     public void A_status_that_could_not_be_read_is_said_in_the_text_too()
     {
