@@ -31,7 +31,17 @@ public static class ExamplePc
 
     public static (long Total, long Available) Memory { get; } = (16 * GB, 7 * GB);
 
-    public static IReadOnlyList<StartupItem> Startup { get; } =
+    /// <summary>The invented startup list, with the switches flipped on its page (in memory only: the Example PC never
+    /// changes Windows; before 0.13 "Turn off" there reached the real registry).</summary>
+    public static IReadOnlyList<StartupItem> Startup =>
+        StartupList.Select(i => Switched.TryGetValue(i.Key!, out var on) ? i with { Enabled = on } : i).ToList();
+
+    private static readonly Dictionary<string, bool> Switched = new(StringComparer.Ordinal);
+
+    /// <summary>"Turn off" / "Turn on" on the Example PC: remembered for this run, nothing written.</summary>
+    public static void Switch(StartupItem item, bool on) => Switched[item.Key!] = on;
+
+    private static readonly IReadOnlyList<StartupItem> StartupList =
     [
         Item("OneDrive", @"C:\Program Files\Microsoft OneDrive\OneDrive.exe", "Microsoft Corporation", "Microsoft OneDrive", true),
         Item("Spotify", Profile + @"\AppData\Roaming\Spotify\Spotify.exe", "Spotify AB", "Spotify", true),
@@ -65,6 +75,7 @@ public static class ExamplePc
             ["internet-cache"] = (160 * MB, 2300),
             ["teams-web-cache"] = (240 * MB, 1800),
             ["old-downloads"] = (2300 * MB, 41),
+            ["spotify-cache"] = (900 * MB, 310), // "Check first" has a number too (Brand's re-shoot list)
             ["windows-temp"] = (0, 0),
             ["update-downloads"] = (0, 0),
     };

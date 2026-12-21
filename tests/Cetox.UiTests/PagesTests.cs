@@ -787,9 +787,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
             window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
             Look(window);
-            Shot("cleanup");
+            // Brand's re-shoot list (closeout plan): three Safe places ticked, so the bar shows a total and Review is on.
             Tick(window, "Tick-user-temp");
             Tick(window, "Tick-chrome-cache");
+            Tick(window, "Tick-edge-cache");
+            Assert.True(Find(window, "CleanupReview").IsEnabled);
+            Shot("cleanup");
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 30);
             var review = string.Join(" ", Find(window, "ReviewList").FindAllChildren().Select(i => i.Name));
@@ -797,6 +800,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.DoesNotContain(Environment.UserName, review, StringComparison.OrdinalIgnoreCase);
             Shot("review");
             Find(window, "CleanupBack").AsButton().Invoke();
+
+            // Startup apps with Undo: one app turned off on the invented list (nothing of this PC changes).
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabStartup")).AsTabItem().Select();
+            Find(window, "StartupTick-Spotify", 15).AsCheckBox().IsChecked = true;
+            Find(window, "StartupTurnOff").AsButton().Invoke();
+            WaitUntil(() => Find(window, "StartupUndo") is { IsOffscreen: false }, 15);
+            Shot("startup");
 
             window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
             Shot("about");

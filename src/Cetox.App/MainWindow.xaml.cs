@@ -160,7 +160,8 @@ public partial class MainWindow : Window
     {
         if (!ExamplePc.Active || Environment.GetEnvironmentVariable("CETOX_EXAMPLE_SHOTS") is not { Length: > 0 } folder) return;
         if (Content is not FrameworkElement root) return;
-        var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about" : "overview";
+        var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about"
+            : Nav.SelectedItem == TabStartup ? "startup" : "overview";
         const int width = 1280, height = 800;
         var (oldWidth, oldHeight) = (root.Width, root.Height);
         try
