@@ -17,7 +17,9 @@ public sealed record HeldEntry(string Original, string Held, long Size, string? 
 /// "holding", every planned file) and again at the end (state "held", the files really held).
 /// </summary>
 /// <param name="KeepDays">Days this batch is kept at least (null: the user's setting).</param>
-public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files, int? KeepDays = null)
+/// <param name="Folders">Empty folders of copied folders the batch removed (inbox 49): a restore makes them again.</param>
+public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files, int? KeepDays = null,
+    IReadOnlyList<string>? Folders = null)
 {
     public const int CurrentVersion = 1;
     public const string Holding = "holding", Held = "held";
@@ -59,6 +61,8 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
             if (f.Held is null) return "no held place";
             if (f.Sha256 is { } h && !HashPattern.IsMatch(h)) return "not a fingerprint";
         }
+        foreach (var d in Folders ?? [])
+            if (SafetyGuard.Normal(d) is not { } n || !string.Equals(n, d, StringComparison.Ordinal) || n.Length <= 3) return "a folder that is not plain";
         return null;
     }
 

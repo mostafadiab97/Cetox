@@ -1,3 +1,4 @@
+using Cetox.Core.Diagnostics;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -81,6 +82,59 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             if (opened is null) return fail;
         }
         return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
+    }
+
+    public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned)
+    {
+        var results = new List<FileResult>();
+        if (!Directory.Exists(folder) || Linked(folder)) return results;
+        // Every folder of the tree, links and junctions left out (never entered, and they keep their parent non-empty).
+        var all = new List<string>();
+        var stack = new Stack<string>();
+        stack.Push(folder);
+        while (stack.Count > 0)
+        {
+            var d = stack.Pop();
+            all.Add(d);
+            try
+            {
+                foreach (var sub in Directory.EnumerateDirectories(d))
+                    if (!Linked(sub)) stack.Push(sub);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Diag.Problem("batch", "folder not listed, so it stays " + Diag.P(d), ex); // it stays; its parent then too
+            }
+        }
+        var held = planned.Select(Path.GetDirectoryName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool PartOfCopy(string d) => held.Any(h => h.Equals(d, StringComparison.OrdinalIgnoreCase) || h.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase))
+            || Directory.Exists(keptFolder + d[folder.Length..]);
+        foreach (var d in all.OrderByDescending(d => d.Length))
+        {
+            try
+            {
+                if (Directory.EnumerateFileSystemEntries(d).Any())
+                {
+                    Diag.Info("batch", "folder stays, it still holds something " + Diag.P(d));
+                    continue;
+                }
+                if (!PartOfCopy(d))
+                {
+                    Diag.Info("batch", "empty folder stays, it was not part of the copy " + Diag.P(d));
+                    continue;
+                }
+                Directory.Delete(Win32Path(d), recursive: false); // only ever removes an empty folder
+                results.Add(new(d, 0, Outcome.Done));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                results.Add(new(d, 0, Outcome.Failed, ex.Message)); // never fail silently
+            }
+        }
+        return results;
+
+        static bool Linked(string path) =>
+            (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 && Cetox.Core.Space.SpaceScanner.IsLink(path, true);
     }
 
     /// <summary>A failure whose file is not there any more is "already gone", not an error (inbox 26).</summary>

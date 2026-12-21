@@ -2,6 +2,38 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.11.0 — Copied folders whole, diagnostic log, small update banner
+
+Owner's feedback on 0.10.0: steps 1, 3, 5, 6, 7, 9 and 10 passed; step 8 could not be tested (no administrator
+password). Not passed: step 2 (the Clean up bar cut the cards above it in half) and step 4 (a folder copied from
+Downloads into Videos: only 3 of its files were found and removed). New wishes: a log of Cetox's actions to follow
+problems; the update banner was a third of the window tall and showed this internal history.
+
+**Fixes from your test:**
+- **Copied folders (step 4):** duplicates were compared only from 10 MB up, so a folder of smaller files showed just
+  its 3 big files. A copied folder is now found whole (the same files, names, sub-folders and contents), shown as one
+  group with a line per copy, and one tick takes all its files; each file is checked against its twin in the copy
+  that stays just before it goes. Folders left empty are removed into the same batch and come back with a restore.
+  The result says, per folder, how many files went and why any stayed. Tested over every pair of your folders, both
+  directions, a copy that differs in one file, an extra file, three copies, and the folders themselves never offered.
+- **Clean up bar (step 2):** the bar lay in its own band, so the list was cut above it. It now floats over the list
+  like a card; the list's end has room for it, so the last card scrolls fully above it (checked in Light and Dark).
+
+**Diagnostic log:** Cetox keeps a log on this PC of what it looked at, decided and why (each place, files found and
+skipped with the reason, each batch step, errors with Windows' message), the last 7 days and at most 5 MB.
+**About → Copy diagnostic log** copies it with paths, the user name and the PC name hidden.
+
+**Update banner and notes:** one line with **What's new** (the notes in a small box with its own scroll bar),
+**Update and restart** and **Later**, buttons at their normal size. The notes are short lines written for users
+(`docs/release-notes/`), checked by the build; this internal history stays here.
+
+**Colours:** clearer secondary button borders and darker bars in Light, as approved (3 : 1).
+
+**Menu:** on a short window (for example with the update notes open) the menu scrolls instead of running under the
+colour mode switch.
+
+**Helper review:** no blockers; 9 should-fix and 3 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.11.md`).
+
 ## 0.10.0 — Fixes from the 0.9.0 test, Clean up bar, PDF report
 
 Owner's feedback on 0.9.0: 17 of 20 steps passed (1–11, 14, 18, 20). Not passed: step 12 (after "Keep this one" the

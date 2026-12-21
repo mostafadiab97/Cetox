@@ -152,6 +152,67 @@ public sealed class DuplicateChoice
     private string Other(string path) => _copies.Keys.FirstOrDefault(k => !string.Equals(k, path, StringComparison.OrdinalIgnoreCase)) ?? path;
 }
 
+/// <summary>A copied folder as the review offers it (inbox 49): every copy with its files as found, and the copy that
+/// stays. <see cref="Files"/> are relative to each copy.</summary>
+public sealed record CopiedFolderGroup(int Id, long Size, IReadOnlyList<string> Folders, IReadOnlyList<string> Files,
+    IReadOnlyDictionary<string, IReadOnlyList<PlannedFile>> FilesOf, string Keeper);
+
+/// <summary>
+/// One copied folder in the review (inbox 49): exactly one copy stays; each other copy gets one tick box that puts all
+/// its files in the plan, each naming its own twin in the copy that stays, so every file is checked against its twin
+/// just before it goes. A copy the safety guard would refuse (for example in OneDrive, or one of the user's main
+/// folders itself) says why and has no tick box. "Keep this one" works on every copy.
+/// </summary>
+public sealed class FolderChoice
+{
+    private readonly Dictionary<string, string?> _whyNot;
+
+    /// <param name="refuse">The guard's answer for one file.</param>
+    /// <param name="refuseFolder">The guard's answer for the folder itself (removed at the end when empty).</param>
+    public FolderChoice(CopiedFolderGroup group, Func<PlannedFile, string?> refuse, Func<PlannedFile, string?> refuseFolder)
+    {
+        Group = group;
+        Keeper = group.Keeper;
+        _whyNot = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var folder in group.Folders)
+        {
+            var files = group.FilesOf[folder];
+            var first = files[0];
+            _whyNot[folder] = refuseFolder(first with { Path = folder, Size = 0 })
+                ?? files.Select(f => refuse(f with { KeepCopy = Twin(Other(folder), folder, f.Path) })).FirstOrDefault(w => w is not null);
+        }
+    }
+
+    public CopiedFolderGroup Group { get; }
+
+    public string Keeper { get; private set; }
+
+    public IReadOnlyList<string> Folders => Group.Folders;
+
+    public string? WhyNot(string folder) => _whyNot.GetValueOrDefault(folder);
+
+    public bool CanTick(string folder) => !string.Equals(folder, Keeper, StringComparison.OrdinalIgnoreCase) && _whyNot.ContainsKey(folder) && WhyNot(folder) is null;
+
+    /// <summary>The files a tick on this copy puts in the plan, each naming its twin in the copy that stays; empty when
+    /// the copy cannot be ticked.</summary>
+    public IReadOnlyList<PlannedFile> Offer(string folder) => !CanTick(folder) ? [] :
+        Group.FilesOf[Group.Folders.First(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase))]
+            .Select(f => f with { KeepCopy = Twin(Keeper, folder, f.Path), CopyFolder = folder, UserChose = true }).ToList();
+
+    public bool Keep(string folder)
+    {
+        var found = Group.Folders.FirstOrDefault(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
+        if (found is null) return false;
+        Keeper = found;
+        return true;
+    }
+
+    /// <summary>The same file in another copy: "X\Trip\a\b.jpg" in "Y\Trip" is "Y\Trip\a\b.jpg".</summary>
+    public static string Twin(string otherFolder, string folder, string path) => otherFolder + path[folder.Length..];
+
+    private string Other(string folder) => Group.Folders.FirstOrDefault(f => !string.Equals(f, folder, StringComparison.OrdinalIgnoreCase)) ?? folder;
+}
+
 public static class DuplicateRules
 {
     /// <summary>The copy that stays by default: one in the user's main folders (Documents, Pictures, Music, Videos),

@@ -3,6 +3,26 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.11.0 (at most 10 steps)
+
+1. **About** → **Check for updates**. *Expected:* under the notes of 0.11.0 you see a few short lines for users (no
+   "owner", no step numbers). This 0.10.0 window still has the old banner; the new one-line banner shows from the
+   next update on. **Update and restart**. *Expected:* "Version 0.11.0" on **About**.
+2. **Clean up** → **Look** → scroll to the very end. *Expected:* the bar floats like a card over the list; the last
+   card is fully visible above it, nothing cut in half. Switch to **Dark** and look again.
+3. Your step 4 again: the folder copied from Downloads into **Videos** → tick **Duplicate files** → **Review**.
+   *Expected:* a line "Copied folder: 2 identical copies, N files …" with one line per copy; the Videos copy "stays"
+   (it is in a main folder). Tell me N and whether it matches the files in the folder.
+4. Press **Keep this one** on the Downloads copy, then tick the Videos copy. *Expected:* the summary says N files.
+5. Choose the **holding area** (or Recycle Bin) and remove. *Expected:* "Copied folder …: N of N files removed, and …
+   empty folders." The folder is gone from Videos; the one in Downloads is untouched.
+6. Restore it (holding area: the batch's **Undo**; Recycle Bin: Windows' **Restore**). *Expected:* the folder is back
+   in Videos with all its files and sub-folders.
+7. **About** → **Copy diagnostic log**, paste into Notepad. *Expected:* lines of today's look and removal; no user
+   name, no PC name; paths like %USERPROFILE%\Videos\…\(.jpg file).
+8. Light look: the secondary buttons (for example **Look again**) have a clearly visible border; bars on **Overview**
+   and **Space** are a deeper blue.
+
 ## Manual test checklist — v0.10.0 (at most 10 steps)
 
 1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.10.0" on **About**.

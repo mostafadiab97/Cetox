@@ -9,8 +9,10 @@
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <ScrollViewer x:Name="MainView" Grid.Row="0" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="CleanupMain">
-      <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
+    <ScrollViewer x:Name="MainView" Grid.RowSpan="2" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="CleanupMain"
+                  GotKeyboardFocus="OnMainFocus">
+      <!-- The bottom margin grows by the bar's height while the bar is shown, so the last card scrolls fully above it. -->
+      <StackPanel x:Name="MainContent" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
         <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
         <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,4" />
         <TextBlock x:Name="ActNote" Style="{StaticResource SmallStyle}" Margin="0,0,0,16" />
@@ -159,9 +161,11 @@
       </StackPanel>
     </ScrollViewer>
 
-    <!-- Always visible below the list (owner, inbox 41): what is ticked, and Review. "Show selected" lists the ticked
-         places with a button each to untick them, so nobody has to scroll back to find them. -->
-    <Border x:Name="SelectionBar" Grid.Row="1" Style="{StaticResource CardStyle}" Margin="24,0,24,12" MaxWidth="980" Visibility="Collapsed"
+    <!-- Always visible at the bottom (owner, inbox 41): what is ticked, and Review. "Show selected" lists the ticked
+         places with a button each to untick them, so nobody has to scroll back to find them. It floats over the list
+         like a card (inbox 48): no band of its own cuts the cards; the list scrolls on underneath it. -->
+    <Border x:Name="SelectionBar" Grid.RowSpan="2" VerticalAlignment="Bottom" Style="{StaticResource CardStyle}" Effect="{DynamicResource FloatShadow}"
+            Margin="24,0,24,12" MaxWidth="980" Visibility="Collapsed" SizeChanged="OnSelectionBarSize" IsVisibleChanged="OnSelectionBarShown"
             AutomationProperties.AutomationId="SelectionBar">
       <StackPanel>
         <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,10"

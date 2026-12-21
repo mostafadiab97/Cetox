@@ -69,6 +69,53 @@ public sealed class ThemeRulesTests
     private static SortedSet<string> Keys(string file) =>
         new(Regex.Matches(File.ReadAllText(file), "x:Key=\"(\\w+)\"").Select(m => m.Groups[1].Value), StringComparer.Ordinal);
 
+    /// <summary>Inbox 47 (Brand's sheet, owner's yes): the secondary button border and the bar fill reach 3 : 1 against
+    /// what is next to them (WCAG 1.4.11): the solid card and the page in Light, the card in Dark.</summary>
+    [Fact]
+    public void Borders_and_bars_reach_three_to_one()
+    {
+        var theme = Path.Join(AppFolder(), "Theme");
+        string Colour(string file, string key) =>
+            Regex.Match(File.ReadAllText(Path.Join(theme, file)), $"x:Key=\"{key}\" Color=\"#([0-9A-Fa-f]{{6,8}})\"").Groups[1].Value;
+        var stops = Regex.Matches(File.ReadAllText(Path.Join(theme, "Light.xaml")), "GradientStop Color=\"#([0-9A-Fa-f]{6})\" Offset=\"[01]\"")
+            .Select(m => m.Groups[1].Value).ToList();
+        foreach (var (file, against) in new[] { ("Light.xaml", "Card"), ("Light.xaml", "Paper"), ("Dark.xaml", "Card") })
+        {
+            var ratio = Ratio(Over(Colour(file, "Button2Line"), Colour(file, against)), Colour(file, against)); // as seen on it
+            Assert.True(ratio >= 3, $"{file} button border against {against}: {ratio:0.00} : 1");
+        }
+        var track = Over(Colour("Light.xaml", "BarBack"), Colour("Light.xaml", "Card"));
+        var barStops = Regex.Matches(File.ReadAllText(Path.Join(theme, "Light.xaml")), "<LinearGradientBrush x:Key=\"BarFill\"[\\s\\S]*?</LinearGradientBrush>")
+            .Single().Value;
+        foreach (Match m in Regex.Matches(barStops, "Color=\"#([0-9A-Fa-f]{6})\""))
+        {
+            var ratio = Ratio(m.Groups[1].Value, track);
+            Assert.True(ratio >= 3, $"bar #{m.Groups[1].Value} against its track: {ratio:0.00} : 1");
+        }
+        Assert.NotEmpty(stops);
+    }
+
+    /// <summary>"AARRGGBB" over "RRGGBB": the colour seen.</summary>
+    private static string Over(string top, string under)
+    {
+        if (top.Length == 6) return top;
+        var a = Convert.ToInt32(top[..2], 16) / 255.0;
+        return string.Concat(Enumerable.Range(0, 3).Select(i =>
+            ((int)Math.Round(Convert.ToInt32(top.Substring(2 + 2 * i, 2), 16) * a + Convert.ToInt32(under.Substring(2 * i, 2), 16) * (1 - a))).ToString("X2")));
+    }
+
+    private static double Ratio(string a, string b)
+    {
+        static double L(string hex)
+        {
+            hex = hex.Length == 8 ? hex[2..] : hex; // an opaque colour only
+            double C(int i) { var c = Convert.ToInt32(hex.Substring(2 * i, 2), 16) / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+            return 0.2126 * C(0) + 0.7152 * C(1) + 0.0722 * C(2);
+        }
+        var (x, y) = (L(a), L(b));
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
     [Fact]
     public void Every_colour_mode_has_the_same_keys()
     {

@@ -49,6 +49,17 @@ public sealed class SafetyGuard
         return null;
     }
 
+    /// <summary>For a folder of a copied folder, removed at the end only when empty (inbox 49): the file rules, and the
+    /// folder may neither be nor hold one of the user's main folders, a protected folder or a folder that is too general.</summary>
+    public string? RefuseFolder(PlannedFile folder)
+    {
+        if (Refuse(folder with { UserChose = true }) is { } why) return why;
+        var path = Normal(folder.Path)!;
+        foreach (var p in _personal.Concat(_protectedTrees).Concat(_neverARoot))
+            if (Same(path, p) || Inside(p, path)) return "folder is or holds one of your main folders";
+        return null;
+    }
+
     /// <summary>A full Windows path as text: "X:\a\b" (no trailing slash), or null when it is relative, has "." or ".."
     /// parts, empty parts, a device or UNC prefix, or characters Windows forbids in names.</summary>
     public static string? Normal(string? raw)

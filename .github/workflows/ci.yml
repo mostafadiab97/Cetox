@@ -41,6 +41,7 @@ jobs:
         run: |
           node tools/check-privacy.mjs
           node tools/check-no-scripts.mjs
+          node tools/check-release-notes.mjs
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -111,9 +112,9 @@ jobs:
           ver=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
           case "$ver" in *-*) ver="$ver.$GITHUB_RUN_NUMBER";; esac
           echo "version=$ver" >> "$GITHUB_OUTPUT"
-          # The version's CHANGELOG section travels inside the update feed: Cetox shows it before "Update now" (inbox 17).
-          awk -v v="## ${ver%%-*}" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md > release-notes.md
-          [ -s release-notes.md ] || echo "Cetox $ver" > release-notes.md
+          # The user notes travel inside the update feed: Cetox shows them under "What's new" (inbox 17, 45). Never the
+          # internal CHANGELOG; tools/check-release-notes.mjs has checked the file already.
+          cp "docs/release-notes/${ver%%-*}.md" release-notes.md
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
@@ -158,8 +159,7 @@ jobs:
             dotnet tool install -g vpk --version "$VPK_VERSION"
             vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish \
               --releaseName "Cetox $VER" --tag "v$VER" --outputDir releases
-            notes=$(awk -v v="## $VER" '$0 ~ "^## " { p = index($0, v) == 1 } p' CHANGELOG.md)
-            gh release edit "v$VER" --notes "${notes:-Cetox $VER}"
+            gh release edit "v$VER" --notes-file "docs/release-notes/$VER.md" # the user notes, never the CHANGELOG (inbox 45)
           else
             echo "v$VER already released: checking its files"
           fi

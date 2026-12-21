@@ -38,6 +38,13 @@ public interface IFileActions
     /// <summary>Copy into the batch's holding folder on <paramref name="drive"/>, check the copy, then delete the
     /// original through the same open handle. Any failure before the delete leaves the original untouched.</summary>
     ActResult Hold(PlannedFile file, string batchId, string drive);
+
+    /// <summary>A copied folder after its files (inbox 49): its folders that are empty now, deepest first, each with the
+    /// delete that only works on an empty folder (whatever the batch's way: an empty folder holds nothing to undo; held
+    /// batches list them so a restore makes them again). Only folders that held one of <paramref name="planned"/> or
+    /// whose twin is in <paramref name="keptFolder"/> (the copy that stays); a folder that holds anything, or that was not
+    /// part of the copy, stays. Links are never followed.</summary>
+    IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned) => [];
 }
 
 /// <summary>
@@ -63,7 +70,13 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             throw new InvalidOperationException("Leftovers of removed programs are never deleted permanently (Q46 A).");
         if (DuplicateRules.RemovesAKeptCopy(plan.Files))
             throw new InvalidOperationException("A plan may never remove a copy that is meant to stay (Q45 A).");
-        if (!log.Append(ActionLogFormat.Started(plan, _clock()))) return BatchResult.NotStarted(plan);
+        Diagnostics.Diag.Info("batch", $"{plan.Id}: start, {plan.Way}, {plan.Files.Count:N0} files, {plan.Bytes:N0} bytes, "
+            + $"{plan.Files.Select(f => f.PlaceId).Distinct().Count()} places, {plan.Files.Count(f => f.CopyFolder is not null):N0} in copied folders");
+        if (!log.Append(ActionLogFormat.Started(plan, _clock())))
+        {
+            Diagnostics.Diag.Problem("batch", $"{plan.Id}: not started, the action log could not be written");
+            return BatchResult.NotStarted(plan);
+        }
 
         var results = new List<FileResult>(plan.Files.Count);
         var full = false;
@@ -81,6 +94,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
+                Diagnostics.Diag.Problem("batch", $"{plan.Id}: unexpected error at {Diagnostics.Diag.P(f.Path)}", ex);
                 // Something Cetox did not expect: this file is reported, and the rest of the batch is left alone, so an
                 // unknown fault can never run on through the list (never fail silently).
                 results.Add(new(f.Path, f.Size, Outcome.Failed, ex.Message));
@@ -88,8 +102,44 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             }
             progress?.Report(results.Count);
         }
-        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false);
-        return result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
+        var folders = new List<FileResult>();
+        if (broken is null)
+        {
+            var done = results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var copy in plan.Files.Where(f => f.CopyFolder is not null).GroupBy(f => f.CopyFolder!, StringComparer.OrdinalIgnoreCase))
+            {
+                if (stop.IsCancellationRequested) break;
+                if (!copy.Any(f => done.Contains(f.Path))) continue; // nothing of it went: its folders stay as they are
+                if (guard.RefuseFolder(copy.First() with { Path = copy.Key, Size = 0 }) is { } why)
+                {
+                    folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, why));
+                    continue;
+                }
+                // The copy that stays, from a file's twin; a copied folder without one is never emptied.
+                if (copy.FirstOrDefault(f => f.KeepCopy is not null && f.Path.Length > copy.Key.Length && f.KeepCopy.Length > f.Path.Length - copy.Key.Length) is not { } sample)
+                {
+                    folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, "no copy that stays is named"));
+                    continue;
+                }
+                var kept = sample.KeepCopy![..^(sample.Path.Length - copy.Key.Length)];
+                try { folders.AddRange(files.RemoveEmptyFolders(copy.Key, kept, copy.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase))); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+                {
+                    folders.Add(new(copy.Key, 0, Outcome.Failed, ex.Message)); // never fail silently
+                }
+            }
+        }
+        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders);
+        result = result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
+        // What happened, in the diagnostic log: counts per outcome, the first files left with their reason, the folders.
+        Diagnostics.Diag.Info("batch", $"{plan.Id}: finished; " + string.Join(", ", Enum.GetValues<Outcome>()
+            .Where(o => result.Count(o) > 0).Select(o => $"{o} {result.Count(o):N0}")) + (result.LogComplete ? "" : "; closing log line not written"));
+        foreach (var f in results.Where(r => r.Outcome != Outcome.Done).Take(200))
+            Diagnostics.Diag.Problem("batch", $"{plan.Id}: {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
+        foreach (var f in folders)
+            Diagnostics.Diag.Info("batch", $"{plan.Id}: folder {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
+        if (broken is not null) Diagnostics.Diag.Problem("batch", $"{plan.Id}: {broken}");
+        return result;
     }
 
     private FileResult One(CleanupPlan plan, PlannedFile f, CancellationToken stop, ref bool full)

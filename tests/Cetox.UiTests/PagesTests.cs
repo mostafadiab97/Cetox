@@ -82,6 +82,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         Network_check_runs_only_when_asked(window);
         Cleanup_look_finishes_and_changes_nothing(window);
         Overview_follows_a_new_warning_level_at_once(window);
+        Diagnostic_log_is_copied_with_paths_and_names_hidden(window);
     }
 
     /// <summary>0.3.1 fix, now tested (review 0.4, finding 4): a new warning level on About shows on Overview at once,
@@ -497,10 +498,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             File.SetCreationTimeUtc(path, copy ? DateTime.UtcNow : old);
             return path;
         }
+        // "Project" was copied from Downloads into Documents (inbox 49): one copied folder of 3 files. "three.bin" also
+        // has a third copy on the Desktop, so it is a group of its own as well.
+        Put(@"Downloads\Project\a\one.bin", 1, false); Put(@"Documents\Project\a\one.bin", 1, true);
+        Put(@"Downloads\Project\b\deep\two.bin", 2, false); Put(@"Documents\Project\b\deep\two.bin", 2, true);
         var groups = new List<string[]>
         {
-            new[] { Put(@"Downloads\Project\a\one.bin", 1, false), Put(@"Documents\Project\a\one.bin", 1, true) },
-            new[] { Put(@"Downloads\Project\b\deep\two.bin", 2, false), Put(@"Documents\Project\b\deep\two.bin", 2, true) },
+            new[] { Path.Join(sandbox, @"Downloads\Project"), Path.Join(sandbox, @"Documents\Project") },
             new[] { Put(@"Downloads\Project\three.bin", 3, false), Put(@"Documents\Project\three.bin", 3, true), Put(@"Desktop\three.bin", 3, true) },
         };
         var inOneDrive = Put(@"OneDrive\Documents\four.bin", 4, false);
@@ -519,13 +523,17 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Tick(window, "Tick-duplicates");
             Find(window, "CleanupReview").AsButton().Invoke();
             var list = Find(window, "ReviewList");
+            // A copied folder's row reads "…\Project\  (3 files)"; a file's row ends with its path.
+            static bool Names(string? name, string path) => (name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase)
+                || (name ?? "").Contains(path + "\\  (", StringComparison.OrdinalIgnoreCase);
             CheckBox? Box(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox))
-                .FirstOrDefault(c => (c.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsCheckBox();
-            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => (i.Name ?? "").Contains(path, StringComparison.OrdinalIgnoreCase));
+                .FirstOrDefault(c => Names(c.Name, path))?.AsCheckBox();
+            AutomationElement? Item(string path) => list.FindAllChildren().FirstOrDefault(i => Names((i.Name ?? "").Split(" (never")[0], path));
             Button? Keep(string path) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
                 .FirstOrDefault(b => (b.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsButton();
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -539,6 +547,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                     }
                     Assert.Contains("stays", Item(pressed)!.Name, StringComparison.Ordinal);
                 }
+            // One tick on the copied folder (Documents' copy stays) puts all 3 of its files in the plan.
+            Keep(groups[0][1])?.Invoke();
+            WaitUntil(() => Box(groups[0][0]) is not null, 10);
+            Box(groups[0][0])!.IsChecked = true;
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
+            Box(groups[0][0])!.IsChecked = false;
+            WaitUntil(() => !Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
             // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
             // (The list shows only the rows in view: scroll to its end, where this last group is.)
             if (list.Patterns.Scroll.IsSupported && list.Patterns.Scroll.Pattern.VerticallyScrollable.Value)
@@ -560,10 +575,69 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
+    /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
+    /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_update_banner_is_one_line_with_normal_buttons_and_a_small_notes_box(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var notes = Path.Join(Path.GetTempPath(), "cetox-notes-" + Guid.NewGuid().ToString("N")[..8] + ".md");
+        File.WriteAllLines(notes, Enumerable.Range(1, 12).Select(i => $"- Line {i} of what is new in this version."));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--test-update", "9.9.9", notes }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            var text = Find(window, "BannerText");
+            Assert.Equal("Cetox 9.9.9 is available", text.Name);
+            var buttons = new[] { "BannerWhatsNew", "BannerYes", "BannerNo" }.Select(id => Find(window, id)).ToList();
+            foreach (var b in buttons)
+                Assert.InRange(b.BoundingRectangle.Height, 34, 40); // the normal button height, never stretched
+            Assert.True(buttons.Select(b => b.BoundingRectangle.Top).Distinct().Count() == 1, "the buttons are on one line");
+            Assert.InRange(text.BoundingRectangle.Height, 1, 40); // one line of text
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, $"banner-{theme}.png"));
+            buttons[0].AsButton().Invoke();
+            var box = Find(window, "BannerNotesBox");
+            WaitUntil(() => box.BoundingRectangle.Height > 0, 10);
+            Assert.InRange(box.BoundingRectangle.Height, 60, 172); // about 8 lines at most
+            Assert.True(box.Patterns.Scroll.IsSupported && box.Patterns.Scroll.Pattern.VerticallyScrollable.Value, "12 lines scroll inside the box");
+            Assert.Contains("Line 12", Find(window, "BannerNotes").Name, StringComparison.Ordinal);
+            Assert.Equal("Hide what's new", buttons[0].Name);
+            Capture.Element(window).ToFile(Path.Join(shots, $"banner-{theme}-notes.png"));
+            // The window is shorter now: the menu scrolls; no menu item lies under the colour mode switch.
+            var switchTop = Find(window, "LookGroup").BoundingRectangle.Top;
+            foreach (var id in Tabs)
+                if (window.FindFirstDescendant(cf => cf.ByAutomationId(id)) is { IsOffscreen: false } tab)
+                    Assert.True(tab.BoundingRectangle.Bottom <= switchTop + 1, $"{id} ends at {tab.BoundingRectangle.Bottom}, the switch starts at {switchTop}");
+            var problems = Scan(_app.ProcessId, $"banner {theme}").ToList();
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            File.Delete(notes);
+        }
+    }
+
     /// <summary>Inbox 41: the bar at the bottom of Clean up is always there with the selection and Review; Back from
-    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.</summary>
-    [Fact]
-    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling()
+    /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.
+    /// Inbox 48: the bar floats over the list; at the end of the list the last card lies fully above it. Light and Dark
+    /// are photographed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
@@ -578,7 +652,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         try
         {
             var start = new ProcessStartInfo(exe);
-            foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            foreach (var a in new[] { "--theme", theme, "--sandbox", sandbox }) start.ArgumentList.Add(a);
             start.Environment["CETOX_UI_TEST"] = "1";
             _app = Application.Launch(start);
             var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
@@ -595,6 +669,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
             var before = scroll.VerticalScrollPercent.Value;
             Assert.StartsWith("1 selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
+            // At the end of the list nothing of it lies under the floating bar (inbox 48).
+            var barTop = new[] { "TickedText", "SelectedToggle", "CleanupReview" }.Min(id => Find(window, id).BoundingRectangle.Top) - 12;
+            var lowest = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Text).Or(cf.ByControlType(ControlType.CheckBox)))
+                .Where(e => !e.IsOffscreen).Max(e => e.BoundingRectangle.Bottom);
+            Assert.True(lowest <= barTop, $"the last card ends at {lowest}, the bar starts at {barTop}");
+            var shots0 = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots0);
+            Capture.Element(window).ToFile(Path.Join(shots0, $"{theme}-16-SelectionBar-end.png"));
             Find(window, "CleanupReview").AsButton().Invoke(); // in the bar: no scrolling up needed
             WaitUntil(() => Find(window, "CleanupBack") is { IsOffscreen: false }, 60);
             Find(window, "CleanupBack").AsButton().Invoke();
@@ -603,7 +685,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "the same ticks after Back");
             var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
             Directory.CreateDirectory(shots);
-            Capture.Element(window).ToFile(Path.Join(shots, "light-15-SelectionBar.png"));
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-15-SelectionBar.png"));
             Find(window, "SelectedToggle").AsButton().Invoke();
             var untick = Find(window, "Untick-user-temp", 5).AsButton();
             var problems = Scan(_app.ProcessId, "selection bar").ToList();
@@ -966,6 +1048,63 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Owner, 0.1.0 test 5: "Copy report" copied the self-test after a self-test had run.</summary>
+    /// <summary>Inbox 50: About → Copy diagnostic log copies what Cetox did (the look above is in it) with the user
+    /// folder, the user name and the PC name hidden.</summary>
+    private static void Diagnostic_log_is_copied_with_paths_and_names_hidden(Window window)
+    {
+        Find(window, "TabAbout").AsTabItem().Select();
+        Find(window, "CopyDiagnostics").AsButton().Invoke();
+        WaitUntil(() => Find(window, "DiagnosticsResult").Name.StartsWith("Copied", StringComparison.Ordinal), 10);
+        var text = ClipboardText();
+        Assert.Contains(" start: Cetox ", text, StringComparison.Ordinal);
+        Assert.Contains(" look: ", text, StringComparison.Ordinal);
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.DoesNotContain(profile, text, StringComparison.OrdinalIgnoreCase);
+        if (Environment.UserName.Length >= 3) Assert.DoesNotContain(Environment.UserName, text, StringComparison.OrdinalIgnoreCase);
+        if (Environment.MachineName.Length >= 3) Assert.DoesNotContain(Environment.MachineName, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The clipboard's text, read the documented way (OpenClipboard, CF_UNICODETEXT); retried while another
+    /// program holds it.</summary>
+    private static string ClipboardText()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            if (!NativeClipboard.OpenClipboard(IntPtr.Zero)) { Thread.Sleep(100); continue; }
+            try
+            {
+                var handle = NativeClipboard.GetClipboardData(13);
+                if (handle == IntPtr.Zero) return "";
+                var p = NativeClipboard.GlobalLock(handle);
+                try { return System.Runtime.InteropServices.Marshal.PtrToStringUni(p) ?? ""; }
+                finally { NativeClipboard.GlobalUnlock(handle); }
+            }
+            finally { NativeClipboard.CloseClipboard(); }
+        }
+        throw new InvalidOperationException("the clipboard stayed busy");
+    }
+
+    private static class NativeClipboard
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool OpenClipboard(IntPtr owner);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool CloseClipboard();
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        public static extern IntPtr GetClipboardData(uint format);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        public static extern IntPtr GlobalLock(IntPtr memory);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        public static extern bool GlobalUnlock(IntPtr memory);
+    }
+
     private static void Report_and_self_test_are_copied_separately(Window window)
     {
         window.FindFirstDescendant(cf => cf.ByAutomationId("TabReport")).AsTabItem().Select();

@@ -58,6 +58,7 @@ public partial class ReportPage : UserControl
         catch (Exception ex) // any failure: said in words, and no half-written file left behind (review 0.10, 12)
         {
             try { File.Delete(path); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+            Cetox.Core.Diagnostics.Diag.Problem("report", "shown to the user", ex);
             Notice.Text = t.MeasureFailed(ex.Message); // never fail silently
         }
         finally

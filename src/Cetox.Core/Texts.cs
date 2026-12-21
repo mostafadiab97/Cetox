@@ -201,6 +201,8 @@ public sealed record TextSet
     public required string UpToDate { get; init; }
     public required Func<string, string> UpdateAvailable { get; init; }
     public required string UpdateNow { get; init; }
+    public required string WhatsNew { get; init; }
+    public required string HideWhatsNew { get; init; }
     public required Func<string, string> UpdateNotesHeading { get; init; }
     public required string UpdateNoNotes { get; init; }
     public required Func<string, string, string> UpdateOlder { get; init; }
@@ -342,6 +344,17 @@ public sealed record TextSet
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
+    public required Func<int, int, string, string> CopiedFolderLine { get; init; }
+    public required string DiagnosticsHeading { get; init; }
+    public required string DiagnosticsNote { get; init; }
+    public required string CopyDiagnostics { get; init; }
+    public required string DiagnosticsEmpty { get; init; }
+    public required Func<string, string> DiagnosticsCopyTitle { get; init; }
+    public required Func<int, string> DiagnosticsCopied { get; init; }
+    public required Func<int, string> FolderFiles { get; init; }
+    public required string CopyIsMainFolder { get; init; }
+    public required string EmptyFolder { get; init; }
+    public required Func<string, int, int, int, int, string, string> CopiedFolderResult { get; init; }
     public required string YourFilesNote { get; init; }
     public required string LeftoversNoPermanent { get; init; }
     public required string ReviewTickSome { get; init; }
@@ -698,7 +711,9 @@ public static class Texts
         AutoCheck = "Check for updates when Cetox starts",
         Checking = "Checking…",
         UpToDate = "Cetox is up to date.",
-        UpdateAvailable = v => $"Version {v} is available.",
+        UpdateAvailable = v => $"Cetox {v} is available",
+        WhatsNew = "What's new",
+        HideWhatsNew = "Hide what's new",
         UpdateNow = "Update and restart",
         UpdateNotesHeading = v => $"What is new in {v}:",
         UpdateNoNotes = "This release has no notes. Read about it on Cetox's GitHub page before you update.",
@@ -948,7 +963,7 @@ public static class Texts
         {
             "leftovers" => "No leftovers found. Cetox looks for folders of at least 100 MB, unchanged for half a year, whose name no installed program or publisher uses.",
             "program-leftovers" => "No leftovers found. Cetox looks for Program Files folders of at least 100 MB, unchanged for half a year, that nothing installed uses and only administrators can change.",
-            "duplicates" => "No duplicates found (files of 10 MB or more in your folders).",
+            "duplicates" => "No duplicates found (copied folders of 1 MB or more, and files of 10 MB or more, in your folders).",
             "big-old-files" => "No big old files found.",
             "old-drivers" => "No old drivers found.",
             _ => "Nothing found here.",
@@ -956,6 +971,21 @@ public static class Texts
         CopyProtected = "never removed: in OneDrive or a Windows or program folder",
         CopyNotRemovable = why => $"never removed: {why}",
         DuplicateGroupLine = (copies, size) => $"{copies} identical copies, {size} each:",
+        CopiedFolderLine = (copies, files, size) => $"Copied folder: {copies} identical copies, {files:N0} files and {size} each. One tick takes the whole copy; its folders go too once they are empty:",
+        DiagnosticsHeading = "When something goes wrong",
+        DiagnosticsNote = "Cetox keeps a diagnostic log on this PC: what it looked at, what it decided and why, and any error, for the last 7 days. It never leaves this PC by itself. Copy it to send it to whoever helps you: paths, your user name and the PC name are hidden in the copy.",
+        CopyDiagnostics = "Copy diagnostic log",
+        DiagnosticsEmpty = "The diagnostic log is empty.",
+        DiagnosticsCopyTitle = v => $"Cetox {v} diagnostic log (paths and names hidden)",
+        DiagnosticsCopied = lines => $"Copied {lines:N0} {(lines == 1 ? "line" : "lines")}, with paths and names hidden. Paste it where you want.",
+        FolderFiles = n => $"{n:N0} {(n == 1 ? "file" : "files")}",
+        CopyIsMainFolder = "never removed: it is or holds one of your main folders",
+        EmptyFolder = "empty folder",
+        CopiedFolderResult = (folder, done, total, emptied, notEmptied, why) =>
+            $"Copied folder {folder}: {done:N0} of {total:N0} files removed"
+            + (emptied > 0 ? $", and {emptied:N0} empty {(emptied == 1 ? "folder" : "folders")}" : "") + "."
+            + (why.Length > 0 ? $" Not removed: {why}. Those files and their folders stay." : "")
+            + (notEmptied > 0 ? $" {notEmptied:N0} empty {(notEmptied == 1 ? "folder" : "folders")} could not be removed (see Show which)." : ""),
         YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
         ReviewTickSome = "Tick the files you want to remove.",

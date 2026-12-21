@@ -1,3 +1,4 @@
+using Cetox.Core.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -222,8 +223,9 @@ public sealed class HoldingStore
             Drop(drive.TrimEnd('\\'), result.BatchId);
             return true;
         }
+        var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
-            Own(result.BatchId)?.KeepDays)); // the batch's own keep time (leftovers: 30 days) stays
+            Own(result.BatchId)?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
@@ -342,8 +344,17 @@ public sealed class HoldingStore
             }
             progress?.Report(results.Count);
         }
-        Keep(m, stay);
+        // Empty folders the batch removed (copied folders, inbox 49) come back with a full restore; making an empty
+        // folder can never overwrite anything.
+        if (only is null)
+            foreach (var d in m.Folders ?? [])
+            {
+                try { Directory.CreateDirectory(d); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(d, 0, Outcome.Failed, ex.Message)); }
+            }
+        Keep(only is null ? m with { Folders = null } : m, stay);
         _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
+        Summary("restore", m.BatchId, results);
         return results;
     }
 
@@ -383,9 +394,18 @@ public sealed class HoldingStore
             }
             Keep(m, stay);
             _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), "removed from the holding area"));
+            Summary("holding remove", m.BatchId, mine);
             results.AddRange(mine);
         }
         return results;
+    }
+
+    /// <summary>The diagnostic log: counts per outcome, then the first files that were not done, with the reason.</summary>
+    private static void Summary(string area, string batch, IReadOnlyList<FileResult> results)
+    {
+        Diag.Info(area, $"{batch}: " + string.Join(", ", results.GroupBy(r => r.Outcome).Select(g => $"{g.Key} {g.Count():N0}")));
+        foreach (var r in results.Where(r => r.Outcome != Outcome.Done).Take(100))
+            Diag.Problem(area, $"{batch}: {r.Outcome} {Diag.P(r.Path)}" + (r.Reason is { } why ? ": " + why : ""));
     }
 
     /// <summary>The batch keeps the files still held; with none left, its list and folder go.</summary>

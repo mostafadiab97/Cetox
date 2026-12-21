@@ -14,6 +14,21 @@ public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
 
+/// <summary>A copied folder (owner's 0.10.0 test, inbox 49): two or more folders holding the same files under the same
+/// names and sub-folders, with the same contents (SHA-256 of every file). <see cref="Files"/> are the paths relative to
+/// each folder, <see cref="Size"/> the bytes of one copy.</summary>
+public sealed record CopiedFolderSet(long Size, IReadOnlyList<string> Folders, IReadOnlyList<string> Files, IReadOnlyList<long> Sizes)
+{
+    /// <summary>Space the extra copies take (all but one).</summary>
+    public long Extra => Size * (Folders.Count - 1);
+}
+
+/// <summary>What the duplicate finder found: copied folders, and single identical files outside them.</summary>
+public sealed record DuplicateFind(IReadOnlyList<DuplicateSet> Files, IReadOnlyList<CopiedFolderSet> Folders)
+{
+    public long Extra => Files.Sum(s => s.Extra) + Folders.Sum(f => f.Extra);
+}
+
 /// <summary>A set of identical files: the same size and the same content (SHA-256).</summary>
 public sealed record DuplicateSet(long Size, IReadOnlyList<string> Paths)
 {
@@ -72,6 +87,7 @@ public static class CleanupMeasurer
         long bytes = 0;
         var files = 0;
         var denied = false;
+        var unread = 0;
         // A place that is itself a junction or link points elsewhere: not walked (review 0.3, finding 11).
         if (Directory.Exists(root) && (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(root, true))
             return (0, 0, false);
@@ -89,6 +105,7 @@ public static class CleanupMeasurer
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
             {
                 if (dir == root) denied = true;
+                if (unread++ < 20) Diagnostics.Diag.Problem("walk", "not read " + Diagnostics.Diag.P(dir), ex); // the first ones, then a count
                 continue;
             }
             foreach (var e in entries)
@@ -112,6 +129,7 @@ public static class CleanupMeasurer
                 each?.Invoke(f.FullName, f.Length, changed);
             }
         }
+        if (unread > 20) Diagnostics.Diag.Problem("walk", $"{unread:N0} folders not read under {Diagnostics.Diag.P(root)}");
         return (bytes, files, denied);
     }
 
@@ -133,19 +151,35 @@ public static class CleanupMeasurer
     /// <summary>At most this much is read to compare files; beyond it the sets found so far are shown (finding 5).</summary>
     public const long HashBudget = 20L << 30;
 
-    public static IReadOnlyList<DuplicateSet> Duplicates(IEnumerable<string> roots, long minSize, CancellationToken cancel = default)
+    public static IReadOnlyList<DuplicateSet> Duplicates(IEnumerable<string> roots, long minSize, CancellationToken cancel = default) =>
+        FindDuplicates(roots, minSize, long.MaxValue, cancel).Files;
+
+    /// <summary>
+    /// Copied folders and identical files in one walk. A folder is a copy when another folder (not one of the roots
+    /// themselves) has exactly the same files, names, sub-folders and contents, at least <paramref name="folderMin"/>
+    /// bytes and two files; only the outermost copies are reported (a copied folder's sub-folders are part of it).
+    /// Single files of at least <paramref name="minSize"/> are compared as before; a set that is just the same file in
+    /// each copy of one copied folder is left out (the folder covers it).
+    /// </summary>
+    public static DuplicateFind FindDuplicates(IEnumerable<string> roots, long minSize, long folderMin, CancellationToken cancel = default)
     {
-        var bySize = new Dictionary<long, List<string>>();
+        var outer = OuterRoots(roots);
+        var all = new List<(string Path, long Size)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // a file reached through two roots is one file
-        foreach (var root in OuterRoots(roots))
-            Walk(root, null, null, cancel, (p, s, _) =>
-            {
-                if (s < minSize || !seen.Add(p)) return;
-                if (!bySize.TryGetValue(s, out var l)) bySize[s] = l = [];
-                l.Add(p);
-            });
-        var sets = new List<DuplicateSet>();
+        foreach (var root in outer)
+            Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); });
         var budget = new long[] { HashBudget };
+        var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase); // whole-file hashes, read once
+        var folders = folderMin == long.MaxValue ? [] : CopiedFolders(outer, all, folderMin, budget, cache, cancel);
+
+        var bySize = new Dictionary<long, List<string>>();
+        foreach (var (p, s) in all)
+        {
+            if (s < minSize) continue;
+            if (!bySize.TryGetValue(s, out var l)) bySize[s] = l = [];
+            l.Add(p);
+        }
+        var sets = new List<DuplicateSet>();
         foreach (var (size, paths) in bySize.Where(kv => kv.Value.Count > 1).OrderByDescending(kv => kv.Key))
         {
             if (budget[0] <= 0) break;
@@ -156,10 +190,134 @@ public static class CleanupMeasurer
                 .SelectMany(g => GroupByHash(g, Math.Max(0, size - 64 * 1024), 64 * 1024, budget, cancel)).Where(g => g.Count > 1)
                 .ToList();
             foreach (var group in candidates)
-                foreach (var whole in GroupByHash(group, 0, long.MaxValue, budget, cancel).Where(g => g.Count > 1))
-                    sets.Add(new DuplicateSet(size, whole));
+                foreach (var whole in GroupByHash(group, 0, long.MaxValue, budget, cancel, cache).Where(g => g.Count > 1))
+                    if (!folders.Any(f => Covers(f, whole))) sets.Add(new DuplicateSet(size, whole));
         }
-        return sets.OrderByDescending(s => s.Extra).ToList();
+        Diagnostics.Diag.Info("duplicates", $"{all.Count:N0} files walked; {folders.Count} copied folders ({folders.Sum(f => f.Files.Count):N0} files each set), "
+            + $"{sets.Count} sets of single files of {minSize:N0} bytes or more; {HashBudget - budget[0]:N0} bytes read"
+            + (budget[0] <= 0 ? "; reading limit reached, the rest was not compared" : "")
+            + $"; {cache.Count(c => c.Value is null):N0} files could not be read (locked or gone)");
+        return new DuplicateFind(sets.OrderByDescending(s => s.Extra).ToList(), folders);
+    }
+
+    /// <summary>The set is the same file in each copy of the folder set, and nothing else.</summary>
+    private static bool Covers(CopiedFolderSet set, IReadOnlyList<string> paths)
+    {
+        if (paths.Count != set.Folders.Count) return false;
+        var folderOf = paths.Select(p => set.Folders.FirstOrDefault(f => p.StartsWith(f + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (folderOf.Any(f => f is null) || folderOf.Distinct(StringComparer.OrdinalIgnoreCase).Count() != paths.Count) return false;
+        return paths.Select((p, i) => p[(folderOf[i]!.Length + 1)..]).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1;
+    }
+
+    private static List<CopiedFolderSet> CopiedFolders(IReadOnlyList<string> roots, List<(string Path, long Size)> all, long folderMin,
+        long[] budget, Dictionary<string, string?> cache, CancellationToken cancel)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        // Every folder under a root that holds files (directly or below), with its own files and sub-folders.
+        var own = new Dictionary<string, List<(string Name, long Size)>>(StringComparer.OrdinalIgnoreCase);
+        var subs = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var rootSet = roots.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (p, s) in all)
+        {
+            var dir = Path.GetDirectoryName(p)!;
+            if (!own.TryGetValue(dir, out var l)) own[dir] = l = [];
+            l.Add((Path.GetFileName(p), s));
+            for (var d = dir; !rootSet.Contains(d) && Path.GetDirectoryName(d) is { } parent; d = parent)
+            {
+                if (!subs.TryGetValue(parent, out var set)) subs[parent] = set = new(StringComparer.OrdinalIgnoreCase);
+                if (!set.Add(d)) break; // the rest of the way up is known already
+            }
+        }
+        var dirs = own.Keys.Concat(subs.Keys).Concat(subs.Values.SelectMany(v => v)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(d => rootSet.Contains(d) || rootSet.Any(r => d.StartsWith(r + sep, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(d => d.Length).ToList();
+        // A fingerprint of each folder's shape, from the bottom up: names and sizes of its files, names and fingerprints
+        // of its sub-folders. Same fingerprint: the same tree (contents are checked below).
+        var sig = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var bytes = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var count = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in dirs)
+        {
+            cancel.ThrowIfCancellationRequested();
+            var lines = new List<string>();
+            long b = 0;
+            var n = 0;
+            foreach (var (name, size) in own.GetValueOrDefault(d) ?? [])
+            {
+                lines.Add("f|" + name.ToUpperInvariant() + "|" + size.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                b += size;
+                n++;
+            }
+            foreach (var sub in subs.GetValueOrDefault(d) ?? [])
+            {
+                if (!sig.TryGetValue(sub, out var ss)) continue;
+                lines.Add("d|" + Path.GetFileName(sub).ToUpperInvariant() + "|" + ss);
+                b += bytes[sub];
+                n += count[sub];
+            }
+            lines.Sort(StringComparer.Ordinal);
+            sig[d] = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", lines))));
+            bytes[d] = b;
+            count[d] = n;
+        }
+        // Candidates: not a root, big enough, two files or more, the same shape as another folder. Biggest first, so a
+        // copied folder is settled before its sub-folders.
+        var groups = dirs.Where(d => !rootSet.Contains(d) && bytes[d] >= folderMin && count[d] >= 2)
+            .GroupBy(d => sig[d], StringComparer.Ordinal).Where(g => g.Count() > 1)
+            .OrderByDescending(g => bytes[g.First()]).ThenBy(g => g.Min(d => d.Length)).ToList();
+        var found = new List<CopiedFolderSet>();
+        var setOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var holdsOne = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // folders above a found copy
+        foreach (var g in groups)
+        {
+            if (budget[0] <= 0) break;
+            // A folder inside a found copy is part of it; a folder holding a found copy would count it twice. Neither
+            // is offered again, so no file is ever in two sets (review 0.11, 1).
+            var members = g.Where(d => !setOf.ContainsKey(d) && !holdsOne.Contains(d)).ToList();
+            if (members.Count < 2) continue;
+            var rel = Files(members[0], own, subs).Select(f => (Rel: f.Path[(members[0].Length + 1)..], f.Size))
+                .OrderBy(f => f.Rel, StringComparer.OrdinalIgnoreCase).ToList();
+            // The contents: every file of each copy, compared whole. A copy that differs anywhere is not a copy.
+            var byContent = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            foreach (var m in members)
+            {
+                var hashes = new System.Text.StringBuilder();
+                var ok = true;
+                foreach (var (r, size) in rel)
+                {
+                    if (budget[0] <= 0 || Hash(Path.Join(m, r), 0, long.MaxValue, budget, cancel, cache) is not { } h) { ok = false; break; }
+                    hashes.Append(h).Append('|');
+                }
+                if (!ok) continue; // locked, gone or out of budget: this folder is not offered (L-03)
+                var key = hashes.ToString();
+                if (!byContent.TryGetValue(key, out var list)) byContent[key] = list = [];
+                list.Add(m);
+            }
+            foreach (var same in byContent.Values.Where(v => v.Count > 1))
+            {
+                var ordered = same.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
+                foreach (var d in ordered)
+                {
+                    MarkTree(d, found.Count, setOf, subs);
+                    for (var up = Path.GetDirectoryName(d); up is not null && !rootSet.Contains(up); up = Path.GetDirectoryName(up)) holdsOne.Add(up);
+                }
+                found.Add(new CopiedFolderSet(bytes[ordered[0]], ordered, rel.Select(f => f.Rel).ToList(), rel.Select(f => f.Size).ToList()));
+            }
+        }
+        return found.OrderByDescending(f => f.Extra).ToList();
+    }
+
+    private static void MarkTree(string dir, int id, Dictionary<string, int> setOf, Dictionary<string, HashSet<string>> subs)
+    {
+        setOf[dir] = id;
+        foreach (var sub in subs.GetValueOrDefault(dir) ?? []) MarkTree(sub, id, setOf, subs);
+    }
+
+    private static IEnumerable<(string Path, long Size)> Files(string dir, Dictionary<string, List<(string Name, long Size)>> own, Dictionary<string, HashSet<string>> subs)
+    {
+        foreach (var (name, size) in own.GetValueOrDefault(dir) ?? []) yield return (Path.Join(dir, name), size);
+        foreach (var sub in subs.GetValueOrDefault(dir) ?? [])
+            foreach (var f in Files(sub, own, subs)) yield return f;
     }
 
     /// <summary>Roots that exist, are on this PC (not a network share: reading over the network is slow and loads
@@ -171,14 +329,15 @@ public static class CleanupMeasurer
         return list.Where(r => !list.Any(o => o != r && r.StartsWith(o + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))).ToList();
     }
 
-    private static List<List<string>> GroupByHash(IEnumerable<string> paths, long offset, long length, long[] budget, CancellationToken cancel)
+    private static List<List<string>> GroupByHash(IEnumerable<string> paths, long offset, long length, long[] budget, CancellationToken cancel,
+        Dictionary<string, string?>? cache = null)
     {
         var groups = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         foreach (var p in paths)
         {
             cancel.ThrowIfCancellationRequested();
             if (budget[0] <= 0) break;
-            var h = Hash(p, offset, length, budget, cancel);
+            var h = Hash(p, offset, length, budget, cancel, cache);
             if (h is null) continue; // locked or gone: skipped, never forced (L-03)
             if (!groups.TryGetValue(h, out var l)) groups[h] = l = [];
             l.Add(p);
@@ -186,7 +345,16 @@ public static class CleanupMeasurer
         return groups.Values.ToList();
     }
 
-    private static string? Hash(string path, long offset, long length, long[] budget, CancellationToken cancel)
+    private static string? Hash(string path, long offset, long length, long[] budget, CancellationToken cancel, Dictionary<string, string?>? cache = null)
+    {
+        var whole = offset == 0 && length == long.MaxValue && cache is not null;
+        if (whole && cache!.TryGetValue(path, out var known)) return known;
+        var h = HashOnce(path, offset, length, budget, cancel);
+        if (whole) cache![path] = h;
+        return h;
+    }
+
+    private static string? HashOnce(string path, long offset, long length, long[] budget, CancellationToken cancel)
     {
         try
         {

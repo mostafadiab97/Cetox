@@ -30,10 +30,12 @@ public static class ActionLogFormat
     public sealed record PlannedLine(string Path, long Size);
     public sealed record ResultLine(string Path, long Size, Outcome Outcome, string? Reason, string? Held);
     public sealed record Line(int V, string Type, string Batch, DateTimeOffset Time, RemoveWay? Way = null, string? Drive = null,
-        IReadOnlyList<PlannedLine>? Files = null, IReadOnlyList<ResultLine>? Results = null, string? Note = null);
+        IReadOnlyList<PlannedLine>? Files = null, IReadOnlyList<ResultLine>? Results = null, string? Note = null,
+        IReadOnlyList<string>? CopiedFolders = null, IReadOnlyList<ResultLine>? Folders = null);
 
     public static string Started(CleanupPlan plan, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "started", plan.Id, now,
-        plan.Way, plan.HoldingDrive, plan.Files.Select(f => new PlannedLine(f.Path, f.Size)).ToList()), Json);
+        plan.Way, plan.HoldingDrive, plan.Files.Select(f => new PlannedLine(f.Path, f.Size)).ToList(),
+        CopiedFolders: plan.Files.Select(f => f.CopyFolder).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } c ? c : null), Json);
 
     /// <summary>
     /// Why files were not done, for the log shown in Cetox (owner's 0.5.0 test, inbox 20): a count per reason in a
@@ -80,7 +82,8 @@ public static class ActionLogFormat
     private static readonly System.Text.RegularExpressions.Regex QuotedPart = new("'[^']*'", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public static string Finished(BatchResult result, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "finished", result.BatchId, now,
-        result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList()), Json);
+        result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(),
+        Folders: result.Folders is { Count: > 0 } f ? f.Select(r => new ResultLine(r.Path, 0, r.Outcome, r.Reason, null)).ToList() : null), Json);
 
     public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note) => JsonSerializer.Serialize(
         new Line(Version, "reconciled", batch, now, Results: results.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(), Note: note), Json);

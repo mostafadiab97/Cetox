@@ -40,7 +40,7 @@
   <SolidColorBrush x:Key="Accent" Color="#4CCBEA" />
   <SolidColorBrush x:Key="OnAccent" Color="#0C142B" />
   <SolidColorBrush x:Key="Button2" Color="#14FFFFFF" />
-  <SolidColorBrush x:Key="Button2Line" Color="#38FFFFFF" />
+  <SolidColorBrush x:Key="Button2Line" Color="#8EA3C4" /> <!-- 3.5 : 1 (Brand's sheet, inbox 47) -->
   <SolidColorBrush x:Key="Hover" Color="#14FFFFFF" />
   <!-- Selected menu item: soft fill (on Sidebar), accent text, accent bar at the left (Accent). -->
   <SolidColorBrush x:Key="NavSelected" Color="#2E4CCBEA" />
@@ -78,5 +78,6 @@
        stays (taskbar, Alt+Tab, Start, installer). -->
   <BitmapImage x:Key="Logo" UriSource="pack://application:,,,/Assets/coconut-glow-128.png" />
   <BitmapImage x:Key="BannerLogo" UriSource="pack://application:,,,/Assets/coconut-glow-512.png" />
+  <DropShadowEffect x:Key="FloatShadow" Color="#000000" Opacity="0.35" BlurRadius="16" ShadowDepth="3" Direction="90" />
   <DropShadowEffect x:Key="BannerLogoShadow" Color="#000000" Opacity="0" BlurRadius="0" ShadowDepth="0" />
 </ResourceDictionary>

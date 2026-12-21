@@ -77,6 +77,104 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.All(r.Files, f => Assert.True(f.UserChose));
     }
 
+    /// <summary>The owner's 0.10.0 step 4 (inbox 49): a folder of many small files and sub-folders copied from Downloads
+    /// into Videos. 0.10.0 found and removed only its 3 big files. Now the copy is one group, one tick takes all its files,
+    /// its empty folders go after them, and the kept copy is untouched.</summary>
+    [Theory]
+    [InlineData(RemoveWay.Permanent)]
+    [InlineData(RemoveWay.HoldingArea)]
+    [InlineData(RemoveWay.RecycleBin)]
+    public void A_folder_copied_into_Videos_is_removed_whole_and_the_kept_copy_stays(RemoveWay way)
+    {
+        string downloads = Path.Join(_root, "Downloads"), videos = Path.Join(_root, "Videos");
+        var rel = Enumerable.Range(1, 40).Select(i => Path.Join(i % 2 == 0 ? "Day 1" : Path.Join("Day 2", "Clips"), $"IMG_{i:0000}.jpg"))
+            .Concat([Path.Join("Big", "a.mp4"), Path.Join("Big", "b.mp4"), Path.Join("Big", "c.mp4"), "notes.txt"]).ToList();
+        foreach (var r in rel)
+            foreach (var place in new[] { downloads, videos })
+            {
+                var path = Path.Join(place, "Trip", r);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var bytes = new byte[r.EndsWith(".mp4", StringComparison.Ordinal) ? CleanupProbe.DuplicateMin + 1 : 40_000 + r.Length];
+                Array.Fill(bytes, (byte)(rel.IndexOf(r) + 1)); // each file its own content, the same in both copies
+                File.WriteAllBytes(path, bytes);
+            }
+        foreach (var place in new[] { downloads, videos }) Directory.CreateDirectory(Path.Join(place, "Trip", "Big", "Empty")); // in both copies
+        Directory.CreateDirectory(Tokens["AppData"]);
+        Directory.CreateDirectory(Tokens["LocalAppData"]);
+        var guard = new SafetyGuard([], [], personal: [downloads, videos]);
+        var found = YourFilesPlanner.Plan([Place("duplicates")], Tokens, Now, guard, userFolders: [downloads, videos], installed: [], mainFolders: [videos]);
+        Assert.Empty(found.Groups); // the 3 big files are part of the folder
+        var group = Assert.Single(found.CopiedFolders);
+        Assert.Equal(Path.Join(videos, "Trip"), group.Keeper); // the copy in a main folder stays by default (Q45 A)
+        var choice = new FolderChoice(group, guard.Refuse, guard.RefuseFolder);
+        Assert.True(choice.Keep(Path.Join(downloads, "Trip"))); // the owner keeps the one in Downloads
+        var plan = choice.Offer(Path.Join(videos, "Trip"));
+        Assert.Equal(rel.Count, plan.Count);
+
+        // The holding area lies on another fixed drive (the runner has D:); without one only the permanent way runs.
+        var drive = DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == DriveType.Fixed && d.IsReady
+            && !Path.GetTempPath().StartsWith(d.Name, StringComparison.OrdinalIgnoreCase))?.Name.TrimEnd('\\');
+        if (way == RemoveWay.HoldingArea && drive is null) return;
+        var log = new ActionLogFile(Path.Join(_root, "log", "actions.jsonl"));
+        var batch = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, way == RemoveWay.HoldingArea ? drive : null, plan, DateTimeOffset.Now, Confirmed: true);
+        var store = new HoldingStore(log, Path.Join(_root, "index"));
+        try
+        {
+            if (way == RemoveWay.HoldingArea) Assert.True(store.Begin(batch));
+            var result = new ActionRunner(new FileActions(new ShellRecycleBin()), log, guard).Run(batch);
+            Assert.Equal(rel.Count, result.Count(Outcome.Done));
+            Assert.False(Directory.Exists(Path.Join(videos, "Trip")), "the copied folder is gone, sub-folders too");
+            Assert.True(Directory.Exists(videos));
+            Assert.Equal(rel.Count, Directory.GetFiles(Path.Join(downloads, "Trip"), "*", SearchOption.AllDirectories).Length);
+            Assert.Equal(6, result.Folders!.Count(f => f.Outcome == Outcome.Done)); // Trip, Day 1, Day 2, Day 2\Clips, Big, Big\Empty
+            Assert.Contains("CopiedFolders", log.ReadAll()[0]);
+            if (way != RemoveWay.HoldingArea) return;
+            Assert.True(store.Finish(result, drive!, batch.Made));
+            var held = Assert.Single(store.Batches(), b => b.BatchId == batch.Id);
+            Assert.Equal(6, held.Folders!.Count);
+            var back = store.Restore(held, RestoreConflict.Skip);
+            Assert.Equal(rel.Count, back.Count(r => r.Outcome == Outcome.Done));
+            Assert.Equal(rel.Count, Directory.GetFiles(Path.Join(videos, "Trip"), "*", SearchOption.AllDirectories).Length);
+            Assert.True(Directory.Exists(Path.Join(videos, "Trip", "Big", "Empty")), "an empty folder of the copy comes back too");
+        }
+        finally
+        {
+            if (drive is not null)
+                try { Directory.Delete(HoldingStore.BatchFolder(drive, HoldingStore.CurrentSid(), batch.Id), true); }
+                catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Review 0.11, 9 and 10: after a copied folder's files, only empty folders that were part of the copy go.
+    /// A file added after the review keeps its folder (and the copy's top folder); an empty folder the kept copy does not
+    /// have stays; a link inside is never entered or removed.</summary>
+    [Fact]
+    public void Only_empty_folders_of_the_copy_go_and_anything_new_keeps_its_folder()
+    {
+        string copy = Path.Join(_root, "Videos", "Trip"), kept = Path.Join(_root, "Downloads", "Trip");
+        foreach (var d in new[] { "a", Path.Join("a", "b"), "late", "empty-both" })
+        {
+            Directory.CreateDirectory(Path.Join(copy, d));
+            Directory.CreateDirectory(Path.Join(kept, d));
+        }
+        Directory.CreateDirectory(Path.Join(copy, "empty-only-here"));
+        File.WriteAllText(Path.Join(copy, "late", "added after the review.txt"), "new");
+        var target = Path.Join(_root, "elsewhere");
+        Directory.CreateDirectory(target);
+        File.WriteAllText(Path.Join(target, "keep.txt"), "x");
+        var linked = false;
+        try { Directory.CreateSymbolicLink(Path.Join(copy, "link"), target); linked = true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // without the right, no link part
+        var planned = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.Join(copy, "a", "b", "x.jpg"), Path.Join(copy, "late", "y.jpg") };
+        var r = new FileActions(new ShellRecycleBin()).RemoveEmptyFolders(copy, kept, planned);
+        Assert.All(r, f => Assert.Equal(Outcome.Done, f.Outcome));
+        Assert.Equal(new[] { Path.Join(copy, "a", "b"), Path.Join(copy, "a"), Path.Join(copy, "empty-both") }.Order(), r.Select(f => f.Path).Order());
+        Assert.True(File.Exists(Path.Join(copy, "late", "added after the review.txt")));
+        Assert.True(Directory.Exists(Path.Join(copy, "empty-only-here")), "not part of the copy");
+        Assert.True(Directory.Exists(copy), "it still holds something");
+        if (linked) Assert.True(File.Exists(Path.Join(target, "keep.txt")) && Directory.Exists(Path.Join(copy, "link")));
+    }
+
     [Fact]
     public void A_folder_that_normal_programs_can_change_is_never_a_program_leftover()
     {
