@@ -29,6 +29,11 @@ skipped with the reason, each batch step, errors with Windows' message), the las
 
 **Colours:** clearer secondary button borders and darker bars in Light, as approved (3 : 1).
 
+**Menu:** on a short window (for example with the update notes open) the menu scrolls instead of running under the
+colour mode switch.
+
+**Helper review:** no blockers; 9 should-fix and 3 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.11.md`).
+
 ## 0.10.0 — Fixes from the 0.9.0 test, Clean up bar, PDF report
 
 Owner's feedback on 0.9.0: 17 of 20 steps passed (1–11, 14, 18, 20). Not passed: step 12 (after "Keep this one" the
