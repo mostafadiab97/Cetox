@@ -23,7 +23,7 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"C:\Users\Alex\Downloads", @"%USERPROFILE%\Downloads")]
     [InlineData(@"C:\Users\Alex", "%USERPROFILE%")]
     [InlineData(@"C:\Users\Alex\AppData\Local\Google\Chrome\User Data\Default\Cache", @"%USERPROFILE%\AppData\Local\Google\Chrome\…")]
-    [InlineData(@"C:\Users\Alex\AppData\Local\Microsoft\Outlook\alex.smith@contoso.com\x.ost", @"%USERPROFILE%\AppData\Local\Microsoft\Outlook\…\(.ost file)")]
+    [InlineData(@"C:\Users\Alex\AppData\Local\Microsoft\Outlook\alex.smith@example.com\x.ost", @"%USERPROFILE%\AppData\Local\Microsoft\Outlook\…\(.ost file)")]
     [InlineData(@"C:/Users/Alex/Pictures/Holiday/beach.jpg", @"%USERPROFILE%\Pictures\…\(.jpg file)")]
     [InlineData(@"C:\Users\Alex\AppData\Roaming\Notes\alex diary.db", @"%USERPROFILE%\AppData\Roaming\Notes\(.db file)")]
     [InlineData(@"C:\Users\Bob\Documents\salary 2026.xlsx", @"C:\Users\(user)\Documents\(.xlsx file)")]
@@ -59,7 +59,7 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"Access to the path 'C:\Users\Alex\Documents\Mum's party\cake.jpg' is denied.", "party", "cake")]
     [InlineData(@"Could not find a part of the path C:\Users\Alex\Documents\Tax return 2025\Smith family.pdf", "Smith", "return")]
     [InlineData(@"info batch: Thunderbird ""C:\Users\Alex\AppData\Roaming\Thunderbird\Profiles\Alex Smith Work\a.msf""", "Smith", "Work")]
-    [InlineData(@"info look: a.smith@contoso.com and alex.smith signed in", "alex.smith", "contoso")]
+    [InlineData(@"info look: a.smith@example.com and alex.smith signed in", "alex.smith", "example.com")]
     public void Personal_names_never_get_through(string line, string hidden1, string hidden2)
     {
         var masked = Mask(line);
