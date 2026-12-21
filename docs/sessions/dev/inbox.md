@@ -2,6 +2,21 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-21, 12:45 — owner's answers on the review (D-059 to D-062)
+
+- [ ] **57. Plan change: no "1.0 plan" now.** Versions stay **0.x** (next: **0.12.0**) until **every** review point
+  and known issue is closed; then 1.0 is published straight away (no colleague round, Q58 B). Replace item 53 with a
+  **close-out plan**: every finding of `docs/reviews/2026-12-21-project-review.md` (all 99, plus the open items of
+  older reviews and checklists) assigned to a version (0.12.0, 0.13.0 …) in the Project Lead's group order, each with
+  its test; grouped releases of at most 10 steps. Put the plan in `docs/reviews/2026-12-21-closeout-plan.md`, then
+  **start 0.12.0 right away** with groups 2 and 3 (honesty, data safety and reliability) and item 52 (solid bar
+  fill). Keep going until 0.12.0 is handed over.
+- [ ] **58. Answers:** Q55 A (D-059): words promise only what exists (F-01; no new removal). Q56 A (D-060): a file from
+  an encrypted drive bound for an unencrypted holding drive: warning on the review and the Recycle Bin pre-selected
+  for those files (D-04). Q57 A (D-061): a copy of the holding list beside the held files, checked before use; a
+  reinstalled Cetox finds the batches (R-01). Owner's settings done (checked): `main` ruleset (no deletion, no force
+  push), private vulnerability reporting on. Item 56 (immutable releases) still to check.
+
 ## 2026-12-21, 12:30 — the whole-project review is in
 
 - [ ] **55. Read `docs/reviews/2026-12-21-project-review.md` on `main`** (merged report, Project Lead's grouping) and
