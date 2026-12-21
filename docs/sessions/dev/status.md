@@ -1,55 +1,54 @@
 # dev — status
-Updated: 2026-12-21 14:10 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-21 (Cairo) · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.12.0 is handed over: built, reviewed, green on `v0.12` at `e6498aa` (run 50793537799: 897 unit, 87 Windows,
-24 screen tests, 24 performance, package built). Not published.** Turn status: ended because the release is handed
-over and needs the owner (rule 2 a, b).
+**0.13.0 is handed over: built, reviewed, green on `v0.13` at `7f9c6f9` (run 50839559486: 925 unit and Windows tests,
+25 screen tests incl. a new high-contrast run, performance, package built). Not published.** Turn status: ended
+because the release is handed over and needs the owner (rule 2 a, b).
 
-**To publish (Project Lead, after the owner's yes):** merge `v0.12` into `main` (0.12.0 has no `-` suffix; the release
-job uploads it after the `release` approval). User notes: `docs/release-notes/0.12.0.md`. Checklist: `docs/TESTING.md`,
-v0.12.0, 10 steps.
+**To publish (Project Lead, after the owner's yes):** merge `v0.13` into `main` (0.13.0 has no `-` suffix; the release
+job uploads it after the `release` approval). User notes: `docs/release-notes/0.13.0.md` (8 lines). Checklist:
+`docs/TESTING.md`, v0.13.0, 10 steps.
 
-**Close-out plan (inbox 57):** `docs/reviews/2026-12-21-closeout-plan.md` on `v0.12`: all 99 findings and the older
-open items, each with its test, in 0.12.0 (groups 2, 3, item 52), 0.13.0 (usability), 0.14.0 (speed and tests),
-0.15.0 (security), 0.16.0 (structure, docs), 0.17.0 (polish), then 1.0.0. Checked by a script: no finding left out.
+**Item 59, 0.12.0 release with immutable releases: finished cleanly.** Run 50825613139 green, every release step
+succeeded; v0.12.0 is published and marked immutable with its 5 files (Setup.exe, full package, Portable.zip,
+RELEASES, releases.win.json); its text is the user notes.
 
-**Item 56, immutable releases: safe to switch on.** Velopack 1.2.161 (`vpk upload github --publish`, source read at
-that tag): it creates the release as a **draft**, uploads every file, and only then publishes it
-(`CreateDraftReleaseAsync` with `Draft = true`, `UploadAssetAsync` per file, `PublishReleaseAsync`). That is the
-order GitHub recommends for immutable releases. Our next step only edits the release notes (`gh release edit
---notes-file`), which immutable releases still allow. One caution: if an upload ever fails half-way, a draft is left;
-a rerun then stops at "release exists", and the draft must be deleted by hand (drafts are not immutable).
-
-**In plain words, 0.12.0:**
-- **Honesty (D-059):** every Clean up place without a tick box says why, with Windows' own way where there is one
-  (Recycle Bin, Downloads, Storage settings); no "comes later"; admin and driver reviews show only their one way with
-  the reason; the error message no longer claims "Cetox changed nothing"; About, README, SECURITY, TESTING corrected.
-- **Held files (D-060, D-061):** found again after uninstall and reinstall (from the checked copy beside the files);
-  a drive that is not connected and a folder that was removed are told apart (the latter can be forgotten); "Show
-  files" and "Restore selected"; encrypted files bound for an unencrypted drive: warning, Recycle Bin pre-selected;
-  failures at start, leftovers and old drivers' outcomes in Show log.
-- **Reliability:** no update while files are being worked on (download progress shown); an 8 MB reserve so a full
-  Windows drive can still be cleaned; one Cetox window per account; the solid Clean up bar (item 52).
-- **Helper review:** no blockers; 6 should-fix, 5 nits, all fixed with tests (`docs/reviews/2026-12-21-code-review-0.12.md`).
-- **Screen tests:** an accessibility error now counts when a second scan a moment later finds it too (a self-refreshing
-  list was caught half rebuilt once); a real error is there both times.
-- **Not checked automatically:** uninstall and reinstall on a real PC (checklist step 8), BitLocker on the test PC
-  (step 7).
+**In plain words, 0.13.0:**
+- **Report a problem (item 60, D-063):** About and the error message have **Report on GitHub** (opens the public
+  new-issue page; the address comes from the update source, never from a file) next to **Copy diagnostic log**, with
+  one line that anything posted there is public. About also links the website and the release notes.
+- **Easier to use:** review rows show the file name first, folder after it in grey, full path on hover; a nearly
+  full C: leads to Clean up; each failure says what failed; "How Cetox works" on Overview and **Help for this page**
+  on every page; "Copy note for IT" without a password prompt; numbers and dates in English format on any region.
+- **Report for IT:** complete whichever pages were opened (it reads startup, running apps and status itself), with
+  memory and the action log, the same in text and PDF; the log is hidden like the diagnostic copy.
+- **Layout:** Space scrolls and its lists get the room; Startup and Running columns never cut off ("…" + tooltip);
+  result screen: summary first; visible focus on tick boxes; high contrast keeps hover, selection, bars and greyed
+  buttons visible.
+- **Data safety:** your folders on a network or substituted drive are not searched (named in one line); Store apps,
+  shortcuts and program folders count as programs still there, and folders with saved games, password safes, mail or
+  databases are never called leftovers; the hidden Example PC no longer reaches the real startup switch.
+- **Helper review:** 11 points (one privacy: the log in the text report; the rest smaller), all fixed with tests.
+- **Not checked automatically:** high contrast with a real contrast theme (CI draws the contrast file with normal
+  colours; checklist step 9), a real network home folder (a substituted drive is tested).
+- **Brand's pictures:** `docs/sessions/dev/previews/website/` on this branch: cleanup re-shot with three places ticked,
+  startup with Undo (new), report-cover.png (new), and the others re-shot from 0.13.0 (README there).
 ## Changes on GitHub
-- Branch `v0.12` (new, from `main` `b10158f`), at `e6498aa`. `sessions`: this status. No releases, tags, settings or
-  visibility changes; nothing on `main`; `website/` and `pages.yml` untouched.
+- Branch `v0.13` (new, from `main` `24fa533`), at `7f9c6f9`. `sessions`: this status and the website pictures. No
+  releases, tags, settings or visibility changes; nothing on `main`; `website/` and `pages.yml` untouched.
 ## Needs the owner
-1. **Yes to publish 0.12.0** (through the Project Lead), then the 10-step checklist.
-2. **Q59. Where should people send a problem (F-08)?** Today About and the error message say: copy the diagnostic log
-   and send it to whoever helps you.
-   - A (recommended): keep it so for now (colleagues and friends send it to the owner; no public channel).
-   - B: add a link to the repository's public issue page (anyone could read what is posted there).
+1. **Yes to publish 0.13.0** (through the Project Lead), then the 10-step checklist.
+2. **Q60. PC name in the report (review F-10, question 2)?**
+   - A (recommended): a tick box "Include the PC name" on Report, off by default, so IT can match a report to a
+     device. Cost: small.
+   - B: never include it (as today).
 ## For the Project Lead and Brand
-- Website lines that still promise more than the app (F-01 Check first / old downloads, F-03 "never pre-selected"
-  for Windows' own files, F-14 "red warnings"): Brand's to reword (the Dev team does not touch `website/`).
-- The README now points to "the project website (linked in the About box of this page)": the owner may add the
-  website address in the repository's About box (a setting).
+- Brand: the new pictures above; the help texts per page (`HelpFor` in `src/Cetox.Core/Texts.cs` on `v0.13`) can be
+  the website's short guide, so app and site say the same (F-09).
+- Website lines that still promise more than the app (F-01, F-03, F-14), listed at 0.12.0: still Brand's to reword.
 ## Inbox items handled
+- [x] 2026-12-21 59: not published again; the 0.12.0 release with immutable releases finished cleanly (above).
+- [x] 2026-12-21 60: Report on GitHub and Copy diagnostic log, both on About and the error message; in 0.13.0.
 - [x] 2026-12-21 55: review read (merged report and six area reports).
 - [x] 2026-12-21 56: checked: `vpk upload github` makes a draft, uploads, then publishes; safe with immutable releases.
 - [x] 2026-12-21 57: close-out plan written; 0.12.0 built and handed over.
