@@ -31,7 +31,7 @@ public sealed class CopiedFolderTests : IDisposable
 
     private string MakeTrip(string place, string name = "Trip")
     {
-        var folder = Path.Join(Root(place), name);
+        var folder = Path.Join(_root, place, name);
         foreach (var (rel, size, fill) in Trip) Write(Path.Join(folder, rel), size, fill);
         return folder;
     }
@@ -97,6 +97,21 @@ public sealed class CopiedFolderTests : IDisposable
         var set = Assert.Single(CleanupMeasurer.FindDuplicates(Roots(), MinFile, MinFolder).Folders);
         Assert.Equal(3, set.Folders.Count);
         Assert.Equal(2 * set.Size, set.Extra);
+    }
+
+    /// <summary>Review 0.11, 1: "Trip" in Pictures and twice inside archive folders that hold only it. Whichever level
+    /// is found, no file may be in two sets (the space would be counted twice, the ticks would clash).</summary>
+    [Fact]
+    public void A_copy_inside_folders_that_hold_only_it_is_counted_once()
+    {
+        MakeTrip("Pictures");
+        MakeTrip(Path.Join("Documents", "Old", "Archive"));
+        MakeTrip(Path.Join("Documents", "Old", "Archive2"));
+        var found = CleanupMeasurer.FindDuplicates(Roots(), MinFile, MinFolder);
+        var all = found.Folders.SelectMany(s => s.Folders).ToList();
+        foreach (var a in all)
+            Assert.DoesNotContain(all, b => b != a && b.StartsWith(a + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(Trip.Sum(f => (long)f.Size) * 2, found.Extra);
     }
 
     [Fact]
@@ -249,9 +264,11 @@ public sealed class FolderChoiceTests
         public ActResult Hold(PlannedFile file, string batchId, string drive) => Act(file);
         private ActResult Act(PlannedFile f) => InUse.Contains(f.Path) ? new ActResult(ActKind.InUse) : new ActResult(ActKind.Done);
 
-        public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, RemoveWay way)
+        public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned)
         {
             FolderCalls.Add(folder);
+            Assert.Equal(Videos + @"\Trip", keptFolder);
+            Assert.Equal(Rel.Length, planned.Count);
             // notes.txt (at the top) stayed: the top folder is not empty; "Day 1", "Day 2\Clips" and "Day 2" are.
             FileResult[] all = [new(folder + @"\Day 2\Clips", 0, Outcome.Done), new(folder + @"\Day 2", 0, Outcome.Done)];
             return all[..(InUse.Count == 0 ? 2 : 1)];

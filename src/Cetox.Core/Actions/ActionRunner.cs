@@ -39,10 +39,12 @@ public interface IFileActions
     /// original through the same open handle. Any failure before the delete leaves the original untouched.</summary>
     ActResult Hold(PlannedFile file, string batchId, string drive);
 
-    /// <summary>A copied folder after its files (inbox 49): its folders that are empty now, deepest first, are removed in
-    /// the batch's way (Recycle Bin: into it; otherwise deleted, which can only work on an empty folder; held batches
-    /// list them so a restore makes them again). A folder that still holds anything stays. Links are never followed.</summary>
-    IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, RemoveWay way) => [];
+    /// <summary>A copied folder after its files (inbox 49): its folders that are empty now, deepest first, each with the
+    /// delete that only works on an empty folder (whatever the batch's way: an empty folder holds nothing to undo; held
+    /// batches list them so a restore makes them again). Only folders that held one of <paramref name="planned"/> or
+    /// whose twin is in <paramref name="keptFolder"/> (the copy that stays); a folder that holds anything, or that was not
+    /// part of the copy, stays. Links are never followed.</summary>
+    IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned) => [];
 }
 
 /// <summary>
@@ -113,7 +115,14 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                     folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, why));
                     continue;
                 }
-                try { folders.AddRange(files.RemoveEmptyFolders(copy.Key, plan.Way)); }
+                // The copy that stays, from a file's twin; a copied folder without one is never emptied.
+                if (copy.FirstOrDefault(f => f.KeepCopy is not null && f.Path.Length > copy.Key.Length && f.KeepCopy.Length > f.Path.Length - copy.Key.Length) is not { } sample)
+                {
+                    folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, "no copy that stays is named"));
+                    continue;
+                }
+                var kept = sample.KeepCopy![..^(sample.Path.Length - copy.Key.Length)];
+                try { folders.AddRange(files.RemoveEmptyFolders(copy.Key, kept, copy.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase))); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
                 {
                     folders.Add(new(copy.Key, 0, Outcome.Failed, ex.Message)); // never fail silently

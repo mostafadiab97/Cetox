@@ -533,7 +533,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 .FirstOrDefault(b => (b.Name ?? "").EndsWith(path, StringComparison.OrdinalIgnoreCase))?.AsButton();
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
-            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {

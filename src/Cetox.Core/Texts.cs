@@ -349,6 +349,7 @@ public sealed record TextSet
     public required string DiagnosticsNote { get; init; }
     public required string CopyDiagnostics { get; init; }
     public required string DiagnosticsEmpty { get; init; }
+    public required Func<string, string> DiagnosticsCopyTitle { get; init; }
     public required Func<int, string> DiagnosticsCopied { get; init; }
     public required Func<int, string> FolderFiles { get; init; }
     public required string CopyIsMainFolder { get; init; }
@@ -975,6 +976,7 @@ public static class Texts
         DiagnosticsNote = "Cetox keeps a diagnostic log on this PC: what it looked at, what it decided and why, and any error, for the last 7 days. It never leaves this PC by itself. Copy it to send it to whoever helps you: paths, your user name and the PC name are hidden in the copy.",
         CopyDiagnostics = "Copy diagnostic log",
         DiagnosticsEmpty = "The diagnostic log is empty.",
+        DiagnosticsCopyTitle = v => $"Cetox {v} diagnostic log (paths and names hidden)",
         DiagnosticsCopied = lines => $"Copied {lines:N0} {(lines == 1 ? "line" : "lines")}, with paths and names hidden. Paste it where you want.",
         FolderFiles = n => $"{n:N0} {(n == 1 ? "file" : "files")}",
         CopyIsMainFolder = "never removed: it is or holds one of your main folders",

@@ -22,7 +22,9 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"C:\Users\Alex\Videos\Wedding of Sam and Kim\", @"%USERPROFILE%\Videos\…\")]
     [InlineData(@"C:\Users\Alex\Downloads", @"%USERPROFILE%\Downloads")]
     [InlineData(@"C:\Users\Alex", "%USERPROFILE%")]
-    [InlineData(@"C:\Users\Alex\AppData\Local\Google\Chrome\User Data\Default\Cache", @"%USERPROFILE%\AppData\Local\Google\Chrome\User Data\Default\Cache")]
+    [InlineData(@"C:\Users\Alex\AppData\Local\Google\Chrome\User Data\Default\Cache", @"%USERPROFILE%\AppData\Local\Google\Chrome\…")]
+    [InlineData(@"C:\Users\Alex\AppData\Local\Microsoft\Outlook\alex.smith@contoso.com\x.ost", @"%USERPROFILE%\AppData\Local\Microsoft\Outlook\…\(.ost file)")]
+    [InlineData(@"C:/Users/Alex/Pictures/Holiday/beach.jpg", @"%USERPROFILE%\Pictures\…\(.jpg file)")]
     [InlineData(@"C:\Users\Alex\AppData\Roaming\Notes\alex diary.db", @"%USERPROFILE%\AppData\Roaming\Notes\(.db file)")]
     [InlineData(@"C:\Users\Bob\Documents\salary 2026.xlsx", @"C:\Users\(user)\Documents\(.xlsx file)")]
     [InlineData(@"C:\Users\Alex\OneDrive - Contoso\Documents\plan.docx", @"%USERPROFILE%\OneDrive (work)\…\(.docx file)")]
@@ -50,6 +52,49 @@ public sealed class DiagnosticLogTests : IDisposable
         Assert.Contains("<pc>", masked, StringComparison.Ordinal);
         Assert.Contains("(account)", masked, StringComparison.Ordinal);
         Assert.Contains("is denied.", masked, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review 0.11, 5: each way a personal name got through.</summary>
+    [Theory]
+    [InlineData(@"Access to the path 'C:\Users\Alex\Documents\Mum's party\cake.jpg' is denied.", "party", "cake")]
+    [InlineData(@"Could not find a part of the path C:\Users\Alex\Documents\Tax return 2025\Smith family.pdf", "Smith", "return")]
+    [InlineData(@"info batch: Thunderbird ""C:\Users\Alex\AppData\Roaming\Thunderbird\Profiles\Alex Smith Work\a.msf""", "Smith", "Work")]
+    [InlineData(@"info look: a.smith@contoso.com and alex.smith signed in", "alex.smith", "contoso")]
+    public void Personal_names_never_get_through(string line, string hidden1, string hidden2)
+    {
+        var masked = Mask(line);
+        Assert.DoesNotContain(hidden1, masked, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(hidden2, masked, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_user_name_inside_another_word_is_left_alone()
+    {
+        var masked = DiagnosticMask.Mask(T, "info look: scanning done", Profile, "can", "PC1");
+        Assert.Contains("scanning", masked, StringComparison.Ordinal); // "sc<user>ning" would give the name away
+    }
+
+    /// <summary>Review 0.11, 4: a Persian or Thai calendar on the PC must not change the file names Cetox reads back.</summary>
+    [Theory]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    public void The_log_keeps_its_lines_whatever_the_PCs_calendar(string culture)
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+            var now = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.FromHours(2));
+            var log = new DiagnosticLog(_folder, () => now);
+            log.Write("info", "test", "first");
+            log.Prune(now);
+            log.Write("info", "test", "second");
+            Assert.Equal(["diag-20261221.log"], Directory.GetFiles(_folder).Select(Path.GetFileName));
+            Assert.Contains("first", log.ReadAll(), StringComparison.Ordinal);
+            Assert.Contains("2026-12-21", log.ReadAll(), StringComparison.Ordinal);
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
     }
 
     [Fact]

@@ -379,7 +379,7 @@ public partial class CleanupPage : UserControl
             ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
             return;
         }
-        if (_safe.Count == 0 && yours.Files.Count == 0 && yours.Groups.Count == 0)
+        if (_safe.Count == 0 && yours.Files.Count == 0 && yours.Groups.Count == 0 && yours.CopiedFolders.Count == 0)
         {
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
@@ -395,7 +395,7 @@ public partial class CleanupPage : UserControl
         // Which ways can take this batch, and which one is pre-selected (D-040, D-044).
         var everything = _safe.Concat(yours.Files).ToList();
         var drivesOfFiles = everything.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase).ToList();
-        var largest = everything.Max(f => f.Size);
+        var largest = everything.Count == 0 ? 0 : everything.Max(f => f.Size); // a group may offer only after "Keep this one"
         var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
         if (mine != _review) return;
@@ -713,6 +713,20 @@ public partial class CleanupPage : UserControl
     private void OnSelectionBarSize(object sender, SizeChangedEventArgs e) => FitUnderBar();
 
     private void OnSelectionBarShown(object sender, DependencyPropertyChangedEventArgs e) => FitUnderBar();
+
+    /// <summary>Keyboard focus on something behind the floating bar: scrolled up until it is above the bar (review
+    /// 0.11, 8; WCAG 2.4.11 focus not hidden).</summary>
+    private void OnMainFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is not FrameworkElement element || !SelectionBar.IsVisible) return;
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!element.IsVisible || !MainView.IsAncestorOf(element)) return;
+            var box = element.TransformToAncestor(MainView).TransformBounds(new Rect(element.RenderSize));
+            var limit = MainView.ViewportHeight - SelectionBar.ActualHeight - SelectionBar.Margin.Bottom - 8;
+            if (box.Bottom > limit) MainView.ScrollToVerticalOffset(MainView.VerticalOffset + box.Bottom - limit);
+        }, System.Windows.Threading.DispatcherPriority.Background); // after the list brought it into view
+    }
 
     private void FitUnderBar()
     {

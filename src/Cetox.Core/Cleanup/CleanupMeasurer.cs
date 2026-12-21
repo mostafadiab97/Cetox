@@ -267,15 +267,14 @@ public static class CleanupMeasurer
             .OrderByDescending(g => bytes[g.First()]).ThenBy(g => g.Min(d => d.Length)).ToList();
         var found = new List<CopiedFolderSet>();
         var setOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var holdsOne = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // folders above a found copy
         foreach (var g in groups)
         {
             if (budget[0] <= 0) break;
-            var members = g.Where(d => !setOf.ContainsKey(d)).ToList();
-            // Folders whose parents are already one copied folder together are part of that copy, not a copy of their own.
-            var parents = members.Select(d => Path.GetDirectoryName(d)!).ToList();
+            // A folder inside a found copy is part of it; a folder holding a found copy would count it twice. Neither
+            // is offered again, so no file is ever in two sets (review 0.11, 1).
+            var members = g.Where(d => !setOf.ContainsKey(d) && !holdsOne.Contains(d)).ToList();
             if (members.Count < 2) continue;
-            if (parents.All(p => setOf.ContainsKey(p)) && parents.Select(p => setOf[p]).Distinct().Count() == 1
-                && parents.Distinct(StringComparer.OrdinalIgnoreCase).Count() == members.Count) continue;
             var rel = Files(members[0], own, subs).Select(f => (Rel: f.Path[(members[0].Length + 1)..], f.Size))
                 .OrderBy(f => f.Rel, StringComparer.OrdinalIgnoreCase).ToList();
             // The contents: every file of each copy, compared whole. A copy that differs anywhere is not a copy.
@@ -297,7 +296,11 @@ public static class CleanupMeasurer
             foreach (var same in byContent.Values.Where(v => v.Count > 1))
             {
                 var ordered = same.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
-                foreach (var d in ordered) MarkTree(d, found.Count, setOf, subs);
+                foreach (var d in ordered)
+                {
+                    MarkTree(d, found.Count, setOf, subs);
+                    for (var up = Path.GetDirectoryName(d); up is not null && !rootSet.Contains(up); up = Path.GetDirectoryName(up)) holdsOne.Add(up);
+                }
                 found.Add(new CopiedFolderSet(bytes[ordered[0]], ordered, rel.Select(f => f.Rel).ToList(), rel.Select(f => f.Size).ToList()));
             }
         }

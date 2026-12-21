@@ -68,7 +68,8 @@ public static class YourFilesPlanner
                             .Select((rel, i) => new PlannedFile(Path.Join(f, rel), set.Sizes[i], Changed(Path.Join(f, rel)), loc.Id, RootOf(f), UserChose: true)).ToList(),
                             StringComparer.OrdinalIgnoreCase);
                         var keeper = DuplicateRules.Keeper(set.Folders, f => filesOf[f].Max(x => x.ChangedUtc), main);
-                        var group = new CopiedFolderGroup(1000 + folders.Count + 1, set.Size, set.Folders, set.Files, filesOf, keeper);
+                        // Negative ids: never the same as a group of single files, however many there are.
+                        var group = new CopiedFolderGroup(-(folders.Count + 1), set.Size, set.Folders, set.Files, filesOf, keeper);
                         var choice = new FolderChoice(group, guard.Refuse, guard.RefuseFolder);
                         if (!set.Folders.Any(f => choice.WhyNot(f) is null)) continue; // no copy could ever go
                         folders.Add(group);

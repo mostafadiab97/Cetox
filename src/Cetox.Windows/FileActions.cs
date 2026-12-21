@@ -1,3 +1,4 @@
+using Cetox.Core.Diagnostics;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
@@ -83,7 +84,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
 
-    public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, RemoveWay way)
+    public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned)
     {
         var results = new List<FileResult>();
         if (!Directory.Exists(folder) || Linked(folder)) return results;
@@ -100,23 +101,29 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
                 foreach (var sub in Directory.EnumerateDirectories(d))
                     if (!Linked(sub)) stack.Push(sub);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // it stays; its parent then too
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Diag.Problem("batch", "folder not listed, so it stays " + Diag.P(d), ex); // it stays; its parent then too
+            }
         }
+        var held = planned.Select(Path.GetDirectoryName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool PartOfCopy(string d) => held.Any(h => h.Equals(d, StringComparison.OrdinalIgnoreCase) || h.StartsWith(d + "\\", StringComparison.OrdinalIgnoreCase))
+            || Directory.Exists(keptFolder + d[folder.Length..]);
         foreach (var d in all.OrderByDescending(d => d.Length))
         {
             try
             {
-                if (Directory.EnumerateFileSystemEntries(d).Any()) continue; // still holds something: stays
-                if (way == RemoveWay.RecycleBin)
+                if (Directory.EnumerateFileSystemEntries(d).Any())
                 {
-                    var r = recycleBin.Recycle(d);
-                    if (r.Kind != ActKind.Done)
-                    {
-                        results.Add(new(d, 0, Outcome.Failed, r.Reason ?? "Windows could not move it to the Recycle Bin"));
-                        continue;
-                    }
+                    Diag.Info("batch", "folder stays, it still holds something " + Diag.P(d));
+                    continue;
                 }
-                else Directory.Delete(Win32Path(d), recursive: false); // only ever removes an empty folder
+                if (!PartOfCopy(d))
+                {
+                    Diag.Info("batch", "empty folder stays, it was not part of the copy " + Diag.P(d));
+                    continue;
+                }
+                Directory.Delete(Win32Path(d), recursive: false); // only ever removes an empty folder
                 results.Add(new(d, 0, Outcome.Done));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

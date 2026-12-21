@@ -63,7 +63,7 @@ public partial class AboutPage : UserControl
         }
         try
         {
-            Clipboard.SetText($"Cetox {AppState.AppVersion} diagnostic log{Environment.NewLine}{text}");
+            Clipboard.SetText(t.DiagnosticsCopyTitle(AppState.AppVersion) + Environment.NewLine + text);
             DiagnosticsResult.Text = t.DiagnosticsCopied(text.Split('\n').Length - 1);
         }
         catch (System.Runtime.InteropServices.ExternalException)

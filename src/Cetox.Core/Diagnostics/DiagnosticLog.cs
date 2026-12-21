@@ -58,7 +58,7 @@ public sealed class DiagnosticLog(string folder, Func<DateTimeOffset>? clock = n
                 Directory.CreateDirectory(folder);
                 if (_since > MaxBytes / 20) { Prune(now); _since = 0; } // at the first line, then every quarter megabyte
                 _since += line.Length;
-                File.AppendAllText(Path.Join(folder, $"{Prefix}{now:yyyyMMdd}.log"), line, Encoding.UTF8);
+                File.AppendAllText(Path.Join(folder, Prefix + Stamp(now, "yyyyMMdd") + ".log"), line, Encoding.UTF8);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
@@ -71,16 +71,17 @@ public sealed class DiagnosticLog(string folder, Func<DateTimeOffset>? clock = n
         try
         {
             if (!Directory.Exists(folder)) return;
-            var today = Path.Join(folder, $"{Prefix}{now:yyyyMMdd}.log");
+            var today = Path.Join(folder, Prefix + Stamp(now, "yyyyMMdd") + ".log");
             if (File.Exists(today) && new FileInfo(today).Length > MaxBytes / 4)
             {
                 var part = 0;
                 string name;
-                do name = Path.Join(folder, $"{Prefix}{now:yyyyMMdd}-{now:HHmmssfff}-{part++:000}.log"); while (File.Exists(name));
+                do name = Path.Join(folder, $"{Prefix}{Stamp(now, "yyyyMMdd-HHmmssfff")}-{(part++).ToString("000", CultureInfo.InvariantCulture)}.log"); while (File.Exists(name));
                 File.Move(today, name);
             }
             var files = Files().Select(p => new FileInfo(p)).ToList();
-            foreach (var f in files.Where(f => Day(f.Name) is { } d && d < now.Date.AddDays(-(KeepDays - 1))).ToList())
+            var oldest = now.Date.AddDays(-(KeepDays - 1));
+            foreach (var f in files.Where(f => Day(f.Name) is { } d && d < oldest).ToList())
             {
                 f.Delete();
                 files.Remove(f);
@@ -116,6 +117,10 @@ public sealed class DiagnosticLog(string folder, Func<DateTimeOffset>? clock = n
             .ThenBy(p => Path.GetFileName(p).Length == Prefix.Length + 12 ? 1 : 0) // the day's parts before the day's file
             .ThenBy(p => p, StringComparer.Ordinal);
 
+    /// <summary>Western digits and calendar whatever the PC's language (a Persian or Thai calendar would break the
+    /// names Cetox reads back, review 0.11, 4).</summary>
+    private static string Stamp(DateTimeOffset t, string format) => t.ToString(format, CultureInfo.InvariantCulture);
+
     private static DateTime? Day(string name) =>
         name.StartsWith(Prefix, StringComparison.Ordinal) && name.Length >= Prefix.Length + 12
         && DateTime.TryParseExact(name.AsSpan(Prefix.Length, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
@@ -130,9 +135,16 @@ public sealed class DiagnosticLog(string folder, Func<DateTimeOffset>? clock = n
 /// </summary>
 public static class DiagnosticMask
 {
+    // A path in double quotes; in single quotes up to the quote that ends it (followed by a space, punctuation or the
+    // end: "Mum's party" stays inside); unquoted up to the end of the line or a quote, since a space may be part of it
+    // (hiding too much is safe, too little is not). Backslash or forward slash.
     private static readonly Regex Paths = new(
-        "\"(?<q>[A-Za-z]:\\\\[^\"\\r\\n]*|\\\\\\\\[^\"\\r\\n]*)\"|'(?<s>[A-Za-z]:\\\\[^'\\r\\n]*|\\\\\\\\[^'\\r\\n]*)'|(?<u>[A-Za-z]:\\\\[^\\s\"'<>|]*|\\\\\\\\[^\\s\"'<>|]+)",
-        RegexOptions.CultureInvariant);
+        "\"(?<q>(?:[A-Za-z]:[\\\\/]|[\\\\/]{2})[^\"\\r\\n]*)\"" +
+        "|'(?<s>(?:[A-Za-z]:[\\\\/]|[\\\\/]{2})[^\\r\\n]*?)'(?=[\\s.,;:)\\]]|$)" +
+        "|(?<u>(?:\\b[A-Za-z]:[\\\\/]|(?<![\\w\\\\/])[\\\\/]{2}\\w)[^\"'\\r\\n]*)",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    private static readonly Regex Mail = new(@"[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+", RegexOptions.CultureInvariant);
 
     private static readonly Regex Sid = new(@"S-1-5-21(-\d+)+", RegexOptions.CultureInvariant);
 
@@ -147,14 +159,19 @@ public static class DiagnosticMask
             return m.Value[..(g.Index - m.Index)] + MaskPath(t, g.Value, userProfile) + m.Value[(g.Index - m.Index + g.Length)..];
         });
         masked = Sid.Replace(masked, "(account)"); // an account's security number names the account
+        masked = Mail.Replace(masked, "(e-mail)");
+        // The names as whole words only ("scanning" stays, "alex.smith" loses "alex"); the longer one first.
         foreach (var (name, placeholder) in new[] { (userName, "<user>"), (machineName, "<pc>") }.OrderByDescending(x => x.Item1?.Length ?? 0))
-            if (name is { Length: >= 3 }) masked = masked.Replace(name, placeholder, StringComparison.OrdinalIgnoreCase);
+            if (name is { Length: >= 3 })
+                masked = Regex.Replace(masked, "(?<![\\p{L}\\p{N}])" + Regex.Escape(name) + "(?![\\p{L}\\p{N}])", placeholder,
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         return masked;
     }
 
     /// <summary>One path, hidden as described above.</summary>
     public static string MaskPath(TextSet t, string path, string? userProfile)
     {
+        path = path.Replace('/', '\\');
         var trailing = path.EndsWith('\\') ? "\\" : "";
         var core = path.TrimEnd('\\');
         if (core.StartsWith(@"\\", StringComparison.Ordinal))
@@ -169,7 +186,9 @@ public static class DiagnosticMask
         int keep;
         var inProfile = parts[0] == "%USERPROFILE%" || (parts.Count > 2 && parts[1].Equals("Users", StringComparison.OrdinalIgnoreCase));
         var top = parts[0] == "%USERPROFILE%" ? 1 : inProfile ? 3 : 1;
-        if (inProfile && parts.Count > top && parts[top].Equals("AppData", StringComparison.OrdinalIgnoreCase)) keep = parts.Count;
+        // AppData: its own level (Local, Roaming), then two program names ("Google\\Chrome"); deeper names can be the
+        // user's (a mail profile, an e-mail address).
+        if (inProfile && parts.Count > top && parts[top].Equals("AppData", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, top + 4);
         else if (inProfile) keep = Math.Min(parts.Count, top + 1);
         else if (parts[1].Equals("Cetox Holding", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, 4); // drive, account, batch
         else if (SystemTops.Any(s => s.Equals(parts[1], StringComparison.OrdinalIgnoreCase))) keep = parts.Count;

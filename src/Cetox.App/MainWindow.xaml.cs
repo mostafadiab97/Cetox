@@ -213,6 +213,8 @@ public partial class MainWindow : Window
         BannerNotes.Text = notes ?? "";
         BannerNotesFrame.Visibility = Visibility.Collapsed; // opened by "What's new"
         BannerWhatsNew.Content = Texts.Current.WhatsNew;
+        // The box is named, not read out whole as its name (Axe: at most 512 characters); the text inside is read.
+        System.Windows.Automation.AutomationProperties.SetName(BannerNotesBox, Texts.Current.WhatsNew);
         BannerWhatsNew.Visibility = notes is null ? Visibility.Collapsed : Visibility.Visible;
         UpdateBanner.Visibility = Visibility.Visible;
     }
