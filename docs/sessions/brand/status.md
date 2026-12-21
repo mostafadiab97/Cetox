@@ -1,8 +1,8 @@
 # brand — status
-Updated: 2026-12-21, 10:30 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
+Updated: 2026-12-21, 09:20 (Cairo) · Chat: Brand & Marketing, first chat (name, logo, colours, icons, texts; drafts only)
 
 ## State
-**The website is ready for the owner's yes** (`website/`, up to date with 0.10.0). Inbox 7–9 done: Example PC
+**Owner's yes to publish the website (2026-12-21, 09:16, answer A)** (`website/`, up to date with 0.10.0). Inbox 7–9 done: Example PC
 pictures in, no version numbers, licence wording per D-049 ("source available", never "open source"), the 0.9.0 and
 0.10.0 features added and two lines that had become untrue removed. `__REPO__` left for the Project Lead. Three
 pictures would sell better if re-shot (list below), but the site doesn't wait for them.
@@ -71,14 +71,11 @@ pictures would sell better if re-shot (list below), but the site doesn't wait fo
 - Nothing deleted on GitHub, nothing published, no other branch touched.
 
 ## Needs the owner
-- **Website: publish it?** It's ready (`website/`, pictures in `website/check/`). A. Yes, publish now (recommended):
-  it matches 0.10.0, the pictures are from the invented Example PC, the licence is named; the Project Lead fills in
-  `__REPO__`, copies it to `main`, adds the workflow, and the owner makes the one Settings click (Pages → GitHub
-  Actions). · B. Wait for the re-shot pictures (Clean up with a selection, Startup apps): a little more convincing,
-  costs one more Dev picture run and a few days.
+- Nothing open. Answered 2026-12-21: **publish the website now** (A), without waiting for re-shot pictures.
+  Next for the owner: one Settings click when the Project Lead asks (Pages → Source: GitHub Actions).
 
 ## Notes for other chats
-- **Project Lead: website ready.** On the owner's yes: fill `__REPO__` (10 places in `index.html`; or let the workflow's
+- **Project Lead: the owner said yes to publishing the website (2026-12-21, A).** Please: fill `__REPO__` (10 places in `index.html`; or let the workflow's
   `sed` step do it), copy `index.html` and `img/` to `website/` on `main`, add `pages.yml` from `website/README.md`.
 - **Dev team (optional):** re-shot pictures, see `website/README.md` → "Pictures that would sell better".
 - **Project Lead — owner's answers of 2026-12-12 to record:** (1) website published only after the Dev team's clean
