@@ -21,7 +21,9 @@ public sealed class FindingsTests
         var f = Findings.Build(T, drives, startup);
         Assert.Equal(2, f.Count);
         Assert.Equal(FindingLevel.Attention, f[0].Level);
-        Assert.Equal(FindingTarget.Space, f[0].Target);
+        Assert.Equal(FindingTarget.Cleanup, f[0].Target); // a full drive leads to cleaning first (review F-05)
+        Assert.Equal("See what can be cleaned", f[0].Action);
+        Assert.Equal("See what fills C:", f[0].SecondAction);
         Assert.Equal(@"C:\", f[0].Argument);
         Assert.StartsWith("C: has 32.0 GB free of 477.0 GB", f[0].Title, StringComparison.Ordinal);
         Assert.Equal(FindingTarget.Startup, f[1].Target);

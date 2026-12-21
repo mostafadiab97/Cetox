@@ -31,6 +31,7 @@
         <!-- Holding area (FR-12): batches with Restore and Remove now, the restore choice, and the log. At the top of the page
              (owner, inbox 21): what Cetox holds for the user comes first; keyboard and screen-reader order follow. -->
         <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,0,0,0" />
+        <TextBlock x:Name="HoldingExplain" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" />
         <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
           <StackPanel>
             <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
@@ -143,7 +144,11 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate>
               <StackPanel Margin="{StaticResource SectionGap}">
-                <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" />
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="{Binding NoteText}" Visibility="{Binding NoteVisibility}" Style="{StaticResource SecondaryButton}"
+                          Margin="0,0,0,8" VerticalAlignment="Bottom" Click="OnCopyNoteForIt" AutomationProperties.AutomationId="CopyNoteForIt" />
+                  <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" VerticalAlignment="Bottom" />
+                </DockPanel>
                 <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
                   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                     <ItemsControl.ItemTemplate>

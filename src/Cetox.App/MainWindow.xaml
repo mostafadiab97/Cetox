@@ -25,6 +25,7 @@
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Button x:Name="CrashCopy" Style="{StaticResource SecondaryButton}" Click="OnCrashCopy" AutomationProperties.AutomationId="CrashCopy" />
+          <Button x:Name="CrashReport" Style="{StaticResource SecondaryButton}" Click="OnCrashReport" AutomationProperties.AutomationId="CrashReport" />
           <Button x:Name="CrashDismiss" Style="{StaticResource SecondaryButton}" Click="OnCrashDismiss" AutomationProperties.AutomationId="CrashDismiss" />
         </StackPanel>
         <TextBlock x:Name="CrashText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0" TextWrapping="Wrap"

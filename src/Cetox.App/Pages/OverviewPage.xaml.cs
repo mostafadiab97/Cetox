@@ -21,6 +21,8 @@ public partial class OverviewPage : UserControl
     public sealed record FindingRow(Finding Finding, string Title, string Detail, string Action, Style ChipStyle, Geometry Icon,
         Brush IconBrush, Style ButtonStyle)
     {
+        public string SecondAction => Finding.SecondAction ?? "";
+        public Visibility SecondVisibility => Finding.SecondAction is null ? Visibility.Collapsed : Visibility.Visible;
         public string Spoken => $"{Title}. {Detail}";
 
         public override string ToString() => Spoken; // what screen readers say for the card
@@ -40,6 +42,10 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         Heading.Text = t.OverviewHeading;
         LookAgainButton.Content = t.LookAgain;
+        IntroTitle.Text = t.IntroTitle;
+        IntroSteps.Text = t.IntroSteps;
+        IntroDone.Content = t.IntroDone;
+        Intro.Visibility = App.State.Settings.Load().IntroSeen == true || Cetox.Windows.ExamplePc.Active ? Visibility.Collapsed : Visibility.Visible;
         GlanceLabel.Text = t.AtAGlance;
         DrivesLabel.Text = t.DrivesHeading;
         NothingText.Text = t.NothingToLookAt;
@@ -86,7 +92,7 @@ public partial class OverviewPage : UserControl
 
         App.State.Startup ??= StartupProbe.Read();
         var on = App.State.Startup.Count(s => s.Enabled);
-        StartupFigure.Text = on.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        StartupFigure.Text = on.ToString(Texts.EnglishFormat);
         StartupOff.Text = t.StartupOnOff(App.State.Startup.Count - on);
 
         _drives = WindowsProbe.ReadDrives();
@@ -173,7 +179,7 @@ public partial class OverviewPage : UserControl
         {
             HeaviestName.Text = t.Unknown;
             Cetox.Core.Diagnostics.Diag.Problem("overview", "shown to the user", ex);
-            HeaviestDetail.Text = t.MeasureFailed(ex.Message);
+            HeaviestDetail.Text = t.OverviewFactFailed(ex.Message);
         }
         try
         {
@@ -192,6 +198,15 @@ public partial class OverviewPage : UserControl
         }
     }
 
+    private void OnIntroDone(object sender, RoutedEventArgs e)
+    {
+        Intro.Visibility = Visibility.Collapsed;
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.IntroSeen = true;
+        if (!store.Save(settings)) Cetox.Core.Diagnostics.Diag.Problem("settings", "the closed introduction could not be saved"); // shown again next time
+    }
+
     private async void OnLookAgain(object sender, RoutedEventArgs e)
     {
         App.State.Startup = null;
@@ -204,8 +219,17 @@ public partial class OverviewPage : UserControl
     {
         if (sender is not Button { Tag: FindingRow row }) return;
         if (row.Finding.Target == FindingTarget.Space && row.Finding.Argument is { } root) ScanRequested?.Invoke(root);
+        else if (row.Finding.Target == FindingTarget.Cleanup && row.Finding.SecondAction is not null) CleanRequested?.Invoke(); // a full drive (F-05)
         else OpenRequested?.Invoke(row.Finding.Target);
     }
+
+    private void OnFindingSecond(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: FindingRow { Finding.Argument: { } root } }) ScanRequested?.Invoke(root);
+    }
+
+    /// <summary>Clean up, with Look started (it only measures; nothing changes).</summary>
+    public event Action? CleanRequested;
 
     private void OnRunningTile(object sender, RoutedEventArgs e) => OpenRequested?.Invoke(FindingTarget.Running);
 

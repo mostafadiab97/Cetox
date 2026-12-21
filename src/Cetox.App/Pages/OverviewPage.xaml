@@ -13,6 +13,18 @@
         </StackPanel>
       </DockPanel>
 
+      <!-- Review F-09: how Cetox works, in three steps, until "Got it". -->
+      <Border x:Name="Intro" Style="{StaticResource CardStyle}" Margin="0,0,0,20" Visibility="Collapsed" AutomationProperties.AutomationId="Intro">
+        <DockPanel>
+          <Button x:Name="IntroDone" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0" VerticalAlignment="Top"
+                  Click="OnIntroDone" AutomationProperties.AutomationId="IntroDone" />
+          <StackPanel>
+            <TextBlock x:Name="IntroTitle" Style="{StaticResource StrongStyle}" />
+            <TextBlock x:Name="IntroSteps" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.AutomationId="IntroSteps" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <TextBlock x:Name="FindingsLabel" Style="{StaticResource SectionLabel}" />
       <ItemsControl x:Name="FindingList" Focusable="False" Margin="{StaticResource SectionGap}" AutomationProperties.AutomationId="Findings">
         <ItemsControl.ItemTemplate>
@@ -24,6 +36,8 @@
                 </Border>
                 <Button DockPanel.Dock="Right" Style="{Binding ButtonStyle}" Content="{Binding Action}" Tag="{Binding}" Margin="16,0,0,0"
                         VerticalAlignment="Center" Click="OnFinding" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="{Binding SecondAction}" Tag="{Binding}" Margin="16,0,0,0"
+                        VerticalAlignment="Center" Click="OnFindingSecond" Visibility="{Binding SecondVisibility}" />
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" FontSize="15" />
                   <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,3,0,0" />

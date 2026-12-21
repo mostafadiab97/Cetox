@@ -59,7 +59,7 @@ public partial class ReportPage : UserControl
         {
             try { File.Delete(path); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
             Cetox.Core.Diagnostics.Diag.Problem("report", "shown to the user", ex);
-            Notice.Text = t.MeasureFailed(ex.Message); // never fail silently
+            Notice.Text = t.PdfSaveFailed(ex.Message); // never fail silently, in words that fit (review F-07)
         }
         finally
         {

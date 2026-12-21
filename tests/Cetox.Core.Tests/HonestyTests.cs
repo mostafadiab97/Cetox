@@ -49,6 +49,18 @@ public sealed class HonestyTests
         Assert.DoesNotContain("comes free now", none, StringComparison.Ordinal);
     }
 
+    /// <summary>Review F-07: "Measuring failed … press Refresh" only where measuring happens and a Refresh button is.</summary>
+    [Fact]
+    public void The_measuring_error_is_used_only_where_there_is_a_Refresh_button()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "Cetox.sln"))) dir = dir.Parent;
+        var users = Directory.GetFiles(Path.Join(dir!.FullName, "src", "Cetox.App"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => File.ReadAllText(f).Contains("MeasureFailed(", StringComparison.Ordinal))
+            .Select(Path.GetFileName).Order().ToList();
+        Assert.Equal(["RunningPage.xaml.cs", "StatusPage.xaml.cs"], users);
+    }
+
     [Theory]
     [InlineData("later version")]
     [InlineData("comes later")]

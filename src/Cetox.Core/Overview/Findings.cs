@@ -9,8 +9,11 @@ public enum FindingLevel { Info, Attention, Problem }
 public enum FindingTarget { Space, Startup, Running, Status, Cleanup }
 
 /// <summary>One card in "Worth a look" (D-028): a fact as the title, one plain sentence why it matters, and the page
-/// that shows more. <see cref="Argument"/> is the folder to scan for a <see cref="FindingTarget.Space"/> card.</summary>
-public sealed record Finding(FindingLevel Level, string Title, string Detail, FindingTarget Target, string Action, string? Argument);
+/// that shows more. <see cref="Argument"/> is the folder to scan for a <see cref="FindingTarget.Space"/> card.
+/// <see cref="SecondAction"/>: a second button that scans <see cref="Argument"/> on Space (the low-space card, whose
+/// first button leads to cleaning, review F-05).</summary>
+public sealed record Finding(FindingLevel Level, string Title, string Detail, FindingTarget Target, string Action, string? Argument,
+    string? SecondAction = null);
 
 /// <summary>Decides what the Overview points out. Facts only, most important first, never a score (product rule).</summary>
 public static class Findings
@@ -54,7 +57,7 @@ public static class Findings
         {
             list.Add(new Finding(FindingLevel.Attention,
                 t.FindingLowSpaceTitle(d.Name, SizeFormat.Bytes(d.FreeBytes!.Value), SizeFormat.Bytes(d.TotalBytes!.Value), d.PercentFree!.Value),
-                t.FindingLowSpaceDetail(warnPercent), FindingTarget.Space, t.ScanDrive(d.Name), d.Name + "\\"));
+                t.FindingLowSpaceDetail(warnPercent), FindingTarget.Cleanup, t.SeeWhatCanBeCleaned, d.Name + "\\", t.ScanDrive(d.Name)));
         }
         var enabled = startup?.Count(s => s.Enabled) ?? 0;
         if (enabled >= StartupNoticeFrom)

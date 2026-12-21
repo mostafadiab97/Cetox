@@ -21,6 +21,9 @@ public sealed class AppSettings
     /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
     public int? HoldingDays { get; set; }
 
+    /// <summary>The three steps on Overview were closed with "Got it" (review F-09); null = still shown.</summary>
+    public bool? IntroSeen { get; set; }
+
     /// <summary>Keys written by a newer Cetox, kept as they are.</summary>
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

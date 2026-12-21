@@ -37,6 +37,8 @@ public partial class MainWindow : Window
         NavHeader(TabReport, "IconReport", t.NavReport);
         NavHeader(TabAbout, "IconInfo", t.NavAbout);
         Overview.ScanRequested += OpenSpaceAndScan;
+        Overview.CleanRequested += OpenCleanupAndLook;
+        Space.CleanRequested += OpenCleanupAndLook;
         Overview.OpenRequested += target => Nav.SelectedItem = target switch
         {
             Cetox.Core.Overview.FindingTarget.Startup => TabStartup,
@@ -85,8 +87,9 @@ public partial class MainWindow : Window
         var t = Texts.Current;
         _crashDetails = crash.Details;
         _crashWhen = crash.When;
-        CrashText.Text = t.CrashNotice(crash.When);
+        CrashText.Text = t.CrashNotice(crash.When) + " " + t.GitHubPublic;
         CrashCopy.Content = t.CrashCopy;
+        CrashReport.Content = t.ReportOnGitHub;
         CrashDismiss.Content = t.CrashDismiss;
         CrashBanner.Visibility = Visibility.Visible;
     }
@@ -95,13 +98,27 @@ public partial class MainWindow : Window
     {
         try
         {
-            Clipboard.SetText(_crashDetails.Length > 0 ? _crashDetails : CrashText.Text);
+            // Hidden the same way as the diagnostic copy (D-063; review X-05).
+            Clipboard.SetText(Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, _crashDetails.Length > 0 ? _crashDetails : CrashText.Text,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName));
             CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied; // set, not appended again
         }
         catch (System.Runtime.InteropServices.ExternalException) { } // the clipboard is busy: the button can be pressed again
     }
 
+    /// <summary>Review F-05: a full drive leads to Clean up, with Look started (it only measures).</summary>
+    private async void OpenCleanupAndLook()
+    {
+        Nav.SelectedItem = TabCleanup;
+        await Cleanup.LookAsync();
+    }
+
     private void OnCrashDismiss(object sender, RoutedEventArgs e) => CrashBanner.Visibility = Visibility.Collapsed;
+
+    private void OnCrashReport(object sender, RoutedEventArgs e)
+    {
+        if (!Links.Open(Cetox.Core.Updates.ProjectLinks.NewIssue(Updater.Repository))) CrashText.Text = Texts.Current.NoProjectLink;
+    }
 
     private async Task OnLoadedAsync()
     {
@@ -269,7 +286,8 @@ public partial class MainWindow : Window
         else if (error is not null)
         {
             Cetox.Core.Diagnostics.Diag.Problem("update", "download or restart: " + error);
-            ShowBanner(t.UpdateFailed(error), t.CheckForUpdates, t.Later, firstRun: false);
+            // Said as what it is, with the button doing what it says (review F-07): "Try again" downloads again.
+            ShowBanner(t.UpdateDownloadFailed(error), t.TryAgain, t.Later, firstRun: false, _offerNotes, _bannerOffersOlder);
         }
         else UpdateBanner.Visibility = Visibility.Collapsed; // a test offer: nothing to install
     }

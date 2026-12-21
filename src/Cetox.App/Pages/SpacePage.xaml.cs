@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -14,6 +13,11 @@ namespace Cetox.App.Pages;
 
 public partial class SpacePage : UserControl
 {
+    /// <summary>Clean up, with Look started (review F-05).</summary>
+    public event Action? CleanRequested;
+
+    private void OnToCleanup(object sender, RoutedEventArgs e) => CleanRequested?.Invoke();
+
     private CancellationTokenSource? _cancel;
 
     public SpacePage()
@@ -23,6 +27,8 @@ public partial class SpacePage : UserControl
         var t = Texts.Current;
         Heading.Text = t.SpaceHeading;
         Intro.Text = t.SpaceIntro;
+        ToCleanupText.Text = t.SpaceToCleanup;
+        ToCleanup.Content = t.OpenCleanup;
         ChooseButton.Content = t.ChooseFolder;
         ScanButton.Content = t.Scan;
         StopButton.Content = t.Stop;
@@ -112,7 +118,7 @@ public partial class SpacePage : UserControl
         notes.Add(t.HardlinkNote);
         Notes.Text = string.Join(Environment.NewLine, notes);
         ScannedFigure.Text = SizeFormat.Bytes(r.Root.Size);
-        FilesFigure.Text = r.Root.FileCount.ToString("N0", CultureInfo.CurrentCulture);
+        FilesFigure.Text = r.Root.FileCount.ToString("N0", Texts.EnglishFormat);
         TookFigure.Text = t.Seconds(r.Elapsed.TotalSeconds);
         UnreadableFigure.Text = t.FolderCount(r.UnreadableFolders);
         Figures.Visibility = Visibility.Visible;
@@ -125,7 +131,7 @@ public partial class SpacePage : UserControl
         Tree.ItemsSource = new[] { root };
         Files.ItemsSource = r.BiggestFiles.Select(f => new FileRow(
             f.Name, f.FolderPath, SizeFormat.Bytes(f.Size),
-            f.LastWriteUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))).ToList();
+            f.LastWriteUtc.ToLocalTime().ToString("d MMM yyyy", Texts.EnglishFormat))).ToList();
     }
 
     private void OnExpanded(object sender, RoutedEventArgs e)

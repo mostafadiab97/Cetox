@@ -70,8 +70,12 @@ public partial class CleanupPage : UserControl
         public override string ToString() => Spoken;
     }
 
-    public sealed record Group(string Name, IReadOnlyList<Row> Rows)
+    /// <param name="Admin">The group of places only an administrator can clean: it offers the note for IT without any
+    /// password prompt (review F-12).</param>
+    public sealed record Group(string Name, IReadOnlyList<Row> Rows, bool Admin = false)
     {
+        public Visibility NoteVisibility => Admin ? Visibility.Visible : Visibility.Collapsed;
+        public string NoteText => Texts.Current.CopyNoteForIt;
         public override string ToString() => Name;
     }
 
@@ -211,6 +215,7 @@ public partial class CleanupPage : UserControl
         AdminLabel.Text = t.RiskTile(CleanupRisk.AdminOnly);
         AutomationProperties.SetName(Groups, t.CleanupHeading);
         HoldingHeading.Text = t.HoldingHeading;
+        HoldingExplain.Text = t.HoldingExplain; // review F-09: what the holding area is, before anything else
         HoldingEmpty.Text = t.HoldingEmpty;
         ConflictLabel.Text = t.RestoreConflictLabel;
         AutomationProperties.SetName(ConflictChoice, t.RestoreConflictLabel);
@@ -281,7 +286,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            if (_cancel == mine) Status.Text = t.MeasureFailed(ex.Message); // never fail silently
+            if (_cancel == mine) Status.Text = t.LookFailed(ex.Message); // never fail silently, in words that fit (review F-07)
         }
         finally
         {
@@ -313,7 +318,8 @@ public partial class CleanupPage : UserControl
         _rows = [];
         Groups.ItemsSource = items.Where(i => !i.IsEmpty)
             .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
-            .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList()))
+            .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList(),
+                g.Any(i => AdminCatalog.Has(i.Location.Id))))
             .ToList();
         Groups.Visibility = Visibility.Visible; // an empty list has no size (accessibility check)
         UpdateTicked();
@@ -442,7 +448,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
+            ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
         if (_safe.Count == 0 && yours.Files.Count == 0 && yours.Groups.Count == 0 && yours.CopiedFolders.Count == 0)
@@ -672,7 +678,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            ReviewSummary.Text = t.MeasureFailed(ex.Message); // never fail silently
+            ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
         if (mine != _review) return;
@@ -704,6 +710,21 @@ public partial class CleanupPage : UserControl
     private IReadOnlyList<CleanupLocation> _adminPlaces = [];
 
     /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
+    /// <summary>"Copy note for IT" (review F-12): the same note as after declining the prompt, copied straight away, with
+    /// no administrator prompt at all; for a colleague whose work laptop has no administrator password.</summary>
+    private void OnCopyNoteForIt(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        if ((sender as FrameworkElement)?.DataContext is not Group group) return;
+        var places = group.Rows.Select(r => r.Item.Location).Where(l => AdminCatalog.Has(l.Id)).ToList();
+        try
+        {
+            Clipboard.SetText(string.Join(Environment.NewLine, AdminReport(t, places)));
+            Status.Text = t.NoteForItCopied;
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { Status.Text = t.ClipboardBusy; }
+    }
+
     private void ShowAdminReport(TextSet t)
     {
         ShowReview(state: "report");
@@ -765,7 +786,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            Status.Text = Texts.Current.MeasureFailed(ex.Message);
+            Status.Text = Texts.Current.OpenWayFailed(ex.Message);
         }
     }
 
@@ -960,7 +981,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            ReviewSummary.Text = Texts.Current.MeasureFailed(ex.Message); // never fail silently
+            ReviewSummary.Text = Texts.Current.ListSaveFailed(ex.Message); // never fail silently
         }
     }
 
@@ -1060,7 +1081,7 @@ public partial class CleanupPage : UserControl
             catch (Exception ex)
             {
                 Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-                notStarted = t.MeasureFailed(ex.Message); // never fail silently
+                notStarted = t.CleaningFailed(ex.Message); // never fail silently
             }
             finally
             {
