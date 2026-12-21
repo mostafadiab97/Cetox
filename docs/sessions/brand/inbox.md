@@ -4,6 +4,15 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-21, 16:45 — website wording from the review (D-059)
+
+- [ ] **11. Reword the website lines that promise more than the app** (review `docs/reviews/2026-12-21-project-review.md`
+  on `main`, findings F-01, F-03, F-14): "Check first" places and old downloads are shown and explained, with Windows'
+  own way to clean them, not removed by Cetox (D-059); "Delete permanently is never pre-selected" holds for your
+  files, but for Windows' own files (administrator cleaning, old drivers) it is the only way and the screen says so;
+  no "never red warnings" (the Problem state is red). Check every other claim against 0.12.0's release notes. Then
+  mark it ready; the Project Lead copies it to `main`.
+
 ## 2026-12-21, 09:30 — website moved to main
 
 - [ ] **10. Done by the Project Lead:** `website/` (index.html, img/) and `.github/workflows/pages.yml` are on `main`
