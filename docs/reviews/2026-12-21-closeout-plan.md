@@ -70,7 +70,7 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 | T-07 | Speed-test steps show their failure; hold/restore test shorter | CI |
 | U-09 | Screen tests at a small window, 150 % scaling and high contrast | S |
 | D-09 | Tests for cloud-only files, log rotation, a full disk (small virtual disk on the runner), Recycle Bin edge cases | W |
-| D-10 | The copy that stays is checked by fingerprint, not size only | U/W |
+| D-10 | Done early in 0.13.0 (inbox 64): byte-for-byte comparison just before the other copy goes | U |
 | D-11 | Recovery after an administrator batch never logs "removed" for files it can't see | U |
 | R-07 | Install → update → older version → uninstall run on CI | CI job |
 | 0.4 #4, #12 | Regression test for "Overview follows the warning level"; quick facts off the window thread | U, S |
@@ -128,6 +128,90 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 | F-17 | "Done" page heading and layout |
 
 Each 0.17.0 point gets a unit or screen test where it changes behaviour, and a screenshot where it changes looks.
+
+## Second review (2026-12-22): the 53 new topics (inbox 65)
+
+`2026-12-22-second-review/README.md` lists 53 topics the first review did not have. Each is placed below. IDs: **O**
+= Opus 5.6 report, **F** = Fable 5.2 report (their own numbering, not the first review's). **Holds?**: *yes* = the
+Dev team found the cause in the 0.13 code; *yes (PL)* = confirmed by the Project Lead (inbox 64/65); *likely* = not
+yet checked line by line, checked when it is fixed; *no longer* = an earlier version already closed it.
+
+### Done in 0.13.0 (inbox 61–69)
+
+| Topic | IDs | Holds? | Fix | Test |
+| --- | --- | --- | --- | --- |
+| 64 MB list | O D-02 R-03 S-01, F D-01 P-01 | yes | A batch whose list could not be read back is refused before anything moves, with its own reason | U: 200,000-file list refused, 20,000 not |
+| Outlook INetCache | O D-04, F D-02 | yes | Only `INetCache\IE` and `Low\IE`, older than a day | U (failed first, run 51044860375) |
+| ways judged on offered | O D-01 | yes (PL) | Judged on what is ticked, again at every tick | U |
+| connected files | O D-03 | yes (proven on CI) | `FOF_NO_CONNECTED_ELEMENTS` | W (failed first, run 51044860375) |
+| copied folder files unlisted | O D-06 | yes (PL) | Every file listed under its copied folder | S |
+| false Fine | O R-02, F R-04 | yes (PL) | Failed device or event reading = "could not be read" | U |
+| nothing-to-look while reading | O U-01, F F-18 | yes | Neutral while reading, "could not read" on failure, green only after a reading | U |
+| then deleting | O F-10 U-04 | yes | Own text for the startup switch | U |
+| live regions | O U-07 | yes | `LiveRegionChanged` raised for every live text | S: event heard |
+| website bars | O U-13 | yes | Bars laid out again before the picture; a wrong bar fails the screen test | S |
+| update self-installs | X-09 (security report) | yes | `SetAutoApplyOnStartup(false)` | U |
+| privacy check skipped | X-02 (security report) | yes | Daily run over `main` and `sessions` | CI (scheduled) |
+| Keep this one off screen | O F-22, F F-09 | no longer | Review rows trim and never scroll sideways (U-04), so the button stays in view | S: pointer check added in 0.14.0 |
+| (first review D-10) kept copy by size only | O D-05 | yes (PL) | Byte-for-byte comparison just before the other copy goes | U |
+
+### 0.14.0, first: data safety from the second review
+
+| Topic | IDs | Holds? | Fix | Test |
+| --- | --- | --- | --- | --- |
+| failed read = nothing found | O D-17, F D-14 | yes (`DriverStore.InUse` returns an empty set) | Unknown → offer no driver and no leftover | U/W: failing reader |
+| OneDrive by env var | O D-16, F D-15 | yes (`Protection.cs:39`) | Guard also uses the registry's OneDrive folders; OneDrive set up but folder unknown → refuse | W: both sources |
+| crash, original reappears | O D-07, F D-16 | likely | Both exist and differ → kept as held ("keep both" on restore) | U |
+| cut-off log line | O D-12 R-13 | yes (no line-break check in `Append`) | Write a line break first when the file does not end with one | U/W |
+| leftovers: used-by-Windows check | F D-13 | yes (`Leftovers` checks names only) | The `UsedPaths` check of Program Files leftovers for AppData too | W |
+| OneDrive counted, never offered | F D-08 R-06 | likely | Look counts what the review can offer; the OneDrive part on its own line | W: sandbox, Look total = review total |
+| short-name folder | F D-12 | likely | Such files left out at `Begin` with the real reason; the batch runs | U |
+| blocked prompt stuck | O R-06, F R-05 | yes (only error 1223 caught) | Any start error → plain reason and the note for IT | W: fake start failure |
+| long paths to bin | O D-22 | likely | Plain reason instead of a code | W |
+| partial copy cleaned | O D-23 | likely | Batch clean-up keeps what recovery kept | U |
+| crash late in restore | O D-24 | likely | Restore order makes "restored" and "held" exclusive | U |
+| (first review D-11) admin recovery | F D-16 part 1 | likely | Already planned as D-11 | U |
+
+### 0.14.0, also: speed, tests and the Medium usability points
+
+| Topic | IDs | Holds? | Fix | Test |
+| --- | --- | --- | --- | --- |
+| locked wait | O P-01 | yes (200 ms × 2 per locked file) | One pass, then all locked files retried together once | U: 1,000 locked files under a time limit |
+| buffer | O P-05 | likely | One buffer per search | P |
+| look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
+| UI-thread reads | O P-04, F R-13 S-05 | yes (`HoldingDays`, `WarnPercent` load the file per call) | Settings cached; startup list read off the window's thread | U/S |
+| machine-dependent tests | O T-06, F T-05 | yes | Made-up drive reading; Windows tests that touch settings listed in TESTING | U |
+| no analysers | F T-06 | yes | Recommended analysers on for Core; the 29 notes fixed | CI |
+| self-test cannot fail | O T-07 | likely | A self-test check that can fail in CI | CI |
+| Notepad | O T-09 | yes (`AppCloserTests` ends every Notepad) | Only the Notepad the test started | W |
+| real-PC tests | O R-12, F R-09 | yes | Non-Latin folder names and `de-DE`/`ar-SA`/`th-TH` runs (automatic); `windows-2022` job; a written pass on Windows 10, a standard account, OneDrive backup, 150 % before 1.0 | CI + M |
+| one-drive PC | O F-04, F F-05 | partly (0.12.0 gave the Recycle Bin place Windows' button) | After a Recycle Bin run: "space comes free when the bin is emptied" with Open the Recycle Bin | S |
+| prompt twice | O F-03, F F-08 | yes | Say it before the first prompt; one prompt for list and delete if the 0.15.0 security work finds it safe | S + 0.15.0 |
+| settings on About | O F-24 U-14, F F-17 | yes | Sign-in note under its own box; holding days its own heading | S |
+| tick all | O F-13 | likely | "Tick all Safe places" | S |
+| card dropped | O F-25 | likely | The most useful card never dropped | U |
+| review no scroll | O U-05 | likely | Button row always visible; the rest scrolls | S at 820 × 560 |
+| focus placement | O U-08 | yes (no `Focus()` on page swaps) | Focus set on every swap; Esc = Back | S |
+| tile values | O U-09 | likely | Tile and tick-box names carry their values | S (automation names) |
+
+If these make more than 10 checklist steps, 0.14.0 is split into two releases.
+
+### 0.15.0, 0.16.0, 0.17.0 and questions
+
+| Topic | IDs | Holds? | Version | Fix / test |
+| --- | --- | --- | --- | --- |
+| sign-in repoint | O R-16, F X-04 | likely | 0.15.0 | Repoint only when the old target is gone; read Windows' on/off value / W |
+| antivirus rule unchecked | F X-10 | likely | 0.15.0 | With the first review's L-01 check / CI |
+| pipe client | O X-10 | likely | 0.15.0 | With first-review X-10 (helper re-checks) / W |
+| example PC in product | F S-06 | yes | 0.16.0 | Stand-in readers chosen once at start / U |
+| no tick box, no reason | O F-11, F F-06 | no longer | — | Closed by 0.12.0 F-01 (every row says why, with Windows' own way); test exists |
+| last update too fresh | O R-17 | yes (English titles only) | 0.17.0 | KB numbers and the Store pattern / U |
+| progress full | O U-15 | yes (`IsIndeterminate` fills the bar) | 0.17.0 | Bar hidden while waiting for the prompt / S |
+| space key | O U-17 | likely | 0.17.0 | Space ticks the focused row / S |
+| open folder idle | O U-21 | likely | 0.17.0 | Disabled until something is selected; latest selection wins / S |
+| startup help | O F-19, F F-23 | yes | 0.17.0 | One plain line for well-known entries / U; "Store apps and scheduled tasks" promise: owner question |
+| sign-in check on sleep | F R-08 | yes | owner question | Absolute floor, "remind me in 7 days", runs after sleep? |
+| Smart App Control | F R-10 | yes (program unsigned) | owner question | Code signing costs money; until then said plainly on the download page |
 
 ## Older open items
 
