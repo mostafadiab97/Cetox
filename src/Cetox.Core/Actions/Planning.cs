@@ -58,10 +58,37 @@ public enum PreselectWhy
 public sealed record Preselection(RemoveWay? Way, string? HoldingDrive, PreselectWhy Why);
 
 /// <summary>Which way is pre-selected on the review sheet (D-040 Q35 A, D-044 Q39 A). Permanent is never pre-selected.</summary>
+/// <summary>A drive's Recycle Bin: its size and what is in it already (read once per review).</summary>
+public sealed record BinRoom(long Capacity, long Used)
+{
+    /// <summary>Fits without Windows throwing anything away: next to what is in it, and no single file larger than the bin.</summary>
+    public bool Fits(long batchBytes, long largestFile) => Capacity > 0 && largestFile <= Capacity && Used + batchBytes <= Capacity;
+}
+
+/// <summary>Which ways can take the files that are ticked now, and which one would be pre-selected.</summary>
+public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool RecycleFits, Preselection Preselect);
+
 public static class WayChooser
 {
     /// <summary>Kept free on the holding drive after the batch, so that drive stays usable.</summary>
     public const long Margin = 1L << 30;
+
+    /// <summary>
+    /// Review D-01 (inbox 64): the ways are judged on the files that are planned now (the Safe places and what is
+    /// ticked), again at every tick, not on everything the review offers; otherwise one large unticked file could
+    /// leave "Delete permanently" as the only way. <paramref name="bins"/>: each drive's Recycle Bin (key "C:"), null
+    /// when it is switched off or cannot be read (then it does not fit).
+    /// </summary>
+    public static WayJudgement Judge(IReadOnlyList<DriveSpace> drives, string windowsDrive, IReadOnlyList<PlannedFile> planned,
+        IReadOnlyDictionary<string, BinRoom?> bins)
+    {
+        var bytes = planned.Sum(f => f.Size);
+        var recycleFits = planned.GroupBy(f => f.Path[..2].ToUpperInvariant())
+            .All(g => bins.TryGetValue(g.Key, out var bin) && bin is not null && bin.Fits(g.Sum(f => f.Size), g.Max(f => f.Size)));
+        var hold = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= Margin).OrderByDescending(d => d.Free)
+            .Select(d => d.Name).ToList();
+        return new WayJudgement(hold, recycleFits, Preselect(drives, windowsDrive, bytes, recycleFits, planned));
+    }
 
     /// <summary>The fixed drive other than the Windows drive with the most free space that keeps the margin, or null.</summary>
     public static string? HoldingDrive(IEnumerable<DriveSpace> drives, string windowsDrive, long batchBytes) =>

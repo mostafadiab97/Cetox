@@ -281,6 +281,10 @@ public sealed class RunnerTests
 
         public long? SizeOf(string path) => Sizes.TryGetValue(path, out var s) ? s : null;
 
+        public readonly HashSet<string> Differs = new(StringComparer.Ordinal);
+
+        public bool SameContent(string kept, string other) => !Differs.Contains(kept);
+
         public ActResult Delete(PlannedFile file) => Act("delete", file);
 
         public ActResult Recycle(PlannedFile file) => Act("recycle", file);
@@ -333,6 +337,23 @@ public sealed class RunnerTests
         var (runner, files, _, _) = Make();
         files.Sizes[keep] = plan.Files[0].Size + 1; // no longer the same file
         Assert.Equal(Outcome.SkippedGuard, Assert.Single(runner.Run(plan).Files).Outcome);
+        Assert.Empty(files.Touched);
+    }
+
+    /// <summary>Review D-05 (inbox 64): the copy that stays was edited to the same size: its bytes differ, so the other
+    /// copy is no longer a duplicate and stays.</summary>
+    [Fact]
+    public void A_duplicate_stays_when_the_copy_that_stays_holds_other_bytes_of_the_same_size()
+    {
+        const string keep = @"C:\Users\someone\AppData\Local\Temp\keep.iso";
+        var plan = Plan(1, RemoveWay.Permanent);
+        plan = plan with { Files = [plan.Files[0] with { KeepCopy = keep }] };
+        var (runner, files, _, _) = Make();
+        files.Sizes[keep] = plan.Files[0].Size;
+        files.Differs.Add(keep);
+        var result = Assert.Single(runner.Run(plan).Files);
+        Assert.Equal(Outcome.SkippedGuard, result.Outcome);
+        Assert.Contains("same", result.Reason, StringComparison.Ordinal);
         Assert.Empty(files.Touched);
     }
 

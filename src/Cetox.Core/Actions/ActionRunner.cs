@@ -31,6 +31,10 @@ public interface IFileActions
     /// <summary>The size of a file now, or null when not known (used for the copy of a duplicate that stays).</summary>
     long? SizeOf(string path) => null;
 
+    /// <summary>Whether two files hold exactly the same bytes now (the copy that stays and the copy about to go; review
+    /// D-05, inbox 64): a copy edited since the review, even to the same size, is no longer a duplicate.</summary>
+    bool SameContent(string kept, string other) => true;
+
     ActResult Delete(PlannedFile file);
 
     ActResult Recycle(PlannedFile file);
@@ -151,6 +155,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays is not there any more");
         if (f.KeepCopy is { } kept && files.SizeOf(kept) is { } keptSize && keptSize != f.Size) // edited since the review (review 0.9, 10)
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays has changed since the review");
+        if (f.KeepCopy is { } same && !files.SameContent(same, f.Path)) // same size, other bytes: no longer a duplicate (D-05)
+            return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays no longer holds the same as this one");
         for (var attempt = 0; ; attempt++)
         {
             ActResult r;

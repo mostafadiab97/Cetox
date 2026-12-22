@@ -234,3 +234,55 @@ public sealed class ResultLineTests
         Assert.StartsWith("Not where the list says", Cetox.Core.Actions.BatchResult.LeftWord(Texts.English, r.Files[1]), StringComparison.Ordinal);
     }
 }
+
+/// <summary>Inbox 63: a holding list that could not be read back (over the size limit once fingerprinted) is refused
+/// before the first file moves.</summary>
+public sealed class HoldingListSizeTests
+{
+    private static Cetox.Core.Actions.HoldingManifest Batch(int files) => new(1, "20261222-101500-0a1b", "D:", DateTimeOffset.Now,
+        Cetox.Core.Actions.HoldingManifest.Holding,
+        Enumerable.Range(0, files).Select(i => new Cetox.Core.Actions.HeldEntry(
+            $@"C:\Users\Example\AppData\Local\Temp\some program\cache folder\file number {i:D6}.tmp",
+            $@"D:\Cetox Holding\S-1-5-21-1-2-3-1001\20261222-101500-0a1b\C\Users\Example\AppData\Local\Temp\some program\cache folder\file number {i:D6}.tmp", 4096)).ToList());
+
+    [Fact]
+    public void A_list_too_large_to_read_back_is_refused_and_a_normal_one_is_not()
+    {
+        Assert.False(Batch(20_000).TooLarge());
+        var huge = Batch(200_000);
+        Assert.True(huge.TooLarge());
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(huge.ToJson()) + 200_000L * 64 > Cetox.Core.Actions.HoldingManifest.MaxBytes,
+            "the test list really is over the limit once fingerprinted");
+    }
+}
+
+/// <summary>Inbox 64, review D-01: the ways are judged on the files planned now, not on everything offered.</summary>
+public sealed class WayJudgementTests
+{
+    private static Cetox.Core.Actions.PlannedFile File(string path, long size) => new(path, size, DateTime.UtcNow, "big-old", path[..3], UserChose: true);
+
+    [Fact]
+    public void Ticking_a_small_file_keeps_holding_and_the_Recycle_Bin_when_a_huge_one_stays_unticked()
+    {
+        const long GB = 1L << 30;
+        var drives = new[] { new Cetox.Core.Actions.DriveSpace("C:", true, true, 40 * GB, false), new Cetox.Core.Actions.DriveSpace("D:", true, true, 30 * GB, true) };
+        var bins = new Dictionary<string, Cetox.Core.Actions.BinRoom?> { ["C:"] = new(25 * GB, 1 * GB) };
+        var small = new[] { File(@"C:\Users\Example\Videos\clip.mp4", 2 * GB) };
+        var huge = File(@"C:\Users\Example\Videos\film.mkv", 60 * GB);
+        var ticked = Cetox.Core.Actions.WayChooser.Judge(drives, "C:", small, bins);
+        Assert.Contains("D:", ticked.HoldDrives);
+        Assert.True(ticked.RecycleFits);
+        var all = Cetox.Core.Actions.WayChooser.Judge(drives, "C:", [.. small, huge], bins);
+        Assert.Empty(all.HoldDrives);           // what the review used to judge on: only "Delete permanently" left
+        Assert.False(all.RecycleFits);
+    }
+
+    [Fact]
+    public void A_drive_whose_Recycle_Bin_is_off_or_unread_does_not_fit()
+    {
+        var drives = Array.Empty<Cetox.Core.Actions.DriveSpace>();
+        var files = new[] { File(@"E:\old.iso", 100) };
+        Assert.False(Cetox.Core.Actions.WayChooser.Judge(drives, "C:", files, new Dictionary<string, Cetox.Core.Actions.BinRoom?> { ["E:"] = null }).RecycleFits);
+        Assert.False(Cetox.Core.Actions.WayChooser.Judge(drives, "C:", files, new Dictionary<string, Cetox.Core.Actions.BinRoom?>()).RecycleFits);
+    }
+}

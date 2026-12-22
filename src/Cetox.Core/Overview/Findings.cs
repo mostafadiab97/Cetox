@@ -65,3 +65,13 @@ public static class Findings
         return list.OrderByDescending(f => f.Level).Take(MostShown).ToList();
     }
 }
+
+/// <summary>What the Overview's card says when no finding is listed (inbox 64, U-01): a green "nothing to look at"
+/// only after the Windows status was read; while it is read, a neutral line; when it failed, that it failed.</summary>
+public enum NothingState { Hidden, Reading, NotRead, Fine }
+
+public static class NothingCard
+{
+    public static NothingState Of(int findings, bool statusRead, bool statusFailed) =>
+        findings > 0 ? NothingState.Hidden : statusFailed ? NothingState.NotRead : statusRead ? NothingState.Fine : NothingState.Reading;
+}

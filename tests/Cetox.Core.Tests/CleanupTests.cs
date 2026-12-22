@@ -133,6 +133,21 @@ public sealed class CleanupTests : IDisposable
         Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
     }
 
+    /// <summary>Inbox 62: Windows' web cache is only INetCache\IE (and Low\IE), older than a day; Outlook's opened
+    /// attachments and Office's document copies beside it are never offered.</summary>
+    [Fact]
+    public void The_internet_cache_leaves_Outlook_and_Office_copies_alone()
+    {
+        Make(@"Microsoft\Windows\INetCache\IE\AB12CD34\logo.png", 1000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Low\IE\XY98\page.htm", 2000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\IE\AB12CD34\fresh.js", 4000, daysOld: 0);
+        Make(@"Microsoft\Windows\INetCache\Content.Outlook\Q1W2E3R4\contract (edited).docx", 8000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Content.MSO\5F3A.xlsx", 16000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Content.Word\~WRS0001.tmp", 32000, daysOld: 10);
+        var place = CleanupCatalog.All.Single(p => p.Id == "internet-cache");
+        Assert.Equal(3000, CleanupMeasurer.Measure(place, Tokens, _now).Bytes);
+    }
+
     /// <summary>Review D-08: a Store app's folder is known by its package name, and a folder holding the user's own
     /// data (a saved game, a password safe) is never called a leftover.</summary>
     [Fact]

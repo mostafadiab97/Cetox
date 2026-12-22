@@ -36,7 +36,8 @@ public sealed record DeviceProblem(string Name, int ErrorCode);
 
 public enum JoinKind { Workgroup, Domain, EntraId, EntraRegistered, Unknown }
 
-public sealed record HardwareFacts(IReadOnlyList<DiskFacts> Disks, BatteryFacts? Battery, IReadOnlyList<DeviceProblem> Devices);
+/// <param name="DevicesRead">False when Device Manager's list could not be read: then "not known", never "Fine" (R-02).</param>
+public sealed record HardwareFacts(IReadOnlyList<DiskFacts> Disks, BatteryFacts? Battery, IReadOnlyList<DeviceProblem> Devices, bool DevicesRead = true);
 
 /// <summary>Turns facts into the lines of the Windows status page. Pure: tested without Windows.</summary>
 public static class StatusEvaluator
@@ -123,7 +124,8 @@ public static class StatusEvaluator
             yield return new(CheckArea.Hardware, t.CheckBattery, share < BatteryWornBelow ? CheckState.Attention : CheckState.Fine,
                 t.BatteryHolds(Math.Min(share, 1.0)));
         }
-        yield return h.Devices.Count == 0
+        yield return !h.DevicesRead ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Unknown, t.CouldNotRead)
+            : h.Devices.Count == 0
             ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Fine, t.DevicesFine)
             : new(CheckArea.Hardware, t.CheckDevices, CheckState.Attention, t.DevicesWithProblems(h.Devices.Count),
                 string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(d.Name, d.ErrorCode))));
@@ -197,7 +199,7 @@ public static class WindowsSupport
 /// <summary>All facts of one reading of the Windows status page.</summary>
 public sealed record StatusFacts(
     SecurityFacts Security, UpdateFacts Updates, HardwareFacts Hardware, JoinKind Join, string? JoinName,
-    IReadOnlyList<RecordedEvent> Events, DateTimeOffset ReadAt);
+    IReadOnlyList<RecordedEvent> Events, DateTimeOffset ReadAt, bool EventsRead = true);
 
 public static class StatusPageModel
 {
@@ -210,6 +212,8 @@ public static class StatusPageModel
         list.AddRange(StatusEvaluator.Hardware(t, f.Hardware));
         list.Add(StatusEvaluator.SignIn(t, f.Join, f.JoinName));
         list.AddRange(RecordedProblems.Group(f.Events, f.ReadAt, f.Hardware.Disks).Select(g => RecordedProblems.ToCheck(t, g)));
+        // A record that could not be read is "not known", never "none of the problems" (review R-02, inbox 64).
+        if (!f.EventsRead) list.Add(new StatusCheck(CheckArea.Problems, t.CheckRecordedProblems, CheckState.Unknown, t.CouldNotRead));
         return list;
     }
 

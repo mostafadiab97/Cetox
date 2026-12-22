@@ -550,6 +550,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
+            // Inbox 64 (D-06): every file of a copied folder is listed under it, not only "(3 files)".
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {

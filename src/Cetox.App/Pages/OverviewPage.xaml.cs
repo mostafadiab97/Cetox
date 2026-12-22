@@ -113,6 +113,7 @@ public partial class OverviewPage : UserControl
     }
 
     private IReadOnlyList<DriveFacts> _drives = [];
+    private bool _statusFailed;
     private IReadOnlyList<Cetox.Core.Actions.HeldBatch> _expiredHeld = [];
 
     private async Task ReadExpiredAsync()
@@ -133,9 +134,21 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History,
             expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
-        FindingsLabel.Text = t.WorthALook(findings.Count);
+        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null, _statusFailed);
+        FindingsLabel.Text = state == NothingState.Reading ? t.WorthALookPlain : t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
-        NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Inbox 64 (U-01): green only after the Windows status was read; while reading, neutral; failed, said so.
+        NothingCard.Visibility = state == NothingState.Hidden ? Visibility.Collapsed : Visibility.Visible;
+        NothingText.Text = state switch
+        {
+            NothingState.Reading => t.StillReadingStatus,
+            NothingState.NotRead => t.StatusNotRead,
+            _ => t.NothingToLookAt,
+        };
+        NothingChip.Style = (Style)FindResource(state switch { NothingState.Fine => "ChipFine", NothingState.NotRead => "ChipAttention", _ => "ChipStyle" });
+        NothingIcon.Data = (Geometry)FindResource(state switch { NothingState.Fine => "IconCheck", NothingState.NotRead => "IconWarning", _ => "IconInfo" });
+        NothingIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,
+            state switch { NothingState.Fine => "Fine", NothingState.NotRead => "Attention", _ => "Ink" });
         FindingList.Visibility = findings.Count == 0 ? Visibility.Collapsed : Visibility.Visible; // an empty list has no size
     }
 
@@ -186,10 +199,15 @@ public partial class OverviewPage : UserControl
             // The Windows status takes a few seconds (WMI, event logs); its card joins "Worth a look" when ready.
             await App.State.LoadStatusAsync(again: _lookAgain);
             _lookAgain = false;
+            _statusFailed = false;
+            ShowFindings();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // The status page shows its own error when opened; the Overview stays as it is.
+            // The status page shows its own error when opened; here the card says it failed (U-01), never "all is well".
+            Cetox.Core.Diagnostics.Diag.Problem("overview", "Windows status not read", ex);
+            _statusFailed = true;
+            ShowFindings();
         }
         finally
         {

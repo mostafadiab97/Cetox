@@ -140,3 +140,17 @@ public sealed class ThemeRulesTests
         }
     }
 }
+
+/// <summary>Inbox 64 (U-01): no green "nothing to look at" before the Windows status was read, or when it failed.</summary>
+public sealed class NothingCardTests
+{
+    [Theory]
+    [InlineData(0, false, false, Cetox.Core.Overview.NothingState.Reading)]
+    [InlineData(0, false, true, Cetox.Core.Overview.NothingState.NotRead)]
+    [InlineData(0, true, true, Cetox.Core.Overview.NothingState.NotRead)]
+    [InlineData(0, true, false, Cetox.Core.Overview.NothingState.Fine)]
+    [InlineData(2, false, false, Cetox.Core.Overview.NothingState.Hidden)]
+    public void The_green_card_needs_a_status_that_was_read(int findings, bool read, bool failed, Cetox.Core.Overview.NothingState expected) =>
+        Assert.Equal(expected, Cetox.Core.Overview.NothingCard.Of(findings, read, failed));
+}
+

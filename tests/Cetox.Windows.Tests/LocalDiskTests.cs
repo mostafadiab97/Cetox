@@ -60,3 +60,28 @@ public sealed class ProgramsStillThereTests
         }
     }
 }
+
+/// <summary>Inbox 61: recycling "page.htm" never takes the folder "page_files" along (Windows' connected files).</summary>
+public sealed class RecycleOnlyTheListedFileTests
+{
+    [Fact]
+    public void Recycling_a_web_page_leaves_its_files_folder()
+    {
+        var root = Directory.CreateTempSubdirectory("cetox-connected-").FullName;
+        try
+        {
+            var page = Path.Join(root, "a.htm");
+            File.WriteAllText(page, "<html><img src=\"a_files/b.png\"></html>");
+            Directory.CreateDirectory(Path.Join(root, "a_files"));
+            var picture = Path.Join(root, "a_files", "b.png");
+            File.WriteAllBytes(picture, [1, 2, 3]);
+            Assert.Equal(Cetox.Core.Actions.ActKind.Done, new ShellRecycleBin().Recycle(page).Kind);
+            Assert.False(File.Exists(page));
+            Assert.True(File.Exists(picture), "the connected folder went into the Recycle Bin with the page");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+}

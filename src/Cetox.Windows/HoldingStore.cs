@@ -210,11 +210,17 @@ public sealed class HoldingStore
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
     {
-        ListNotWritten = false;
+        ListNotWritten = TooManyFiles = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         if (m.Problem() is not null) return false;
+        if (m.TooLarge()) // its list could not be read back: refused before anything moves (inbox 63)
+        {
+            TooManyFiles = true;
+            Diag.Problem("holding", $"{plan.Id}: {plan.Files.Count} files are too many for one holding batch");
+            return false;
+        }
         ListNotWritten = !Write(m);
         return !ListNotWritten;
     }
@@ -222,6 +228,9 @@ public sealed class HoldingStore
     /// <summary>The last <see cref="Begin"/> failed because the list could not be written on this PC (its own drive
     /// full, for example), not because of the holding drive: the message names the real cause (review D-05).</summary>
     public bool ListNotWritten { get; private set; }
+
+    /// <summary>The last <see cref="Begin"/> refused the batch: too many files for one holding list (inbox 63).</summary>
+    public bool TooManyFiles { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
     /// held nothing is removed. False: the list could not be saved (the user is told; the next start sets it right).</summary>

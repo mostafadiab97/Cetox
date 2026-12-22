@@ -60,6 +60,9 @@ public sealed record TextSet
     public required Func<int, string> FindingStartupTitle { get; init; }
     public required string FindingStartupDetail { get; init; }
     public required string ReviewAction { get; init; }
+    public required string StillReadingStatus { get; init; }
+    public required string StatusNotRead { get; init; }
+    public required string WorthALookPlain { get; init; }
     public required string NothingToLookAt { get; init; }
     public required Func<int, string> WorthALook { get; init; }
     public required string AtAGlance { get; init; }
@@ -232,6 +235,8 @@ public sealed record TextSet
     public required string ReleaseNotes { get; init; }
     public required string UpdateInProgress { get; init; }
     public required string NotStartedHoldingList { get; init; }
+    public required Func<int, string> NotStartedTooMany { get; init; }
+    public required string InCopiedFolder { get; init; }
     public required string ReserveUsed { get; init; }
     public required Func<string, int, string> UpdateDownloading { get; init; }
     public required string HideWhatsNew { get; init; }
@@ -264,6 +269,7 @@ public sealed record TextSet
     public required string StatusReading { get; init; }
     public required Func<int, int, string> StatusCounts { get; init; }
     public required string NoProblemsRecorded { get; init; }
+    public required string CheckRecordedProblems { get; init; }
     public required string CheckTpm { get; init; }
     public required Func<string, string> TpmPresent { get; init; }
     public required string TpmMissing { get; init; }
@@ -629,6 +635,9 @@ public static class Texts
         FindingStartupDetail = "Each one adds a little to the sign-in time. Turn off the ones you don't need on Startup apps; you can turn them on again there.",
         ReviewAction = "Review",
         NothingToLookAt = "Nothing to look at right now.",
+        StillReadingStatus = "Still reading the Windows status…",
+        StatusNotRead = "Could not read the Windows status, so Cetox cannot say that all is well. Windows status shows what failed.",
+        WorthALookPlain = "Worth a look",
         WorthALook = n => E($"Worth a look · {n}"),
         AtAGlance = "At a glance",
         LookedAt = time => E($"Looked at {time:HH:mm} · Cetox changed nothing"),
@@ -799,6 +808,8 @@ public static class Texts
         UpdateAvailable = v => E($"Cetox {v} is available"),
         WhatsNew = "What's new",
         NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
+        InCopiedFolder = "(in the copied folder above)",
+        NotStartedTooMany = n => E($"Nothing was removed: {n:N0} files are too many for one holding batch, because Cetox could not keep their list safely. Tick fewer places at a time, or choose the Recycle Bin."),
         ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
         ReportOnGitHub = "Report on GitHub",
         IntroTitle = "How Cetox works",
@@ -857,6 +868,7 @@ public static class Texts
         StatusReading = "Reading Windows status…",
         StatusCounts = (attention, problems) => (problems, attention) switch { (0, 0) => "Everything Cetox checked looks fine.", (0, 1) => "1 thing worth a look, no problems.", (0, _) => E($"{attention} things worth a look, no problems."), (1, _) => E($"1 problem, {attention} worth a look."), _ => E($"{problems} problems, {attention} worth a look.") },
         NoProblemsRecorded = "Windows recorded none of the problems Cetox looks for.",
+        CheckRecordedProblems = "Windows' record of problems",
         CheckTpm = "Security chip (TPM)",
         TpmPresent = v => E($"Present, version {v}. Windows 11 and BitLocker need it."),
         TpmMissing = "Not found. Windows 11 security features and BitLocker need it; ask IT.",

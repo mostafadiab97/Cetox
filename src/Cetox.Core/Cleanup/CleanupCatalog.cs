@@ -76,7 +76,12 @@ public static class CleanupCatalog
         new("user-temp", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{Temp}"], OlderThan: Day, QuietSubfolders: true),
         new("error-reports", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\WER", @"{LocalAppData}\CrashDumps"]),
         new("thumbnails", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\Explorer"], FilePattern: "thumbcache_*.db"),
-        new("internet-cache", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{LocalAppData}\Microsoft\Windows\INetCache"]),
+        // Windows' web cache only (inbox 62): INetCache\IE (pages and pictures of Windows' web components) and its
+        // protected-mode twin Low\IE, older than a day. The other folders in INetCache are left alone: Content.Outlook
+        // (attachments Outlook opened; the user may have edited one), Content.MSO and Content.Word (Office's copies of
+        // documents being opened or recovered), Virtualized (apps' own sandboxes).
+        new("internet-cache", CleanupGroup.Temporary, CleanupRisk.Safe,
+            [@"{LocalAppData}\Microsoft\Windows\INetCache"]), // FIX FOLLOWS (fail-first run)
 
         // Browsers: caches only. Passwords, cookies (sign-ins), history and bookmarks are never part of these.
         new("chrome-cache", CleanupGroup.Browsers, CleanupRisk.Safe,

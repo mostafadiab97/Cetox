@@ -469,23 +469,25 @@ public partial class CleanupPage : UserControl
             ShowReview(state: "empty");
             return;
         }
-        // Upper bound for choosing the way: every file that could be ticked.
-        var bytes = _safe.Sum(f => f.Size) + yours.Files.Sum(f => f.Size);
         var rows = ListRows(t, places, _safe, yours, Protection.Guard());
         _choices = rows.Where(r => r.Choosable || r.Group is not null).ToList(); // every copy of a group follows "Keep this one"
         ReviewList.ItemsSource = rows;
         _planned = _safe;
 
-        // Which ways can take this batch, and which one is pre-selected (D-040, D-044).
-        var everything = _safe.Concat(yours.Files).ToList();
-        var drivesOfFiles = everything.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase).ToList();
-        var largest = everything.Count == 0 ? 0 : everything.Max(f => f.Size); // a group may offer only after "Keep this one"
-        var (drives, recycleFits) = await Task.Run(() => (Protection.Drives(_windowsDrive),
-            drivesOfFiles.All(g => ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), largest))));
+        // Which ways can take this batch, and which one is pre-selected (D-040, D-044): the drives and each drive's
+        // Recycle Bin are read once; the ways are judged on what is planned now, again at every tick (D-01, inbox 64).
+        var sources = _safe.Concat(yours.Files).Concat(yours.Groups.SelectMany(g => g.Files ?? [])).Select(f => f.Path)
+            .Concat(yours.CopiedFolders.SelectMany(g => g.Folders)).Select(p => p[..2].ToUpperInvariant()).Distinct().ToList();
+        var (drives, bins) = await Task.Run(() => (Protection.Drives(_windowsDrive),
+            (IReadOnlyDictionary<string, BinRoom?>)sources.ToDictionary(d => d, ShellRecycleBin.Room)));
         if (mine != _review) return;
         _drives = drives;
-        _preselect = WayChooser.Preselect(drives, _windowsDrive, bytes, recycleFits, everything);
-        var holdDrives = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= WayChooser.Margin).OrderByDescending(d => d.Free).Select(d => d.Name).ToList();
+        _bins = bins;
+        var judged = WayChooser.Judge(drives, _windowsDrive, _planned, bins);
+        _preselect = judged.Preselect;
+        var holdDrives = judged.HoldDrives;
+        var recycleFits = judged.RecycleFits;
+        var bytes = _planned.Sum(f => f.Size);
 
         _filling = true;
         DriveChoice.Items.Clear();
@@ -557,6 +559,9 @@ public partial class CleanupPage : UserControl
                         var why = choice.WhyNot(folder);
                         rows.Add(new ReviewRow($"   {SizeFormat.Bytes(g.Size),10}   {folder}\\  ({t.FolderFiles(g.Files.Count)})", stands, group: g.Id,
                             keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice));
+                        // Every file of the copy is listed under it (inbox 64, D-06): nothing goes that was not shown.
+                        rows.AddRange(g.FilesOf[folder].Select(f => new ReviewRow("         " + Line(f) + "   " + t.InCopiedFolder)
+                            { Shown = "         " + Shown(f), Where = ReviewLine.Where(f.Path, folder) }));
                     }
                 }
                 foreach (var g in yours.Groups)
@@ -890,7 +895,37 @@ public partial class CleanupPage : UserControl
         }
         LeftoversNote.Text = leftovers ? t.LeftoversNoPermanent : "";
         LeftoversNote.Visibility = leftovers ? Visibility.Visible : Visibility.Collapsed;
+        if (!_adminReview && !_filling) Rejudge(t);
         UpdateHoldingText();
+    }
+
+    private IReadOnlyDictionary<string, BinRoom?> _bins = new Dictionary<string, BinRoom?>();
+
+    /// <summary>
+    /// Review D-01 (inbox 64): after every tick the holding area and the Recycle Bin are judged on what is planned
+    /// now. A way that no longer fits is switched off (never "Delete permanently" chosen for the user); one that fits
+    /// again comes back, without being chosen.
+    /// </summary>
+    private void Rejudge(TextSet t)
+    {
+        var judged = WayChooser.Judge(_drives, _windowsDrive, _planned, _bins);
+        _filling = true;
+        var keep = HoldDrive;
+        DriveChoice.Items.Clear();
+        foreach (var d in judged.HoldDrives) DriveChoice.Items.Add(d);
+        DriveChoice.SelectedItem = keep is not null && judged.HoldDrives.Contains(keep) ? keep : judged.Preselect.HoldingDrive ?? judged.HoldDrives.FirstOrDefault();
+        DriveRow.Visibility = judged.HoldDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        _filling = false;
+        WayHolding.IsEnabled = judged.HoldDrives.Count > 0;
+        WayRecycle.IsEnabled = judged.RecycleFits;
+        WayRecycleText.Text = judged.RecycleFits ? t.WayRecycle : t.WayRecycleNone;
+        if (WayHolding.IsChecked == true && !WayHolding.IsEnabled) WayHolding.IsChecked = false;
+        if (WayRecycle.IsChecked == true && !WayRecycle.IsEnabled) WayRecycle.IsChecked = false;
+        if (ChosenWay is null && judged.Preselect.Way is { } way && (_planned.Count > 0))
+        {
+            WayHolding.IsChecked = way == RemoveWay.HoldingArea && WayHolding.IsEnabled;
+            WayRecycle.IsChecked = way == RemoveWay.RecycleBin && WayRecycle.IsEnabled;
+        }
     }
 
     private static bool Running(string process)
@@ -1081,7 +1116,8 @@ public partial class CleanupPage : UserControl
                     if (drive is not null && pin is null)
                     {
                         // Name the real cause: the list on this PC's own drive, or the holding drive (review D-05).
-                        notStarted = holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
+                        notStarted = holding.TooManyFiles ? t.NotStartedTooMany(plan.Files.Count)
+                            : holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
                         return null;
                     }
                     var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());

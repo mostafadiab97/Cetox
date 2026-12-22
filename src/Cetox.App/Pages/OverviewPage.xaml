@@ -49,10 +49,11 @@
       </ItemsControl>
       <Border x:Name="NothingCard" Style="{StaticResource CardStyle}" Margin="{StaticResource SectionGap}" Visibility="Collapsed">
         <DockPanel>
-          <Border DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="0,0,16,0">
-            <Path Style="{StaticResource IconStyle}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Fine}" />
+          <Border x:Name="NothingChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="0,0,16,0">
+            <Path x:Name="NothingIcon" Style="{StaticResource IconStyle}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Fine}" />
           </Border>
-          <TextBlock x:Name="NothingText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" />
+          <TextBlock x:Name="NothingText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="NothingText" />
         </DockPanel>
       </Border>
 
