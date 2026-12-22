@@ -10,7 +10,9 @@ are in `2026-12-21-review/`. No code was changed during the review.
 ## Summary
 
 - **Safety holds.** The data-safety reviewer found no way for a file the user did not see listed to be removed, and
-  no way for a restore to overwrite a file. Core builds with 0 warnings; Axe and the pointer check are clean.
+  no way for a restore to overwrite a file. *Corrected 2026-12-22: too strong. A second review found that files of a
+  copied folder are not listed one by one, and that the Recycle Bin call may take a connected folder along (see
+  `2026-12-22-second-review/`).* Core builds with 0 warnings; Axe and the pointer check are clean.
 - **Honesty is the weakest area.** Texts in the app, on the website and in the README promise things that are no
   longer true or never were (F-01, F-02, F-04, F-14, X-02, F-18). These are cheap to fix and matter most for "Ready to
   share".
@@ -20,7 +22,8 @@ are in `2026-12-21-review/`. No code was changed during the review.
 - **Tests and docs are behind the code in places:** 23 screen tests "pass" in the unit step without running, the
   architecture document misses 14 parts added since 0.5, and nothing tests small windows, 150 % or high contrast.
 
-Counts: High 4, Medium 45, Low 50 (99 findings, a few overlapping; overlaps are named below).
+Counts: High 5, Medium 49, Low 45 (99 findings, a few overlapping; overlaps are named below). *Corrected 2026-12-22:
+first written as 4, 45 and 50.*
 
 ## Project Lead's grouping (recommended order for 1.0)
 
