@@ -2,6 +2,29 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-22, 08:35 — data-safety points from a second review: first in 0.13.0
+
+A second review of 0.11.0 is running (a comparison of AI models). Its full result follows; these cannot wait. The
+Project Lead checked the code of 0.12.0 for the first three. **Do them before the usability work of 0.13.0**, each
+with a test that fails first.
+
+- [ ] **61. Recycle Bin may take an unlisted folder along.** `RecycleBin.cs` calls `SHFileOperationW` without
+  `FOF_NO_CONNECTED_ELEMENTS` (0x2000). Windows treats `page.htm` and `page_files` as connected; whether that also holds
+  for delete is not proven, so test it on the runner: recycle `a.htm`, expect `a_files\b.png` still there. Add the
+  flag in any case.
+- [ ] **62. "Windows internet cache" is Safe and takes all of `INetCache`, no age limit** (`CleanupCatalog.cs:79`).
+  Classic Outlook keeps opened attachments there (`Content.Outlook`), and a user may have edited one. Leave
+  `Content.Outlook` out; check the other `Content.*` folders and say what each is.
+- [ ] **63. Very large batches lose their list.** `HoldingManifest.MaxBytes` (64 MB, `Holding.cs:28`) is checked when
+  reading, never when writing: from roughly 140,000 files the batch cannot be shown or restored. Check before the
+  first file moves (split the batch, or refuse it with a reason). Test with a list above the limit.
+- [ ] **64. Check these too, and fix what holds** (not yet confirmed by the Project Lead): the holding area and the
+  Recycle Bin are switched off by the size of everything offered instead of what is ticked, so "Delete permanently"
+  can be the only way left (`CleanupPage.xaml.cs`, D-01); the duplicate that stays is checked only by existence and
+  size just before the other goes (D-05); files inside a copied folder are not shown, though we promise that every
+  file is listed (D-06); Windows status shows "Fine" when a reading failed (R-02); Overview shows "Nothing to look at"
+  before the status has been read (U-01).
+
 ## 2026-12-21, 16:50 — 0.12.0 being published; Q59
 
 - [ ] **59. The owner said yes (16:44); the Project Lead merged `v0.12` into `main` (`24fa533`; only decisions differ).**
