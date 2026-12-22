@@ -22,7 +22,8 @@ tests in CI). Feedback by step number: "test 3 failed: …".
    edge; a long name ends in "…" and shows in full when you point at it.
 7. Close Cetox, start it, go straight to **Report** (open no other page). *Expected:* after a moment the text lists
    your startup apps, the programs using the most memory, Windows status, "Memory: … in use of …" and Cetox's action
-   log; **Save as PDF** has the same parts.
+   log; **Save as PDF** has the same parts. Tick **Include the PC name**. *Expected:* a line "PC name: …" appears;
+   untick it and the line is gone (it is off again after a restart).
 8. **Clean up**: press Tab until a ticked box has focus, in **Light** and in **Dark**. *Expected:* a clear ring
    around the box and its label.
 9. Windows Settings → Accessibility → **Contrast themes** → Night sky → Apply; in Cetox point at buttons and rows,
@@ -34,7 +35,12 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 
 Tested automatically only: the low-space card leading to Clean up, folders on a network or substituted drive (not
 looked at, named in one line), Store-app and saved-game folders never called leftovers, numbers and dates in English
-format on any region setting, every error sentence of each action.
+format on any region setting, every error sentence of each action; and the data-safety fixes of the second review:
+the Recycle Bin takes only the listed file (a web page's "_files" folder stays), Outlook's and Office's copies in the
+internet cache stay, a very large holding batch is refused before anything moves, the ways follow what is ticked, a
+duplicate goes only when its twin is byte for byte the same, every file of a copied folder is listed, a failed status
+reading says "could not be read", an update never installs at start by itself, results are announced to screen
+readers.
 
 ## Manual test checklist — v0.12.0 (at most 10 steps)
 

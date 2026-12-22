@@ -476,50 +476,21 @@ public partial class CleanupPage : UserControl
 
         // Which ways can take this batch, and which one is pre-selected (D-040, D-044): the drives and each drive's
         // Recycle Bin are read once; the ways are judged on what is planned now, again at every tick (D-01, inbox 64).
-        var sources = _safe.Concat(yours.Files).Concat(yours.Groups.SelectMany(g => g.Files ?? [])).Select(f => f.Path)
+        var sources = _safe.Concat(yours.Files).Concat(yours.Groups.SelectMany(g => (g.Files ?? []).Append(g.KeeperFile))).Select(f => f.Path)
             .Concat(yours.CopiedFolders.SelectMany(g => g.Folders)).Select(p => p[..2].ToUpperInvariant()).Distinct().ToList();
         var (drives, bins) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             (IReadOnlyDictionary<string, BinRoom?>)sources.ToDictionary(d => d, ShellRecycleBin.Room)));
         if (mine != _review) return;
         _drives = drives;
         _bins = bins;
-        var judged = WayChooser.Judge(drives, _windowsDrive, _planned, bins);
-        _preselect = judged.Preselect;
-        var holdDrives = judged.HoldDrives;
-        var recycleFits = judged.RecycleFits;
-        var bytes = _planned.Sum(f => f.Size);
-
+        _userChoseWay = false;
+        _remembered = App.State.Settings.Load().RemoveWay;
         _filling = true;
-        DriveChoice.Items.Clear();
-        foreach (var d in holdDrives) DriveChoice.Items.Add(d);
-        DriveChoice.SelectedItem = _preselect.HoldingDrive ?? holdDrives.FirstOrDefault();
-        DriveRow.Visibility = holdDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         ShowWays(holding: true, recycle: true, permanent: true);
-        WayHolding.IsEnabled = holdDrives.Count > 0;
-        WayRecycle.IsEnabled = recycleFits;
-        WayRecycleText.Text = recycleFits ? t.WayRecycle : t.WayRecycleNone;
-        WhyText.Text = _preselect.Why switch
-        {
-            PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
-            PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(bytes)),
-            PreselectWhy.NothingFits => t.WhyNothingFits,
-            PreselectWhy.EncryptedSource => t.WhyEncryptedSource(_preselect.HoldingDrive ?? ""),
-            _ => "",
-        };
-        WhyText.Visibility = WhyText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        var remembered = App.State.Settings.Load().RemoveWay;
-        var way = _preselect.Why == PreselectWhy.EncryptedSource ? RemoveWay.RecycleBin : remembered switch // D-060 before a remembered choice
-        {
-            "holding" when holdDrives.Count > 0 => RemoveWay.HoldingArea,
-            "recycle" when recycleFits => RemoveWay.RecycleBin,
-            _ => _preselect.Way,
-        };
-        WayHolding.IsChecked = way == RemoveWay.HoldingArea;
-        WayRecycle.IsChecked = way == RemoveWay.RecycleBin;
         WayPermanent.IsChecked = false; // never pre-selected
-        RememberWay.IsChecked = remembered is "holding" or "recycle";
+        RememberWay.IsChecked = _remembered is "holding" or "recycle";
         _filling = false;
-        Recompute();
+        Recompute(); // judges the ways on what is planned and pre-selects (Rejudge)
 
         var open = places.SelectMany(p => AppsOf.TryGetValue(p.Id, out var apps) ? apps : Array.Empty<(string Process, string Shown)>())
             .Where(a => Running(a.Process)).Select(a => a.Shown).Distinct().ToList();
@@ -561,7 +532,7 @@ public partial class CleanupPage : UserControl
                             keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice));
                         // Every file of the copy is listed under it (inbox 64, D-06): nothing goes that was not shown.
                         rows.AddRange(g.FilesOf[folder].Select(f => new ReviewRow("         " + Line(f) + "   " + t.InCopiedFolder)
-                            { Shown = "         " + Shown(f), Where = ReviewLine.Where(f.Path, folder) }));
+                            { Shown = "         " + Shown(f), Where = ReviewLine.Where(f.Path, folder) + "   " + t.InCopiedFolder }));
                     }
                 }
                 foreach (var g in yours.Groups)
@@ -909,23 +880,47 @@ public partial class CleanupPage : UserControl
     private void Rejudge(TextSet t)
     {
         var judged = WayChooser.Judge(_drives, _windowsDrive, _planned, _bins);
+        _preselect = judged.Preselect;
         _filling = true;
         var keep = HoldDrive;
         DriveChoice.Items.Clear();
         foreach (var d in judged.HoldDrives) DriveChoice.Items.Add(d);
-        DriveChoice.SelectedItem = keep is not null && judged.HoldDrives.Contains(keep) ? keep : judged.Preselect.HoldingDrive ?? judged.HoldDrives.FirstOrDefault();
+        DriveChoice.SelectedItem = keep is not null && judged.HoldDrives.Contains(keep) && _userChoseWay ? keep
+            : judged.Preselect.HoldingDrive ?? (keep is not null && judged.HoldDrives.Contains(keep) ? keep : judged.HoldDrives.FirstOrDefault());
         DriveRow.Visibility = judged.HoldDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        _filling = false;
         WayHolding.IsEnabled = judged.HoldDrives.Count > 0;
         WayRecycle.IsEnabled = judged.RecycleFits;
         WayRecycleText.Text = judged.RecycleFits ? t.WayRecycle : t.WayRecycleNone;
-        if (WayHolding.IsChecked == true && !WayHolding.IsEnabled) WayHolding.IsChecked = false;
-        if (WayRecycle.IsChecked == true && !WayRecycle.IsEnabled) WayRecycle.IsChecked = false;
-        if (ChosenWay is null && judged.Preselect.Way is { } way && (_planned.Count > 0))
+        // The reason always describes the ticked files as they are now (helper review 0.13 b, 2).
+        WhyText.Text = judged.Preselect.Why switch
         {
+            PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
+            PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(_planned.Sum(f => f.Size))),
+            PreselectWhy.NothingFits => t.WhyNothingFits,
+            PreselectWhy.EncryptedSource => t.WhyEncryptedSource(judged.Preselect.HoldingDrive ?? ""),
+            _ => "",
+        };
+        WhyText.Visibility = WhyText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!_userChoseWay)
+        {
+            // Until the user picks a way, Cetox's pre-selection follows what is ticked, D-060 first (an encrypted
+            // source: the Recycle Bin), then a remembered choice, then the recommended way; never "Delete permanently".
+            var way = judged.Preselect.Why == PreselectWhy.EncryptedSource ? RemoveWay.RecycleBin : _remembered switch
+            {
+                "holding" when judged.HoldDrives.Count > 0 => RemoveWay.HoldingArea,
+                "recycle" when judged.RecycleFits => RemoveWay.RecycleBin,
+                _ => judged.Preselect.Way,
+            };
             WayHolding.IsChecked = way == RemoveWay.HoldingArea && WayHolding.IsEnabled;
             WayRecycle.IsChecked = way == RemoveWay.RecycleBin && WayRecycle.IsEnabled;
+            if (WayPermanent.IsChecked == true && way is not null) WayPermanent.IsChecked = false;
         }
+        else
+        {
+            if (WayHolding.IsChecked == true && !WayHolding.IsEnabled) WayHolding.IsChecked = false;
+            if (WayRecycle.IsChecked == true && !WayRecycle.IsEnabled) WayRecycle.IsChecked = false;
+        }
+        _filling = false;
     }
 
     private static bool Running(string process)
@@ -942,7 +937,16 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    private void OnWay(object sender, RoutedEventArgs e) => UpdateAct();
+    private void OnWay(object sender, RoutedEventArgs e)
+    {
+        if (!_filling && sender is RadioButton { IsChecked: true }) _userChoseWay = true; // from now on Cetox never re-picks
+        UpdateAct();
+    }
+
+    /// <summary>The user picked a way himself in this review: Rejudge then only switches off ways that no longer fit.</summary>
+    private bool _userChoseWay;
+
+    private string? _remembered;
 
     private void OnDrive(object sender, SelectionChangedEventArgs e)
     {

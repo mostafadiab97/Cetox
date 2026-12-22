@@ -134,7 +134,8 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History,
             expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
-        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null, _statusFailed);
+        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null, _statusFailed,
+            App.State.Status?.Any(c => c.State == Cetox.Core.Status.CheckState.Unknown) == true);
         FindingsLabel.Text = state == NothingState.Reading ? t.WorthALookPlain : t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         // Inbox 64 (U-01): green only after the Windows status was read; while reading, neutral; failed, said so.
@@ -143,12 +144,13 @@ public partial class OverviewPage : UserControl
         {
             NothingState.Reading => t.StillReadingStatus,
             NothingState.NotRead => t.StatusNotRead,
+            NothingState.Partly => t.StatusPartlyRead,
             _ => t.NothingToLookAt,
         };
-        NothingChip.Style = (Style)FindResource(state switch { NothingState.Fine => "ChipFine", NothingState.NotRead => "ChipAttention", _ => "ChipStyle" });
-        NothingIcon.Data = (Geometry)FindResource(state switch { NothingState.Fine => "IconCheck", NothingState.NotRead => "IconWarning", _ => "IconInfo" });
+        NothingChip.Style = (Style)FindResource(state switch { NothingState.Fine => "ChipFine", NothingState.NotRead or NothingState.Partly => "ChipAttention", _ => "ChipStyle" });
+        NothingIcon.Data = (Geometry)FindResource(state switch { NothingState.Fine => "IconCheck", NothingState.NotRead or NothingState.Partly => "IconWarning", _ => "IconInfo" });
         NothingIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,
-            state switch { NothingState.Fine => "Fine", NothingState.NotRead => "Attention", _ => "Ink" });
+            state switch { NothingState.Fine => "Fine", NothingState.NotRead or NothingState.Partly => "Attention", _ => "Ink" });
         FindingList.Visibility = findings.Count == 0 ? Visibility.Collapsed : Visibility.Visible; // an empty list has no size
     }
 

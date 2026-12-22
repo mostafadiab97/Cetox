@@ -49,7 +49,19 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
     /// Whether the list of this batch would be too large to be read back once every file has its fingerprint (inbox 63):
     /// such a batch could not be shown or restored, so it is refused before the first file moves.
     /// </summary>
-    public bool TooLarge() => Encoding.UTF8.GetByteCount(ToJson()) + (long)Files.Count * FingerprintRoom > MaxBytes;
+    /// <param name="folders">The folders of copied folders the batch may remove; the final list names them too.</param>
+    public bool TooLarge(IEnumerable<string>? folders = null) =>
+        Encoding.UTF8.GetByteCount(ToJson()) + (long)Files.Count * FingerprintRoom
+        + (folders ?? []).Sum(f => 2L * Encoding.UTF8.GetByteCount(f) + 16) > MaxBytes; // escaped backslashes, quotes, indent
+
+    /// <summary>Every folder between each planned file of a copied folder and that copied folder itself.</summary>
+    public static IReadOnlyCollection<string> CopiedFolders(IEnumerable<PlannedFile> files)
+    {
+        var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in files.Where(f => f.CopyFolder is not null))
+            for (var d = Path.GetDirectoryName(f.Path); d is not null && d.Length >= f.CopyFolder!.Length && all.Add(d); d = Path.GetDirectoryName(d)) { }
+        return all;
+    }
 
     /// <summary>Null when the list is sound; otherwise why it is not used. Every path must be a full, plain Windows path
     /// (the safety guard's rules). A held file without a fingerprint stays listed but is never put back.</summary>

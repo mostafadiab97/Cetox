@@ -215,7 +215,7 @@ public sealed class HoldingStore
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         if (m.Problem() is not null) return false;
-        if (m.TooLarge()) // its list could not be read back: refused before anything moves (inbox 63)
+        if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
         {
             TooManyFiles = true;
             Diag.Problem("holding", $"{plan.Id}: {plan.Files.Count} files are too many for one holding batch");

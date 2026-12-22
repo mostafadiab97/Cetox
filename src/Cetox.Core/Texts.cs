@@ -62,6 +62,7 @@ public sealed record TextSet
     public required string ReviewAction { get; init; }
     public required string StillReadingStatus { get; init; }
     public required string StatusNotRead { get; init; }
+    public required string StatusPartlyRead { get; init; }
     public required string WorthALookPlain { get; init; }
     public required string NothingToLookAt { get; init; }
     public required Func<int, string> WorthALook { get; init; }
@@ -641,6 +642,7 @@ public static class Texts
         ReviewAction = "Review",
         NothingToLookAt = "Nothing to look at right now.",
         StillReadingStatus = "Still reading the Windows status…",
+        StatusPartlyRead = "Nothing worth a look was found, but part of the Windows status could not be read. Windows status shows which part.",
         StatusNotRead = "Could not read the Windows status, so Cetox cannot say that all is well. Windows status shows what failed.",
         WorthALookPlain = "Worth a look",
         WorthALook = n => E($"Worth a look · {n}"),
@@ -814,7 +816,7 @@ public static class Texts
         WhatsNew = "What's new",
         NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
         InCopiedFolder = "(in the copied folder above)",
-        NotStartedTooMany = n => E($"Nothing was removed: {n:N0} files are too many for one holding batch, because Cetox could not keep their list safely. Tick fewer places at a time, or choose the Recycle Bin."),
+        NotStartedTooMany = n => E($"Nothing was removed: {n:N0} files are too many for one holding batch, because Cetox could not keep their list safely. Choose the Recycle Bin, or tick fewer places at a time (one place alone can be too large)."),
         ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
         ReportOnGitHub = "Report on GitHub",
         IntroTitle = "How Cetox works",

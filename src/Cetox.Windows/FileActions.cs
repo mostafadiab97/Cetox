@@ -63,9 +63,9 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>Compares the two files byte by byte (stops at the first difference); unreadable counts as different,
-    /// so a doubt keeps the file (review D-05, inbox 64).</summary>
-    public bool SameContent(string kept, string other)
+    /// <summary>Compares the two files byte by byte (stops at the first difference or at Stop); null when one cannot be
+    /// read, so a doubt keeps the file (review D-05, inbox 64).</summary>
+    public bool? SameContent(string kept, string other, CancellationToken stop)
     {
         try
         {
@@ -76,6 +76,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             var y = new byte[1 << 16];
             while (true)
             {
+                if (stop.IsCancellationRequested) return null;
                 var n = a.ReadAtLeast(x, x.Length, throwOnEndOfStream: false);
                 var m = b.ReadAtLeast(y, y.Length, throwOnEndOfStream: false);
                 if (n != m || !x.AsSpan(0, n).SequenceEqual(y.AsSpan(0, m))) return false;
@@ -84,7 +85,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
 

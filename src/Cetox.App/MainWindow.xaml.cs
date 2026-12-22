@@ -206,13 +206,12 @@ public partial class MainWindow : Window
             root.Arrange(new Rect(0, 0, width, height));
             // A bar sets its filled part when its track changes size, which a layout outside the window does not tell it
             // (inbox 68: 12 GB free of 237 GB was drawn half full). Each bar is told again, then laid out once more.
+            // The fill is set the way the bar itself sets it (share of the track's width); its value is never touched.
             var bars = Descendants(root).OfType<System.Windows.Controls.ProgressBar>().ToList();
             foreach (var bar in bars)
-            {
-                var value = bar.Value;
-                bar.Value = value == bar.Maximum ? value - 0.001 : value + 0.001;
-                bar.Value = value;
-            }
+                if (!bar.IsIndeterminate && bar.Template?.FindName("PART_Track", bar) is FrameworkElement track
+                    && bar.Template.FindName("PART_Indicator", bar) is FrameworkElement fill && bar.Maximum > bar.Minimum)
+                    fill.Width = Math.Max(0, (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum)) * track.ActualWidth;
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
             var wrong = bars.Where(b => b.IsVisible && BarOff(b)).Select(b => System.Windows.Automation.AutomationProperties.GetName(b)).ToList();
@@ -232,6 +231,11 @@ public partial class MainWindow : Window
             System.IO.Directory.CreateDirectory(folder);
             using var file = System.IO.File.Create(System.IO.Path.Join(folder, $"website-{page}.png"));
             png.Save(file);
+        }
+        catch (Exception ex) // a picture that failed says why, for the screen test (never silently)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("pictures", "website picture failed", ex);
+            System.IO.File.WriteAllText(System.IO.Path.Join(folder, $"website-{page}.error.txt"), ex.ToString());
         }
         finally
         {

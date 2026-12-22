@@ -1,11 +1,12 @@
 # Inbox 69: the privacy check runs in CI before every build, but not on "[skip ci]" pushes and never on the `sessions`
 # branch. This runs it once a day (and on demand) over both `main` and `sessions`, with the script from `main`.
-# Read-only: it changes nothing; a finding fails the run, which GitHub reports to the repository's owner.
+# Read-only: it changes nothing; a finding fails the run. GitHub e-mails a failed scheduled run to the account that
+# last changed the schedule line; the run also shows red on the Actions page. Runs only once this file is on `main`.
 name: Daily privacy check
 
 on:
   schedule:
-    - cron: '17 3 * * *'   # 05:17 in Cairo (UTC+2), outside the busy hours
+    - cron: '17 3 * * *'   # 03:17 UTC, a quiet hour
   workflow_dispatch:
 
 permissions:
@@ -25,11 +26,13 @@ jobs:
         with:
           ref: main
           path: main
+          persist-credentials: false
       - name: sessions
         uses: actions/checkout@v5
         with:
           ref: sessions
           path: sessions
+          persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '22'

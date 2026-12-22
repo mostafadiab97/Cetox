@@ -283,7 +283,9 @@ public sealed class RunnerTests
 
         public readonly HashSet<string> Differs = new(StringComparer.Ordinal);
 
-        public bool SameContent(string kept, string other) => !Differs.Contains(kept);
+        public readonly HashSet<string> Unreadable = new(StringComparer.Ordinal);
+
+        public bool? SameContent(string kept, string other, CancellationToken stop) => Unreadable.Contains(kept) ? null : !Differs.Contains(kept);
 
         public ActResult Delete(PlannedFile file) => Act("delete", file);
 
@@ -354,6 +356,12 @@ public sealed class RunnerTests
         var result = Assert.Single(runner.Run(plan).Files);
         Assert.Equal(Outcome.SkippedGuard, result.Outcome);
         Assert.Contains("same", result.Reason, StringComparison.Ordinal);
+        Assert.Empty(files.Touched);
+        files.Differs.Clear();
+        files.Unreadable.Add(keep); // could not be compared: also stays, with its own reason
+        var unread = Assert.Single(runner.Run(plan).Files);
+        Assert.Equal(Outcome.SkippedGuard, unread.Outcome);
+        Assert.Contains("could not be read", unread.Reason, StringComparison.Ordinal);
         Assert.Empty(files.Touched);
     }
 

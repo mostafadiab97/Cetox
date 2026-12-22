@@ -5,8 +5,8 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 ## 0.13.0 — Easier to use, a complete report (review group 4)
 
 0.12.0 was published from `main` on 2026-12-21 (immutable release, five files); the owner's checklist result for it is
-still to come. 0.13.0 closes the close-out plan's usability group (`docs/reviews/2026-12-21-closeout-plan.md`) and
-item 60 (D-063).
+still to come. 0.13.0 closes the close-out plan's usability group (`docs/reviews/2026-12-21-closeout-plan.md`),
+item 60 (D-063), and the data-safety points of the second review (inbox 61–69).
 
 **Reporting a problem (D-063, item 60):** About and the error message offer **Report on GitHub** (the repository's
 public new-issue page; the address comes from the update source, never from a file) next to **Copy diagnostic log**,
@@ -30,6 +30,25 @@ with one line that anything posted there is public. About also links the website
 - Keyboard focus ring on tick boxes and radio buttons (U-06). High contrast: hover and selection show an edge in the
   highlight colour, bar tracks an outline, greyed controls Windows' grey text (U-07, 0.2 #13); a high-contrast picture
   run in CI.
+
+**Second review, first (inbox 61–64, each with a test written first):**
+- Recycle Bin calls take only the listed file: Windows took a web page's "_files" folder along with the page; the test
+  showed it on CI before the fix (`FOF_NO_CONNECTED_ELEMENTS`).
+- "Windows internet cache" is only Windows' web cache (`INetCache\IE`, `Low\IE`, older than a day); Outlook's opened
+  attachments and Office's document copies beside it are never offered.
+- A holding batch whose list could not be read back later (about 150,000 files and more) is refused before anything
+  moves, with its own reason.
+- The holding area and the Recycle Bin are judged on what is ticked, again at every tick (D-01); a duplicate goes only
+  when the copy that stays is byte for byte the same just before (D-05); every file of a copied folder is listed
+  (D-06); a failed device or event reading says "could not be read", never "Fine" (R-02); Overview's empty card is
+  green only after the Windows status was read (U-01).
+
+**Also from the inbox (66–69) and the owner (Q60 A):** an update never installs by itself at start (Velopack's
+automatic apply switched off); the startup switch for everyone no longer says "deleting"; the report's Clean up heading
+no longer claims nothing was removed; live texts are announced to screen readers; website pictures draw bars at their
+real value (checked by the screen test) and were made again; a daily privacy check runs over `main` and `sessions`;
+Report has **Include the PC name**, off by default. The 53 new topics of the second review are placed in the close-out
+plan.
 
 **Data safety and reliability:**
 - Your folders on a network or substituted drive are not walked and are named in one line; a file whose real place

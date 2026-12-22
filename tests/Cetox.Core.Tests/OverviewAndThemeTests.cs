@@ -152,5 +152,9 @@ public sealed class NothingCardTests
     [InlineData(2, false, false, Cetox.Core.Overview.NothingState.Hidden)]
     public void The_green_card_needs_a_status_that_was_read(int findings, bool read, bool failed, Cetox.Core.Overview.NothingState expected) =>
         Assert.Equal(expected, Cetox.Core.Overview.NothingCard.Of(findings, read, failed));
+
+    [Fact]
+    public void A_status_with_an_unread_part_is_not_green() =>
+        Assert.Equal(Cetox.Core.Overview.NothingState.Partly, Cetox.Core.Overview.NothingCard.Of(0, true, false, someUnknown: true));
 }
 

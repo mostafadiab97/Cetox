@@ -787,9 +787,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 var bars = Path.Join(made, $"website-{page}.bars-wrong.txt");
                 if (File.Exists(file)) File.Delete(file);
                 if (File.Exists(bars)) File.Delete(bars);
+                var error = Path.Join(made, $"website-{page}.error.txt");
+                if (File.Exists(error)) File.Delete(error);
                 window.Focus();
                 FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
-                WaitUntil(() => File.Exists(file) && new FileInfo(file).Length > 10_000, 15);
+                WaitUntil(() => File.Exists(error) || (File.Exists(file) && new FileInfo(file).Length > 10_000), 15);
+                Assert.False(File.Exists(error), File.Exists(error) ? $"{page}: picture failed: {File.ReadAllText(error)}" : "");
                 Thread.Sleep(300);
                 // Inbox 68: every bar in the picture filled as far as its value (the app writes this file when one is not).
                 Assert.False(File.Exists(bars), File.Exists(bars) ? $"{page}: bar drawn wrong: {File.ReadAllText(bars)}" : "");

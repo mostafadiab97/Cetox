@@ -57,7 +57,6 @@ public enum PreselectWhy
 
 public sealed record Preselection(RemoveWay? Way, string? HoldingDrive, PreselectWhy Why);
 
-/// <summary>Which way is pre-selected on the review sheet (D-040 Q35 A, D-044 Q39 A). Permanent is never pre-selected.</summary>
 /// <summary>A drive's Recycle Bin: its size and what is in it already (read once per review).</summary>
 public sealed record BinRoom(long Capacity, long Used)
 {
@@ -68,6 +67,7 @@ public sealed record BinRoom(long Capacity, long Used)
 /// <summary>Which ways can take the files that are ticked now, and which one would be pre-selected.</summary>
 public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool RecycleFits, Preselection Preselect);
 
+/// <summary>Which way is pre-selected on the review sheet (D-040 Q35 A, D-044 Q39 A). Permanent is never pre-selected.</summary>
 public static class WayChooser
 {
     /// <summary>Kept free on the holding drive after the batch, so that drive stays usable.</summary>
