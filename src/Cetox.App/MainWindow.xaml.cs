@@ -191,6 +191,7 @@ public partial class MainWindow : Window
     {
         if (!ExamplePc.Active || Environment.GetEnvironmentVariable("CETOX_EXAMPLE_SHOTS") is not { Length: > 0 } folder) return;
         if (Content is not FrameworkElement root) return;
+        System.IO.File.WriteAllText(System.IO.Path.Join(folder, "website-key.txt"), DateTime.Now.ToString("O")); // F12 arrived (screen test)
         System.Windows.Input.Keyboard.ClearFocus(); // no focus ring in a website picture (it is drawn for the window's own size)
         var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about"
             : Nav.SelectedItem == TabStartup ? "startup" : "overview";

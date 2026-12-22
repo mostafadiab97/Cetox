@@ -791,7 +791,17 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
                 if (File.Exists(error)) File.Delete(error);
                 window.Focus();
                 FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
-                WaitUntil(() => File.Exists(error) || (File.Exists(file) && new FileInfo(file).Length > 10_000), 15);
+                var key = Path.Join(made, "website-key.txt");
+                if (File.Exists(key)) File.Delete(key);
+                try
+                {
+                    WaitUntil(() => File.Exists(error) || (File.Exists(file) && new FileInfo(file).Length > 10_000), 15);
+                }
+                catch (Exception) // say what happened: the key never arrived, or the picture hung
+                {
+                    Capture.Screen().ToFile(Path.Join(shots, $"website-{page}-{theme}-FAILED-screen.png"));
+                    throw new Xunit.Sdk.XunitException($"{page}: no picture; F12 " + (File.Exists(key) ? "arrived" : "never arrived"));
+                }
                 Assert.False(File.Exists(error), File.Exists(error) ? $"{page}: picture failed: {File.ReadAllText(error)}" : "");
                 Thread.Sleep(300);
                 // Inbox 68: every bar in the picture filled as far as its value (the app writes this file when one is not).
