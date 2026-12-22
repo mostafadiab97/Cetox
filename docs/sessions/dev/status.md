@@ -50,7 +50,7 @@ network home folder, a company policy that blocks the administrator prompt.
    - B: buy a code-signing certificate (yearly cost, needs the owner's account and money).
 ## For the Project Lead and Brand
 - Brand: new pictures (above); the help text per page is `HelpFor` in `src/Cetox.Core/Texts.cs` on `v0.13`.
-- Brand's status line "Updated: … (Cairo)" names a place: worth removing (public repository).
+- Brand's status "Updated:" line names a place in brackets: worth removing (public repository).
 ## Inbox items handled
 - [x] 2026-12-22 61–64: done in 0.13.0, tests first (61 and 62 failed before their fix on CI).
 - [x] 2026-12-22 65: the 53 topics placed in the close-out plan.
