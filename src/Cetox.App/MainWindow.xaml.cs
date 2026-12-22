@@ -213,7 +213,14 @@ public partial class MainWindow : Window
             foreach (var bar in bars)
                 if (!bar.IsIndeterminate && bar.Template?.FindName("PART_Track", bar) is FrameworkElement track
                     && bar.Template.FindName("PART_Indicator", bar) is FrameworkElement fill && bar.Maximum > bar.Minimum)
+                {
                     fill.Width = Math.Max(0, (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum)) * track.ActualWidth;
+                    // Mark the way up to the root, so the layout below (outside the window's own pass) reaches the fill.
+                    for (DependencyObject? up = fill; up is not null && up != root; up = VisualTreeHelper.GetParent(up))
+                        if (up is UIElement e) { e.InvalidateMeasure(); e.InvalidateArrange(); }
+                    root.InvalidateMeasure();
+                    root.InvalidateArrange();
+                }
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
             var wrong = bars.Where(b => b.IsVisible && BarOff(b)).Select(b => System.Windows.Automation.AutomationProperties.GetName(b)).ToList();
