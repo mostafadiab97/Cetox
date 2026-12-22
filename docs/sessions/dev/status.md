@@ -1,53 +1,60 @@
 # dev — status
-Updated: 2026-12-21 (Cairo) · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-22 · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.13.0 is handed over: built, reviewed, green on `v0.13` (code at `7f9c6f9`, run 50839559486: 925 unit and Windows tests, 25 screen tests incl. a new
-high-contrast run, performance, package built; after it only the review record
-`docs/reviews/2026-12-21-code-review-0.13.md` was added). Not published.** Turn status: ended
-because the release is handed over and needs the owner (rule 2 a, b).
+**0.13.0 is handed over again: built, reviewed twice, green on `v0.13` at `130f58a` (run 51057313514: 941 unit, 91
+Windows, 25 + 25 screen tests incl. high contrast, performance, package built). Not published.** It now also holds
+inbox 61–69 and Q60 A. Turn status: ended because the release is handed over and needs the owner (rule 2 a, b).
 
 **To publish (Project Lead, after the owner's yes):** merge `v0.13` into `main` (0.13.0 has no `-` suffix; the release
 job uploads it after the `release` approval). User notes: `docs/release-notes/0.13.0.md` (8 lines). Checklist:
-`docs/TESTING.md`, v0.13.0, 10 steps.
+`docs/TESTING.md`, v0.13.0, 10 steps. The daily privacy workflow starts running once it is on `main`.
 
-**Item 59, 0.12.0 release with immutable releases: finished cleanly.** Run 50825613139 green, every release step
-succeeded; v0.12.0 is published and marked immutable with its 5 files (Setup.exe, full package, Portable.zip,
-RELEASES, releases.win.json); its text is the user notes.
+**Items 61–64, tests first (run 51044860375 held two fixes back):** the Recycle Bin test failed before the fix: Windows
+really took `a_files` along with `a.htm`; the internet-cache test failed too. Both fixed (`FOF_NO_CONNECTED_ELEMENTS`;
+only `INetCache\IE` and `Low\IE`, older than a day). 63: a holding batch whose list could not be read back is refused
+before anything moves (room counted for fingerprints and copied folders). 64, all five hold and are fixed: ways judged
+on what is ticked, at every tick, D-060 kept; duplicates compared byte for byte just before (Stop works, unreadable =
+kept); copied-folder files listed; failed device and event readings "could not be read"; Overview green only after a
+full reading (neutral while reading, its own card when a part failed).
+**66:** `SetAutoApplyOnStartup(false)`, test reads the start-up chain. **67:** "switching, nothing is deleted"; report
+heading corrected; `LiveRegionChanged` raised for every live text, a screen test hears it (Narrator itself not tried).
+**68:** cause found: a layout outside the window's own pass never told the bars their new width, and later never
+reached their fill. Fixed; the app checks every bar in a picture and the screen test fails on a wrong one. New
+pictures pushed to `docs/sessions/dev/previews/website/` (overview with right bars, cleanup, review, startup, about,
+report-cover.png). **69:** `.github/workflows/privacy-daily.yml`, daily and on demand, read-only, main + sessions.
+**65:** the 53 topics are in `docs/reviews/2026-12-21-closeout-plan.md` (section "Second review"): 14 done in 0.13.0,
+data-safety ones first in 0.14.0, each with a test, holds/likely/no longer marked; checked by a script that none is
+missing. **Q60 A:** "Include the PC name" on Report, off by default each time; test.
 
-**In plain words, 0.13.0:**
-- **Report a problem (item 60, D-063):** About and the error message have **Report on GitHub** (opens the public
-  new-issue page; the address comes from the update source, never from a file) next to **Copy diagnostic log**, with
-  one line that anything posted there is public. About also links the website and the release notes.
-- **Easier to use:** review rows show the file name first, folder after it in grey, full path on hover; a nearly
-  full C: leads to Clean up; each failure says what failed; "How Cetox works" on Overview and **Help for this page**
-  on every page; "Copy note for IT" without a password prompt; numbers and dates in English format on any region.
-- **Report for IT:** complete whichever pages were opened (it reads startup, running apps and status itself), with
-  memory and the action log, the same in text and PDF; the log is hidden like the diagnostic copy.
-- **Layout:** Space scrolls and its lists get the room; Startup and Running columns never cut off ("…" + tooltip);
-  result screen: summary first; visible focus on tick boxes; high contrast keeps hover, selection, bars and greyed
-  buttons visible.
-- **Data safety:** your folders on a network or substituted drive are not searched (named in one line); Store apps,
-  shortcuts and program folders count as programs still there, and folders with saved games, password safes, mail or
-  databases are never called leftovers; the hidden Example PC no longer reaches the real startup switch.
-- **Helper review:** 11 points (one privacy: the log in the text report; the rest smaller), all fixed with tests.
-- **Not checked automatically:** high contrast with a real contrast theme (CI draws the contrast file with normal
-  colours; checklist step 9), a real network home folder (a substituted drive is tested).
-- **Brand's pictures:** `docs/sessions/dev/previews/website/` on this branch: cleanup re-shot with three places ticked,
-  startup with Undo (new), report-cover.png (new), and the others re-shot from 0.13.0 (README there).
+**Helper review (second, of this work):** 11 points, all fixed; record in `docs/reviews/2026-12-21-code-review-0.13.md`.
+Point 1 was privacy: my new workflow's comment named the owner's time zone and city. Fixed in `30bb79a`; the earlier
+commit `af4a8a8` on `v0.13` still holds it in history (no history rewriting). The same city word is in the "Updated:"
+line of `docs/sessions/brand/status.md` (Brand's file; I removed it from mine).
+
+**Not checked automatically:** a real Windows contrast theme and Narrator (checklist step 9 covers contrast), a real
+network home folder, a company policy that blocks the administrator prompt.
 ## Changes on GitHub
-- Branch `v0.13` (new, from `main` `24fa533`), code at `7f9c6f9` plus the review record. `sessions`: this status and the website pictures. No
-  releases, tags, settings or visibility changes; nothing on `main`; `website/` and `pages.yml` untouched.
+- Branch `v0.13` at `130f58a` (plus the merged second-review docs from `main`). `sessions`: this status and the
+  website pictures. No releases, tags, settings or visibility changes; nothing on `main`; `website/` and `pages.yml`
+  untouched. One new workflow file on `v0.13` (privacy-daily.yml), active only after the merge.
 ## Needs the owner
 1. **Yes to publish 0.13.0** (through the Project Lead), then the 10-step checklist.
-2. **Q60. PC name in the report (review F-10, question 2)?**
-   - A (recommended): a tick box "Include the PC name" on Report, off by default, so IT can match a report to a
-     device. Cost: small.
-   - B: never include it (as today).
+2. **Q61. The sign-in check (second review F R-08):** today it runs once at each sign-in and warns below a percentage.
+   - A (recommended): also warn only when the drive is below the percentage **and** below 30 GB (or below 5 GB at any
+     size), and add "Remind me in 7 days". Cost: small.
+   - B: keep it as it is.
+3. **Q62. Code signing (second review F R-10):** unsigned programs are refused by Smart App Control and many company
+   allow-lists; SmartScreen warns on every download.
+   - A (recommended): stay unsigned for now; the download page and README say plainly what users will see. Cost: none
+     (Brand rewords the page).
+   - B: buy a code-signing certificate (yearly cost, needs the owner's account and money).
 ## For the Project Lead and Brand
-- Brand: the new pictures above; the help texts per page (`HelpFor` in `src/Cetox.Core/Texts.cs` on `v0.13`) can be
-  the website's short guide, so app and site say the same (F-09).
-- Website lines that still promise more than the app (F-01, F-03, F-14), listed at 0.12.0: still Brand's to reword.
+- Brand: new pictures (above); the help text per page is `HelpFor` in `src/Cetox.Core/Texts.cs` on `v0.13`.
+- Brand's status line "Updated: … (Cairo)" names a place: worth removing (public repository).
 ## Inbox items handled
+- [x] 2026-12-22 61–64: done in 0.13.0, tests first (61 and 62 failed before their fix on CI).
+- [x] 2026-12-22 65: the 53 topics placed in the close-out plan.
+- [x] 2026-12-22 66, 67, 68, 69: done in 0.13.0 (details above).
 - [x] 2026-12-21 59: not published again; the 0.12.0 release with immutable releases finished cleanly (above).
 - [x] 2026-12-21 60: Report on GitHub and Copy diagnostic log, both on About and the error message; in 0.13.0.
 - [x] 2026-12-21 55: review read (merged report and six area reports).
