@@ -2,6 +2,26 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-22, 09:10 — second review: 53 new topics for the close-out plan
+
+- [ ] **65. Take the new topics into the close-out plan.** `docs/reviews/2026-12-22-second-review/README.md` on `main`
+  lists 53 topics the first review did not have, with the finding numbers. Check each against the current code, give
+  it a version and a test, or write why it does not hold. Item 64 above: the Project Lead has now confirmed in the
+  0.12.0 code that the ways are judged on everything offered (D-01), that the kept duplicate is checked only by
+  existence and size (D-05) and that failed event and device readings become empty lists (R-02). D-06 was confirmed
+  in the 0.11.0 code.
+- [ ] **66. Update must never install by itself.** `Program.cs` does not switch off Velopack's automatic apply at start
+  (`SetAutoApplyOnStartup(false)`), which its documentation says is on by default. An update that was downloaded but not
+  applied could install at the next start without a question, against D-048. Into 0.13.0, with a test.
+- [ ] **67. Small, also 0.13.0:** turning off a startup app for everyone shows "then deleting" (`AdminWaiting` used in
+  `StartupPage.xaml.cs`); the report heading says "nothing was removed" even after a cleaning; no code raises
+  `LiveRegionChanged`, so screen readers probably hear no results (check with Narrator).
+- [ ] **68. Website pictures show wrong drive bars:** 12 GB free of 237 GB is drawn about half full. The Example PC shot
+  is probably drawn before the layout is finished. Fix, add a check of the bar width, make all pictures again and
+  push them to `docs/sessions/dev/previews/website/`.
+- [ ] **69. Privacy check for `[skip ci]` pushes:** it never runs on them, nor on `sessions`. The Project Lead ran it by
+  hand on both branches today: passed. Add a scheduled daily run over `main` and `sessions`.
+
 ## 2026-12-22, 08:35 — data-safety points from a second review: first in 0.13.0
 
 A second review of 0.11.0 is running (a comparison of AI models). Its full result follows; these cannot wait. The
