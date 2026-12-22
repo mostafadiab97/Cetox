@@ -18,6 +18,8 @@
         <Button x:Name="PdfButton" DockPanel.Dock="Left" Style="{StaticResource SecondaryButton}" Click="OnSavePdf" Margin="8,0,0,0" AutomationProperties.AutomationId="SavePdf" />
         <CheckBox x:Name="HideNames" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="8,0,16,0" Checked="OnHideNames" Unchecked="OnHideNames"
                   AutomationProperties.AutomationId="HideFileNames" />
+        <CheckBox x:Name="PcName" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" Checked="OnHideNames" Unchecked="OnHideNames"
+                  AutomationProperties.AutomationId="IncludePcName" />
         <TextBlock x:Name="Notice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
       </DockPanel>
     </StackPanel>

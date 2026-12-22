@@ -385,6 +385,9 @@ public sealed record TextSet
     public required Func<string, string, string> ReportMemory { get; init; }
     public required string ReportMemoryUnknown { get; init; }
     public required string ReportCpu { get; init; }
+    /// <summary>Q60 A: the tick box on Report (off by default) and the line it adds.</summary>
+    public required string IncludePcName { get; init; }
+    public required string ReportPcName { get; init; }
     /// <summary>Shown on Report while it reads the startup list, the running apps and the Windows status (F-10).</summary>
     public required string ReportCollecting { get; init; }
     public required string ReportLogHeading { get; init; }
@@ -1119,6 +1122,8 @@ public static class Texts
         ReportMemory = (used, total) => $"Memory: {used} in use of {total}",
         ReportMemoryUnknown = "Memory: could not be read",
         ReportCpu = "CPU",
+        IncludePcName = "Include the PC name (helps IT find this PC)",
+        ReportPcName = "PC name",
         ReportCollecting = "Reading the startup list, the running apps and the Windows status…",
         ReportLogHeading = "Cetox's action log",
         ReportContents = "Contents",

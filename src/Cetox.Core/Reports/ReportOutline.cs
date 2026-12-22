@@ -47,6 +47,7 @@ public static class ReportOutline
         var w = input.Windows;
         var windowsCard = new ReportCard(t.WindowsHeading,
         [
+            .. HealthReport.PcNameLine(t, input) is { } pc ? [new ReportLine(pc)] : Array.Empty<ReportLine>(),
             new ReportLine($"{t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}"),
             new ReportLine($"{t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}"),
             new ReportLine($"{t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}"),

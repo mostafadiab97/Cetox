@@ -142,7 +142,8 @@ public sealed class AppState
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
     /// <summary>The report as text: the same sections as the PDF, the action log included (review F-10).</summary>
-    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames), LogForReport());
+    public string BuildReport(bool hideFileNames = false, bool includePcName = false) =>
+        HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames, includePcName), LogForReport());
 
     private string[]? _reportLog;
 
@@ -169,15 +170,16 @@ public sealed class AppState
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "action log not read", ex); }
     }
 
-    private ReportInput ReportInputNow(bool hideFileNames) => new(
+    private ReportInput ReportInputNow(bool hideFileNames, bool includePcName = false) => new(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
-        WindowsProbe.ReadMemory() is { } m ? new MemoryFacts(m.Total, m.Available) : null);
+        WindowsProbe.ReadMemory() is { } m ? new MemoryFacts(m.Total, m.Available) : null,
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>
-    public void WritePdfReport(Stream output, bool hideFileNames = false)
+    public void WritePdfReport(Stream output, bool hideFileNames = false, bool includePcName = false)
     {
         var t = Texts.Current;
         var log = LogForReport();
@@ -193,6 +195,6 @@ public sealed class AppState
             }
         }
         catch (IOException) { } // the cover without the picture
-        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames), log), output, coconut);
+        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames, includePcName), log), output, coconut);
     }
 }

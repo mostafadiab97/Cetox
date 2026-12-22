@@ -204,6 +204,20 @@ public partial class MainWindow : Window
             // (a full layout pass would clip it to the smaller screen).
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
+            // A bar sets its filled part when its track changes size, which a layout outside the window does not tell it
+            // (inbox 68: 12 GB free of 237 GB was drawn half full). Each bar is told again, then laid out once more.
+            var bars = Descendants(root).OfType<System.Windows.Controls.ProgressBar>().ToList();
+            foreach (var bar in bars)
+            {
+                var value = bar.Value;
+                bar.Value = value == bar.Maximum ? value - 0.001 : value + 0.001;
+                bar.Value = value;
+            }
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            var wrong = bars.Where(b => b.IsVisible && BarOff(b)).Select(b => System.Windows.Automation.AutomationProperties.GetName(b)).ToList();
+            if (wrong.Count > 0) // checked by the screen test: a picture with a wrong bar never goes to the website unseen
+                System.IO.File.WriteAllLines(System.IO.Path.Join(folder, $"website-{page}.bars-wrong.txt"), wrong.Select(n => n.Length > 0 ? n : "(bar)"));
             var drawing = new DrawingVisual();
             using (var dc = drawing.RenderOpen())
             {
@@ -224,6 +238,25 @@ public partial class MainWindow : Window
             root.Width = oldWidth;
             root.Height = oldHeight;
             root.InvalidateMeasure();
+        }
+    }
+
+    /// <summary>The filled part of a bar differs from its value by more than 2 pixels.</summary>
+    private static bool BarOff(System.Windows.Controls.ProgressBar bar)
+    {
+        if (bar.Template?.FindName("PART_Track", bar) is not FrameworkElement track
+            || bar.Template.FindName("PART_Indicator", bar) is not FrameworkElement fill || track.ActualWidth <= 0) return false;
+        var share = bar.Maximum > bar.Minimum ? (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum) : 0;
+        return Math.Abs(fill.ActualWidth - track.ActualWidth * share) > 2;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
         }
     }
 

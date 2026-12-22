@@ -1,0 +1,39 @@
+# Inbox 69: the privacy check runs in CI before every build, but not on "[skip ci]" pushes and never on the `sessions`
+# branch. This runs it once a day (and on demand) over both `main` and `sessions`, with the script from `main`.
+# Read-only: it changes nothing; a finding fails the run, which GitHub reports to the repository's owner.
+name: Daily privacy check
+
+on:
+  schedule:
+    - cron: '17 3 * * *'   # 05:17 in Cairo (UTC+2), outside the busy hours
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: privacy-daily
+  cancel-in-progress: true
+
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - name: sessions
+        uses: actions/checkout@v5
+        with:
+          ref: sessions
+          path: sessions
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Privacy check on main
+        run: node main/tools/check-privacy.mjs main
+      - name: Privacy check on sessions (script from main)
+        run: node main/tools/check-privacy.mjs sessions

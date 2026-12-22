@@ -784,11 +784,15 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             {
                 Thread.Sleep(1500); // let bars and cards settle
                 var file = Path.Join(made, $"website-{page}.png");
+                var bars = Path.Join(made, $"website-{page}.bars-wrong.txt");
                 if (File.Exists(file)) File.Delete(file);
+                if (File.Exists(bars)) File.Delete(bars);
                 window.Focus();
                 FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
                 WaitUntil(() => File.Exists(file) && new FileInfo(file).Length > 10_000, 15);
                 Thread.Sleep(300);
+                // Inbox 68: every bar in the picture filled as far as its value (the app writes this file when one is not).
+                Assert.False(File.Exists(bars), File.Exists(bars) ? $"{page}: bar drawn wrong: {File.ReadAllText(bars)}" : "");
                 File.Copy(file, Path.Join(shots, $"website-{page}-{theme}.png"), overwrite: true);
             }
             Shot("overview");

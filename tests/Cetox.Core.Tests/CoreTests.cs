@@ -160,6 +160,18 @@ public class HealthReportTests
         Assert.Equal(3, HealthReport.MaskLog(Texts.English, log, profile, "alex.smith", "DESKTOP-7Q2").Length);
     }
 
+    /// <summary>Q60 A: the PC name is in the text and the PDF only when the user ticked it.</summary>
+    [Fact]
+    public void The_PC_name_is_in_the_reports_only_when_asked_for()
+    {
+        var plain = new ReportInput("0.13.0", DateTimeOffset.Now, Win, [], null, null, null, null);
+        Assert.DoesNotContain(Texts.English.ReportPcName, HealthReport.Build(Texts.English, plain), StringComparison.Ordinal);
+        Assert.DoesNotContain(ReportOutline.Build(Texts.English, plain).AllText(), l => l.Contains(Texts.English.ReportPcName, StringComparison.Ordinal));
+        var asked = plain with { PcName = "EXAMPLE-PC" };
+        Assert.Contains("PC name: EXAMPLE-PC", HealthReport.Build(Texts.English, asked), StringComparison.Ordinal);
+        Assert.Contains(ReportOutline.Build(Texts.English, asked).AllText(), l => l.Contains("PC name: EXAMPLE-PC", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void A_status_that_could_not_be_read_is_said_in_the_text_too()
     {

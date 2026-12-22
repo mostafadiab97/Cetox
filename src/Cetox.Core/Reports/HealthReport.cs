@@ -20,7 +20,8 @@ public sealed record ReportInput(
     IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null,
     IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null,
     bool CleanupStopped = false,
-    MemoryFacts? Memory = null);
+    MemoryFacts? Memory = null,
+    string? PcName = null);
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -44,6 +45,7 @@ public static class HealthReport
         sb.AppendLine(t.ReportTitle);
         sb.AppendLine($"{t.ReportVersion}: {input.AppVersion}");
         sb.AppendLine($"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
+        if (PcNameLine(t, input) is { } pc) sb.AppendLine(pc); // only when the user ticked it (Q60 A)
         sb.AppendLine();
 
         // For a ticket: what needs attention comes first, so IT sees it without reading everything (FR-22).
@@ -186,6 +188,9 @@ public static class HealthReport
     /// <summary>A log line holds paths inside a sentence: the user folder is masked wherever it appears.</summary>
     public static string MaskAnywhere(string line, string? userProfile) => string.IsNullOrEmpty(userProfile) ? line
         : line.Replace(userProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Q60 A: the PC's name, only when the user ticked "Include the PC name" (off by default).</summary>
+    public static string? PcNameLine(TextSet t, ReportInput input) => input.PcName is { Length: > 0 } pc ? $"{t.ReportPcName}: {pc}" : null;
 
     public static string MemoryLine(TextSet t, MemoryFacts? m) =>
         m is { Total: > 0 } ? t.ReportMemory(SizeFormat.Bytes(m.Used), SizeFormat.Bytes(m.Total)) : t.ReportMemoryUnknown;
