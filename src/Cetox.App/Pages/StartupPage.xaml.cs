@@ -125,7 +125,7 @@ public partial class StartupPage : UserControl
         var everyone = items.Where(i => i.Scope == StartupScope.AllUsers).ToList();
         if (everyone.Count > 0)
         {
-            Result.Text = t.AdminWaiting;
+            Result.Text = t.AdminWaitingSwitch;
             Result.Visibility = Visibility.Visible;
             IsEnabled = false; // one change at a time
             try

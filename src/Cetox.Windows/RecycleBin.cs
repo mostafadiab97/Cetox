@@ -27,7 +27,7 @@ public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
             pFrom = path + "\0\0", // the API takes a list ended by two zeros
             // Only the listed file: without FOF_NO_CONNECTED_ELEMENTS Windows takes "page_files" along with "page.htm"
             // (inbox 61), a folder the user never saw listed.
-            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning, // FIX FOLLOWS (fail-first run)
+            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofNoConnectedElements | FofWantNukeWarning,
         };
         var code = SHFileOperationW(ref op);
         if (code == 0 && !op.fAnyOperationsAborted && !File.Exists(path)) return new ActResult(ActKind.Done);

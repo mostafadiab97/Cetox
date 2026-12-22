@@ -70,3 +70,38 @@ public sealed class HonestyTests
     public void No_text_promises_what_does_not_exist(string phrase) =>
         Assert.DoesNotContain(phrase, Source("src", "Cetox.Core", "Texts.cs"), StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>Inbox 66 (D-048): Velopack's start never installs a downloaded update by itself.</summary>
+public sealed class UpdateNeverInstallsByItselfTests
+{
+    [Fact]
+    public void Velopack_is_told_not_to_apply_an_update_at_start()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "Cetox.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        var program = File.ReadAllText(Path.Join(dir.FullName, "src", "Cetox.App", "Program.cs"));
+        var chain = program[program.IndexOf("VelopackApp.Build()", StringComparison.Ordinal)..];
+        chain = chain[..chain.IndexOf(".Run();", StringComparison.Ordinal)];
+        Assert.Contains(".SetAutoApplyOnStartup(false)", chain, StringComparison.Ordinal);
+        Assert.Equal(1, program.Split("VelopackApp.Build()").Length - 1); // one start-up, no second chain without it
+    }
+}
+
+/// <summary>Inbox 67: the startup switch for everyone never says "deleting".</summary>
+public sealed class StartupWordsTests
+{
+    [Fact]
+    public void Turning_off_for_everyone_does_not_speak_of_deleting()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "Cetox.sln"))) dir = dir.Parent;
+        var page = File.ReadAllText(Path.Join(dir!.FullName, "src", "Cetox.App", "Pages", "StartupPage.xaml.cs"));
+        Assert.DoesNotContain("t.AdminWaiting;", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("delet", Texts.English.AdminWaitingSwitch.Replace("Nothing is deleted", "", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void The_report_never_claims_nothing_was_removed() // inbox 67: wrong after a cleaning
+        => Assert.DoesNotContain("nothing was removed", Texts.English.CleanupReportHeading, StringComparison.OrdinalIgnoreCase);
+}

@@ -49,6 +49,7 @@ public partial class MainWindow : Window
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;
+        Loaded += (_, _) => LiveRegions.Watch(this); // results are read out by screen readers (inbox 67)
         Loaded += async (_, _) => await OnLoadedAsync();
     }
 

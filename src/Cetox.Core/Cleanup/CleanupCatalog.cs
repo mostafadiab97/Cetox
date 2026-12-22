@@ -81,7 +81,7 @@ public static class CleanupCatalog
         // (attachments Outlook opened; the user may have edited one), Content.MSO and Content.Word (Office's copies of
         // documents being opened or recovered), Virtualized (apps' own sandboxes).
         new("internet-cache", CleanupGroup.Temporary, CleanupRisk.Safe,
-            [@"{LocalAppData}\Microsoft\Windows\INetCache"]), // FIX FOLLOWS (fail-first run)
+            [@"{LocalAppData}\Microsoft\Windows\INetCache\IE", @"{LocalAppData}\Microsoft\Windows\INetCache\Low\IE"], OlderThan: Day),
 
         // Browsers: caches only. Passwords, cookies (sign-ins), history and bookmarks are never part of these.
         new("chrome-cache", CleanupGroup.Browsers, CleanupRisk.Safe,

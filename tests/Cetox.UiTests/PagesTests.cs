@@ -1180,6 +1180,19 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var selfTest = Find(window, "SelfTestText");
         Assert.Contains("passed", TextOf(selfTest), StringComparison.Ordinal);
         Assert.Equal(before, TextOf(report)); // the report box still shows the report
+        // Inbox 67: a result in a live region is announced (LiveRegionChanged), not only shown.
+        var heard = 0;
+        var listener = window.RegisterAutomationEvent(window.Automation.EventLibrary.Element.LiveRegionChangedEvent, TreeScope.Subtree,
+            (_, _) => Interlocked.Increment(ref heard));
+        try
+        {
+            copySelfTest.Invoke();
+            WaitUntil(() => Volatile.Read(ref heard) > 0, 10);
+        }
+        finally
+        {
+            listener.Dispose();
+        }
     }
 
     /// <summary>Finds an element by its id, waiting up to 10 s: a page's controls appear only after its tab is shown.</summary>

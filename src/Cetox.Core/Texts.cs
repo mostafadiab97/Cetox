@@ -438,6 +438,8 @@ public sealed record TextSet
     public required Func<string, string> ActAdminRecycle { get; init; }
     public required Func<string, string> ActAdmin { get; init; }
     public required string AdminWaiting { get; init; }
+    /// <summary>Startup apps for everyone: the prompt changes a switch, it deletes nothing (inbox 67).</summary>
+    public required string AdminWaitingSwitch { get; init; }
     public required string AdminReportIntro { get; init; }
     public required string AdminReportTitle { get; init; }
     public required string AdminReportHow { get; init; }
@@ -1047,7 +1049,7 @@ public static class Texts
         ChangedOn = d => E($"changed {d:d MMM yyyy}"),
         FindingCleanupTitle = size => E($"About {size} could be cleaned safely"),
         FindingCleanupDetail = "Caches and temporary files that rebuild by themselves. Tick them on Clean up and review the list before anything goes.",
-        CleanupReportHeading = "What could be cleaned (sizes only; nothing was removed)",
+        CleanupReportHeading = "What could be cleaned when Cetox last looked (sizes only; what was cleaned is in the action log)",
         ShowFiles = "Show files",
         FilesOfBatch = line => E($"Files of {line}"),
         AdminLogNotClosed = "the closing line of the action log could not be written",
@@ -1181,6 +1183,7 @@ public static class Texts
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
         ActAdmin = size => E($"Delete {size} for good (Windows will ask)"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
+        AdminWaitingSwitch = "Waiting for Windows' prompt, then switching. Nothing is deleted, and Cetox never sees a password.",
         AdminReportIntro = "If nobody can give an administrator's name and password, copy this report and send it to your IT department.",
         AdminReportTitle = "Cleaning that needs an administrator (from Cetox):",
         AdminReportHow = "An administrator can remove these with Windows' own Disk Cleanup (\"Clean up system files\") or with Cetox on an administrator account.",
