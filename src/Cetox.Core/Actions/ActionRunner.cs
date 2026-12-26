@@ -54,7 +54,8 @@ public interface IFileActions
 
 /// <summary>
 /// Runs a confirmed batch (0.5 plan, section 3). For each listed file, in order: Stop pressed → left alone; the safety
-/// guard; the "still the same file" check; the chosen way, with two short retries when the file is in use (L-03).
+/// guard; the "still the same file" check; the chosen way. Files in use are tried again together after the last file,
+/// twice with one short wait each (L-03): a program with 1,000 open files costs one wait, not 1,000.
 /// Before the first file the log line with the whole list is written; if it cannot be written, nothing is touched
 /// (L-04). Every file ends with exactly one outcome, and the closing log line records them all.
 /// </summary>
@@ -88,25 +89,37 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         string? broken = null;
         foreach (var f in plan.Files)
         {
-            if (broken is not null)
+            results.Add(broken is null ? Try(f) : new(f.Path, f.Size, Outcome.Stopped, broken));
+            if (broken is null) progress?.Report(results.Count);
+        }
+        for (var round = 0; round < InUseRetries && broken is null && !stop.IsCancellationRequested; round++)
+        {
+            var open = Enumerable.Range(0, results.Count).Where(i => results[i].Outcome == Outcome.SkippedInUse).ToList();
+            if (open.Count == 0) break;
+            _sleep(RetryMilliseconds);
+            foreach (var i in open)
             {
-                results.Add(new(f.Path, f.Size, Outcome.Stopped, broken));
-                continue;
+                if (broken is not null || stop.IsCancellationRequested) break; // these stay "in use"
+                results[i] = Try(plan.Files[i]);
             }
+        }
+
+        FileResult Try(PlannedFile f)
+        {
             try
             {
-                results.Add(One(plan, f, stop, ref full));
+                return One(plan, f, stop, ref full);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Diagnostics.Diag.Problem("batch", $"{plan.Id}: unexpected error at {Diagnostics.Diag.P(f.Path)}", ex);
                 // Something Cetox did not expect: this file is reported, and the rest of the batch is left alone, so an
                 // unknown fault can never run on through the list (never fail silently).
-                results.Add(new(f.Path, f.Size, Outcome.Failed, ex.Message));
                 broken = "Cetox stopped the batch after an unexpected error";
+                return new(f.Path, f.Size, Outcome.Failed, ex.Message);
             }
-            progress?.Report(results.Count);
         }
+
         var folders = new List<FileResult>();
         if (broken is null)
         {
@@ -163,37 +176,31 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             if (equal is null) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays could not be read to compare it");
             if (equal == false) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays no longer holds the same as this one");
         }
-        for (var attempt = 0; ; attempt++)
+        ActResult r;
+        try
         {
-            ActResult r;
-            try
+            if (!files.Unchanged(f)) return new(f.Path, f.Size, files.Gone(f) ? Outcome.SkippedGone : Outcome.SkippedChanged);
+            r = plan.Way switch
             {
-                if (!files.Unchanged(f)) return new(f.Path, f.Size, files.Gone(f) ? Outcome.SkippedGone : Outcome.SkippedChanged);
-                r = plan.Way switch
-                {
-                    RemoveWay.Permanent => files.Delete(f),
-                    RemoveWay.RecycleBin => files.Recycle(f),
-                    _ => files.Hold(f, plan.Id, plan.HoldingDrive!),
-                };
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-            {
-                r = new ActResult(ActKind.Failed, ex.Message); // never fail silently: the reason goes on the result card
-            }
-            switch (r.Kind)
-            {
-                case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt, r.Sha256);
-                // Gone without a reason: not found any more (already gone); with one: changed since the review.
-                case ActKind.Gone: return new(f.Path, f.Size, r.Reason is null ? Outcome.SkippedGone : Outcome.SkippedChanged, r.Reason);
-                case ActKind.DiskFull:
-                    full = true;
-                    return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");
-                case ActKind.Failed: return new(f.Path, f.Size, Outcome.Failed, r.Reason);
-                case ActKind.InUse when attempt < InUseRetries:
-                    _sleep(RetryMilliseconds);
-                    continue;
-                default: return new(f.Path, f.Size, Outcome.SkippedInUse, r.Reason);
-            }
+                RemoveWay.Permanent => files.Delete(f),
+                RemoveWay.RecycleBin => files.Recycle(f),
+                _ => files.Hold(f, plan.Id, plan.HoldingDrive!),
+            };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            r = new ActResult(ActKind.Failed, ex.Message); // never fail silently: the reason goes on the result card
+        }
+        switch (r.Kind)
+        {
+            case ActKind.Done: return new(f.Path, f.Size, Outcome.Done, null, r.HeldAt, r.Sha256);
+            // Gone without a reason: not found any more (already gone); with one: changed since the review.
+            case ActKind.Gone: return new(f.Path, f.Size, r.Reason is null ? Outcome.SkippedGone : Outcome.SkippedChanged, r.Reason);
+            case ActKind.DiskFull:
+                full = true;
+                return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");
+            case ActKind.Failed: return new(f.Path, f.Size, Outcome.Failed, r.Reason);
+            default: return new(f.Path, f.Size, Outcome.SkippedInUse, r.Reason);
         }
     }
 }

@@ -176,7 +176,7 @@ yet checked line by line, checked when it is fixed; *no longer* = an earlier ver
 
 | Topic | IDs | Holds? | Fix | Test |
 | --- | --- | --- | --- | --- |
-| locked wait | O P-01 | yes (200 ms × 2 per locked file) | One pass, then all locked files retried together once | U: 1,000 locked files under a time limit |
+| **Done on `v0.14`:** locked wait | O P-01 | yes (200 ms × 2 per locked file) | One pass, then all locked files retried together once | U: 1,000 locked files under a time limit |
 | buffer | O P-05 | likely | One buffer per search | P |
 | look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
 | UI-thread reads | O P-04, F R-13 S-05 | yes (`HoldingDays`, `WarnPercent` load the file per call) | Settings cached; startup list read off the window's thread | U/S |

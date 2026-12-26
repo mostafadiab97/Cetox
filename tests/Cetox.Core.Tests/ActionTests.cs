@@ -481,7 +481,17 @@ public sealed class RunnerTests
         var result = runner.Run(plan);
         Assert.Equal(Outcome.SkippedInUse, result.Files[0].Outcome);
         Assert.Equal(Outcome.Done, result.Files[1].Outcome); // free on the second try
-        Assert.Equal([200, 200, 200], sleeps.ToArray());
+        Assert.Equal([200, 200], sleeps.ToArray()); // one wait for all of them, twice
+    }
+
+    [Fact]
+    public void A_thousand_files_in_use_cost_two_short_waits_not_two_thousand()
+    {
+        var (runner, files, _, sleeps) = Make();
+        var plan = Plan(1000, RemoveWay.Permanent);
+        foreach (var f in plan.Files) files.Answers[f.Path] = new([new(ActKind.InUse), new(ActKind.InUse), new(ActKind.InUse)]);
+        Assert.Equal(1000, runner.Run(plan).Count(Outcome.SkippedInUse));
+        Assert.Equal(400, sleeps.Sum());
     }
 
     [Fact]
