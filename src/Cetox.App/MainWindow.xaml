@@ -32,6 +32,19 @@
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CrashText" />
       </DockPanel>
     </Border>
+    <!-- Why Cetox opened at sign-in (Q61 A), with "Remind me in 7 days". -->
+    <Border x:Name="SignInBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed"
+            AutomationProperties.AutomationId="SignInBanner">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="SignInClean" Style="{StaticResource PrimaryButton}" Click="OnSignInClean" AutomationProperties.AutomationId="SignInClean" />
+          <Button x:Name="SignInLater" Style="{StaticResource SecondaryButton}" Click="OnSignInLater" AutomationProperties.AutomationId="SignInLater" />
+          <Button x:Name="SignInClose" Style="{StaticResource SecondaryButton}" Margin="0" Click="OnSignInClose" AutomationProperties.AutomationId="SignInClose" />
+        </StackPanel>
+        <TextBlock x:Name="SignInText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="SignInText" />
+      </DockPanel>
+    </Border>
     <!-- The update message (inbox 46): one line with the version, What's new, Update and restart, Later. Buttons keep
          their normal size; the notes open in a small box with its own scroll bar, at most about 8 lines high. -->
     <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,8" Visibility="Collapsed"

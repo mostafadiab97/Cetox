@@ -3,8 +3,11 @@
 An honest Windows PC health tool: it finds what makes a PC heavy or broken, explains it in plain words, and fixes
 only what you approve, after you have seen the list.
 
-- **Download:** the newest version is on the [Releases page](../../releases/latest) (`Cetox-win-Setup.exe`). Windows
-  may warn that the program is not signed: More info → Run anyway.
+- **Download:** the newest version is on the [Releases page](../../releases/latest) (`Cetox-win-Setup.exe`).
+- **What Windows will show:** Cetox is not signed (a signing certificate costs money every year), so Windows does not
+  know who made it. SmartScreen shows "Windows protected your PC": **More info** → **Run anyway**. Where Smart App
+  Control is on, or a company allows only approved programs, Windows blocks Cetox and there is no such button; please
+  do not switch that protection off for Cetox. Download it only from the Releases page.
 - **What it does and what it never does:** the project website (linked in the About box of this page) and
   `docs/SECURITY.md`.
 

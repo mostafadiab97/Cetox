@@ -94,7 +94,11 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   - *One window at a time* (`ActionLock`): a file opened without sharing in `%LOCALAPPDATA%\Cetox`; batches,
     restores, removals and recovery take it. The window does not close while Cetox works on files.
   - *Log* (`ActionLogFile`): `%LOCALAPPDATA%\Cetox\actions.log`, JSON lines, flushed per line, 20 MB then one old
-    file kept; full paths on this PC only, never in the report (Q37 A).
+    file kept; full paths on this PC only, never in the report (Q37 A). A second copy in `%LOCALAPPDATA%\Cetox
+    history` gets every line too, because uninstalling and Setup over an existing Cetox empty the first folder;
+    `KeepHistory` brings the lines back at start, before recovery. The copy never decides whether an action may run.
+  - *Review words* (`Core/Actions/ReviewWords.cs`, D-068): the holding area's line and the warning card. What changes
+    the user's choice gets the card (`WarnCardStyle`); explanations stay ordinary text.
   - *Pre-selection* (`WayChooser`, D-040/D-044): holding area if a drive has room for the batch plus 1 GB; else the
     Recycle Bin with the reason; else nothing. Never "delete permanently"; "remember my choice" never remembers it.
 - **Colour mode** (`Core/Look/ThemeRule.cs`, `App.RefreshTheme`, `ThemeSwitch`): high contrast, then `--theme`, then

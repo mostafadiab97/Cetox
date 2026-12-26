@@ -277,9 +277,9 @@ public sealed record TextSet
     public required string CheckSecureBoot { get; init; }
     public required string SecureBootOn { get; init; }
     public required string SecureBootOff { get; init; }
-    public required string CheckBitLocker { get; init; }
-    public required string BitLockerOn { get; init; }
-    public required string BitLockerOff { get; init; }
+    public required Func<string, string> CheckBitLocker { get; init; }
+    public required Func<string, string> BitLockerOn { get; init; }
+    public required Func<string, string> BitLockerOff { get; init; }
     public required string CheckAntivirus { get; init; }
     public required Func<string, string> AntivirusOn { get; init; }
     public required string AntivirusOff { get; init; }
@@ -359,6 +359,10 @@ public sealed record TextSet
     public required string AdminLogNotClosed { get; init; }
     public required Func<string, string> WhyEncryptedSource { get; init; }
     public required Func<string, string> HoldingNotEncrypted { get; init; }
+    /// <summary>D-068 (Q63 A): the same for temporary files and caches; the holding area stays selected.</summary>
+    public required Func<string, string> HoldingTempNotEncrypted { get; init; }
+    /// <summary>The holding area's line while nothing is ticked (inbox 77).</summary>
+    public required Func<string, int, string> WayHoldingEmpty { get; init; }
     public required string HideFiles { get; init; }
     public required string RestoreSelected { get; init; }
     public required Func<string, string> ChooseHeldFile { get; init; }
@@ -538,6 +542,10 @@ public sealed record TextSet
     public required Func<int, string> WarnLevelChoice { get; init; }
     public required string CheckAtSignIn { get; init; }
     public required string CheckAtSignInNote { get; init; }
+    /// <summary>Q61 A: why Cetox opened at sign-in, and "Remind me in 7 days".</summary>
+    public required Func<string, string, string, string> SignInOpened { get; init; }
+    public required string RemindLater { get; init; }
+    public required Func<DateTimeOffset, string> RemindLaterDone { get; init; }
     public required string WatchStartupName { get; init; }
     public required string IfRemoved { get; init; }
     public required string NetworkIntro { get; init; }
@@ -882,9 +890,9 @@ public static class Texts
         CheckSecureBoot = "Secure Boot",
         SecureBootOn = "On: only signed start-up software can run.",
         SecureBootOff = "Off: the PC starts any start-up software. Usually turned on in the firmware settings; ask IT.",
-        CheckBitLocker = "Drive encryption (BitLocker) on C:",
-        BitLockerOn = "On: if the PC is lost, the data on C: cannot be read.",
-        BitLockerOff = "Off: anyone holding the drive can read C:. Many companies require it on laptops.",
+        CheckBitLocker = drive => E($"Drive encryption (BitLocker) on {drive}"),
+        BitLockerOn = drive => E($"On: if the PC is lost, the data on {drive} cannot be read."),
+        BitLockerOff = drive => E($"Off: anyone holding the drive can read {drive}. Many companies require it on laptops."),
         CheckAntivirus = "Antivirus",
         AntivirusOn = names => E($"On: {names}."),
         AntivirusOff = "No antivirus is on. Windows Security can be turned back on in Settings.",
@@ -1059,7 +1067,9 @@ public static class Texts
         FilesOfBatch = line => E($"Files of {line}"),
         AdminLogNotClosed = "the closing line of the action log could not be written",
         WhyEncryptedSource = drive => E($"Some of your files are on an encrypted drive, and drive {drive} is not encrypted: held there, they would lie unencrypted. So the Recycle Bin, on their own drive, is chosen. You can still choose the holding area."),
-        HoldingNotEncrypted = drive => E($"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held."),
+        HoldingTempNotEncrypted = drive => E($"Drive {drive} is not encrypted: these temporary files come from an encrypted drive and would lie there unencrypted while held. They can hold traces of your work. To avoid that, choose the Recycle Bin or Delete permanently."),
+        WayHoldingEmpty = (drive, days) => E($"Holding area on drive {drive} — you can restore everything for {days} days."),
+        HoldingNotEncrypted = drive => E($"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held. The Recycle Bin keeps them on their own drive."),
         HideFiles = "Hide files",
         RestoreSelected = "Restore selected",
         ChooseHeldFile = path => E($"Choose {path}"),
@@ -1299,7 +1309,10 @@ public static class Texts
         WarnLevelLabel = "Warn me when a drive has less free space than",
         WarnLevelChoice = p => E($"{p}%"),
         CheckAtSignIn = "Check free space when I sign in",
-        CheckAtSignInNote = "Cetox then starts briefly at sign-in, notes the free space and opens only when a drive is below your level. It appears in your startup apps, and unticking removes it.",
+        SignInOpened = (drive, free, total) => E($"Cetox opened because {drive} has only {free} free of {total}."),
+        RemindLater = "Remind me in 7 days",
+        RemindLaterDone = until => E($"Cetox will not open at sign-in before {until:d MMMM yyyy}. The check itself stays on; you can turn it off on About."),
+        CheckAtSignInNote = "Cetox then starts briefly at sign-in, notes the free space and opens only when the Windows drive is below your level and has less than 30 GB free, or less than 5 GB at any size. It appears in your startup apps, and unticking removes it.",
         WatchStartupName = "Cetox PC space check",
         IfRemoved = "If removed: ",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",

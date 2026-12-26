@@ -133,6 +133,15 @@ public partial class AboutPage : UserControl
             return;
         }
         WarningsResult.Text = "";
+        if (on) // turned on again: an earlier "Remind me in 7 days" no longer keeps it quiet
+        {
+            var settings = App.State.Settings.Load();
+            if (settings.SignInQuietUntil is not null)
+            {
+                settings.SignInQuietUntil = null;
+                if (!App.State.Settings.Save(settings)) WarningsResult.Text = Texts.Current.SettingsNotSaved;
+            }
+        }
         App.State.Startup = null; // the startup list shows the new entry next time
     }
 

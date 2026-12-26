@@ -495,7 +495,7 @@ public partial class CleanupPage : UserControl
         var open = places.SelectMany(p => AppsOf.TryGetValue(p.Id, out var apps) ? apps : Array.Empty<(string Process, string Shown)>())
             .Where(a => Running(a.Process)).Select(a => a.Shown).Distinct().ToList();
         AppsOpen.Text = open.Count == 0 ? "" : Texts.Current.AppOpenNote(string.Join(", ", open));
-        AppsOpen.Visibility = open.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        AppsCard.Visibility = open.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowReview(state: "review");
     }
 
@@ -577,7 +577,7 @@ public partial class CleanupPage : UserControl
         _safe = [];
         _planned = [];
         DriveRow.Visibility = Visibility.Collapsed; // nothing of a previous normal review stays on screen (review 0.9, 12)
-        AppsOpen.Visibility = Visibility.Collapsed;
+        AppsCard.Visibility = WarnCard.Visibility = Visibility.Collapsed;
         LeftoversNote.Visibility = Visibility.Collapsed;
         ReviewHeading.Text = t.ReviewHeading;
         ReviewList.ItemsSource = null;
@@ -818,6 +818,17 @@ public partial class CleanupPage : UserControl
 
     /// <summary>The floating bar (inbox 48): the list's bottom margin is the bar's height, so the last card can be
     /// scrolled fully above it; without the bar, the page's normal margin.</summary>
+    /// <summary>Inbox 70: the cards are centred in what the scroll bar leaves; the floating bar gets the same room, so
+    /// both edges line up at any window width, with and without a scroll bar.</summary>
+    private void OnMainScroll(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource != MainView) return; // not a list inside a card
+        var pad = (Thickness)FindResource("PagePadding");
+        var m = SelectionBar.Margin;
+        var right = pad.Right + Math.Max(0, MainView.ActualWidth - MainView.ViewportWidth);
+        if (Math.Abs(m.Right - right) > 0.1 || Math.Abs(m.Left - pad.Left) > 0.1) SelectionBar.Margin = new Thickness(pad.Left, m.Top, right, m.Bottom);
+    }
+
     private void OnSelectionBarSize(object sender, SizeChangedEventArgs e) => FitUnderBar();
 
     private void OnSelectionBarShown(object sender, DependencyPropertyChangedEventArgs e) => FitUnderBar();
@@ -855,7 +866,7 @@ public partial class CleanupPage : UserControl
         // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
         _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);
         ReviewSummary.Text = (_planned.Count == 0 ? t.ReviewTickSome : t.ReviewSummary(_planned.Count, SizeFormat.Bytes(_planned.Sum(f => f.Size)), places))
-            + (_choices.Count > 0 ? " " + t.YourFilesNote : "") + (_keptCopyTicked ? " " + t.KeptCopyTicked : "");
+            + (_choices.Count > 0 ? " " + t.YourFilesNote : "");
         var leftovers = _leftovers = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
         if (!_adminReview) WayPermanent.IsEnabled = !leftovers; // leftovers: holding area or Recycle Bin only (Q46 A)
         if (!_adminReview && leftovers && WayPermanent.IsChecked == true)
@@ -896,9 +907,7 @@ public partial class CleanupPage : UserControl
         {
             PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
             PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(_planned.Sum(f => f.Size))),
-            PreselectWhy.NothingFits => t.WhyNothingFits,
-            PreselectWhy.EncryptedSource => t.WhyEncryptedSource(judged.Preselect.HoldingDrive ?? ""),
-            _ => "",
+            _ => "", // "nothing fits" and encryption are in the warning card (D-068)
         };
         WhyText.Visibility = WhyText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!_userChoseWay)
@@ -961,12 +970,18 @@ public partial class CleanupPage : UserControl
     private void UpdateHoldingText()
     {
         var t = Texts.Current;
-        // The drives that really get space: those of the planned files, but not the holding drive itself (review D-14).
-        var freed = HoldDrive is { } h ? string.Join(", ", _planned.Select(f => f.Path[..2].ToUpperInvariant()).Distinct()
-            .Where(x => !string.Equals(x, h.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)) : "";
-        WayHoldingText.Text = HoldDrive is { } d ? t.WayHolding(d, freed, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays)
-            + (WayChooser.LeavesEncryption(_drives, _planned, d) ? " " + t.HoldingNotEncrypted(d) : "") : t.WayHoldingNone; // D-060
+        WayHoldingText.Text = HoldDrive is { } d
+            ? ReviewWords.Holding(t, d, _planned, _leftovers ? Math.Max(30, App.State.HoldingDays) : App.State.HoldingDays) : t.WayHoldingNone;
         UpdateAct();
+    }
+
+    /// <summary>D-068: a message that changes what the user should do stands in its own card above the ways, with an icon
+    /// and the "worth a look" colours; it follows the ticks, the way and the holding drive.</summary>
+    private void UpdateWarning()
+    {
+        var text = _adminReview ? "" : ReviewWords.Warning(Texts.Current, _drives, _planned, ChosenWay, HoldDrive, _preselect?.Why, _keptCopyTicked);
+        if (WarnText.Text != text) WarnText.Text = text;
+        WarnCard.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private RemoveWay? ChosenWay =>
@@ -975,6 +990,7 @@ public partial class CleanupPage : UserControl
 
     private void UpdateAct()
     {
+        UpdateWarning();
         var t = Texts.Current;
         var size = SizeFormat.Bytes(_planned.Sum(f => f.Size));
         if (_planned.Count == 0 || _keptCopyTicked)
@@ -1018,7 +1034,7 @@ public partial class CleanupPage : UserControl
         // Review U-08: on the result the list is only as tall as its rows (none: no box at all); elsewhere it fills.
         var result = state == "result";
         ListRow.Height = result ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
-        ListRow.MinHeight = result ? 0 : 120;
+        ListRow.MinHeight = result ? 0 : 80; // lower than before: the warning card must not push the buttons out of view
         ReviewList.MaxHeight = result ? 360 : double.PositiveInfinity;
         ReviewList.Visibility = result && ReviewList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;

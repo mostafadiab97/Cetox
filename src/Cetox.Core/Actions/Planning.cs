@@ -57,6 +57,8 @@ public enum PreselectWhy
 
 public sealed record Preselection(RemoveWay? Way, string? HoldingDrive, PreselectWhy Why);
 
+public enum EncryptionNotice { None, TemporaryFiles, YourFiles }
+
 /// <summary>A drive's Recycle Bin: its size and what is in it already (read once per review).</summary>
 public sealed record BinRoom(long Capacity, long Used)
 {
@@ -119,6 +121,16 @@ public static class WayChooser
         if (Encrypted(holdingDrive) != false) return false;
         return files.Where(f => f.UserChose && f.Path.Length >= 2).Select(f => f.Path[..2]).Distinct(StringComparer.OrdinalIgnoreCase)
             .Any(source => Encrypted(source) == true);
+    }
+
+    /// <summary>D-068 (Q63 A): what an unencrypted holding drive means for this batch: the user's own files (the Recycle
+    /// Bin is pre-selected, D-060), only temporary files and caches (the holding area stays selected), or nothing.</summary>
+    public static EncryptionNotice Encryption(IEnumerable<DriveSpace> drives, IEnumerable<PlannedFile> files, string holdingDrive)
+    {
+        var list = files.ToList();
+        var all = drives.ToList();
+        if (LeavesEncryption(all, list, holdingDrive)) return EncryptionNotice.YourFiles;
+        return LeavesEncryption(all, list.Select(f => f with { UserChose = true }), holdingDrive) ? EncryptionNotice.TemporaryFiles : EncryptionNotice.None;
     }
 
     private static IEnumerable<DriveSpace> Candidates(IEnumerable<DriveSpace> drives, string windowsDrive) =>

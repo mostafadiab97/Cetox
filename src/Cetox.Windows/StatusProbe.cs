@@ -42,7 +42,7 @@ public static class StatusProbe
     // ---------- Security ----------
 
     public static SecurityFacts ReadSecurity() =>
-        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall());
+        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall(), Encryption.OtherDrives());
 
     private static bool? TpmPresent(out string? version)
     {

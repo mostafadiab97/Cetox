@@ -144,6 +144,13 @@
     <Setter Property="CornerRadius" Value="{StaticResource CardRadius}" />
     <Setter Property="Padding" Value="{StaticResource CardPadding}" />
   </Style>
+  <!-- A small card that must be noticed (D-068): the "worth a look" colours with an edge, always with IconWarning. -->
+  <Style x:Key="WarnCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
+    <Setter Property="Background" Value="{DynamicResource AttentionSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Attention}" />
+    <Setter Property="Padding" Value="14,10" />
+    <Setter Property="Margin" Value="0,0,0,12" />
+  </Style>
   <Style x:Key="TileStyle" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource CardFace}" />
     <Setter Property="BorderBrush" Value="{DynamicResource CardLine}" />

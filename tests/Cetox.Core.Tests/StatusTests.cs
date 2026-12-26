@@ -76,6 +76,17 @@ public sealed class StatusTests
         Assert.Contains("Camera", checks[2].Detail, StringComparison.Ordinal);
     }
 
+    /// <summary>Inbox 72: every fixed drive's encryption is shown, each with its own state.</summary>
+    [Fact]
+    public void Every_fixed_drive_shows_its_encryption()
+    {
+        var facts = new SecurityFacts(true, "2.0", true, OnOff.On, [], true, [new DriveEncryption("D:", OnOff.Off), new DriveEncryption("E:", OnOff.Unknown)]);
+        var lines = StatusEvaluator.Security(T, facts).Where(c => c.Title.Contains("BitLocker", StringComparison.Ordinal)).ToList();
+        Assert.Equal([CheckState.Fine, CheckState.Attention, CheckState.Unknown], lines.Select(l => l.State));
+        Assert.EndsWith("D:", lines[1].Title, StringComparison.Ordinal);
+        Assert.Contains("can read D:", lines[1].Summary, StringComparison.Ordinal);
+    }
+
     /// <summary>Review R-02 (inbox 64): a reading that failed is "not known", never "Fine" or "none recorded".</summary>
     [Fact]
     public void Failed_device_and_event_readings_are_not_known_instead_of_fine()

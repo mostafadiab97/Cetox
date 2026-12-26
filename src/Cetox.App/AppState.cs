@@ -37,6 +37,9 @@ public sealed class AppState
     /// <summary>Operations on files running now (a batch, a restore, a removal): the window does not close meanwhile.</summary>
     public int Busy { get; set; }
 
+    /// <summary>The drive that made the sign-in check open this window (Q61 A); null when the user opened Cetox.</summary>
+    public DriveFacts? SignInDrive { get; set; }
+
     /// <summary>Raised after a batch, a restore or a removal, so the Overview and the Clean up page redraw.</summary>
     public event Action? HoldingChanged;
     public void NotifyHolding() => HoldingChanged?.Invoke();

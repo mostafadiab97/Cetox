@@ -21,7 +21,10 @@ public sealed record AntivirusFacts(string Name, bool? Enabled, bool? UpToDate);
 
 public sealed record SecurityFacts(
     bool? TpmPresent, string? TpmVersion, bool? SecureBoot, OnOff BitLockerSystemDrive,
-    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn);
+    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null);
+
+/// <summary>BitLocker on one of the other fixed drives (inbox 72: every fixed drive is shown, not only C:).</summary>
+public sealed record DriveEncryption(string Drive, OnOff State);
 
 public sealed record UpdateFacts(DateTimeOffset? LastInstalled, bool? RestartPending, TimeSpan Uptime);
 
@@ -65,12 +68,13 @@ public static class StatusEvaluator
             false => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Attention, t.SecureBootOff),
             null => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Unknown, t.CouldNotRead),
         };
-        yield return s.BitLockerSystemDrive switch
-        {
-            OnOff.On => new(CheckArea.Security, t.CheckBitLocker, CheckState.Fine, t.BitLockerOn),
-            OnOff.Off => new(CheckArea.Security, t.CheckBitLocker, CheckState.Attention, t.BitLockerOff),
-            _ => new(CheckArea.Security, t.CheckBitLocker, CheckState.Unknown, t.CouldNotRead),
-        };
+        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption("C:", s.BitLockerSystemDrive)))
+            yield return d.State switch
+            {
+                OnOff.On => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Fine, t.BitLockerOn(d.Drive)),
+                OnOff.Off => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Attention, t.BitLockerOff(d.Drive)),
+                _ => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Unknown, t.CouldNotRead),
+            };
         var active = s.Antivirus.Where(a => a.Enabled == true).ToList();
         if (s.Antivirus.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);

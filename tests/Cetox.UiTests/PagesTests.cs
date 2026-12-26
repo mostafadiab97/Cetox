@@ -718,6 +718,17 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             var main = Find(window, "CleanupMain");
             var scroll = main.Patterns.Scroll.Pattern;
             Tick(window, "Tick-user-temp");
+            BarLinesUp(window, "default width");
+            var size = window.BoundingRectangle;
+            window.Patterns.Transform.Pattern.Resize(840, size.Height);
+            Thread.Sleep(500);
+            BarLinesUp(window, "narrow window");
+            window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            Thread.Sleep(500);
+            BarLinesUp(window, "whole screen");
+            window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Normal);
+            window.Patterns.Transform.Pattern.Resize(size.Width, size.Height);
+            Thread.Sleep(500);
             scroll.SetScrollPercent(-1, 100); // to the end of the list
             WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
             var before = scroll.VerticalScrollPercent.Value;
@@ -753,6 +764,115 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         {
             try { _app?.Close(); } catch (InvalidOperationException) { }
             RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Inbox 70: the floating bar and the cards share both edges. The first thing in a card (a tick box) and in
+    /// the bar (its text) stand the same distance from the edge, and so do the last (a size and the Review button).</summary>
+    private static void BarLinesUp(Window window, string when)
+    {
+        var tick = Find(window, "Tick-user-temp").BoundingRectangle;
+        var sizes = Find(window, "CleanupGroups").FindAllDescendants(cf => cf.ByControlType(ControlType.Text))
+            .Where(e => System.Text.RegularExpressions.Regex.IsMatch(e.Name ?? "", @"^[\d.,]+ (B|KB|MB|GB)$")).Select(e => e.BoundingRectangle).Where(r => r.Width > 0).ToList();
+        Assert.NotEmpty(sizes);
+        var text = Find(window, "TickedText").BoundingRectangle;
+        var review = Find(window, "CleanupReview").BoundingRectangle;
+        var right = sizes.Max(r => r.Right);
+        Assert.True(Math.Abs(tick.Left - text.Left) <= 2, $"{when}: left edges {tick.Left} (card) and {text.Left} (bar)");
+        Assert.True(Math.Abs(right - review.Right) <= 2, $"{when}: right edges {right} (card) and {review.Right} (bar)");
+    }
+
+    /// <summary>D-068 (Q63 A): temporary files from an encrypted drive bound for an unencrypted one: the warning stands in
+    /// its own card, the holding area stays selected, and the card goes away with another way. The runner's drives have
+    /// no BitLocker, so their state is pretended (test switch); nothing is removed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    [InlineData("contrast")]
+    public void The_encryption_warning_has_its_own_card(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        Directory.CreateDirectory(temp);
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = Path.Join(temp, "old.tmp");
+        File.WriteAllBytes(old, new byte[200_000]);
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            var source = Path.GetPathRoot(sandbox)!.TrimEnd('\\');
+            start.Environment["CETOX_TEST_ENCRYPTED"] = string.Join(';', DriveInfo.GetDrives().Select(d => d.Name.TrimEnd('\\'))
+                .Select(d => d + "=" + (d.Equals(source, StringComparison.OrdinalIgnoreCase) ? "on" : "off")));
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-user-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 60);
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-18-Warning.png"));
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked, "the holding area stays selected for temporary files");
+            var warning = Find(window, "ReviewWarning");
+            Assert.Contains("is not encrypted: these temporary files", TextOf(warning), StringComparison.Ordinal);
+            Assert.True(warning.BoundingRectangle.Bottom < Find(window, "WayHolding").BoundingRectangle.Top, "the card stands above the ways");
+            var problems = Scan(_app.ProcessId, $"warning card {theme}").ToList();
+            window.Patterns.Transform.Pattern.Resize(820, 560); // the smallest window: the buttons stay in view
+            Thread.Sleep(500);
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-19-Warning-small.png"));
+            var act = Find(window, "CleanupAct").BoundingRectangle;
+            Assert.True(act.Height > 0 && act.Bottom <= window.BoundingRectangle.Bottom, $"the action button ends at {act.Bottom}, the window at {window.BoundingRectangle.Bottom}");
+            Find(window, "WayPermanent").AsRadioButton().IsChecked = true;
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("ReviewWarning")) is null or { IsOffscreen: true }, 5);
+            Assert.True(File.Exists(old), "only looked at");
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Q61 A (D-066): opened by the sign-in check, Cetox says why and offers "Remind me in 7 days".</summary>
+    [Fact]
+    public void The_sign_in_notice_says_why_and_can_wait_7_days()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--test-sign-in" }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Assert.Equal("Cetox opened because C: has only 12.0 GB free of 237.0 GB.", TextOf(Find(window, "SignInText")));
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-20-SignIn.png"));
+            var problems = Scan(_app.ProcessId, "sign-in notice").ToList();
+            Find(window, "SignInLater").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "SignInText")).StartsWith("Cetox will not open at sign-in before ", StringComparison.Ordinal), 5);
+            Find(window, "SignInClose").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("SignInText")) is null or { IsOffscreen: true }, 5);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
         }
     }
 

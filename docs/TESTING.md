@@ -278,5 +278,7 @@ Safe cleaning (7 steps)
   log (7 days), the crash log, the space history and the holding lists.
 - Held files are in `<drive>:\Cetox Holding\<account>\<batch>` on the drive you chose, with a copy of their list
   beside them. Uninstalling Cetox leaves them there; a reinstalled Cetox finds them again (D-061).
-- Remove Cetox with Settings → Apps → Installed apps → Cetox PC → Uninstall. The logs and history in its folder go
-  with it; settings and held files stay.
+- Remove Cetox with Settings → Apps → Installed apps → Cetox PC → Uninstall. The diagnostic log, the
+  crash log and the space history go with it. Settings, held files and a copy of the action log
+  (`%LOCALAPPDATA%\Cetox history`) stay, so a reinstalled Cetox still shows what it did; delete that folder to remove
+  it too.

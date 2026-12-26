@@ -118,6 +118,41 @@ public partial class MainWindow : Window
         await Cleanup.LookAsync();
     }
 
+    /// <summary>Q61 A: opened by the sign-in check, Cetox says why and offers to keep quiet for 7 days.</summary>
+    private void ShowSignInNotice()
+    {
+        if (App.State.SignInDrive is not { FreeBytes: { } free, TotalBytes: { } total } drive) return;
+        var t = Texts.Current;
+        SignInText.Text = t.SignInOpened(drive.Name, SizeFormat.Bytes(free), SizeFormat.Bytes(total));
+        SignInClean.Content = t.SeeWhatCanBeCleaned;
+        SignInLater.Content = t.RemindLater;
+        SignInClose.Content = t.HelpClose;
+        SignInBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OnSignInClean(object sender, RoutedEventArgs e)
+    {
+        SignInBanner.Visibility = Visibility.Collapsed;
+        OpenCleanupAndLook();
+    }
+
+    private void OnSignInLater(object sender, RoutedEventArgs e)
+    {
+        var until = DateTimeOffset.Now.AddDays(Cetox.Core.Watch.SpaceWarning.QuietDays);
+        var settings = App.State.Settings.Load();
+        settings.SignInQuietUntil = until;
+        if (!App.State.Settings.Save(settings))
+        {
+            SignInText.Text = Texts.Current.SettingsNotSaved; // never fail silently
+            return;
+        }
+        SignInText.Text = Texts.Current.RemindLaterDone(until);
+        SignInClose.Focus();
+        SignInLater.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnSignInClose(object sender, RoutedEventArgs e) => SignInBanner.Visibility = Visibility.Collapsed;
+
     private void OnCrashDismiss(object sender, RoutedEventArgs e) => CrashBanner.Visibility = Visibility.Collapsed;
 
     /// <summary>Review F-09: the short help of the page in view (Texts.HelpFor, keyed by the tab's name).</summary>
@@ -172,6 +207,7 @@ public partial class MainWindow : Window
             return;
         }
         ShowUnseenCrash();
+        ShowSignInNotice();
         var settings = App.State.Settings.Load();
         if (Updater.Repository is null) return;
         if (settings.CheckForUpdatesAtStart is null)

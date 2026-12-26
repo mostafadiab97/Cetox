@@ -44,6 +44,7 @@ public static class Protection
             Environment.SpecialFolder.CommonApplicationData,
         }.Select(Environment.GetFolderPath));
         trees.Add(Path.Join(local, "Cetox"));   // the installed app and its holding of nothing else
+        trees.Add(Path.Join(local, ActionLogFile.HistoryFolderName)); // the log's second copy (inbox 71)
         trees.Add(Path.Join(roaming, "Cetox")); // settings and history
         trees.AddRange(DriveInfo.GetDrives().Select(d => Path.Join(d.Name, FileActions.HoldingFolderName)));
         var users = Path.GetDirectoryName(profile);
@@ -87,6 +88,9 @@ public static class Protection
                 list.Add(new DriveSpace(name, false, false, 0, false));
             }
         }
+        // Inbox 75: how Cetox read each drive's encryption, for "Copy diagnostic log" (letters and states only).
+        Cetox.Core.Diagnostics.Diag.Info("drives", "encryption: " + string.Join(", ", list.Where(d => d.Fixed && d.Ready)
+            .Select(d => $"{d.Name} {(d.Encrypted switch { true => "on", false => "off", _ => "not known" })}")));
         return list;
     }
 

@@ -44,6 +44,40 @@ public sealed class SafetyNotesTests
         Assert.Contains("not encrypted", Texts.English.HoldingNotEncrypted("D:"), StringComparison.Ordinal);
     }
 
+    /// <summary>D-068 (Q63 A): temporary files from an encrypted drive warn too, but the holding area stays selected.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void Temporary_files_warn_too_and_the_holding_area_stays(bool? c, bool? d, bool yours)
+    {
+        IReadOnlyList<DriveSpace> drives = [Drive("C:", c), Drive("D:", d)];
+        IReadOnlyList<PlannedFile> files = [File(@"C:\Users\Alex\AppData\Local\Temp\x.tmp", yours)];
+        var leaves = c == true && d == false;
+        var t = Texts.English;
+        Assert.Equal(!leaves ? EncryptionNotice.None : yours ? EncryptionNotice.YourFiles : EncryptionNotice.TemporaryFiles, WayChooser.Encryption(drives, files, "D:"));
+        var pick = WayChooser.Preselect(drives, "C:", 1000, recycleBinFits: true, files);
+        Assert.Equal(leaves && yours ? RemoveWay.RecycleBin : RemoveWay.HoldingArea, pick.Way);
+        var held = ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick.Why, false);
+        Assert.Equal(!leaves ? "" : yours ? t.HoldingNotEncrypted("D:") : t.HoldingTempNotEncrypted("D:"), held);
+        Assert.Equal(leaves && yours ? t.WhyEncryptedSource("D:") : "", ReviewWords.Warning(t, drives, files, RemoveWay.RecycleBin, "D:", pick.Why, false));
+        Assert.Equal("", ReviewWords.Warning(t, drives, files, RemoveWay.Permanent, "D:", pick.Why, false)); // nothing is held then
+        Assert.Equal("", ReviewWords.Warning(t, drives, [], RemoveWay.HoldingArea, "D:", pick.Why, false));
+        Assert.Equal(t.KeptCopyTicked, ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick.Why, true)); // it stops the action
+    }
+
+    /// <summary>Inbox 77: "frees no space" was said with nothing ticked.</summary>
+    [Fact]
+    public void The_holding_line_speaks_of_space_only_for_what_is_ticked()
+    {
+        var c = File(@"C:\Users\Alex\Videos\a.mp4", true);
+        var d = File(@"D:\Films\b.mp4", true);
+        string Line(params PlannedFile[] files) => ReviewWords.Holding(Texts.English, "D:", files, 7);
+        Assert.DoesNotContain("space", Line(), StringComparison.Ordinal);
+        Assert.Contains("7 days", Line(), StringComparison.Ordinal);
+        Assert.Contains("the space on C: comes free now", Line(c), StringComparison.Ordinal);
+        Assert.Contains("frees no space", Line(d), StringComparison.Ordinal);
+        Assert.Contains("the space on C: comes free now", Line(c, d), StringComparison.Ordinal);
+    }
+
     /// <summary>D-07: the closing line names each package's outcome, under the intention's batch.</summary>
     [Fact]
     public void Old_drivers_get_a_closing_line_with_each_outcome()
