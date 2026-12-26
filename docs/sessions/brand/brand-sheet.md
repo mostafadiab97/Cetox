@@ -85,13 +85,18 @@ yes. Like a good mechanic: it shows you the worn part, tells you the cost of wai
 - **Explain why in one sentence.** "Below 10 % free, Windows updates can fail and the PC can slow down."
 - **Admit limits.** "Could not check", "not listed yet", "the sizes cover only what was scanned".
 - **The user decides.** The recommended choice is pre-selected, never forced (P-001); permanent deletion is never
-  pre-selected (D-044).
+  pre-selected for the user's own files (D-044). For Windows' own files it's the only way, and the text says so.
 - **Short.** One idea per sentence; any technical term explained in a few words.
 - **Playful only in the brand line.** The tagline may wink; screens, results and warnings never do.
 
 **Licence wording (D-049):** say "source available" and "free to use"; the code is public under PolyForm Shield 1.0.0
 (read it, change it, but don't build a competing product with it). **Never "open source"**: that term means an
 OSI-approved licence, which Cetox doesn't have.
+
+**Promise only what exists (D-059):** "shows" and "removes" are different words. Say "removes" only for places with a
+tick box.
+
+**Signing (D-067):** say plainly that Cetox isn't signed and what Windows may do. Never advise switching a protection off.
 
 **Words we use:** worth a look, free (space), starts with Windows, could not check, holding area, Recycle Bin, review,
 remove, undo, with your approval.

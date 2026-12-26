@@ -36,34 +36,26 @@ people ask first" list; an accessibility check in light and dark at phone and de
 - Pictures of the result (updated 2026-12-21): `check/light-desktop.webp`, `check/dark-desktop.webp`, `check/light-phone.webp`,
   `check/dark-phone.webp`.
 
-## Up to date with 0.10.0 (2026-12-21, inbox 7–9)
+## Up to date with 0.13.0 (2026-12-26, inbox 11, 12, 13, 15)
 
-- **Pictures:** all eight from the real app on the invented Example PC (`docs/sessions/dev/previews/website/`, D-055),
-  as WebP, 1280 × 800, with the "Example PC" label. Overview, Clean up and Review in Light and Dark follow the
-  visitor's mode; About pictures are kept in `img/` for later use. No test-machine pictures are left.
-- **No version number anywhere** ("always the latest version"); sizes as "about 80 MB" and "about 75 MB".
-- **Licence (D-049):** "Is the code public?": source available on GitHub under PolyForm Shield 1.0.0, free to use,
-  read and change it but don't build a competing product. Never "open source". Footer links to `LICENSE.md`.
-- **0.9.0 and 0.10.0 features:** nine pages (Windows settings added), startup apps off/on with Undo, asking an app to
-  close (never by force), the four groups in Clean up (Safe, Check first, Your files, Needs IT) with your own files
-  chosen one by one, administrator cleaning behind Windows' own prompt (Cetox never sees the password), the holding
-  area kept as long as you choose, the selection bar, the PDF report, Light/Dark/System. "Never" and "Not yet" lists
-  rewritten (the old "never touches your documents" was no longer true since 0.9.0).
-- **`__REPO__`** left in the links (10 places) for the Project Lead to fill in.
-- Checked: axe-core light/dark, desktop/phone: 0 problems; no sideways scroll; every claim against the 0.9.0/0.10.0
-  release notes, decisions D-049 to D-056 and `Texts.cs` of `v0.10`; network wording unchanged (still only the
-  update check and the button-press internet check).
+**Publish only after 0.13.0 is out:** the page describes 0.13.0 (for example "Copy note for IT" without a password).
 
-## Pictures that would sell better if re-shot (inbox 8)
-
-1. **Clean up with a selection** (most useful): the three Safe places ticked, so the bar at the bottom shows the
-   total and an active **Review** button (the 0.10.0 selection bar). Today's picture shows nothing ticked and a
-   greyed Review, which reads as "nothing happens". Also give the Example PC a little in **Check first** (for example
-   an offline-music cache), so all four totals have a number instead of "0 bytes".
-2. **Startup apps** (new in 0.9.0, not pictured at all): a few apps, one turned off with the **Undo** button
-   visible. This is the feature people ask for most in a PC tool.
-3. Optional: the **PDF report** cover, for the Report card.
-If re-shot under the same names, the page needs no change; a startup picture needs one small addition (Brand).
+- **Pictures:** Overview, Clean up, Review, About replaced, Startup apps added, all in Light and Dark. Bars measured in
+  pixels, same in both modes: memory 56.5 % (should be 56.2), C: 95.0 % (94.9), D: 57.0 to 57.2 % (57.0). The other pictures
+  have no bars. The report cover isn't used: a mostly white page with a version number on it. The About pictures
+  are in `img/` but not on the page (they show a version number).
+- **Wording, by review finding:**
+  - F-01: "Check first" places, old downloads and the Recycle Bin are "shown", not "removed"; also under "Not yet".
+  - F-03: "Delete permanently" is never pre-selected *for your own files*; for Windows' own files and old drivers it's the only way.
+  - F-14: "red warnings" is gone from the "Never" list (the Problem state is red).
+  - Found while checking: leftovers in Program Files need an administrator signed in, a password isn't enough; only apps
+    with a window can be asked to close; a copied folder goes with one tick, so "you choose each file" is gone.
+- **Signing (D-067):** a note under the download buttons, linked from the top of the page and the questions: SmartScreen,
+  Smart App Control, company policy, why, and the SHA-256 check. Nobody is told to switch a protection off. Source for
+  "no exception for a single app": Microsoft's Smart App Control FAQ.
+- `__REPO__` is still in 10 places.
+- Checked: axe-core light/dark, desktop/phone: 0 problems; no sideways scroll; claims against `v0.13` (release notes,
+  `Texts.cs`, `CleanupWays.cs`, `CleanupCatalog.cs`, `AdminCatalog.cs`). If 0.13.0's last fixes change a text, check again.
 
 ## Owner's choices (2026-12-12), still valid
 

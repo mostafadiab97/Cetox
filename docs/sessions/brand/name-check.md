@@ -1,7 +1,7 @@
 # Name check: "Cetox" / "Cetox PC" (Brand & Marketing, 2026-12-10)
 
 Report only. Web searches on 2026-12-10 (search engine, trademark mirror sites, dictionaries). **This is not a legal
-trademark search.** D-019 still requires an official search (Egypt, and wherever we launch) or a lawyer's view
+trademark search.** D-019 still requires an official search (wherever we launch) or a lawyer's view
 before any wide public launch.
 
 ## Short answer
@@ -28,7 +28,7 @@ Asia, and a dead lab-testing mark spelled "CeeTox". Two small language points ar
 | Language | Finding | Weight |
 | --- | --- | --- |
 | English | No meaning. "-tox" brings to mind *toxic*, *detox* and *Botox*. The detox pun is the intended one (D-016) | low; it is the point of the name |
-| Arabic | No meaning found. Written سيتوكس it looks like medicine names that are common in Arabic pharmacies (e.g. سيتوكسال, an antidepressant; سيتوكسيماب, a cancer drug). In Egyptian Arabic, "سي" before a name is an old polite title ("Mr."), so "سي توكس" may sound a bit playful. That last point is my own knowledge, not from a source | low |
+| Arabic | No meaning found. Written سيتوكس it looks like medicine names that are common in Arabic pharmacies (e.g. سيتوكسال, an antidepressant; سيتوكسيماب, a cancer drug). In spoken Arabic, "سي" before a name is an old polite title ("Mr."), so "سي توكس" may sound a bit playful. That last point is my own knowledge, not from a source | low |
 | French | "**tox**" is everyday slang for a drug addict (short for *toxicomane*). "Cetox" read aloud sounds like "*c'est tox*", which can be heard as "that's a junkie" or "that's toxic" | low–medium, but only if we launch in French |
 | Spanish, Portuguese, German, Italian, Turkish, Russian, Hindi | Nothing found and nothing known to me | — |
 
@@ -40,7 +40,7 @@ displayed name "Cetox PC" and a short line such as "detox for your C: drive" mak
 - **Microsoft Store:** its search page needs JavaScript, so I could not read it. The web search found no Store app
   called Cetox. Before submitting to the Store, the owner or the Dev team should search the Store app for "Cetox".
 - **Official trademark registers:** WIPO Global Brand Database (https://branddb.wipo.int), EUIPO eSearch, USPTO, and
-  Egypt's trademark office. Their search pages need a browser session. The mirror sites used above cover the USPTO only.
+  the national trademark office. Their search pages need a browser session. The mirror sites used above cover the USPTO only.
 - **Domain names** (cetox.com, cetoxpc.com and so on): not checked. They only matter if we want a website.
 
 ## Sources
