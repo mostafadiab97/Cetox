@@ -69,8 +69,9 @@ public sealed class YourFilesPlannerTests : IDisposable
         Make(@"OneDrive\film.bin", CleanupProbe.BigFileMin + 1, daysOld: 400);
         var guard = new SafetyGuard([Path.Join(_root, "OneDrive")], []);
         var place = Place(CleanupCatalog.BigOldFiles);
-        var counted = YourFilesPlanner.BigOld(place, [_root], Now, guard, CancellationToken.None);
-        var offered = YourFilesPlanner.Plan([place], Tokens, Now, guard, userFolders: [_root], installed: [], mainFolders: []).Files;
+        string[] roots = [Path.Join(_root, "Videos"), Path.Join(_root, "OneDrive")];
+        var counted = YourFilesPlanner.BigOld(place, roots, Now, guard, CancellationToken.None);
+        var offered = YourFilesPlanner.Plan([place], Tokens, Now, guard, userFolders: roots, installed: [], mainFolders: []).Files;
         Assert.Equal(mine, Assert.Single(counted).Path);
         Assert.Equal(counted, offered);
     }

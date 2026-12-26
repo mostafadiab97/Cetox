@@ -166,7 +166,7 @@ jobs:
           expected="Cetox-win-Setup.exe Cetox-$VER-full.nupkg Cetox-win-Portable.zip releases.win.json"
           if ! gh release view "v$VER" >/dev/null 2>&1; then
             dotnet tool install -g vpk --version "$VPK_VERSION"
-            vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish \
+            vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish --targetCommitish "$GITHUB_SHA" \
               --releaseName "Cetox $VER" --tag "v$VER" --outputDir releases
             gh release edit "v$VER" --notes-file "docs/release-notes/$VER.md" # the user notes, never the CHANGELOG (inbox 45)
           else
