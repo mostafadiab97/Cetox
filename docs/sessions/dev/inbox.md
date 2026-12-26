@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:00 — answers Q61, Q62; step 7 of the 0.12.0 test
+
+- [ ] **74. Q61 A (D-066):** the sign-in check warns only when a drive is below the percentage **and** below 30 GB, or
+  below 5 GB at any size; add "Remind me in 7 days". Into 0.14.0. **Q62 A (D-067):** stay unsigned; README says plainly
+  what Windows will show (Brand does the website).
+- [ ] **75. Step 7: no encryption warning with C: encrypted and D: not.** The owner's review showed three ways, the holding
+  area pre-selected and no line about encryption. In the code the warning counts only files the user ticked himself
+  (`UserChose`); caches and temporary files are left out on purpose. The checklist does not make that clear. It is not known
+  yet which files he reviewed, so the other cause is still possible: D:'s state read as "not known". (a) Write each
+  drive's encryption state, as Cetox reads it, into the diagnostic log. (b) Wait for Q63 before changing what the
+  warning covers. (c) Say in every checklist step which places to tick.
+
 ## 2026-12-26, 21:40 — owner's 0.12.0 test; next is 0.14.0
 
 0.13.0 is received: its build is green (checked) and it waits for the owner's yes. Do not change `v0.13`. The owner's

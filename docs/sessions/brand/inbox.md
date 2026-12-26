@@ -4,6 +4,12 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-26, 22:00 — code signing answered
+
+- [ ] **15. Q62 A (D-067): Cetox stays unsigned for now.** Say so plainly near the download button: Windows may show
+  "unknown publisher" (SmartScreen), Smart App Control or a company policy may block it, and why. No advice to switch
+  protection off. This replaces "do not write about code signing yet" in item 13.
+
 ## 2026-12-26, 21:40 — website: pictures and wording, together with item 11
 
 - [ ] **12. Replace the pictures.** The live ones show wrong drive bars (12 GB free of 237 GB drawn about half full).
