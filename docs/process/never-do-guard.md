@@ -1,0 +1,40 @@
+# The never-do guard
+
+`.claude/hooks/never-do.mjs` reads each command an AI chat is about to run in this repository and refuses it when it
+would force-push, delete a branch, tag, release or the repository, rewrite published history, or change who can see the
+repository. Think of a circuit breaker: normal work passes, these few things trip it.
+
+**It is not active until the owner adds the settings file below.** It works for chats that open a copy of the
+repository containing that file. It reads words, so a script file that does the same thing is not seen; GitHub's own
+branch rules are the stronger lock.
+
+## Switching it on (the owner, in the browser, once it is on `main`)
+
+1. Open the repository on GitHub, branch `main` → **Add file** → **Create new file**.
+2. Name it `.claude/settings.json` (typing the `/` makes the folder).
+3. Paste exactly this:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/never-do.mjs\"" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+4. **Commit changes**. The file check already knows this exact text; anything else in that file makes it fail.
+5. Test: ask a new chat to run `git push --force --dry-run`. It must answer that the guard refused it.
+
+To switch it off, the owner deletes that file again.
+
+## Changing the guard
+
+Change it, run `node --test tools/tests/*.test.mjs`, look at the change, then put the new SHA-256 (the check prints it) into
+`tools/agent-files-approved.json` in the same commit.

@@ -238,7 +238,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Tick(window, "Tick-user-temp");
             Tick(window, "Tick-chrome-cache");
             Find(window, "CleanupReview").AsButton().Invoke();
-            WaitUntil(() => TextOf(Find(window, "ReviewSummary")).Contains("files", StringComparison.Ordinal) && Find(window, "CleanupAct").IsEnabled, 60);
+            WaitUntil(() => TextOf(Find(window, "ReviewSummary")).Contains("file", StringComparison.Ordinal) && Find(window, "CleanupAct").IsEnabled, 60);
             var summary = TextOf(Find(window, "ReviewSummary"));
             output.WriteLine("review: " + summary);
             Assert.StartsWith("200 files", summary, StringComparison.Ordinal); // 120 old temp files + 80 cache files; not the fresh one

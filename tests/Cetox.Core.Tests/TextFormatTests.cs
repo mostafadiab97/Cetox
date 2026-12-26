@@ -23,13 +23,43 @@ public sealed class TextFormatTests
         t.IsAssignableFrom(typeof(string[])) ? new[] { "a", "b" } :
         null;
 
-    private static IEnumerable<(string Name, Func<string> Call)> Calls()
+    private static object? One(Type t) => t == typeof(int) ? 1 : t == typeof(long) ? 1L : Sample(t);
+
+    /// <summary>Inbox 83: "1 files". Every text with a count is called with one of everything.</summary>
+    [Fact]
+    public void One_of_something_is_never_a_plural()
+    {
+        var wrong = new List<string>();
+        // Never said about one: a group of copies has at least two, a list too large has thousands.
+        string[] neverOne = ["CopiesLine", "DuplicateGroupLine", "CopiedFolderLine", "NotStartedTooMany"];
+        foreach (var (name, call) in Calls(One))
+        {
+            if (neverOne.Contains(name)) continue;
+            string said;
+            try { said = call(); }
+            catch (TargetInvocationException) { continue; }
+            if (System.Text.RegularExpressions.Regex.IsMatch(said, @"(?<![\d.,:])1 (?!ms\b|bytes\b)(?!\w+ (starts|reports)\b)(\w+ )?\w+s\b|(?<![\d.,:])1 \w+ (were|are|start|have)\b")) wrong.Add($"{name}: {said}");
+        }
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+    }
+
+    [Fact]
+    public void Counts_read_right_for_one_and_for_many()
+    {
+        Assert.StartsWith("1 file, 2 MB, in 1 place.", Texts.English.ReviewSummary(1, "2 MB", 1));
+        Assert.StartsWith("1,200 files, 2 MB, in 3 places.", Texts.English.ReviewSummary(1200, "2 MB", 3));
+        Assert.StartsWith("0 files,", Texts.English.ReviewSummary(0, "0 bytes", 0));
+        Assert.Equal("Deleted: 1 file, 2 MB.", Texts.English.ResultDeleted(1, "2 MB"));
+        Assert.Equal("Deleted: 2 files, 2 MB.", Texts.English.ResultDeleted(2, "2 MB"));
+    }
+
+    private static IEnumerable<(string Name, Func<string> Call)> Calls(Func<Type, object?>? sample = null)
     {
         foreach (var p in typeof(TextSet).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (p.GetValue(Texts.English) is not Delegate d || d.Method.ReturnType != typeof(string)) continue;
             var types = d.GetType().GetGenericArguments()[..^1];
-            var args = types.Select(Sample).ToArray();
+            var args = types.Select(sample ?? Sample).ToArray();
             if (args.Any(a => a is null)) continue;
             yield return (p.Name, () => (string)d.DynamicInvoke(args)!);
         }

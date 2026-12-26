@@ -22,21 +22,27 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: main
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
           path: main
           persist-credentials: false
       - name: sessions
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: sessions
           path: sessions
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '22'
       - name: Privacy check on main
         run: node main/tools/check-privacy.mjs main
       - name: Privacy check on sessions (script from main)
         run: node main/tools/check-privacy.mjs sessions
+      - name: Files that AI tools run or load, on main
+        if: always()
+        run: node main/tools/check-agent-files.mjs main
+      - name: Files that AI tools run or load, on sessions (script and list from main)
+        if: always()
+        run: node main/tools/check-agent-files.mjs sessions --other-branch
