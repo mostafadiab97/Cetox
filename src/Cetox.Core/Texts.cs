@@ -521,7 +521,7 @@ public sealed record TextSet
     public required string LogEmpty { get; init; }
     public required Func<Cetox.Core.Actions.RemoveWay, string> WayName { get; init; }
     public required Func<DateTimeOffset, string, int, string, string> LogLine { get; init; }
-    public required Func<DateTimeOffset, int, int, string> Reconciled { get; init; }
+    public required Func<DateTimeOffset, int, int, int, string> Reconciled { get; init; }
     public required string HoldingDaysLabel { get; init; }
     public required Func<int, string> HoldingDaysChoice { get; init; }
     public required Func<int, string> FindingHeldTitle { get; init; }
@@ -1294,7 +1294,7 @@ public static class Texts
             _ => "Deleted permanently",
         },
         LogLine = (time, what, files, outcome) => E($"{time.ToLocalTime():d MMM yyyy, HH:mm} · {what} · {Files(files)} · {outcome}"),
-        Reconciled = (time, done, left) => E($"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {Files(done)} removed, {left:N0} left alone. The log has the details."),
+        Reconciled = (time, done, left, unknown) => E($"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {Files(done)} removed, {left:N0} left alone{(unknown == 0 ? "" : E($", {unknown:N0} not known (Cetox cannot look into their folder)"))}. The log has the details."),
         HoldingDaysLabel = "Keep files in the holding area for",
         HoldingDaysChoice = d => d == 1 ? "1 day" : E($"{d} days"),
         FindingHeldTitle = batches => batches == 1 ? "1 batch in the holding area is due" : E($"{batches} batches in the holding area are due"),

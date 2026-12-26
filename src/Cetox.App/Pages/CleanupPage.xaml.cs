@@ -1430,7 +1430,8 @@ public partial class CleanupPage : UserControl
         if (App.State.Reconciled is { Count: > 0 } found)
         {
             var all = found.SelectMany(f => f.Results).ToList();
-            ReconciledNote.Text = t.Reconciled(DateTimeOffset.Now, all.Count(r => r.Outcome == Outcome.Done), all.Count(r => r.Outcome != Outcome.Done));
+            ReconciledNote.Text = t.Reconciled(DateTimeOffset.Now, all.Count(r => r.Outcome == Outcome.Done),
+                all.Count(r => r.Outcome is not (Outcome.Done or Outcome.Failed)), all.Count(r => r.Outcome == Outcome.Failed));
             ReconciledNote.Visibility = Visibility.Visible;
             App.State.Reconciled = []; // shown once
         }

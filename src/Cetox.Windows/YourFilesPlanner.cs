@@ -25,6 +25,16 @@ public static class YourFilesPlanner
         : new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos }
             .Select(Environment.GetFolderPath).Where(p => p.Length > 0).ToList();
 
+    private static string RootFor(IReadOnlyList<string> roots, string path) =>
+        roots.Where(r => SafetyGuard.Inside(path, r)).OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(path)!;
+
+    /// <summary>The big old files the review offers. Look counts the same list, so its total is what can be chosen: files
+    /// in OneDrive are left out of both (they have their own line, with Windows' own way; second review).</summary>
+    public static IReadOnlyList<PlannedFile> BigOld(CleanupLocation loc, IReadOnlyList<string> roots, DateTimeOffset now, SafetyGuard guard, CancellationToken cancel) =>
+        CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel)
+            .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, RootFor(roots, f.Path), UserChose: true))
+            .Where(f => guard.Refuse(f) is null).ToList();
+
     public static Result Plan(IEnumerable<CleanupLocation> places, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
         CancellationToken cancel = default, IReadOnlyList<string>? userFolders = null, IReadOnlyCollection<string>? installed = null,
         IReadOnlyList<string>? mainFolders = null)
@@ -33,7 +43,7 @@ public static class YourFilesPlanner
         var files = new List<PlannedFile>();
         var groups = new List<DuplicateGroup>();
         var folders = new List<CopiedFolderGroup>();
-        string RootOf(string path) => roots.Where(r => SafetyGuard.Inside(path, r)).OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(path)!;
+        string RootOf(string path) => RootFor(roots, path);
         void Offer(PlannedFile f)
         {
             if (guard.Refuse(f) is null) files.Add(f); // never offer what would be refused anyway
@@ -44,8 +54,7 @@ public static class YourFilesPlanner
             switch (loc.Scanner)
             {
                 case CleanupCatalog.BigOldFiles:
-                    foreach (var (path, size, changed) in CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel))
-                        Offer(new PlannedFile(path, size, changed, loc.Id, RootOf(path), UserChose: true));
+                    files.AddRange(BigOld(loc, roots, now, guard, cancel));
                     break;
                 case CleanupCatalog.Duplicates:
                     var main = mainFolders ?? MainFolders();

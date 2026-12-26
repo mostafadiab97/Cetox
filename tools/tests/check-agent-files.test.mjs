@@ -59,7 +59,7 @@ test('the script on a real Git folder: clean, then a planted file', () => {
 test('every GitHub action is pinned to a full commit, with its version beside it (item 81)', () => {
   const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.github', 'workflows')
   let n = 0
-  for (const f of readdirSync(dir)) for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
+  for (const f of readdirSync(dir)) for (const line of readFileSync(join(dir, f), 'utf8').split(/\r?\n/)) {
     const uses = /^\s*(?:-\s*)?uses:\s*(.*)$/.exec(line)?.[1]
     if (!uses) continue
     n++

@@ -107,6 +107,9 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         {
             if (opened is null) return fail;
         }
+        // Windows' Recycle Bin call takes paths below 260 characters only; it would answer with a bare code (second review D-22).
+        if (file.Path.Length >= 260)
+            return new ActResult(ActKind.Failed, "its path is too long for the Recycle Bin (260 characters or more)");
         return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
 

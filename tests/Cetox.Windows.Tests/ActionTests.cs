@@ -766,6 +766,94 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
     }
 
+    private string HeldByHand(CleanupPlan plan, string original, string from, string suffix = "")
+    {
+        var held = FileActions.HeldPath(HoldDrive!, Sid, plan.Id, original);
+        Directory.CreateDirectory(Path.GetDirectoryName(held)!);
+        File.Copy(from, held + suffix);
+        return held;
+    }
+
+    [Fact]
+    public void After_a_crash_a_held_file_stays_restorable_when_its_program_made_a_new_one()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("again.bin", 2048, 50);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        HeldByHand(plan, a, a);
+        File.WriteAllText(a, "a new one, made while Cetox was gone");
+        Assert.Contains(store.Reconcile(), r => r.Batch == plan.Id);
+        var batch = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
+        Assert.Equal(Outcome.Done, Assert.Single(store.Restore(batch, RestoreConflict.KeepBoth)).Outcome);
+        Assert.Equal(hash, Hash(Path.Join(_place, "again (restored).bin")));
+        Assert.Equal("a new one, made while Cetox was gone", File.ReadAllText(a));
+    }
+
+    [Fact]
+    public void A_partial_copy_that_may_be_the_only_one_is_never_cleaned_away()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("only.bin", 2048, 51);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        var half = Make("half.bin", 1000, 52); // not the listed size, so recovery cannot take it as the file
+        var held = HeldByHand(plan, a, half, ".cetox-partial");
+        File.Delete(a);
+        store.Reconcile();
+        Assert.True(File.Exists(held + ".cetox-partial"));
+        Assert.Contains(_log.ReadAll(), l => l.Contains("holding-leftovers", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("late.bin")]
+    [InlineData("late (restored).bin")]
+    public void A_file_already_back_when_a_restore_was_cut_off_is_not_held_too(string backAs)
+    {
+        if (HoldDrive is null) return;
+        var a = Make("late.bin", 2048, 53);
+        var hash = Hash(a);
+        var (plan, result, store) = HoldNow(a);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, [a]));
+        if (backAs != "late.bin") File.WriteAllText(a, "newer");
+        File.Copy(result.Files[0].HeldAt!, Path.Join(_place, backAs)); // back, but the held copy was not deleted yet
+        Assert.Contains(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal(hash, Hash(Path.Join(_place, backAs)));
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
+    }
+
+    [Fact]
+    public void One_folder_named_like_a_short_name_does_not_stop_the_batch()
+    {
+        if (HoldDrive is null) return;
+        var odd = Make(@"backup~1\odd.bin", 100, 54);
+        var a = Make("plain.bin", 100, 55);
+        var plan = Plan(RemoveWay.HoldingArea, odd, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        var result = Run(plan);
+        Assert.Equal([Outcome.SkippedGuard, Outcome.Done], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.True(store.Finish(result, HoldDrive, plan.Made));
+        Assert.True(File.Exists(odd));
+        Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files);
+    }
+
+    [Fact]
+    public void A_path_too_long_for_the_Recycle_Bin_says_so()
+    {
+        var a = Make(Path.Join(new string('d', 120), new string('e', 120), "long.bin"), 100, 56);
+        Assert.True(a.Length >= 260);
+        var r = new FileActions(new ShellRecycleBin()).Recycle(Planned(a));
+        Assert.Equal(ActKind.Failed, r.Kind);
+        Assert.Contains("too long", r.Reason, StringComparison.Ordinal);
+        Assert.True(File.Exists(a));
+    }
+
     [Fact]
     public void An_account_folder_open_to_other_accounts_is_refused()
     {

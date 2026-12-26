@@ -169,8 +169,8 @@ public static class CleanupProbe
 
     private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.BigOldFiles(UserFolders(), BigFileMin, BigFileUntouched, now, cancel);
-        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.Changed)).ToList());
+        var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel);
+        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList());
     }
 
     private static CleanupItem Duplicates(CleanupLocation loc, CancellationToken cancel)

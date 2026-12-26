@@ -220,12 +220,24 @@ public sealed class ActionLogTests
     }
 
     [Fact]
+    public void Reconcile_keeps_a_held_file_whose_name_is_taken_again_and_never_calls_an_unseen_file_removed()
+    {
+        var held = RunnerTests.Plan(1, RemoveWay.HoldingArea);
+        var back = ActionLogFormat.Reconcile(ActionLogFormat.Parse([ActionLogFormat.Started(held, Now)])[0], _ => true, p => "held:" + p);
+        Assert.Equal(Outcome.Done, back[0].Outcome);
+        Assert.Equal("held:" + held.Files[0].Path, back[0].HeldAt);
+
+        var deleted = ActionLogFormat.Parse([ActionLogFormat.Started(RunnerTests.Plan(1, RemoveWay.Permanent), Now)])[0];
+        Assert.Equal(Outcome.Failed, ActionLogFormat.Reconcile(deleted, _ => null, _ => null)[0].Outcome);
+    }
+
+    [Fact]
     public void Reconcile_tells_untouched_held_and_removed_files_apart()
     {
         var plan = RunnerTests.Plan(3, RemoveWay.HoldingArea);
         var started = ActionLogFormat.Parse([ActionLogFormat.Started(plan, Now)])[0];
         var onDisk = new HashSet<string> { plan.Files[0].Path, "held:" + plan.Files[1].Path };
-        var r = ActionLogFormat.Reconcile(started, onDisk.Contains, p => "held:" + p);
+        var r = ActionLogFormat.Reconcile(started, p => onDisk.Contains(p), p => "held:" + p);
         Assert.Equal([Outcome.Stopped, Outcome.Done, Outcome.Done], r.Select(x => x.Outcome).ToArray());
         Assert.Equal("held:" + plan.Files[1].Path, r[1].HeldAt);
         Assert.Null(r[2].HeldAt);

@@ -63,6 +63,19 @@ public sealed class YourFilesPlannerTests : IDisposable
     }
 
     [Fact]
+    public void Big_old_files_in_OneDrive_are_neither_counted_nor_offered()
+    {
+        var mine = Make(@"Videos\film.bin", CleanupProbe.BigFileMin + 1, daysOld: 400);
+        Make(@"OneDrive\film.bin", CleanupProbe.BigFileMin + 1, daysOld: 400);
+        var guard = new SafetyGuard([Path.Join(_root, "OneDrive")], []);
+        var place = Place(CleanupCatalog.BigOldFiles);
+        var counted = YourFilesPlanner.BigOld(place, [_root], Now, guard, CancellationToken.None);
+        var offered = YourFilesPlanner.Plan([place], Tokens, Now, guard, userFolders: [_root], installed: [], mainFolders: []).Files;
+        Assert.Equal(mine, Assert.Single(counted).Path);
+        Assert.Equal(counted, offered);
+    }
+
+    [Fact]
     public void A_leftover_folder_offers_each_of_its_files_with_the_folder_as_root()
     {
         var a = Make(@"Roaming\GoneTool\data.bin", CleanupProbe.LeftoverMin + 1, daysOld: 400);

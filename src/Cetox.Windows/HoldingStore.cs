@@ -33,6 +33,7 @@ public sealed class HoldingStore
     private readonly string _sid;
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<IEnumerable<string>> _holdDrives;
+    private readonly HashSet<string> _keptPartials = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="indexFolder">Where Cetox keeps its own lists (private to the user).</param>
     /// <param name="sid">The Windows account (security id) whose holding folders are used.</param>
@@ -213,7 +214,10 @@ public sealed class HoldingStore
         ListNotWritten = TooManyFiles = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
-            plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
+            // A file whose path is not plain (a folder really named like a short name, "backup~1") is left out: the safety
+            // guard refuses that one file with its reason, and the rest of the batch runs (second review, short names).
+            plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal))
+                .Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         if (m.Problem() is not null) return false;
         if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
         {
@@ -429,7 +433,7 @@ public sealed class HoldingStore
         ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
-        if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
+        if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
             return Untouched(m, Outcome.Stopped, "log");
         var results = new List<FileResult>();
         var stay = new List<HeldEntry>();
@@ -540,7 +544,8 @@ public sealed class HoldingStore
 
     /// <summary>A batch with no file held any more: its list always goes (second review 0.5, finding 2). Its folder goes
     /// too unless something other than Cetox's own copy of the list and partial copies is still in it; such leftovers
-    /// stay where they are and are written to the log, never deleted unseen.</summary>
+    /// stay where they are and are written to the log, never deleted unseen. A partial copy that recovery kept because its
+    /// original is gone is such a leftover: it may be the only copy (second review D-23).</summary>
     private void Drop(string drive, string batchId)
     {
         // The copy beside the files goes first, so a later reinstall can never bring the batch back (review 0.12, 4).
@@ -565,7 +570,8 @@ public sealed class HoldingStore
             foreach (var file in Directory.EnumerateFiles(folder, "*", options))
             {
                 var name = Path.GetFileName(file);
-                var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase);
+                var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) && string.Equals(Path.GetDirectoryName(file), folder, StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase) && !_keptPartials.Contains(file);
                 if (!own) { left.Add(file); continue; }
                 try { File.Delete(file); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { left.Add(file); }
@@ -603,11 +609,12 @@ public sealed class HoldingStore
                 foreach (var f in started.Files ?? [])
                 {
                     var held = FileActions.HeldPath(drive, _sid, started.Batch, f.Path);
-                    SettlePartial(held, f.Size, sourceExists: File.Exists(f.Path));
+                    SettlePartial(held, f.Size, sourceExists: Seen(f.Path) == true);
+                    if (File.Exists(held + ".cetox-partial")) _keptPartials.Add(held + ".cetox-partial");
                     SettleDuplicate(held, f.Path);
                 }
             }
-            var results = ActionLogFormat.Reconcile(started, File.Exists, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
+            var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time);
             _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
@@ -622,7 +629,7 @@ public sealed class HoldingStore
             {
                 var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 SettleDuplicate(held, f.Original);
-                return !File.Exists(f.Original) && File.Exists(held)
+                return File.Exists(held)
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
             }).ToList();
@@ -644,7 +651,13 @@ public sealed class HoldingStore
                 {
                     var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                     var stillHeld = File.Exists(held);
-                    if (restoring && stillHeld && named.Contains(f.Original)) SettleRestorePartials(f.Original, partials);
+                    if (restoring && stillHeld && named.Contains(f.Original))
+                    {
+                        SettleRestorePartials(f.Original, partials);
+                        // Back in its place, only the held copy was not deleted yet: restored, not both (second review D-24).
+                        SettleRestored(held, f);
+                        stillHeld = File.Exists(held);
+                    }
                     if (stillHeld) stay.Add(f);
                     else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
                 }
@@ -669,6 +682,31 @@ public sealed class HoldingStore
             {
                 File.SetAttributes(held, FileAttributes.Normal);
                 File.Delete(held);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Whether a file is there; null when Windows does not let Cetox see it or its drive is away.</summary>
+    private static bool? Seen(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.Directory) == 0; }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return Path.GetPathRoot(path) is { Length: > 0 } root && DriveIsThere(root) ? false : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+    }
+
+    /// <summary>A cut-off restore that had already put the file back, under its own name or as "name (restored)": the held
+    /// copy goes when that file holds exactly the same.</summary>
+    private static void SettleRestored(string held, HeldEntry f)
+    {
+        try
+        {
+            if (Path.GetDirectoryName(f.Original) is not { } folder || !Directory.Exists(folder)) return;
+            foreach (var back in Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(f.Original) + "*").Where(p => RestoreNames.IsNameFor(f.Original, p)))
+            {
+                SettleDuplicate(held, back);
+                if (!File.Exists(held)) return;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

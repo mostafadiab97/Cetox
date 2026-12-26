@@ -140,20 +140,27 @@ public static class ActionLogFormat
     }
 
     /// <summary>
-    /// What happened to each file of an unfinished batch, from what is on the disk now: the original still there means
-    /// it was not touched; for the holding area, a held copy and no original means it was held; no original and no held
-    /// copy means it was removed (deleted, put in the Recycle Bin, or removed by someone else meanwhile).
+    /// What happened to each file of an unfinished batch, from what is on the disk now: for the holding area, a held copy
+    /// means it was held, also when a file with the old name is there again (its program made a new one: both stay,
+    /// second review D-07); the original still there means it was not touched; neither means it was removed (deleted, put
+    /// in the Recycle Bin, or removed by someone else meanwhile). A place Cetox may not look into (an administrator's
+    /// folder) gives "not known", never "removed" (D-11).
     /// </summary>
-    public static IReadOnlyList<FileResult> Reconcile(Line started, Func<string, bool> exists, Func<string, string?> heldPathOf)
+    /// <param name="exists">Null when Windows does not let Cetox see whether the file is there.</param>
+    public static IReadOnlyList<FileResult> Reconcile(Line started, Func<string, bool?> exists, Func<string, string?> heldPathOf)
     {
         var results = new List<FileResult>();
         foreach (var f in started.Files ?? [])
         {
-            if (exists(f.Path)) { results.Add(new FileResult(f.Path, f.Size, Outcome.Stopped, "Cetox stopped before this file")); continue; }
-            if (started.Way == RemoveWay.HoldingArea && heldPathOf(f.Path) is { } held && exists(held))
-                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, null, held));
-            else
-                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, "removed before Cetox stopped"));
+            var there = exists(f.Path);
+            if (started.Way == RemoveWay.HoldingArea && heldPathOf(f.Path) is { } held && exists(held) == true)
+                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, there == true ? "held; a file with the same name is there again" : null, held));
+            else results.Add(there switch
+            {
+                true => new FileResult(f.Path, f.Size, Outcome.Stopped, "Cetox stopped before this file"),
+                false => new FileResult(f.Path, f.Size, Outcome.Done, "removed before Cetox stopped"),
+                null => new FileResult(f.Path, f.Size, Outcome.Failed, "Cetox stopped, and Windows does not let it see whether this file is still there"),
+            });
         }
         return results;
     }
