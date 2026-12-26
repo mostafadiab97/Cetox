@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:40 — 0.13.0 being published
+
+- [ ] **82. The owner said yes (22:33); the Project Lead merged `v0.13` into `main`** (only docs differ: D-069, D-070, two
+  rules in `CLAUDE.md`). Do not publish again. Go on with 0.14.0, merge `main` into `v0.14` first; items 79-81 come at
+  its start.
+- [ ] **83. Small, 0.14.0:** the review page says "1 files" (`ReviewSummary`). Look for the same slip in every text with a
+  count, and test one and many.
+
 ## 2026-12-26, 22:35 — early in 0.14.0: guard the AI-tool files (Q64 A, D-069)
 
 Finish and hand over 0.13.0 first (item 78). Then these come at the start of 0.14.0, in this order:
