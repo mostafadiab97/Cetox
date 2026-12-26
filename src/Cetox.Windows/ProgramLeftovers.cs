@@ -136,6 +136,13 @@ public static class ProgramLeftovers
         return paths;
     }
 
+    /// <summary>A few services keep their own key closed to everyone: that one is skipped, the rest is still read.</summary>
+    private static RegistryKey? Open(RegistryKey root, string sub)
+    {
+        try { return root.OpenSubKey(sub); }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException) { return null; }
+    }
+
     private static void Read(RegistryHive hive, RegistryView view, string path, string[] values, Action<string?> add)
     {
         try
@@ -143,10 +150,13 @@ public static class ProgramLeftovers
             using var root = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(path);
             foreach (var sub in root?.GetSubKeyNames() ?? [])
             {
-                using var key = root!.OpenSubKey(sub);
+                using var key = Open(root!, sub);
                 foreach (var v in values) add(key?.GetValue(v) as string);
             }
         }
-        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            throw new IOException("Windows' list of programs and services could not be read, so no folder is called a leftover.", ex);
+        }
     }
 }

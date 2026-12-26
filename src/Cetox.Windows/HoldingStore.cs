@@ -899,9 +899,16 @@ public sealed class ActionLogFile(string path) : IActionLog
             }
             // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            using (var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1))
+            using (var stream = new FileStream(Path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, bufferSize: 1))
             {
                 var start = stream.Length;
+                // A line cut off by a power loss has no end: without this the next line would be glued to it and lost too.
+                if (start > 0)
+                {
+                    stream.Seek(-1, SeekOrigin.End);
+                    if (stream.ReadByte() != '\n') bytes = [(byte)'\n', .. bytes];
+                }
+                stream.Seek(0, SeekOrigin.End);
                 try
                 {
                     stream.Write(bytes);

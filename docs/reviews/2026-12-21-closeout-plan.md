@@ -159,14 +159,14 @@ yet checked line by line, checked when it is fixed; *no longer* = an earlier ver
 
 | Topic | IDs | Holds? | Fix | Test |
 | --- | --- | --- | --- | --- |
-| failed read = nothing found | O D-17, F D-14 | yes (`DriverStore.InUse` returns an empty set) | Unknown → offer no driver and no leftover | U/W: failing reader |
-| OneDrive by env var | O D-16, F D-15 | yes (`Protection.cs:39`) | Guard also uses the registry's OneDrive folders; OneDrive set up but folder unknown → refuse | W: both sources |
+| **Done on `v0.14`:** failed read = nothing found | O D-17, F D-14 | yes (`DriverStore.InUse` returns an empty set) | Unknown → offer no driver and no leftover | U/W: failing reader |
+| **Done on `v0.14`:** OneDrive by env var | O D-16, F D-15 | yes (`Protection.cs:39`) | Guard also uses the registry's OneDrive folders; OneDrive set up but folder unknown → refuse | W: both sources |
 | crash, original reappears | O D-07, F D-16 | likely | Both exist and differ → kept as held ("keep both" on restore) | U |
-| cut-off log line | O D-12 R-13 | yes (no line-break check in `Append`) | Write a line break first when the file does not end with one | U/W |
-| leftovers: used-by-Windows check | F D-13 | yes (`Leftovers` checks names only) | The `UsedPaths` check of Program Files leftovers for AppData too | W |
+| **Done on `v0.14`:** cut-off log line | O D-12 R-13 | yes (no line-break check in `Append`) | Write a line break first when the file does not end with one | U/W |
+| **Done on `v0.14`:** leftovers: used-by-Windows check | F D-13 | yes (`Leftovers` checks names only) | The `UsedPaths` check of Program Files leftovers for AppData too | W |
 | OneDrive counted, never offered | F D-08 R-06 | likely | Look counts what the review can offer; the OneDrive part on its own line | W: sandbox, Look total = review total |
 | short-name folder | F D-12 | likely | Such files left out at `Begin` with the real reason; the batch runs | U |
-| blocked prompt stuck | O R-06, F R-05 | yes (only error 1223 caught) | Any start error → plain reason and the note for IT | W: fake start failure |
+| **Done on `v0.14`:** blocked prompt stuck | O R-06, F R-05 | yes (only error 1223 caught) | Any start error → plain reason and the note for IT | W: fake start failure |
 | long paths to bin | O D-22 | likely | Plain reason instead of a code | W |
 | partial copy cleaned | O D-23 | likely | Batch clean-up keeps what recovery kept | U |
 | crash late in restore | O D-24 | likely | Restore order makes "restored" and "held" exclusive | U |

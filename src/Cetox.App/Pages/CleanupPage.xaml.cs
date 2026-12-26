@@ -604,7 +604,7 @@ public partial class CleanupPage : UserControl
         if (mine != _review) return;
         if (found.Files is null)
         {
-            if (found.Problem == AdminBridge.Declined) ShowAdminReport(t);
+            if (AdminBridge.NothingRan(found.Problem)) ShowAdminReport(t, found.Problem);
             else
             {
                 Cetox.Core.Diagnostics.Diag.Problem("admin", "listing: " + (found.Problem ?? "no reason given"));
@@ -715,10 +715,10 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
-    private void ShowAdminReport(TextSet t)
+    private void ShowAdminReport(TextSet t, string? problem)
     {
         ShowReview(state: "report");
-        ReviewSummary.Text = t.AdminDeclined + " " + t.AdminReportIntro;
+        ReviewSummary.Text = (problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminBlocked((problem ?? "")[Math.Min(AdminBridge.BlockedPrefix.Length, problem?.Length ?? 0)..])) + " " + t.AdminReportIntro;
         ReviewList.ItemsSource = AdminReport(t, _adminPlaces).Select(l => new ReviewRow(l)).ToList();
     }
 
@@ -1221,9 +1221,9 @@ public partial class CleanupPage : UserControl
             App.State.Busy--;
             WorkBar.IsIndeterminate = false;
         }
-        if (run.Result is null && run.Problem == AdminBridge.Declined)
+        if (run.Result is null && AdminBridge.NothingRan(run.Problem))
         {
-            ShowAdminReport(t); // nothing changed; the note for IT
+            ShowAdminReport(t, run.Problem); // nothing changed; the note for IT
             return;
         }
         if (run.Problem is { } said) Cetox.Core.Diagnostics.Diag.Info("admin", "batch: " + said);

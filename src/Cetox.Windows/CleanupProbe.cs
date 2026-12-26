@@ -184,7 +184,7 @@ public static class CleanupProbe
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel);
+        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths());
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
     }
 
@@ -241,7 +241,10 @@ public static class CleanupProbe
             using var packages = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
             names.UnionWith(CleanupMeasurer.StorePackageNames(packages?.GetSubKeyNames() ?? []));
         }
-        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            throw new IOException("The list of Store apps could not be read, so no folder is called a leftover.", ex);
+        }
         foreach (var (hive, view) in new[] { (RegistryHive.CurrentUser, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32) })
         {
             try
@@ -256,6 +259,8 @@ public static class CleanupProbe
             }
             catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
             {
+                // A list read only in part would call an installed program's folder a leftover (second review).
+                throw new IOException("The list of installed programs could not be read, so no folder is called a leftover.", ex);
             }
         }
         return names;

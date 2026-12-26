@@ -133,6 +133,18 @@ public sealed class CleanupTests : IDisposable
         Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
     }
 
+    /// <summary>Second review: a folder a service or startup entry still runs from is not a leftover.</summary>
+    [Fact]
+    public void A_folder_something_still_runs_from_is_not_a_leftover()
+    {
+        Make(@"AppData4\QuietService\svc.bin", 5000, daysOld: 400);
+        Make(@"AppData4\GoneTool\data.bin", 5000, daysOld: 400);
+        var root = Path.Join(_root, "AppData4");
+        foreach (var d in Directory.GetDirectories(root)) Directory.SetCreationTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+        var left = CleanupMeasurer.Leftovers([root], ["Something else"], 1000, TimeSpan.FromDays(180), _now, usedPaths: [Path.Join(root, "QuietService", "svc.exe")]);
+        Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
+    }
+
     /// <summary>Inbox 62: Windows' web cache is only INetCache\IE (and Low\IE), older than a day; Outlook's opened
     /// attachments and Office's document copies beside it are never offered.</summary>
     [Fact]

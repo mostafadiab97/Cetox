@@ -382,7 +382,7 @@ public static class CleanupMeasurer
     /// <summary>Folders in AppData that no installed program's name or publisher matches, at least
     /// <paramref name="minSize"/> and untouched for <paramref name="untouched"/>. A guess: shown as "check first".</summary>
     public static IReadOnlyList<(string Path, long Size)> Leftovers(IEnumerable<string> appDataRoots, IReadOnlyCollection<string> installedNames,
-        long minSize, TimeSpan untouched, DateTimeOffset now, CancellationToken cancel = default)
+        long minSize, TimeSpan untouched, DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? usedPaths = null)
     {
         var known = installedNames.Select(Normal).Where(n => n.Length >= 3).ToList();
         var list = new List<(string, long)>();
@@ -396,6 +396,8 @@ public static class CleanupMeasurer
                 var name = Normal(Path.GetFileName(folder));
                 if (name.Length < 3 || KeptFolders.Contains(Path.GetFileName(folder)) || known.Any(k => k.Contains(name, StringComparison.Ordinal) || name.Contains(k, StringComparison.Ordinal)))
                     continue;
+                // Something in it still runs or starts (a service, a startup entry, an uninstaller): not left behind.
+                if (usedPaths is not null && usedPaths.Any(u => u.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))) continue;
                 // One folder Windows will not let us read (an administrator's or a service's) is skipped; it must
                 // never make the whole place unreadable (inbox 38: the section showed nothing on the owner's PC).
                 try

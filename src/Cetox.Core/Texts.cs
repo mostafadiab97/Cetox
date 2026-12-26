@@ -437,6 +437,7 @@ public sealed record TextSet
     public required string AdminSeparate { get; init; }
     public required string AdminListing { get; init; }
     public required string AdminDeclined { get; init; }
+    public required Func<string, string> AdminBlocked { get; init; }
     public required Func<string, string> AdminFailed { get; init; }
     public required string AdminWayWhy { get; init; }
     public required string AdminLeftoversWhy { get; init; }
@@ -1199,6 +1200,7 @@ public static class Texts
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => E($"Move {size} to the Recycle Bin (Windows will ask)"),
         AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password.",
+        AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",

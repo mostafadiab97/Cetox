@@ -46,20 +46,32 @@ public static class DriverStore
         return list;
     }
 
-    /// <summary>The published INF names that any device on this PC uses, present or not.</summary>
+    /// <summary>The published INF names that any device on this PC uses, present or not. Throws when Windows' device list
+    /// cannot be read to its end: "used by no device" must never come from a failed reading (second review).</summary>
     public static IReadOnlyCollection<string> InUse()
     {
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var set = SetupDiGetClassDevsW(IntPtr.Zero, null, IntPtr.Zero, DigcfAllClasses);
-        if (set == new IntPtr(-1)) return used;
+        if (set == new IntPtr(-1)) throw NotRead(Marshal.GetLastWin32Error());
         try
         {
             var data = new DevInfoData { Size = Marshal.SizeOf<DevInfoData>() };
             var key = DriverInfPathKey;
             var buffer = new byte[1024];
-            for (uint i = 0; SetupDiEnumDeviceInfo(set, i, ref data); i++)
-                if (SetupDiGetDevicePropertyW(set, ref data, ref key, out _, buffer, buffer.Length, out var size, 0) && size > 2)
-                    used.Add(Encoding.Unicode.GetString(buffer, 0, size - 2).TrimEnd('\0'));
+            for (uint i = 0; ; i++)
+            {
+                if (!SetupDiEnumDeviceInfo(set, i, ref data))
+                {
+                    if (Marshal.GetLastWin32Error() is var end and not ErrorNoMoreItems) throw NotRead(end);
+                    break;
+                }
+                if (SetupDiGetDevicePropertyW(set, ref data, ref key, out _, buffer, buffer.Length, out var size, 0))
+                {
+                    if (size > 2) used.Add(Encoding.Unicode.GetString(buffer, 0, size - 2).TrimEnd('\0'));
+                }
+                else if (Marshal.GetLastWin32Error() is var why and not ErrorNotFound and not ErrorNoSuchDevInst) throw NotRead(why);
+            }
+            if (used.Count == 0) throw NotRead(0); // every PC has devices with drivers
         }
         finally
         {
@@ -67,6 +79,12 @@ public static class DriverStore
         }
         return used;
     }
+
+    private const int ErrorNoMoreItems = 259;
+    private const int ErrorNotFound = 1168; // a device without a driver has no such property
+    private const int ErrorNoSuchDevInst = unchecked((int)0xE000020B); // unplugged while the list was read
+
+    private static IOException NotRead(int code) => new($"Windows' list of devices could not be read (code {code}), so no driver is called unused.");
 
     /// <summary>Old drivers on this PC now (see <see cref="OldDrivers.Candidates"/>).</summary>
     public static IReadOnlyList<DriverPackage> Old() => OldDrivers.Candidates(Packages(), InUse());
