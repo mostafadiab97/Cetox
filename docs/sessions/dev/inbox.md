@@ -2,6 +2,27 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 21:40 — owner's 0.12.0 test; next is 0.14.0
+
+0.13.0 is received: its build is green (checked) and it waits for the owner's yes. Do not change `v0.13`. The owner's
+0.12.0 checklist: 1, 2, 3, 6, 8 and 9 passed; 5 and 7 could not be tested; notes on 4 and 10 below. **Start 0.14.0 on
+its own branch** from `v0.13`, in the order of the close-out plan (data-safety topics first), with these four. Keep
+going until 0.14.0 is handed over (rule 2); do not publish. Q61 and Q62 are with the owner.
+
+- [ ] **70. The floating Clean up bar does not line up with the cards (step 4, screenshot).** Measured: same width,
+  but the bar sits 5 px further right at 125 % (4 units). Likely cause: the cards are centred in the scroll viewer
+  minus its scroll bar, the bar in the full width. `v0.13` still has the same layout. Line both edges up at any
+  window width, with and without a scroll bar; a screen test compares the left and right edges of the bar and a card.
+- [ ] **71. The action log after a reinstall (step 10).** After uninstall and reinstall the log showed only the
+  "found again" line; the restore of step 6 was gone. Our own checklist expected both. Check whether uninstalling
+  removes the action log. If so, keep the history (for example a copy beside the held files, checked like the list),
+  or, if that cannot be done safely, say plainly in Show log that the history starts at this installation.
+- [ ] **72. Checklist steps the owner can really do.** He has a standard account and no administrator password: never
+  give him a step that needs one; put those under "Tested automatically only" or "not tested". Step 7 (encrypted C:,
+  unencrypted D:) lost him: say where to look, what the text says, and how to tell in Windows whether a drive is
+  encrypted. Show the encryption state of every fixed drive on Windows status, not only C:.
+- [ ] **73. Clean `status.md`:** the "Next" section still describes 0.9, and items 15, 18 and 30 are still open there.
+
 ## 2026-12-22, 09:10 — second review: 53 new topics for the close-out plan
 
 - [ ] **65. Take the new topics into the close-out plan.** `docs/reviews/2026-12-22-second-review/README.md` on `main`

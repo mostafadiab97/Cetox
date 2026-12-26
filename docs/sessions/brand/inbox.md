@@ -4,6 +4,17 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-26, 21:40 — website: pictures and wording, together with item 11
+
+- [ ] **12. Replace the pictures.** The live ones show wrong drive bars (12 GB free of 237 GB drawn about half full).
+  The Dev team made new ones: `docs/sessions/dev/previews/website/`. Check every bar against its numbers before you use
+  them.
+- [ ] **13. Finish item 11 (wording that promises more than the app) against 0.13.0:** user notes in
+  `docs/release-notes/0.13.0.md` on the branch `v0.13`. Do not write about code signing yet: Q62 is with the owner.
+  Then mark the draft ready; the Project Lead copies it to `main` after 0.13.0 is published.
+- [ ] **14. Privacy:** the "Updated:" line in your `status.md` names a place in brackets. Remove it and never write a
+  city or time zone (public repository).
+
 ## 2026-12-21, 16:45 — website wording from the review (D-059)
 
 - [ ] **11. Reword the website lines that promise more than the app** (review `docs/reviews/2026-12-21-project-review.md`
