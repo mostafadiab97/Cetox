@@ -2,6 +2,22 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:15 — step 7 passed; Q63 answered
+
+- [ ] **76. Q63 A (D-068): a warning that users notice.** Item 75: the owner's own files show the warning and the Recycle
+  Bin is selected, so step 7 **passed** and D:'s state is read correctly; 75 (b) is answered here. New in 0.14.0:
+  - Temporary files and caches from an encrypted drive bound for an unencrypted holding drive get a warning too; the
+    holding area stays selected for them.
+  - Both warnings stand out: a warning icon and the "worth a look" colours in their own small card above the choices,
+    not one more line of grey text ("there is plenty of it, users won't notice"). Announced to screen readers; not by
+    colour alone; checked in Light, Dark and high contrast.
+  - Look over the rest of the review page for the same problem: a message that changes what the user should do gets
+    the card, ordinary explanations stay quiet. Not every line may become a warning.
+- [ ] **77. False sentence with nothing ticked.** The owner's picture (0.12.0, no file ticked) says "the files are on D:
+  already, so this frees no space until they are removed for good". `UpdateHoldingText` works out the freed drives
+  from the planned files; an empty plan looks like "all on D:". `v0.13` has the same code. With nothing ticked say only
+  what the way does. Test: nothing ticked, C: files, D: files, both.
+
 ## 2026-12-26, 22:00 — answers Q61, Q62; step 7 of the 0.12.0 test
 
 - [ ] **74. Q61 A (D-066):** the sign-in check warns only when a drive is below the percentage **and** below 30 GB, or
