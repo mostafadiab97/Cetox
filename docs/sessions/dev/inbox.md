@@ -2,6 +2,25 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:45 — items 79 and 80 sharpened (advisor's review, lesson R-E10): do them next
+
+0.14.0 has already started on `v0.14`. **Do 79 and 80 now, before more 0.14.0 work.** Changes to them:
+
+- [ ] **84. For 79, the check:**
+  - The daily run covers **every branch**, not only `main` and `sessions`. Script and approved list always come from
+    `main`, never from the branch being checked. One branch that fails names itself and does not hide the others.
+  - **Fixed rules in the script that hold whatever the approved list says:** only the hook kinds we use; a hook
+    starts only our own scripts in `.claude/hooks/`, with no other command in its line; no unknown keys in a settings
+    file; no workflow file outside a fixed list of names (today `ci.yml`, `pages.yml`, `privacy-daily.yml`); no install
+    scripts (npm `pre/post/install`, package manifests that run something on restore or build beyond ours).
+  - Tests: for each fixed rule, a planted file **with its hash on the approved list** must still fail.
+  - A commit marked to skip CI starts no check at all, and the mark works anywhere in a message, also in a
+    sentence that only explains it. So never write it in a message that should be built.
+  - Limit to state in `docs/SECURITY.md`: someone who can push to `main` can also change the script.
+- [ ] **85. For 80, the guard:** put the hook and its tests into the repository right after the check, switched off,
+  and get it to `main` with a docs-and-tools-only change that starts no release. The owner switches it on himself: write
+  the plain steps for him (what to add where, how to see that it works) in your status.
+
 ## 2026-12-26, 22:40 — 0.13.0 being published
 
 - [ ] **82. The owner said yes (22:33); the Project Lead merged `v0.13` into `main`** (only docs differ: D-069, D-070, two
