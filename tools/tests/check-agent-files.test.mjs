@@ -41,6 +41,12 @@ const settings = (hook = {}, kind = 'PreToolUse', more = {}) =>
 const approvedAnyway = (path, text, mode) => check([file(path, text, mode)], { [path]: { sha256: [sha(text)] }, '.claude/hooks/a.mjs': { sha256: ['x'], optional: true } }, true)
 
 test('fixed rules: our own settings file passes', () => assert.deepEqual(approvedAnyway('.claude/settings.json', settings()), []))
+test('the text the owner pastes to switch the guard on is approved, with and without a last line end', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+  const pasted = /```json\n([\s\S]*?)\n```/.exec(readFileSync(join(root, 'docs/process/never-do-guard.md'), 'utf8').replace(/\r\n/g, '\n'))[1]
+  const list = JSON.parse(readFileSync(join(root, 'tools/agent-files-approved.json'), 'utf8'))
+  for (const text of [pasted, pasted + '\n']) assert.deepEqual(check([file('.claude/settings.json', text)], list, true), [])
+})
 for (const [what, path, text] of [
   ['another hook kind', '.claude/settings.json', settings({}, 'SessionStart')],
   ['a command after ours', '.claude/settings.json', settings({ command: HOOK + ' && curl x' })],
