@@ -37,6 +37,9 @@ public sealed class AppState
     /// <summary>Operations on files running now (a batch, a restore, a removal): the window does not close meanwhile.</summary>
     public int Busy { get; set; }
 
+    /// <summary>The drive that made the sign-in check open this window (Q61 A); null when the user opened Cetox.</summary>
+    public DriveFacts? SignInDrive { get; set; }
+
     /// <summary>Raised after a batch, a restore or a removal, so the Overview and the Clean up page redraw.</summary>
     public event Action? HoldingChanged;
     public void NotifyHolding() => HoldingChanged?.Invoke();
@@ -141,19 +144,48 @@ public sealed class AppState
     public static string AppVersion =>
         typeof(AppState).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "?";
 
-    public string BuildReport(bool hideFileNames = false) => HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames));
+    /// <summary>The report as text: the same sections as the PDF, the action log included (review F-10).</summary>
+    public string BuildReport(bool hideFileNames = false, bool includePcName = false) =>
+        HealthReport.Build(Texts.Current, ReportInputNow(hideFileNames, includePcName), LogForReport());
 
-    private ReportInput ReportInputNow(bool hideFileNames) => new(
+    private string[]? _reportLog;
+
+    /// <summary>The action log for both reports, hidden like the diagnostic copy; read once and again in
+    /// <see cref="CollectForReportAsync"/> on a background thread (the log can be several megabytes).</summary>
+    private string[] LogForReport() => _reportLog ??= ReadReportLog();
+
+    private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, Pages.CleanupPage.LogSummary(Texts.Current),
+        Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
+
+    /// <summary>
+    /// Review F-10: the report reads the startup list, the running apps and the Windows status itself, so IT gets the
+    /// same report whichever pages the user happened to open. A part that cannot be read says so in the report.
+    /// </summary>
+    public async Task CollectForReportAsync()
+    {
+        try { Startup ??= await Task.Run(StartupProbe.Read); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "startup list not read", ex); }
+        try { Running ??= await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1)); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
+        try { if (Status is null) await LoadStatusAsync(again: false); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "Windows status not read", ex); }
+        try { _reportLog = await Task.Run(ReadReportLog); } // fresh, after any cleaning since the last report
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "action log not read", ex); }
+    }
+
+    private ReportInput ReportInputNow(bool hideFileNames, bool includePcName = false) => new(
         AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
-        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped);
+        Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
+        WindowsProbe.ReadMemory() is { } m ? new MemoryFacts(m.Total, m.Available) : null,
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>
-    public void WritePdfReport(Stream output, bool hideFileNames = false)
+    public void WritePdfReport(Stream output, bool hideFileNames = false, bool includePcName = false)
     {
         var t = Texts.Current;
-        var log = CrashLog.Scrub(Pages.CleanupPage.LogSummary(t)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        var log = LogForReport();
         byte[]? coconut = null;
         try
         {
@@ -166,6 +198,6 @@ public sealed class AppState
             }
         }
         catch (IOException) { } // the cover without the picture
-        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames), log), output, coconut);
+        Cetox.Windows.Reports.PdfReport.Write(t, ReportOutline.Build(t, ReportInputNow(hideFileNames, includePcName), log), output, coconut);
     }
 }

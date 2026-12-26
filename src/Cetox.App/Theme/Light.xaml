@@ -2,7 +2,8 @@
      has every key (a test compares them; another checks text contrast). Styles live in Styles.xaml.
      Values with an alpha (#AARRGGBB) sit on a solid colour named in the comment; the contrast test composites them. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
   <!-- Surfaces: content, sidebar, cards and tiles (CardFace): solid, or their Glass keys when glass is on (Glass.cs). -->
   <SolidColorBrush x:Key="Paper" Color="#F4F9FE" />
   <SolidColorBrush x:Key="Sidebar" Color="#EAF3FC" />
@@ -83,4 +84,18 @@
   <!-- A floating bar (inbox 48): a soft shadow above it says it lies over the list. -->
   <DropShadowEffect x:Key="FloatShadow" Color="#143C78" Opacity="0.16" BlurRadius="16" ShadowDepth="3" Direction="90" />
   <DropShadowEffect x:Key="BannerLogoShadow" Color="#143C78" Opacity="0.22" BlurRadius="18" ShadowDepth="10" Direction="270" />
+  <!-- States (review U-06, U-07): an edge on hover and selection and Windows' grey for "not now" in high contrast;
+       in Light and Dark the edge is invisible and "not now" fades, as before. -->
+  <SolidColorBrush x:Key="StateEdge" Color="#00000000" />
+  <SolidColorBrush x:Key="StateEdgeOnAccent" Color="#00000000" />
+  <SolidColorBrush x:Key="BarEdge" Color="#00000000" />
+  <SolidColorBrush x:Key="HoverMark" Color="#0E2747" />
+  <SolidColorBrush x:Key="ReadSelected" Color="#1C1E82E6" />
+  <SolidColorBrush x:Key="DisabledInk" Color="#0E2747" />
+  <SolidColorBrush x:Key="DisabledLine" Color="#6683A9" />
+  <SolidColorBrush x:Key="DisabledFill" Color="#1A6BC9" />
+  <SolidColorBrush x:Key="DisabledFillLine" Color="#1A6BC9" />
+  <SolidColorBrush x:Key="DisabledOnFill" Color="#FFFFFF" />
+  <sys:Double x:Key="DisabledOpacity">0.45</sys:Double>
+  <sys:Double x:Key="DisabledSoftOpacity">0.75</sys:Double>
 </ResourceDictionary>

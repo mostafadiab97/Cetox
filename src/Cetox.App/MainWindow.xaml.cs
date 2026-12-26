@@ -36,7 +36,10 @@ public partial class MainWindow : Window
         NavHeader(TabStatus, "IconShield", t.NavStatus);
         NavHeader(TabReport, "IconReport", t.NavReport);
         NavHeader(TabAbout, "IconInfo", t.NavAbout);
+        HelpButton.Content = t.HelpButton;
         Overview.ScanRequested += OpenSpaceAndScan;
+        Overview.CleanRequested += OpenCleanupAndLook;
+        Space.CleanRequested += OpenCleanupAndLook;
         Overview.OpenRequested += target => Nav.SelectedItem = target switch
         {
             Cetox.Core.Overview.FindingTarget.Startup => TabStartup,
@@ -46,6 +49,7 @@ public partial class MainWindow : Window
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;
+        Loaded += (_, _) => LiveRegions.Watch(this); // results are read out by screen readers (inbox 67)
         Loaded += async (_, _) => await OnLoadedAsync();
     }
 
@@ -85,8 +89,9 @@ public partial class MainWindow : Window
         var t = Texts.Current;
         _crashDetails = crash.Details;
         _crashWhen = crash.When;
-        CrashText.Text = t.CrashNotice(crash.When);
+        CrashText.Text = t.CrashNotice(crash.When) + " " + t.GitHubPublic;
         CrashCopy.Content = t.CrashCopy;
+        CrashReport.Content = t.ReportOnGitHub;
         CrashDismiss.Content = t.CrashDismiss;
         CrashBanner.Visibility = Visibility.Visible;
     }
@@ -95,13 +100,91 @@ public partial class MainWindow : Window
     {
         try
         {
-            Clipboard.SetText(_crashDetails.Length > 0 ? _crashDetails : CrashText.Text);
-            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied; // set, not appended again
+            // Hidden the same way as the diagnostic copy (D-063; review X-05).
+            Clipboard.SetText(Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, _crashDetails.Length > 0 ? _crashDetails : CrashText.Text,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName));
+            // Set, not appended again; the "GitHub is public" line stays, since pasting comes next (item 60).
+            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied + " " + Texts.Current.GitHubPublic;
         }
         catch (System.Runtime.InteropServices.ExternalException) { } // the clipboard is busy: the button can be pressed again
     }
 
+    /// <summary>Review F-05: a full drive leads to Clean up, with Look started (it only measures).</summary>
+    private async void OpenCleanupAndLook()
+    {
+        Nav.SelectedItem = TabCleanup;
+        // A review or a cleaning in progress is left as it is: only the page is shown (helper review 0.13, 8).
+        if (Cleanup.InReview || App.State.Busy > 0) return;
+        await Cleanup.LookAsync();
+    }
+
+    /// <summary>Q61 A: opened by the sign-in check, Cetox says why and offers to keep quiet for 7 days.</summary>
+    private void ShowSignInNotice()
+    {
+        if (App.State.SignInDrive is not { FreeBytes: { } free, TotalBytes: { } total } drive) return;
+        var t = Texts.Current;
+        SignInText.Text = t.SignInOpened(drive.Name, SizeFormat.Bytes(free), SizeFormat.Bytes(total));
+        SignInClean.Content = t.SeeWhatCanBeCleaned;
+        SignInLater.Content = t.RemindLater;
+        SignInClose.Content = t.HelpClose;
+        SignInBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OnSignInClean(object sender, RoutedEventArgs e)
+    {
+        SignInBanner.Visibility = Visibility.Collapsed;
+        OpenCleanupAndLook();
+    }
+
+    private void OnSignInLater(object sender, RoutedEventArgs e)
+    {
+        var until = DateTimeOffset.Now.AddDays(Cetox.Core.Watch.SpaceWarning.QuietDays);
+        var settings = App.State.Settings.Load();
+        settings.SignInQuietUntil = until;
+        if (!App.State.Settings.Save(settings))
+        {
+            SignInText.Text = Texts.Current.SettingsNotSaved; // never fail silently
+            return;
+        }
+        SignInText.Text = Texts.Current.RemindLaterDone(until);
+        SignInClose.Focus();
+        SignInLater.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnSignInClose(object sender, RoutedEventArgs e) => SignInBanner.Visibility = Visibility.Collapsed;
+
     private void OnCrashDismiss(object sender, RoutedEventArgs e) => CrashBanner.Visibility = Visibility.Collapsed;
+
+    /// <summary>Review F-09: the short help of the page in view (Texts.HelpFor, keyed by the tab's name).</summary>
+    private void OnHelp(object sender, RoutedEventArgs e)
+    {
+        var t = Texts.Current;
+        var page = Nav.SelectedItem is TabItem tab ? tab.Name.Replace("Tab", "", StringComparison.Ordinal) : "Overview";
+        HelpHeading.Text = Nav.SelectedItem is TabItem shown ? AutomationProperties.GetName(shown) : t.HelpButton;
+        HelpText.Text = t.HelpFor(page);
+        HelpClose.Content = t.HelpClose;
+        HelpPopup.IsOpen = true;
+        HelpClose.Focus();
+    }
+
+    private void OnHelpKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Escape) return;
+        e.Handled = true;
+        OnHelpClose(sender, e);
+    }
+
+    private void OnHelpClose(object sender, RoutedEventArgs e)
+    {
+        HelpPopup.IsOpen = false;
+        HelpButton.Focus();
+    }
+
+    private void OnCrashReport(object sender, RoutedEventArgs e)
+    {
+        if (!Links.Open(Cetox.Core.Updates.ProjectLinks.NewIssue(Updater.Repository)))
+            CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.NoProjectLink;
+    }
 
     private async Task OnLoadedAsync()
     {
@@ -124,6 +207,7 @@ public partial class MainWindow : Window
             return;
         }
         ShowUnseenCrash();
+        ShowSignInNotice();
         var settings = App.State.Settings.Load();
         if (Updater.Repository is null) return;
         if (settings.CheckForUpdatesAtStart is null)
@@ -143,7 +227,11 @@ public partial class MainWindow : Window
     {
         if (!ExamplePc.Active || Environment.GetEnvironmentVariable("CETOX_EXAMPLE_SHOTS") is not { Length: > 0 } folder) return;
         if (Content is not FrameworkElement root) return;
-        var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about" : "overview";
+        System.IO.Directory.CreateDirectory(folder); // before anything is written into it
+        System.IO.File.WriteAllText(System.IO.Path.Join(folder, "website-key.txt"), DateTime.Now.ToString("O")); // F12 arrived (screen test)
+        System.Windows.Input.Keyboard.ClearFocus(); // no focus ring in a website picture (it is drawn for the window's own size)
+        var page = Nav.SelectedItem == TabCleanup ? (Cleanup.InReview ? "review" : "cleanup") : Nav.SelectedItem == TabAbout ? "about"
+            : Nav.SelectedItem == TabStartup ? "startup" : "overview";
         const int width = 1280, height = 800;
         var (oldWidth, oldHeight) = (root.Width, root.Height);
         try
@@ -154,6 +242,26 @@ public partial class MainWindow : Window
             // (a full layout pass would clip it to the smaller screen).
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
+            // A bar sets its filled part when its track changes size, which a layout outside the window does not tell it
+            // (inbox 68: 12 GB free of 237 GB was drawn half full). Each bar is told again, then laid out once more.
+            // The fill is set the way the bar itself sets it (share of the track's width); its value is never touched.
+            var bars = Descendants(root).OfType<System.Windows.Controls.ProgressBar>().ToList();
+            foreach (var bar in bars)
+                if (!bar.IsIndeterminate && bar.Template?.FindName("PART_Track", bar) is FrameworkElement track
+                    && bar.Template.FindName("PART_Indicator", bar) is FrameworkElement fill && bar.Maximum > bar.Minimum)
+                {
+                    fill.Width = Math.Max(0, (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum)) * track.ActualWidth;
+                    // Mark the way up to the root, so the layout below (outside the window's own pass) reaches the fill.
+                    for (DependencyObject? up = fill; up is not null && up != root; up = VisualTreeHelper.GetParent(up))
+                        if (up is UIElement e) { e.InvalidateMeasure(); e.InvalidateArrange(); }
+                    root.InvalidateMeasure();
+                    root.InvalidateArrange();
+                }
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            var wrong = bars.Where(b => b.IsVisible && BarOff(b)).Select(b => System.Windows.Automation.AutomationProperties.GetName(b)).ToList();
+            if (wrong.Count > 0) // checked by the screen test: a picture with a wrong bar never goes to the website unseen
+                System.IO.File.WriteAllLines(System.IO.Path.Join(folder, $"website-{page}.bars-wrong.txt"), wrong.Select(n => n.Length > 0 ? n : "(bar)"));
             var drawing = new DrawingVisual();
             using (var dc = drawing.RenderOpen())
             {
@@ -169,11 +277,35 @@ public partial class MainWindow : Window
             using var file = System.IO.File.Create(System.IO.Path.Join(folder, $"website-{page}.png"));
             png.Save(file);
         }
+        catch (Exception ex) // a picture that failed says why, for the screen test (never silently)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("pictures", "website picture failed", ex);
+            System.IO.File.WriteAllText(System.IO.Path.Join(folder, $"website-{page}.error.txt"), ex.ToString());
+        }
         finally
         {
             root.Width = oldWidth;
             root.Height = oldHeight;
             root.InvalidateMeasure();
+        }
+    }
+
+    /// <summary>The filled part of a bar differs from its value by more than 2 pixels.</summary>
+    private static bool BarOff(System.Windows.Controls.ProgressBar bar)
+    {
+        if (bar.Template?.FindName("PART_Track", bar) is not FrameworkElement track
+            || bar.Template.FindName("PART_Indicator", bar) is not FrameworkElement fill || track.ActualWidth <= 0) return false;
+        var share = bar.Maximum > bar.Minimum ? (bar.Value - bar.Minimum) / (bar.Maximum - bar.Minimum) : 0;
+        return Math.Abs(fill.ActualWidth - track.ActualWidth * share) > 2;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
         }
     }
 
@@ -269,7 +401,8 @@ public partial class MainWindow : Window
         else if (error is not null)
         {
             Cetox.Core.Diagnostics.Diag.Problem("update", "download or restart: " + error);
-            ShowBanner(t.UpdateFailed(error), t.CheckForUpdates, t.Later, firstRun: false);
+            // Said as what it is, with the button doing what it says (review F-07): "Try again" downloads again.
+            ShowBanner(t.UpdateDownloadFailed(error), t.TryAgain, t.Later, firstRun: false, _offerNotes, _bannerOffersOlder);
         }
         else UpdateBanner.Visibility = Visibility.Collapsed; // a test offer: nothing to install
     }

@@ -21,7 +21,10 @@ public sealed record AntivirusFacts(string Name, bool? Enabled, bool? UpToDate);
 
 public sealed record SecurityFacts(
     bool? TpmPresent, string? TpmVersion, bool? SecureBoot, OnOff BitLockerSystemDrive,
-    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn);
+    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null);
+
+/// <summary>BitLocker on one of the other fixed drives (inbox 72: every fixed drive is shown, not only C:).</summary>
+public sealed record DriveEncryption(string Drive, OnOff State);
 
 public sealed record UpdateFacts(DateTimeOffset? LastInstalled, bool? RestartPending, TimeSpan Uptime);
 
@@ -36,7 +39,8 @@ public sealed record DeviceProblem(string Name, int ErrorCode);
 
 public enum JoinKind { Workgroup, Domain, EntraId, EntraRegistered, Unknown }
 
-public sealed record HardwareFacts(IReadOnlyList<DiskFacts> Disks, BatteryFacts? Battery, IReadOnlyList<DeviceProblem> Devices);
+/// <param name="DevicesRead">False when Device Manager's list could not be read: then "not known", never "Fine" (R-02).</param>
+public sealed record HardwareFacts(IReadOnlyList<DiskFacts> Disks, BatteryFacts? Battery, IReadOnlyList<DeviceProblem> Devices, bool DevicesRead = true);
 
 /// <summary>Turns facts into the lines of the Windows status page. Pure: tested without Windows.</summary>
 public static class StatusEvaluator
@@ -64,12 +68,13 @@ public static class StatusEvaluator
             false => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Attention, t.SecureBootOff),
             null => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Unknown, t.CouldNotRead),
         };
-        yield return s.BitLockerSystemDrive switch
-        {
-            OnOff.On => new(CheckArea.Security, t.CheckBitLocker, CheckState.Fine, t.BitLockerOn),
-            OnOff.Off => new(CheckArea.Security, t.CheckBitLocker, CheckState.Attention, t.BitLockerOff),
-            _ => new(CheckArea.Security, t.CheckBitLocker, CheckState.Unknown, t.CouldNotRead),
-        };
+        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption("C:", s.BitLockerSystemDrive)))
+            yield return d.State switch
+            {
+                OnOff.On => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Fine, t.BitLockerOn(d.Drive)),
+                OnOff.Off => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Attention, t.BitLockerOff(d.Drive)),
+                _ => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Unknown, t.CouldNotRead),
+            };
         var active = s.Antivirus.Where(a => a.Enabled == true).ToList();
         if (s.Antivirus.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);
@@ -123,7 +128,8 @@ public static class StatusEvaluator
             yield return new(CheckArea.Hardware, t.CheckBattery, share < BatteryWornBelow ? CheckState.Attention : CheckState.Fine,
                 t.BatteryHolds(Math.Min(share, 1.0)));
         }
-        yield return h.Devices.Count == 0
+        yield return !h.DevicesRead ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Unknown, t.CouldNotRead)
+            : h.Devices.Count == 0
             ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Fine, t.DevicesFine)
             : new(CheckArea.Hardware, t.CheckDevices, CheckState.Attention, t.DevicesWithProblems(h.Devices.Count),
                 string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(d.Name, d.ErrorCode))));
@@ -197,7 +203,7 @@ public static class WindowsSupport
 /// <summary>All facts of one reading of the Windows status page.</summary>
 public sealed record StatusFacts(
     SecurityFacts Security, UpdateFacts Updates, HardwareFacts Hardware, JoinKind Join, string? JoinName,
-    IReadOnlyList<RecordedEvent> Events, DateTimeOffset ReadAt);
+    IReadOnlyList<RecordedEvent> Events, DateTimeOffset ReadAt, bool EventsRead = true);
 
 public static class StatusPageModel
 {
@@ -210,6 +216,8 @@ public static class StatusPageModel
         list.AddRange(StatusEvaluator.Hardware(t, f.Hardware));
         list.Add(StatusEvaluator.SignIn(t, f.Join, f.JoinName));
         list.AddRange(RecordedProblems.Group(f.Events, f.ReadAt, f.Hardware.Disks).Select(g => RecordedProblems.ToCheck(t, g)));
+        // A record that could not be read is "not known", never "none of the problems" (review R-02, inbox 64).
+        if (!f.EventsRead) list.Add(new StatusCheck(CheckArea.Problems, t.CheckRecordedProblems, CheckState.Unknown, t.CouldNotRead));
         return list;
     }
 

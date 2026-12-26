@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
@@ -14,6 +13,11 @@ namespace Cetox.App.Pages;
 
 public partial class SpacePage : UserControl
 {
+    /// <summary>Clean up, with Look started (review F-05).</summary>
+    public event Action? CleanRequested;
+
+    private void OnToCleanup(object sender, RoutedEventArgs e) => CleanRequested?.Invoke();
+
     private CancellationTokenSource? _cancel;
 
     public SpacePage()
@@ -23,16 +27,14 @@ public partial class SpacePage : UserControl
         var t = Texts.Current;
         Heading.Text = t.SpaceHeading;
         Intro.Text = t.SpaceIntro;
+        ToCleanupText.Text = t.SpaceToCleanup;
+        ToCleanup.Content = t.OpenCleanup;
         ChooseButton.Content = t.ChooseFolder;
         ScanButton.Content = t.Scan;
         StopButton.Content = t.Stop;
         TreeHeading.Text = t.FolderTreeHeading;
         FilesHeading.Text = t.BiggestFilesHeading;
         OpenButton.Content = t.OpenFolder;
-        ScannedLabel.Text = t.TileScanned;
-        FilesLabel.Text = t.TileFiles;
-        TookLabel.Text = t.TileTook;
-        UnreadableLabel.Text = t.TileUnreadable;
         AutomationProperties.SetName(Target, t.ColumnFolder);
         AutomationProperties.SetName(Tree, t.FolderTreeHeading);
         AutomationProperties.SetName(Files, t.BiggestFilesHeading);
@@ -70,7 +72,6 @@ public partial class SpacePage : UserControl
         ScanButton.IsEnabled = false;
         StopButton.IsEnabled = true;
         Notes.Text = "";
-        Figures.Visibility = Visibility.Collapsed;
         Tree.ItemsSource = null;
         Files.ItemsSource = null;
         var progress = new Progress<ScanProgress>(p => { if (_cancel == mine) Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)); });
@@ -102,20 +103,23 @@ public partial class SpacePage : UserControl
         }
     }
 
+    /// <summary>Review U-02: the lists fill what the window shows under the top block (at least 320 px, then the page
+    /// scrolls). A fixed height, not "as tall as the content", keeps the folder tree virtualised.</summary>
+    private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var page = ((FrameworkElement)Lists.Parent).Margin;
+        Lists.Height = Math.Max(Lists.MinHeight, Scroller.ViewportHeight - Top.ActualHeight - page.Top - page.Bottom);
+    }
+
     private void Show(SpaceScanResult r)
     {
         var t = Texts.Current;
-        Status.Text = r.Cancelled ? t.ScanStopped : t.ScanDone(r.Root.FileCount, r.Root.FolderCount, r.Elapsed.TotalSeconds);
+        Status.Text = r.Cancelled ? t.ScanStopped : t.ScanDoneSize(SizeFormat.Bytes(r.Root.Size), r.Root.FileCount, r.Root.FolderCount, r.Elapsed.TotalSeconds);
         var notes = new List<string>();
         if (r.UnreadableFolders > 0) notes.Add(t.UnreadableNote(r.UnreadableFolders));
         if (r.Root.CloudOnlySize > 0) notes.Add(t.CloudOnlyNote(SizeFormat.Bytes(r.Root.CloudOnlySize)));
         notes.Add(t.HardlinkNote);
         Notes.Text = string.Join(Environment.NewLine, notes);
-        ScannedFigure.Text = SizeFormat.Bytes(r.Root.Size);
-        FilesFigure.Text = r.Root.FileCount.ToString("N0", CultureInfo.CurrentCulture);
-        TookFigure.Text = t.Seconds(r.Elapsed.TotalSeconds);
-        UnreadableFigure.Text = t.FolderCount(r.UnreadableFolders);
-        Figures.Visibility = Visibility.Visible;
 
         var root = new FolderItem(r.Root);
         root.Describe(t);
@@ -125,7 +129,7 @@ public partial class SpacePage : UserControl
         Tree.ItemsSource = new[] { root };
         Files.ItemsSource = r.BiggestFiles.Select(f => new FileRow(
             f.Name, f.FolderPath, SizeFormat.Bytes(f.Size),
-            f.LastWriteUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture))).ToList();
+            f.LastWriteUtc.ToLocalTime().ToString("d MMM yyyy", Texts.EnglishFormat))).ToList();
     }
 
     private void OnExpanded(object sender, RoutedEventArgs e)

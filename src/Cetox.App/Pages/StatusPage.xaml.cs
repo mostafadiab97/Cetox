@@ -63,7 +63,7 @@ public partial class StatusPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("status", "shown to the user", ex);
-            Summary.Text = t.MeasureFailed(ex.Message); // never fail silently
+            Summary.Text = t.StatusReadFailed(ex.Message); // never fail silently, with this page's button name (F-07)
         }
         finally
         {
@@ -128,7 +128,7 @@ public partial class StatusPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("status", "shown to the user", ex);
-            NetworkStatus.Text = t.MeasureFailed(ex.Message);
+            NetworkStatus.Text = t.NetworkCheckFailed(ex.Message);
         }
         finally
         {

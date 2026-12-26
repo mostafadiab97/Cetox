@@ -83,13 +83,12 @@ public partial class App : Application
                 if (report >= 0)
                 {
                     if (scan >= 0) State.LastScan = await Cetox.Core.Space.SpaceScanner.ScanAsync(Arg(args, scan));
-                    State.Startup = StartupProbe.Read();
-                    State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
+                    await State.CollectForReportAsync(); // startup, running apps, Windows status (review F-10)
                     File.WriteAllText(Arg(args, report), State.BuildReport());
                 }
                 if (pdf >= 0)
                 {
-                    State.Startup ??= StartupProbe.Read();
+                    await State.CollectForReportAsync();
                     using var file = File.Create(Arg(args, pdf));
                     State.WritePdfReport(file, hideFileNames: args.Contains("--hide-names"));
                 }
@@ -128,16 +127,21 @@ public partial class App : Application
             State.RecordDrives(drives);
             // Only the Windows drive opens the window: a full USB backup disk is no reason to pop up at every sign-in.
             var system = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
-            if (!drives.Any(d => d.Name.Equals(system, StringComparison.OrdinalIgnoreCase) && Cetox.Core.Watch.SpaceWarning.IsBelow(d, State.WarnPercent)))
+            // Q61 A (D-066): below the user's level and below 30 GB, or below 5 GB; not within "Remind me in 7 days".
+            var low = drives.FirstOrDefault(d => d.Name.Equals(system, StringComparison.OrdinalIgnoreCase)
+                && Cetox.Core.Watch.SpaceWarning.OpensAtSignIn(d, State.WarnPercent, State.Settings.Load().SignInQuietUntil, DateTimeOffset.Now));
+            if (low is null)
             {
                 Shutdown(0);
                 return;
             }
+            State.SignInDrive = low;
         }
         else
         {
             State.RecordDrives(WindowsProbe.ReadDrives());
         }
+        if (uiTest && Array.IndexOf(args, "--test-sign-in") >= 0) State.SignInDrive = new("C:", 237L << 30, 12L << 30); // screen tests: the notice
         var main = new MainWindow();
         MainWindow = main;
         main.Show();
@@ -175,6 +179,7 @@ public partial class App : Application
         if (gate is null) return;
         try
         {
+            await Task.Run(() => State.ActionLog.KeepHistory()); // before anything is concluded from the log or written to it (inbox 71)
             State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
             // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
             State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);

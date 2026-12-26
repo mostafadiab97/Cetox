@@ -22,11 +22,12 @@ public static class StatusProbe
     {
         var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null));
         var updates = Limited(ReadUpdates, new UpdateFacts(null, null, TimeSpan.FromMilliseconds(Environment.TickCount64)));
-        var hardware = Limited(ReadHardware, new HardwareFacts([], null, []));
+        var hardware = Limited(ReadHardware, new HardwareFacts([], null, [], DevicesRead: false));
         var join = Limited(ReadJoin, (JoinKind.Unknown, (string?)null));
-        var events = Limited(ReadRecordedEvents, (IReadOnlyList<RecordedEvent>)[]);
+        var events = Limited(ReadRecordedEventsChecked, ((IReadOnlyList<RecordedEvent>)[], false)); // R-02: a failed reading is not "none"
         await Task.WhenAll(security, updates, hardware, join, events).ConfigureAwait(false);
-        return new StatusFacts(security.Result, updates.Result, hardware.Result, join.Result.Item1, join.Result.Item2, events.Result, DateTimeOffset.Now);
+        return new StatusFacts(security.Result, updates.Result, hardware.Result, join.Result.Item1, join.Result.Item2, events.Result.Item1, DateTimeOffset.Now,
+            EventsRead: events.Result.Item2);
     }
 
     private static async Task<T> Limited<T>(Func<T> read, T unknown)
@@ -41,7 +42,7 @@ public static class StatusProbe
     // ---------- Security ----------
 
     public static SecurityFacts ReadSecurity() =>
-        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall());
+        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall(), Encryption.OtherDrives());
 
     private static bool? TpmPresent(out string? version)
     {
@@ -168,7 +169,11 @@ public static class StatusProbe
 
     // ---------- Disks, battery, devices ----------
 
-    public static HardwareFacts ReadHardware() => new(Disks(), Battery(), Devices());
+    public static HardwareFacts ReadHardware()
+    {
+        var devices = Devices();
+        return new(Disks(), Battery(), devices ?? [], DevicesRead: devices is not null);
+    }
 
     private static IReadOnlyList<DiskFacts> Disks()
     {
@@ -200,10 +205,12 @@ public static class StatusProbe
 
     /// <summary>Devices Device Manager marks with a problem. Code 22 (turned off on purpose) and 45 (not plugged in
     /// now) are normal and left out.</summary>
-    private static IReadOnlyList<DeviceProblem> Devices()
+    private static IReadOnlyList<DeviceProblem>? Devices()
     {
         var list = new List<DeviceProblem>();
-        foreach (var o in Query(@"root\cimv2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0"))
+        if (QueryOrNull(@"root\cimv2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0") is not { } found)
+            return null; // not read: "not known" (R-02)
+        foreach (var o in found)
             if (o["ConfigManagerErrorCode"] is uint code && code is not 22 and not 45)
                 list.Add(new(o["Name"] as string ?? "?", (int)code));
         return list;
@@ -251,9 +258,14 @@ public static class StatusProbe
 
     // ---------- Recorded problems ----------
 
-    public static IReadOnlyList<RecordedEvent> ReadRecordedEvents()
+    public static IReadOnlyList<RecordedEvent> ReadRecordedEvents() => ReadRecordedEventsChecked().Events;
+
+    /// <summary>The recorded problems and whether every log that exists could be read (R-02: a refused or broken log
+    /// makes the result "not known", not "none").</summary>
+    public static (IReadOnlyList<RecordedEvent> Events, bool AllRead) ReadRecordedEventsChecked()
     {
         var list = new List<RecordedEvent>();
+        var allRead = true;
         var ms = (long)RecordedProblems.Period.TotalMilliseconds;
         foreach (var group in RecordedProblems.Sources.GroupBy(s => s.Log))
         {
@@ -276,12 +288,17 @@ public static class StatusProbe
                     }
                 }
             }
-            catch (Exception ex) when (ex is EventLogNotFoundException or EventLogException or UnauthorizedAccessException)
+            catch (EventLogNotFoundException)
             {
-                // A log that does not exist on this PC (or that this user may not read) is simply skipped.
+                // A log that does not exist on this PC is simply skipped.
+            }
+            catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException)
+            {
+                allRead = false; // there but not readable: the page says "could not be read"
+                Cetox.Core.Diagnostics.Diag.Problem("status", $"log {group.Key} not read", ex);
             }
         }
-        return list;
+        return (list, allRead);
     }
 
     /// <summary>The useful part of an entry: the program for crashes, the update title for failed updates, otherwise
@@ -338,7 +355,10 @@ public static class StatusProbe
     }
 
     /// <summary>A WMI query that never throws: an unknown namespace or a refused query gives an empty list.</summary>
-    private static List<ManagementBaseObject> Query(string scope, string wql)
+    private static List<ManagementBaseObject> Query(string scope, string wql) => QueryOrNull(scope, wql) ?? [];
+
+    /// <summary>The same, but null when the query failed, for answers where "none found" would be a claim (R-02).</summary>
+    private static List<ManagementBaseObject>? QueryOrNull(string scope, string wql)
     {
         try
         {
@@ -347,7 +367,7 @@ public static class StatusProbe
         }
         catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException)
         {
-            return [];
+            return null;
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Cetox.Core;
+using Cetox.Core.Updates;
 
 namespace Cetox.App.Pages;
 
@@ -21,6 +22,10 @@ public partial class AboutPage : UserControl
         DiagnosticsHeading.Text = t.DiagnosticsHeading;
         DiagnosticsNote.Text = t.DiagnosticsNote;
         CopyDiagnosticsButton.Content = t.CopyDiagnostics;
+        ReportButton.Content = t.ReportOnGitHub;
+        GitHubPublic.Text = t.GitHubPublic;
+        WebsiteButton.Content = t.Website;
+        ReleaseNotesButton.Content = t.ReleaseNotes;
         Version.Text = t.VersionLine(AppState.AppVersion);
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
@@ -49,6 +54,19 @@ public partial class AboutPage : UserControl
     }
 
     private static readonly int[] DayChoices = [1, 3, 7, 14, 30, 90];
+
+    private void OnReportOnGitHub(object sender, RoutedEventArgs e) =>
+        DiagnosticsResult.Text = Links.Open(ProjectLinks.NewIssue(Updater.Repository)) ? Texts.Current.GitHubOpened : Texts.Current.NoProjectLink;
+
+    private void OnWebsite(object sender, RoutedEventArgs e)
+    {
+        if (!Links.Open(ProjectLinks.Website(Updater.Repository))) Result.Text = Texts.Current.NoProjectLink;
+    }
+
+    private void OnReleaseNotes(object sender, RoutedEventArgs e)
+    {
+        if (!Links.Open(ProjectLinks.Releases(Updater.Repository))) Result.Text = Texts.Current.NoProjectLink;
+    }
 
     /// <summary>Copies the diagnostic log with paths, the user and the PC hidden (inbox 50). Nothing leaves the PC
     /// without this click; the user pastes it where they choose.</summary>
@@ -115,6 +133,15 @@ public partial class AboutPage : UserControl
             return;
         }
         WarningsResult.Text = "";
+        if (on) // turned on again: an earlier "Remind me in 7 days" no longer keeps it quiet
+        {
+            var settings = App.State.Settings.Load();
+            if (settings.SignInQuietUntil is not null)
+            {
+                settings.SignInQuietUntil = null;
+                if (!App.State.Settings.Save(settings)) WarningsResult.Text = Texts.Current.SettingsNotSaved;
+            }
+        }
         App.State.Startup = null; // the startup list shows the new entry next time
     }
 

@@ -19,7 +19,15 @@ public sealed record ReportInput(
     bool HideFileNames = false,
     IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status = null,
     IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null,
-    bool CleanupStopped = false);
+    bool CleanupStopped = false,
+    MemoryFacts? Memory = null,
+    string? PcName = null);
+
+/// <summary>Physical memory: installed and still available (review F-10).</summary>
+public sealed record MemoryFacts(long Total, long Available)
+{
+    public long Used => Math.Max(0, Total - Available);
+}
 
 /// <summary>
 /// The text behind "Copy report". Built only from what it is given: no PC name or user name, and the user's own folder
@@ -29,12 +37,15 @@ public static class HealthReport
 {
     public const double LowSpacePercent = 10.0;
 
-    public static string Build(TextSet t, ReportInput input)
+    /// <summary>The report as text. Same sections and facts as the PDF (<see cref="ReportOutline"/>, review F-10),
+    /// including the action log when it is given.</summary>
+    public static string Build(TextSet t, ReportInput input, IReadOnlyList<string>? log = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine(t.ReportTitle);
         sb.AppendLine($"{t.ReportVersion}: {input.AppVersion}");
         sb.AppendLine($"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
+        if (PcNameLine(t, input) is { } pc) sb.AppendLine(pc); // only when the user ticked it (Q60 A)
         sb.AppendLine();
 
         // For a ticket: what needs attention comes first, so IT sees it without reading everything (FR-22).
@@ -53,6 +64,7 @@ public static class HealthReport
         sb.AppendLine($"  {t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}");
         sb.AppendLine($"  {t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}");
         sb.AppendLine($"  {t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}");
+        sb.AppendLine($"  {MemoryLine(t, input.Memory)}");
         sb.AppendLine();
 
         sb.AppendLine(t.DrivesHeading);
@@ -101,6 +113,12 @@ public static class HealthReport
                 sb.AppendLine(StatusLine(t, c));
             sb.AppendLine();
         }
+        else if (input.Status is null) // an empty reading (the Example PC) has nothing to say
+        {
+            sb.AppendLine(t.StatusHeading);
+            sb.AppendLine($"  {t.ReportStatusNotChecked}");
+            sb.AppendLine();
+        }
 
         if (input.Scan is { } scan)
         {
@@ -143,11 +161,39 @@ public static class HealthReport
             foreach (var a in running.Take(10))
             {
                 var cpu = a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-                sb.AppendLine($"  {SizeFormat.Bytes(a.PrivateBytes),10}  {cpu,7}  {a.Name} ×{a.ProcessCount}");
+                sb.AppendLine($"  {SizeFormat.Bytes(a.PrivateBytes),10}  {a.Name} ×{a.ProcessCount} · {t.ReportCpu} {cpu}"); // as in the PDF
             }
+            sb.AppendLine();
+        }
+
+        if (log is not null)
+        {
+            // The action log, as in the PDF (review F-10): the user folder masked wherever it appears.
+            sb.AppendLine(t.ReportLogHeading);
+            foreach (var line in log.Count == 0 ? [t.LogEmpty] : log.Take(100))
+                sb.AppendLine($"  {MaskAnywhere(line, input.UserProfile)}");
         }
         return sb.ToString();
     }
+
+    /// <summary>
+    /// The action log as the reports show it (helper review 0.13, 1): hidden the way "Copy diagnostic log" hides it —
+    /// every path shortened, file names, other accounts, the account number (SID), the work OneDrive's company name,
+    /// e-mail addresses, the user name and the PC name — because the report may be pasted where anyone can read it.
+    /// </summary>
+    public static string[] MaskLog(TextSet t, string log, string? userProfile, string? userName, string? machineName) =>
+        Diagnostics.DiagnosticMask.Mask(t, log, userProfile, userName, machineName)
+            .Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>A log line holds paths inside a sentence: the user folder is masked wherever it appears.</summary>
+    public static string MaskAnywhere(string line, string? userProfile) => string.IsNullOrEmpty(userProfile) ? line
+        : line.Replace(userProfile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Q60 A: the PC's name, only when the user ticked "Include the PC name" (off by default).</summary>
+    public static string? PcNameLine(TextSet t, ReportInput input) => input.PcName is { Length: > 0 } pc ? $"{t.ReportPcName}: {pc}" : null;
+
+    public static string MemoryLine(TextSet t, MemoryFacts? m) =>
+        m is { Total: > 0 } ? t.ReportMemory(SizeFormat.Bytes(m.Used), SizeFormat.Bytes(m.Total)) : t.ReportMemoryUnknown;
 
     /// <summary>One status line of the report: state, check, summary and the note for IT; private lines keep only the
     /// state (they name the company).</summary>

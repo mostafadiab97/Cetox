@@ -21,7 +21,9 @@ public sealed class FindingsTests
         var f = Findings.Build(T, drives, startup);
         Assert.Equal(2, f.Count);
         Assert.Equal(FindingLevel.Attention, f[0].Level);
-        Assert.Equal(FindingTarget.Space, f[0].Target);
+        Assert.Equal(FindingTarget.Cleanup, f[0].Target); // a full drive leads to cleaning first (review F-05)
+        Assert.Equal("See what can be cleaned", f[0].Action);
+        Assert.Equal("See what fills C:", f[0].SecondAction);
         Assert.Equal(@"C:\", f[0].Argument);
         Assert.StartsWith("C: has 32.0 GB free of 477.0 GB", f[0].Title, StringComparison.Ordinal);
         Assert.Equal(FindingTarget.Startup, f[1].Target);
@@ -137,4 +139,45 @@ public sealed class ThemeRulesTests
             Assert.False(Regex.IsMatch(text, "(Background|Foreground|Stroke|Fill|BorderBrush)=\"(?!\\{)[A-Za-z]+\""), $"{Path.GetFileName(f)} names a colour; use a theme key");
         }
     }
+}
+
+/// <summary>Inbox 64 (U-01): no green "nothing to look at" before the Windows status was read, or when it failed.</summary>
+public sealed class NothingCardTests
+{
+    [Theory]
+    [InlineData(0, false, false, Cetox.Core.Overview.NothingState.Reading)]
+    [InlineData(0, false, true, Cetox.Core.Overview.NothingState.NotRead)]
+    [InlineData(0, true, true, Cetox.Core.Overview.NothingState.NotRead)]
+    [InlineData(0, true, false, Cetox.Core.Overview.NothingState.Fine)]
+    [InlineData(2, false, false, Cetox.Core.Overview.NothingState.Hidden)]
+    public void The_green_card_needs_a_status_that_was_read(int findings, bool read, bool failed, Cetox.Core.Overview.NothingState expected) =>
+        Assert.Equal(expected, Cetox.Core.Overview.NothingCard.Of(findings, read, failed));
+
+    [Fact]
+    public void A_status_with_an_unread_part_is_not_green() =>
+        Assert.Equal(Cetox.Core.Overview.NothingState.Partly, Cetox.Core.Overview.NothingCard.Of(0, true, false, someUnknown: true));
+}
+
+/// <summary>Q61 A (D-066): the sign-in check opens Cetox only when space is really short, and keeps quiet for 7 days on request.</summary>
+public sealed class SignInCheckRuleTests
+{
+    private const long GB = 1L << 30;
+    private static readonly DateTimeOffset Now = new(2026, 12, 26, 9, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData(2000, 150, 10, false)] // 7.5 % of a large drive: plenty
+    [InlineData(2000, 29, 10, true)]
+    [InlineData(237, 12, 10, true)]
+    [InlineData(237, 30, 25, false)]   // exactly 30 GB is not below it
+    [InlineData(100, 20, 10, false)]   // under 30 GB, but above the level
+    [InlineData(60, 4, 5, true)]       // under 5 GB counts at any size, although 6.7 % is above the level
+    public void Opens_below_the_level_and_30_GB_or_below_5_GB(long total, long free, int percent, bool opens) =>
+        Assert.Equal(opens, Cetox.Core.Watch.SpaceWarning.OpensAtSignIn(new DriveFacts("C:", total * GB, free * GB), percent, null, Now));
+
+    [Theory]
+    [InlineData(6, false)]
+    [InlineData(-1, true)]
+    [InlineData(400, true)] // saved while the PC's clock was wrong: never silent for a year
+    public void Remind_me_keeps_quiet_for_at_most_7_days(int days, bool opens) =>
+        Assert.Equal(opens, Cetox.Core.Watch.SpaceWarning.OpensAtSignIn(new DriveFacts("C:", 237 * GB, 3 * GB), 10, Now.AddDays(days), Now));
 }

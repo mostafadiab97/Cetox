@@ -181,6 +181,9 @@ public static class DiagnosticMask
         }
         var parts = PathPrivacy.Mask(core, userProfile).Split('\\').ToList();
         if (parts.Count <= 1) return string.Join('\\', parts) + trailing;
+        // Another account's folder ("C:\Users\<name>") names a person: hidden too (helper review 0.13, 1).
+        if (parts[0] != "%USERPROFILE%" && parts.Count > 2 && parts[1].Equals("Users", StringComparison.OrdinalIgnoreCase)
+            && !parts[2].Equals("Public", StringComparison.OrdinalIgnoreCase)) parts[2] = "(user)";
         // How many folder names stay: under the user folder AppData's program names; Downloads and the like by name
         // only; Windows and program folders whole; anything else only the drive.
         int keep;

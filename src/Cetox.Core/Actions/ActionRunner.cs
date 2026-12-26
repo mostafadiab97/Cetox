@@ -31,6 +31,11 @@ public interface IFileActions
     /// <summary>The size of a file now, or null when not known (used for the copy of a duplicate that stays).</summary>
     long? SizeOf(string path) => null;
 
+    /// <summary>Whether two files hold exactly the same bytes now (the copy that stays and the copy about to go; review
+    /// D-05, inbox 64): a copy edited since the review, even to the same size, is no longer a duplicate. Null: could not
+    /// be compared (unreadable, or stopped). An implementation that does not compare answers null, so the file stays.</summary>
+    bool? SameContent(string kept, string other, CancellationToken stop) => null;
+
     ActResult Delete(PlannedFile file);
 
     ActResult Recycle(PlannedFile file);
@@ -151,6 +156,13 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays is not there any more");
         if (f.KeepCopy is { } kept && files.SizeOf(kept) is { } keptSize && keptSize != f.Size) // edited since the review (review 0.9, 10)
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays has changed since the review");
+        if (f.KeepCopy is { } same) // same size, other bytes: no longer a duplicate (D-05)
+        {
+            var equal = files.SameContent(same, f.Path, stop);
+            if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
+            if (equal is null) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays could not be read to compare it");
+            if (equal == false) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays no longer holds the same as this one");
+        }
         for (var attempt = 0; ; attempt++)
         {
             ActResult r;

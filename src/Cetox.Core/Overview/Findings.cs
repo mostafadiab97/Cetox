@@ -9,8 +9,11 @@ public enum FindingLevel { Info, Attention, Problem }
 public enum FindingTarget { Space, Startup, Running, Status, Cleanup }
 
 /// <summary>One card in "Worth a look" (D-028): a fact as the title, one plain sentence why it matters, and the page
-/// that shows more. <see cref="Argument"/> is the folder to scan for a <see cref="FindingTarget.Space"/> card.</summary>
-public sealed record Finding(FindingLevel Level, string Title, string Detail, FindingTarget Target, string Action, string? Argument);
+/// that shows more. <see cref="Argument"/> is the folder to scan for a <see cref="FindingTarget.Space"/> card.
+/// <see cref="SecondAction"/>: a second button that scans <see cref="Argument"/> on Space (the low-space card, whose
+/// first button leads to cleaning, review F-05).</summary>
+public sealed record Finding(FindingLevel Level, string Title, string Detail, FindingTarget Target, string Action, string? Argument,
+    string? SecondAction = null);
 
 /// <summary>Decides what the Overview points out. Facts only, most important first, never a score (product rule).</summary>
 public static class Findings
@@ -54,11 +57,24 @@ public static class Findings
         {
             list.Add(new Finding(FindingLevel.Attention,
                 t.FindingLowSpaceTitle(d.Name, SizeFormat.Bytes(d.FreeBytes!.Value), SizeFormat.Bytes(d.TotalBytes!.Value), d.PercentFree!.Value),
-                t.FindingLowSpaceDetail(warnPercent), FindingTarget.Space, t.ScanDrive(d.Name), d.Name + "\\"));
+                t.FindingLowSpaceDetail(warnPercent), FindingTarget.Cleanup, t.SeeWhatCanBeCleaned, d.Name + "\\", t.ScanDrive(d.Name)));
         }
         var enabled = startup?.Count(s => s.Enabled) ?? 0;
         if (enabled >= StartupNoticeFrom)
             list.Add(new Finding(FindingLevel.Info, t.FindingStartupTitle(enabled), t.FindingStartupDetail, FindingTarget.Startup, t.ReviewAction, null));
         return list.OrderByDescending(f => f.Level).Take(MostShown).ToList();
     }
+}
+
+/// <summary>What the Overview's card says when no finding is listed (inbox 64, U-01): a green "nothing to look at"
+/// only after the Windows status was read; while it is read, a neutral line; when it failed, that it failed.</summary>
+public enum NothingState { Hidden, Reading, NotRead, Partly, Fine }
+
+public static class NothingCard
+{
+    /// <param name="someUnknown">The status was read, but at least one check could not be (devices, event logs …):
+    /// then not green either (helper review 0.13 b, 9).</param>
+    public static NothingState Of(int findings, bool statusRead, bool statusFailed, bool someUnknown = false) =>
+        findings > 0 ? NothingState.Hidden : statusFailed ? NothingState.NotRead : !statusRead ? NothingState.Reading
+        : someUnknown ? NothingState.Partly : NothingState.Fine;
 }

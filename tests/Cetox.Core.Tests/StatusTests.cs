@@ -76,6 +76,31 @@ public sealed class StatusTests
         Assert.Contains("Camera", checks[2].Detail, StringComparison.Ordinal);
     }
 
+    /// <summary>Inbox 72: every fixed drive's encryption is shown, each with its own state.</summary>
+    [Fact]
+    public void Every_fixed_drive_shows_its_encryption()
+    {
+        var facts = new SecurityFacts(true, "2.0", true, OnOff.On, [], true, [new DriveEncryption("D:", OnOff.Off), new DriveEncryption("E:", OnOff.Unknown)]);
+        var lines = StatusEvaluator.Security(T, facts).Where(c => c.Title.Contains("BitLocker", StringComparison.Ordinal)).ToList();
+        Assert.Equal([CheckState.Fine, CheckState.Attention, CheckState.Unknown], lines.Select(l => l.State));
+        Assert.EndsWith("D:", lines[1].Title, StringComparison.Ordinal);
+        Assert.Contains("can read D:", lines[1].Summary, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review R-02 (inbox 64): a reading that failed is "not known", never "Fine" or "none recorded".</summary>
+    [Fact]
+    public void Failed_device_and_event_readings_are_not_known_instead_of_fine()
+    {
+        var h = new HardwareFacts([new DiskFacts("Disk 0", "SSD", DiskHealth.Healthy)], null, [], DevicesRead: false);
+        var devices = StatusEvaluator.Hardware(T, h).Last();
+        Assert.Equal(CheckState.Unknown, devices.State);
+        var facts = new StatusFacts(new SecurityFacts(true, "2.0", true, OnOff.On, [], true), new UpdateFacts(Now.AddDays(-3), false, TimeSpan.FromHours(5)),
+            h, JoinKind.Workgroup, null, [], Now, EventsRead: false);
+        var problems = StatusPageModel.Build(T, facts, Win("25H2")).Where(c => c.Area == CheckArea.Problems).ToList();
+        Assert.Equal(CheckState.Unknown, Assert.Single(problems).State);
+        Assert.DoesNotContain(StatusPageModel.Build(T, facts with { EventsRead = true }, Win("25H2")), c => c.Area == CheckArea.Problems);
+    }
+
     [Fact]
     public void Recorded_events_are_grouped_in_plain_words_with_the_error_code()
     {

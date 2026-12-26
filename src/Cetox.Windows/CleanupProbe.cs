@@ -89,9 +89,15 @@ public static class CleanupProbe
         };
     }
 
-    /// <summary>The user's own folders (wherever Windows keeps them, also when moved into OneDrive). In a UI-test sandbox:
-    /// the same names inside the sandbox.</summary>
-    public static IReadOnlyList<string> UserFolders() => SandboxTokens is { } sandbox
+    /// <summary>The user's own folders on this PC's disks (wherever Windows keeps them, also when moved into OneDrive).
+    /// Folders on a network or substituted drive are left out (review R-05, <see cref="AwayUserFolders"/>).</summary>
+    public static IReadOnlyList<string> UserFolders() => AllUserFolders().Where(LocalDisk.Holds).ToList();
+
+    /// <summary>The user's own folders that are on a network or substituted drive: not looked at, named on the page.</summary>
+    public static IReadOnlyList<string> AwayUserFolders() => AllUserFolders().Where(f => !LocalDisk.Holds(f)).ToList();
+
+    /// <summary>In a UI-test sandbox: the same names inside the sandbox.</summary>
+    private static IReadOnlyList<string> AllUserFolders() => SandboxTokens is { } sandbox
         ? SandboxFolders(sandbox, "Desktop", "Documents", "Pictures", "Videos", "Music", "Downloads", @"OneDrive\Documents").Where(Directory.Exists).ToList()
         : new[]
         {
@@ -178,7 +184,7 @@ public static class CleanupProbe
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], InstalledNames(), LeftoverMin, LeftoverUntouched, now, cancel);
+        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
     }
 
@@ -194,10 +200,48 @@ public static class CleanupProbe
         return new CleanupItem(loc, found.Sum(f => f.Bytes), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Folder, f.Bytes)).ToList());
     }
 
-    /// <summary>Names and publishers of installed programs (both registry views, this user and the PC).</summary>
+    /// <summary>
+    /// Every name a program on this PC goes by, for AppData leftovers (review D-08): installed programs and Store apps,
+    /// the names of Start-menu and desktop shortcuts (a portable program the user starts), and the folders in Program
+    /// Files and the user's Programs folder. A folder matching any of them is never called a leftover.
+    /// </summary>
+    public static IReadOnlyCollection<string> ProgramsStillThere()
+    {
+        var names = new HashSet<string>(InstalledNames(), StringComparer.OrdinalIgnoreCase);
+        foreach (var place in new[] { Environment.SpecialFolder.StartMenu, Environment.SpecialFolder.CommonStartMenu,
+                     Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory })
+        {
+            var folder = Environment.GetFolderPath(place);
+            if (folder.Length == 0 || !Directory.Exists(folder)) continue;
+            try
+            {
+                foreach (var link in Directory.EnumerateFiles(folder, "*.lnk", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+                    names.Add(Path.GetFileNameWithoutExtension(link));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        foreach (var root in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                     Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") })
+        {
+            if (root.Length == 0 || !Directory.Exists(root)) continue;
+            try { names.UnionWith(Directory.GetDirectories(root).Select(Path.GetFileName).OfType<string>()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return names;
+    }
+
+    /// <summary>Names and publishers of installed programs (both registry views, this user and the PC) and the names of
+    /// this user's Store apps (review D-08).</summary>
     public static IReadOnlyCollection<string> InstalledNames()
     {
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            // The documented registry home of this user's packages (what Get-AppxPackage lists), read only.
+            using var packages = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
+            names.UnionWith(CleanupMeasurer.StorePackageNames(packages?.GetSubKeyNames() ?? []));
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
         foreach (var (hive, view) in new[] { (RegistryHive.CurrentUser, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32) })
         {
             try

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -27,6 +26,8 @@ public partial class RunningPage : UserControl
     public RunningPage()
     {
         InitializeComponent();
+        foreach (var (column, path) in new[] { (ColApp, "App"), (ColCpu, "Cpu"), (ColCount, "Count") }) TableColumns.Trim(column, path);
+        TableColumns.Share(List, (ColApp, 1, 160)); // review U-03
         var t = Texts.Current;
         Heading.Text = t.RunningHeading;
         Intro.Text = t.RunningIntro;
@@ -64,7 +65,7 @@ public partial class RunningPage : UserControl
                 a.Description is { } d && !d.Equals(a.Name, StringComparison.OrdinalIgnoreCase) ? $"{d} ({a.Name})" : a.Name,
                 a.ProcessCount,
                 SizeFormat.Bytes(a.PrivateBytes),
-                a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture) + "%",
+                a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", Texts.EnglishFormat) + "%",
                 100.0 * a.PrivateBytes / most, a)).ToList();
             Status.Text = "";
         }

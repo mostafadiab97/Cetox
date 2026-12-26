@@ -36,6 +36,9 @@ public partial class StartupPage : UserControl
     public StartupPage()
     {
         InitializeComponent();
+        foreach (var (column, path) in new[] { (ColName, "Name"), (ColState, "State"), (ColPublisher, "Publisher"), (ColScope, "Scope"), (ColProgram, "Program") })
+            TableColumns.Trim(column, path);
+        TableColumns.Share(List, (ColName, 3, 130), (ColPublisher, 2, 90), (ColProgram, 4, 140)); // review U-03
         var t = Texts.Current;
         Heading.Text = t.StartupHeading;
         Intro.Text = t.StartupIntro;
@@ -108,11 +111,21 @@ public partial class StartupPage : UserControl
     {
         if (items.Count == 0) return;
         var t = Texts.Current;
+        if (ExamplePc.Active) // website pictures: the invented list changes in memory, Windows never (no log either)
+        {
+            foreach (var i in items) ExamplePc.Switch(i, on);
+            _last = undo ? null : (items, on);
+            Reload();
+            Result.Text = t.StartupChanged(on, items.Count);
+            Result.Visibility = Visibility.Visible;
+            Undo.Visibility = _last is null ? Visibility.Collapsed : Visibility.Visible;
+            return;
+        }
         var results = StartupSwitch.Apply(items.Where(i => i.Scope == StartupScope.ThisUser).ToList(), on, App.State.ActionLog, DateTimeOffset.Now).ToList();
         var everyone = items.Where(i => i.Scope == StartupScope.AllUsers).ToList();
         if (everyone.Count > 0)
         {
-            Result.Text = t.AdminWaiting;
+            Result.Text = t.AdminWaitingSwitch;
             Result.Visibility = Visibility.Visible;
             IsEnabled = false; // one change at a time
             try

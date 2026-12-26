@@ -133,6 +133,37 @@ public sealed class CleanupTests : IDisposable
         Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
     }
 
+    /// <summary>Inbox 62: Windows' web cache is only INetCache\IE (and Low\IE), older than a day; Outlook's opened
+    /// attachments and Office's document copies beside it are never offered.</summary>
+    [Fact]
+    public void The_internet_cache_leaves_Outlook_and_Office_copies_alone()
+    {
+        Make(@"Microsoft\Windows\INetCache\IE\AB12CD34\logo.png", 1000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Low\IE\XY98\page.htm", 2000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\IE\AB12CD34\fresh.js", 4000, daysOld: 0);
+        Make(@"Microsoft\Windows\INetCache\Content.Outlook\Q1W2E3R4\contract (edited).docx", 8000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Content.MSO\5F3A.xlsx", 16000, daysOld: 10);
+        Make(@"Microsoft\Windows\INetCache\Content.Word\~WRS0001.tmp", 32000, daysOld: 10);
+        var place = CleanupCatalog.All.Single(p => p.Id == "internet-cache");
+        Assert.Equal(3000, CleanupMeasurer.Measure(place, Tokens, _now).Bytes);
+    }
+
+    /// <summary>Review D-08: a Store app's folder is known by its package name, and a folder holding the user's own
+    /// data (a saved game, a password safe) is never called a leftover.</summary>
+    [Fact]
+    public void Store_apps_and_folders_with_user_data_are_not_leftovers()
+    {
+        Make(@"AppData3\SpotifyMusic\cache.bin", 5000, daysOld: 400);
+        Make(@"AppData3\OldGame\slot1.sav", 5000, daysOld: 400);
+        Make(@"AppData3\GoneTool\data.bin", 5000, daysOld: 400);
+        foreach (var d in Directory.GetDirectories(Path.Join(_root, "AppData3"))) Directory.SetCreationTimeUtc(d, DateTime.UtcNow.AddDays(-400));
+        var store = CleanupMeasurer.StorePackageNames(["SpotifyAB.SpotifyMusic_1.2.3.0_x64__zpdnekdrzrea0"]).ToList();
+        Assert.Contains("SpotifyAB.SpotifyMusic", store);
+        Assert.Contains("SpotifyMusic", store);
+        var left = CleanupMeasurer.Leftovers([Path.Join(_root, "AppData3")], store, 1000, TimeSpan.FromDays(180), _now);
+        Assert.EndsWith("GoneTool", Assert.Single(left).Path, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Overview_mentions_safe_cleaning_from_one_gigabyte_and_the_report_hides_names_on_request()
     {

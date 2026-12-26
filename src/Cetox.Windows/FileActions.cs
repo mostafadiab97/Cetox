@@ -63,6 +63,32 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>Compares the two files byte by byte (stops at the first difference or at Stop); null when one cannot be
+    /// read, so a doubt keeps the file (review D-05, inbox 64).</summary>
+    public bool? SameContent(string kept, string other, CancellationToken stop)
+    {
+        try
+        {
+            using var a = new FileStream(kept, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
+            using var b = new FileStream(other, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
+            if (a.Length != b.Length) return false;
+            var x = new byte[1 << 16];
+            var y = new byte[1 << 16];
+            while (true)
+            {
+                if (stop.IsCancellationRequested) return null;
+                var n = a.ReadAtLeast(x, x.Length, throwOnEndOfStream: false);
+                var m = b.ReadAtLeast(y, y.Length, throwOnEndOfStream: false);
+                if (n != m || !x.AsSpan(0, n).SequenceEqual(y.AsSpan(0, m))) return false;
+                if (n == 0) return true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public ActResult Delete(PlannedFile file)
     {
         using var opened = Open(file.Path, file.Size, file.ChangedUtc, read: false, out var fail, out _);
@@ -284,7 +310,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
         {
             // Links are not followed for the file itself, but a folder on the way could have become a junction, or the
             // path could run through a substituted drive: the file Windows opened is not where the list says (review 0.5, 9).
-            fail = new ActResult(ActKind.Gone, "its real place is not the listed one (a link or a substituted drive)");
+            fail = new ActResult(ActKind.Gone, FileResult.ElsewhereReason);
             handle.Dispose();
             return null;
         }

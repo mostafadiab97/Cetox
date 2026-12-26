@@ -19,6 +19,7 @@ public partial class ReportPage : UserControl
         CopyButton.Content = t.CopyReport;
         PdfButton.Content = t.SavePdf;
         HideNames.Content = t.HideFileNames;
+        PcName.Content = t.IncludePcName; // off by default, every time (Q60 A)
         SelfTestHeading.Text = t.SelfTestHeading;
         SelfTestButton.Content = t.RunSelfTest;
         CopySelfTestButton.Content = t.CopySelfTest;
@@ -26,13 +27,38 @@ public partial class ReportPage : UserControl
         AutomationProperties.SetName(SelfTestText, t.SelfTestHeading);
     }
 
+    private Task? _collecting;
+
+    /// <summary>Shows the report at once with what is known, reads what is missing (review F-10) and shows it again.</summary>
     public void Refresh()
     {
-        Text.Text = App.State.BuildReport(HideNames.IsChecked == true);
+        Text.Text = App.State.BuildReport(HideNames.IsChecked == true, PcName.IsChecked == true);
         Notice.Text = "";
+        if (_collecting is { IsCompleted: false }) return;
+        _collecting = CollectAsync(); // reads only what is missing, and the action log again
     }
 
-    private void OnHideNames(object sender, RoutedEventArgs e) => Refresh();
+    private async Task CollectAsync()
+    {
+        CopyButton.IsEnabled = PdfButton.IsEnabled = false;
+        Notice.Text = Texts.Current.ReportCollecting;
+        try
+        {
+            await App.State.CollectForReportAsync();
+            Text.Text = App.State.BuildReport(HideNames.IsChecked == true, PcName.IsChecked == true);
+        }
+        finally
+        {
+            CopyButton.IsEnabled = PdfButton.IsEnabled = true;
+            if (Notice.Text == Texts.Current.ReportCollecting) Notice.Text = "";
+        }
+    }
+
+    private void OnHideNames(object sender, RoutedEventArgs e)
+    {
+        Text.Text = App.State.BuildReport(HideNames.IsChecked == true, PcName.IsChecked == true);
+        Notice.Text = "";
+    }
 
     private void OnCopy(object sender, RoutedEventArgs e) => Notice.Text = Copy(Text.Text);
 
@@ -44,6 +70,7 @@ public partial class ReportPage : UserControl
         var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-report.pdf", DefaultExt = ".pdf", Filter = "PDF|*.pdf" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var hide = HideNames.IsChecked == true;
+        var pc = PcName.IsChecked == true;
         var path = dialog.FileName;
         PdfButton.IsEnabled = false;
         try
@@ -51,7 +78,7 @@ public partial class ReportPage : UserControl
             await Task.Run(() =>
             {
                 using var file = File.Create(path);
-                App.State.WritePdfReport(file, hide);
+                App.State.WritePdfReport(file, hide, pc);
             });
             Notice.Text = t.PdfSaved(path);
         }
@@ -59,7 +86,7 @@ public partial class ReportPage : UserControl
         {
             try { File.Delete(path); } catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
             Cetox.Core.Diagnostics.Diag.Problem("report", "shown to the user", ex);
-            Notice.Text = t.MeasureFailed(ex.Message); // never fail silently
+            Notice.Text = t.PdfSaveFailed(ex.Message); // never fail silently, in words that fit (review F-07)
         }
         finally
         {

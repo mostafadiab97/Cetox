@@ -121,6 +121,65 @@ public class HealthReportTests
 {
     private static readonly WindowsFacts Win = new("Windows 10 Pro", "24H2", "26100", 4000);
 
+    /// <summary>Review F-10: the text and the PDF hold the same facts (every line and figure of the PDF's outline is in
+    /// the text), memory included, and the text carries the action log too.</summary>
+    [Fact]
+    public void Text_and_PDF_hold_the_same_facts_with_memory_and_the_log()
+    {
+        var drives = new[] { new DriveFacts("C:", 512_110_190_592L, 32L * 1024 * 1024 * 1024) };
+        var startup = new[] { new StartupItem("Helper", "\"C:\\h.exe\"", "C:\\h.exe", StartupScope.ThisUser, StartupSource.RegistryRun, true, "Maker", null, true) };
+        var running = new[] { new AppUsage("browser", "Browser", 3, 900L * 1024 * 1024, 12.5, false) };
+        var status = new[] { new Cetox.Core.Status.StatusCheck(Cetox.Core.Status.CheckArea.Updates, "Restart", Cetox.Core.Status.CheckState.Attention, "A restart is waiting") };
+        var input = new ReportInput("0.13.0", new DateTimeOffset(2026, 12, 21, 16, 30, 0, TimeSpan.Zero), Win, drives, null, startup, running, null,
+            Status: status, Memory: new MemoryFacts(16L << 30, 7L << 30));
+        string[] log = ["2026-12-21 10:00  Holding area: 3 files, 3 ✓ · 0 —"];
+        var text = HealthReport.Build(Texts.English, input, log);
+        var doc = ReportOutline.Build(Texts.English, input, log);
+        foreach (var line in doc.Summary.Lines.Concat(doc.Sections.SelectMany(s => s.Cards.SelectMany(c => c.Lines))))
+        {
+            Assert.Contains(line.Text, text, StringComparison.Ordinal);
+            if (line.Figure is { } f) Assert.Contains(f, text, StringComparison.Ordinal);
+        }
+        Assert.Contains("Memory: 9.0 GB in use of 16.0 GB", text, StringComparison.Ordinal);
+        Assert.Contains(Texts.English.ReportLogHeading, text, StringComparison.Ordinal);
+        Assert.Contains("Holding area: 3 files", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Helper review 0.13, 1: the log in the reports hides what the diagnostic copy hides.</summary>
+    [Fact]
+    public void The_log_in_the_reports_hides_names_accounts_and_the_company()
+    {
+        const string profile = @"C:\Users\alex.smith";
+        var log = string.Join("\n",
+            @"2026-12-21 10:00  Left in a holding folder: D:\Cetox Holding\S-1-5-21-1111-2222-3333-1001\b1\C\Users\alex.smith\OneDrive - Contoso\wedding.jpg",
+            @"2026-12-21 10:01  Removed for good: C:\Users\bob\Documents\salary 2026.xlsx",
+            "2026-12-21 10:02  Moved to the holding area on DESKTOP-7Q2: 3 files");
+        var text = string.Join("\n", HealthReport.MaskLog(Texts.English, log, profile, "alex.smith", "DESKTOP-7Q2"));
+        foreach (var secret in new[] { "alex.smith", "Contoso", "wedding", "S-1-5-21", "bob", "salary", "DESKTOP-7Q2" })
+            Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(3, HealthReport.MaskLog(Texts.English, log, profile, "alex.smith", "DESKTOP-7Q2").Length);
+    }
+
+    /// <summary>Q60 A: the PC name is in the text and the PDF only when the user ticked it.</summary>
+    [Fact]
+    public void The_PC_name_is_in_the_reports_only_when_asked_for()
+    {
+        var plain = new ReportInput("0.13.0", DateTimeOffset.Now, Win, [], null, null, null, null);
+        Assert.DoesNotContain(Texts.English.ReportPcName, HealthReport.Build(Texts.English, plain), StringComparison.Ordinal);
+        Assert.DoesNotContain(ReportOutline.Build(Texts.English, plain).AllText(), l => l.Contains(Texts.English.ReportPcName, StringComparison.Ordinal));
+        var asked = plain with { PcName = "EXAMPLE-PC" };
+        Assert.Contains("PC name: EXAMPLE-PC", HealthReport.Build(Texts.English, asked), StringComparison.Ordinal);
+        Assert.Contains(ReportOutline.Build(Texts.English, asked).AllText(), l => l.Contains("PC name: EXAMPLE-PC", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_status_that_could_not_be_read_is_said_in_the_text_too()
+    {
+        var input = new ReportInput("0.13.0", DateTimeOffset.Now, Win, [], null, null, null, null);
+        Assert.Contains(Texts.English.ReportStatusNotChecked, HealthReport.Build(Texts.English, input), StringComparison.Ordinal);
+        Assert.Contains(Texts.English.ReportMemoryUnknown, HealthReport.Build(Texts.English, input), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Report_holds_what_it_is_given_and_flags_low_space()
     {
@@ -166,5 +225,76 @@ public class HealthReportTests
         {
             Directory.Delete(profile, recursive: true);
         }
+    }
+}
+
+/// <summary>Review R-05: a file whose real place is elsewhere is counted with its own words, not as "changed".</summary>
+public sealed class ResultLineTests
+{
+    [Fact]
+    public void Not_where_the_list_says_has_its_own_line()
+    {
+        var r = new Cetox.Core.Actions.BatchResult("b", Cetox.Core.Actions.RemoveWay.RecycleBin,
+        [
+            new(@"C:\a", 1, Cetox.Core.Actions.Outcome.SkippedChanged, "changed since the review"),
+            new(@"H:\b", 1, Cetox.Core.Actions.Outcome.SkippedChanged, Cetox.Core.Actions.FileResult.ElsewhereReason),
+            new(@"H:\c", 1, Cetox.Core.Actions.Outcome.SkippedChanged, Cetox.Core.Actions.FileResult.ElsewhereReason),
+        ], true, true);
+        var lines = r.LeftLines(Texts.English).ToList();
+        Assert.Contains(Texts.English.ResultLeft(Cetox.Core.Actions.Outcome.SkippedChanged, 1), lines);
+        Assert.Contains(Texts.English.ResultLeftElsewhere(2), lines);
+        Assert.StartsWith("Not where the list says", Cetox.Core.Actions.BatchResult.LeftWord(Texts.English, r.Files[1]), StringComparison.Ordinal);
+    }
+}
+
+/// <summary>Inbox 63: a holding list that could not be read back (over the size limit once fingerprinted) is refused
+/// before the first file moves.</summary>
+public sealed class HoldingListSizeTests
+{
+    private static Cetox.Core.Actions.HoldingManifest Batch(int files) => new(1, "20261222-101500-0a1b", "D:", DateTimeOffset.Now,
+        Cetox.Core.Actions.HoldingManifest.Holding,
+        Enumerable.Range(0, files).Select(i => new Cetox.Core.Actions.HeldEntry(
+            $@"C:\Users\Example\AppData\Local\Temp\some program\cache folder\file number {i:D6}.tmp",
+            $@"D:\Cetox Holding\S-1-5-21-1-2-3-1001\20261222-101500-0a1b\C\Users\Example\AppData\Local\Temp\some program\cache folder\file number {i:D6}.tmp", 4096)).ToList());
+
+    [Fact]
+    public void A_list_too_large_to_read_back_is_refused_and_a_normal_one_is_not()
+    {
+        Assert.False(Batch(20_000).TooLarge());
+        var huge = Batch(200_000);
+        Assert.True(huge.TooLarge());
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(huge.ToJson()) + 200_000L * 64 > Cetox.Core.Actions.HoldingManifest.MaxBytes,
+            "the test list really is over the limit once fingerprinted");
+    }
+}
+
+/// <summary>Inbox 64, review D-01: the ways are judged on the files planned now, not on everything offered.</summary>
+public sealed class WayJudgementTests
+{
+    private static Cetox.Core.Actions.PlannedFile File(string path, long size) => new(path, size, DateTime.UtcNow, "big-old", path[..3], UserChose: true);
+
+    [Fact]
+    public void Ticking_a_small_file_keeps_holding_and_the_Recycle_Bin_when_a_huge_one_stays_unticked()
+    {
+        const long GB = 1L << 30;
+        var drives = new[] { new Cetox.Core.Actions.DriveSpace("C:", true, true, 40 * GB, false), new Cetox.Core.Actions.DriveSpace("D:", true, true, 30 * GB, true) };
+        var bins = new Dictionary<string, Cetox.Core.Actions.BinRoom?> { ["C:"] = new(25 * GB, 1 * GB) };
+        var small = new[] { File(@"C:\Users\Example\Videos\clip.mp4", 2 * GB) };
+        var huge = File(@"C:\Users\Example\Videos\film.mkv", 60 * GB);
+        var ticked = Cetox.Core.Actions.WayChooser.Judge(drives, "C:", small, bins);
+        Assert.Contains("D:", ticked.HoldDrives);
+        Assert.True(ticked.RecycleFits);
+        var all = Cetox.Core.Actions.WayChooser.Judge(drives, "C:", [.. small, huge], bins);
+        Assert.Empty(all.HoldDrives);           // what the review used to judge on: only "Delete permanently" left
+        Assert.False(all.RecycleFits);
+    }
+
+    [Fact]
+    public void A_drive_whose_Recycle_Bin_is_off_or_unread_does_not_fit()
+    {
+        var drives = Array.Empty<Cetox.Core.Actions.DriveSpace>();
+        var files = new[] { File(@"E:\old.iso", 100) };
+        Assert.False(Cetox.Core.Actions.WayChooser.Judge(drives, "C:", files, new Dictionary<string, Cetox.Core.Actions.BinRoom?> { ["E:"] = null }).RecycleFits);
+        Assert.False(Cetox.Core.Actions.WayChooser.Judge(drives, "C:", files, new Dictionary<string, Cetox.Core.Actions.BinRoom?>()).RecycleFits);
     }
 }

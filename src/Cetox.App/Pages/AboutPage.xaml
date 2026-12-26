@@ -30,6 +30,11 @@
             <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
             <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
+          <!-- Review F-09: the website and the notes of every version, opened only on a click. -->
+          <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+            <Button x:Name="WebsiteButton" Style="{StaticResource SecondaryButton}" Click="OnWebsite" AutomationProperties.AutomationId="Website" />
+            <Button x:Name="ReleaseNotesButton" Style="{StaticResource SecondaryButton}" Click="OnReleaseNotes" AutomationProperties.AutomationId="ReleaseNotes" />
+          </StackPanel>
         </StackPanel>
       </Border>
       <!-- Space warnings (0.4, FR-02): the user's level and the opt-in check at sign-in. -->
@@ -55,11 +60,14 @@
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>
           <TextBlock x:Name="DiagnosticsNote" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,0,0,12" />
+          <!-- D-063: both ways, the user chooses: copy the log for whoever helps, or report on GitHub (public). -->
           <StackPanel Orientation="Horizontal">
             <Button x:Name="CopyDiagnosticsButton" Style="{StaticResource SecondaryButton}" Click="OnCopyDiagnostics" AutomationProperties.AutomationId="CopyDiagnostics" />
-            <TextBlock x:Name="DiagnosticsResult" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsResult" />
+            <Button x:Name="ReportButton" Style="{StaticResource SecondaryButton}" Click="OnReportOnGitHub" AutomationProperties.AutomationId="ReportOnGitHub" />
           </StackPanel>
+          <TextBlock x:Name="GitHubPublic" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
+          <TextBlock x:Name="DiagnosticsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+                     AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsResult" />
         </StackPanel>
       </Border>
       <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="0,18,0,0" />

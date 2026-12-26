@@ -69,6 +69,9 @@ jobs:
           grep -q "Edition: Windows" report.txt
           grep -q "C: .* free of " report.txt
           grep -q "Startup apps:" report.txt
+          grep -q "Memory: .* in use of " report.txt        # review F-10: memory facts
+          grep -q "Programs using the most memory" report.txt # collected without opening the page
+          grep -q "Cetox's action log" report.txt           # the log, as in the PDF
           for name in "$USERNAME" "$COMPUTERNAME"; do
             [ -n "$name" ] || { echo "::error::user or PC name unknown, privacy check impossible"; exit 1; }
             if grep -qiF "$name" report.txt; then echo "::error::report contains the user or PC name"; exit 1; fi
@@ -80,6 +83,10 @@ jobs:
           timeout 180 ./out/Cetox/Cetox.exe --report-pdf report.pdf --hide-names
           [ "$(head -c 4 report.pdf)" = "%PDF" ] || { echo "::error::report.pdf is not a PDF"; exit 1; }
           echo "PDF $(base64 -w0 report.pdf)"
+          # The website's PDF cover (Brand's re-shoot list): the same PDF of the invented Example PC.
+          CETOX_UI_TEST=1 timeout 180 ./out/Cetox/Cetox.exe --example-pc --report-pdf example-report.pdf
+          [ "$(head -c 4 example-report.pdf)" = "%PDF" ] || { echo "::error::example-report.pdf is not a PDF"; exit 1; }
+          echo "PDF-EXAMPLE $(base64 -w0 example-report.pdf)"
 
       - name: Real-drive scan speed (C:\ of the runner)
         # About 7 minutes on the runner (1.2 million files), so only on main and by hand, not on every branch push.

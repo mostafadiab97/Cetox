@@ -259,6 +259,7 @@ public sealed class FolderChoiceTests
         public readonly HashSet<string> InUse = new(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> FolderCalls = [];
         public bool Unchanged(PlannedFile file) => true;
+        public bool? SameContent(string kept, string other, CancellationToken stop) => true; // the copies are identical here
         public ActResult Delete(PlannedFile file) => Act(file);
         public ActResult Recycle(PlannedFile file) => Act(file);
         public ActResult Hold(PlannedFile file, string batchId, string drive) => Act(file);

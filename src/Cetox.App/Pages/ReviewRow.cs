@@ -34,6 +34,22 @@ public sealed class ReviewRow : INotifyPropertyChanged
 
     public string Text { get; private set; }
 
+    /// <summary>What the row shows (review F-06, U-04): for a file, its name first and the folder shortened after it.
+    /// <see cref="Text"/> (the full line) stays for the spoken name, the tooltip and "Save list as text".</summary>
+    public string Shown
+    {
+        get => _shown ?? Text;
+        init => _shown = value;
+    }
+
+    private readonly string? _shown;
+
+    /// <summary>The shortened folder after the name (muted); nothing for rows that are not files.</summary>
+    public string? Where { get; init; }
+
+    /// <summary>The full path, shown as the tooltip of a file's row; nothing for other rows.</summary>
+    public string? FullPath => _file?.Path;
+
     /// <summary>For a copy of a copied folder (inbox 49): the choice of its group. The row's file stands for the whole
     /// folder; a tick puts all its files in the plan (<see cref="Planned"/>).</summary>
     public FolderChoice? Copied { get; }

@@ -134,6 +134,23 @@ public static class SpaceWarning
     public static readonly int[] Choices = [5, 10, 15, 20, 25];
 
     public static bool IsBelow(DriveFacts d, int percent) => d.PercentFree is { } p && p < percent;
+
+    /// <summary>Q61 A (D-066): 10 % of a 2 TB drive is still plenty, so opening at sign-in also needs less than this.</summary>
+    public const long SignInBelow = 30L << 30;
+
+    /// <summary>Below this a drive is short of space at any size.</summary>
+    public const long SignInAlways = 5L << 30;
+
+    /// <summary>"Remind me in 7 days".</summary>
+    public const int QuietDays = 7;
+
+    /// <summary>Whether the sign-in check opens Cetox for this drive (Q61 A).</summary>
+    public static bool OpensAtSignIn(DriveFacts d, int percent, DateTimeOffset? quietUntil, DateTimeOffset now) =>
+        !IsQuiet(quietUntil, now) && d.FreeBytes is { } free && (free < SignInAlways || (IsBelow(d, percent) && free < SignInBelow));
+
+    /// <summary>Within the 7 days the user asked for. A date further away than that (the PC's clock was wrong when it was
+    /// saved) does not count, so the check can never stay silent for years.</summary>
+    public static bool IsQuiet(DateTimeOffset? until, DateTimeOffset now) => until is { } u && u > now && u - now <= TimeSpan.FromDays(QuietDays);
 }
 
 /// <summary>The line under the free-space chart (moved out of the Space page to be tested, review 0.4, finding 4).</summary>

@@ -21,6 +21,8 @@ public partial class OverviewPage : UserControl
     public sealed record FindingRow(Finding Finding, string Title, string Detail, string Action, Style ChipStyle, Geometry Icon,
         Brush IconBrush, Style ButtonStyle)
     {
+        public string SecondAction => Finding.SecondAction ?? "";
+        public Visibility SecondVisibility => Finding.SecondAction is null ? Visibility.Collapsed : Visibility.Visible;
         public string Spoken => $"{Title}. {Detail}";
 
         public override string ToString() => Spoken; // what screen readers say for the card
@@ -40,6 +42,10 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         Heading.Text = t.OverviewHeading;
         LookAgainButton.Content = t.LookAgain;
+        IntroTitle.Text = t.IntroTitle;
+        IntroSteps.Text = t.IntroSteps;
+        IntroDone.Content = t.IntroDone;
+        Intro.Visibility = App.State.Settings.Load().IntroSeen == true || Cetox.Windows.ExamplePc.Active ? Visibility.Collapsed : Visibility.Visible;
         GlanceLabel.Text = t.AtAGlance;
         DrivesLabel.Text = t.DrivesHeading;
         NothingText.Text = t.NothingToLookAt;
@@ -86,7 +92,7 @@ public partial class OverviewPage : UserControl
 
         App.State.Startup ??= StartupProbe.Read();
         var on = App.State.Startup.Count(s => s.Enabled);
-        StartupFigure.Text = on.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        StartupFigure.Text = on.ToString(Texts.EnglishFormat);
         StartupOff.Text = t.StartupOnOff(App.State.Startup.Count - on);
 
         _drives = WindowsProbe.ReadDrives();
@@ -107,6 +113,7 @@ public partial class OverviewPage : UserControl
     }
 
     private IReadOnlyList<DriveFacts> _drives = [];
+    private bool _statusFailed;
     private IReadOnlyList<Cetox.Core.Actions.HeldBatch> _expiredHeld = [];
 
     private async Task ReadExpiredAsync()
@@ -127,9 +134,23 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History,
             expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
-        FindingsLabel.Text = t.WorthALook(findings.Count);
+        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null, _statusFailed,
+            App.State.Status?.Any(c => c.State == Cetox.Core.Status.CheckState.Unknown) == true);
+        FindingsLabel.Text = state == NothingState.Reading ? t.WorthALookPlain : t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
-        NothingCard.Visibility = findings.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Inbox 64 (U-01): green only after the Windows status was read; while reading, neutral; failed, said so.
+        NothingCard.Visibility = state == NothingState.Hidden ? Visibility.Collapsed : Visibility.Visible;
+        NothingText.Text = state switch
+        {
+            NothingState.Reading => t.StillReadingStatus,
+            NothingState.NotRead => t.StatusNotRead,
+            NothingState.Partly => t.StatusPartlyRead,
+            _ => t.NothingToLookAt,
+        };
+        NothingChip.Style = (Style)FindResource(state switch { NothingState.Fine => "ChipFine", NothingState.NotRead or NothingState.Partly => "ChipAttention", _ => "ChipStyle" });
+        NothingIcon.Data = (Geometry)FindResource(state switch { NothingState.Fine => "IconCheck", NothingState.NotRead or NothingState.Partly => "IconWarning", _ => "IconInfo" });
+        NothingIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,
+            state switch { NothingState.Fine => "Fine", NothingState.NotRead or NothingState.Partly => "Attention", _ => "Ink" });
         FindingList.Visibility = findings.Count == 0 ? Visibility.Collapsed : Visibility.Visible; // an empty list has no size
     }
 
@@ -173,23 +194,37 @@ public partial class OverviewPage : UserControl
         {
             HeaviestName.Text = t.Unknown;
             Cetox.Core.Diagnostics.Diag.Problem("overview", "shown to the user", ex);
-            HeaviestDetail.Text = t.MeasureFailed(ex.Message);
+            HeaviestDetail.Text = t.OverviewFactFailed(ex.Message);
         }
         try
         {
             // The Windows status takes a few seconds (WMI, event logs); its card joins "Worth a look" when ready.
             await App.State.LoadStatusAsync(again: _lookAgain);
             _lookAgain = false;
+            _statusFailed = false;
+            ShowFindings();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // The status page shows its own error when opened; the Overview stays as it is.
+            // The status page shows its own error when opened; here the card says it failed (U-01), never "all is well".
+            Cetox.Core.Diagnostics.Diag.Problem("overview", "Windows status not read", ex);
+            _statusFailed = true;
+            ShowFindings();
         }
         finally
         {
             _measuring = false;
             LookAgainButton.IsEnabled = true;
         }
+    }
+
+    private void OnIntroDone(object sender, RoutedEventArgs e)
+    {
+        Intro.Visibility = Visibility.Collapsed;
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.IntroSeen = true;
+        if (!store.Save(settings)) Cetox.Core.Diagnostics.Diag.Problem("settings", "the closed introduction could not be saved"); // shown again next time
     }
 
     private async void OnLookAgain(object sender, RoutedEventArgs e)
@@ -204,8 +239,17 @@ public partial class OverviewPage : UserControl
     {
         if (sender is not Button { Tag: FindingRow row }) return;
         if (row.Finding.Target == FindingTarget.Space && row.Finding.Argument is { } root) ScanRequested?.Invoke(root);
+        else if (row.Finding.Target == FindingTarget.Cleanup && row.Finding.SecondAction is not null) CleanRequested?.Invoke(); // a full drive (F-05)
         else OpenRequested?.Invoke(row.Finding.Target);
     }
+
+    private void OnFindingSecond(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: FindingRow { Finding.Argument: { } root } }) ScanRequested?.Invoke(root);
+    }
+
+    /// <summary>Clean up, with Look started (it only measures; nothing changes).</summary>
+    public event Action? CleanRequested;
 
     private void OnRunningTile(object sender, RoutedEventArgs e) => OpenRequested?.Invoke(FindingTarget.Running);
 

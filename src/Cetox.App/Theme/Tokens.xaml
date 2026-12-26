@@ -18,7 +18,7 @@
   <system:Double x:Key="NavItemHeight">38</system:Double>
   <GridLength x:Key="NavWidth">212</GridLength>
   <!-- Menu padding; the bottom keeps room for the colour mode switch, which MainWindow lays over the menu. -->
-  <Thickness x:Key="NavPadding">12,16,12,92</Thickness>
+  <Thickness x:Key="NavPadding">12,16,12,140</Thickness>
 
   <CornerRadius x:Key="CardRadius">14</CornerRadius>
   <CornerRadius x:Key="PillRadius">20</CornerRadius>

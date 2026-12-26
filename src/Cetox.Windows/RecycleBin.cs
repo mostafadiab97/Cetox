@@ -15,7 +15,8 @@ namespace Cetox.Windows;
 public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
 {
     private const uint FoDelete = 3;
-    private const ushort FofSilent = 0x0004, FofNoConfirmation = 0x0010, FofAllowUndo = 0x0040, FofNoErrorUi = 0x0400, FofWantNukeWarning = 0x4000;
+    private const ushort FofSilent = 0x0004, FofNoConfirmation = 0x0010, FofAllowUndo = 0x0040, FofNoErrorUi = 0x0400,
+        FofNoConnectedElements = 0x2000, FofWantNukeWarning = 0x4000;
 
     public ActResult Recycle(string path)
     {
@@ -24,7 +25,9 @@ public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
             hwnd = owner,
             wFunc = FoDelete,
             pFrom = path + "\0\0", // the API takes a list ended by two zeros
-            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofWantNukeWarning,
+            // Only the listed file: without FOF_NO_CONNECTED_ELEMENTS Windows takes "page_files" along with "page.htm"
+            // (inbox 61), a folder the user never saw listed.
+            fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi | FofNoConnectedElements | FofWantNukeWarning,
         };
         var code = SHFileOperationW(ref op);
         if (code == 0 && !op.fAnyOperationsAborted && !File.Exists(path)) return new ActResult(ActKind.Done);
@@ -43,21 +46,25 @@ public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
     /// size and on/off setting are read where the Recycle Bin settings store them; when they cannot be read, the
     /// cautious default share above is assumed.
     /// </summary>
-    public static bool Fits(string drive, long batchBytes, long largestFile)
+    public static bool Fits(string drive, long batchBytes, long largestFile) => Room(drive) is { } room && room.Fits(batchBytes, largestFile);
+
+    /// <summary>The Recycle Bin of a drive, read once for a review (D-01: judged again at every tick without reading
+    /// Windows again). Null when it is switched off (setting or policy) or cannot be read: then nothing fits.</summary>
+    public static BinRoom? Room(string drive)
     {
         var root = drive.TrimEnd('\\') + "\\";
         try
         {
             var total = new DriveInfo(root).TotalSize;
             var (capacity, off) = Setting(root, total);
-            if (off || capacity <= 0 || SwitchedOffByPolicy()) return false;
+            if (off || capacity <= 0 || SwitchedOffByPolicy()) return null;
             var info = new ShQueryRbInfo { cbSize = Marshal.SizeOf<ShQueryRbInfo>() };
             var used = SHQueryRecycleBinW(root, ref info) == 0 ? info.i64Size : capacity; // unknown use: assume full
-            return largestFile <= capacity && used + batchBytes <= capacity;
+            return new BinRoom(capacity, used);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return false;
+            return null;
         }
     }
 

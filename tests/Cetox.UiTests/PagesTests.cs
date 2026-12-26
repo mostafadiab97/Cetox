@@ -34,6 +34,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     [InlineData("dark", false)]
     [InlineData("light", true)]
     [InlineData("dark", true)]
+    [InlineData("contrast", false)] // review U-07: the high-contrast file, drawn with the runner's system colours
     public void Every_page_opens_and_has_no_accessibility_errors(string theme, bool solid)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
@@ -55,7 +56,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         // "glass" when transparency effects are on in Windows, else "solid" (Glass.cs); --solid is always solid.
         var look = window.Properties.ItemStatus.ValueOrDefault ?? "";
         output.WriteLine($"{theme}{(solid ? " --solid" : "")}: look = {look}");
-        if (solid) Assert.Equal("solid", look);
+        if (solid || theme == "contrast") Assert.Equal("solid", look); // high contrast never uses glass
         // CI sets CETOX_EXPECT_GLASS=1 (transparency effects are on there), so a glass run that silently fell back to solid
         // fails instead of passing as "glass covered" (review 0.4, finding 3).
         else if (Environment.GetEnvironmentVariable("CETOX_EXPECT_GLASS") == "1") Assert.Equal("glass", look);
@@ -71,6 +72,16 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitForPage(window, id);
             Capture.Element(window).ToFile(Path.Join(shots, $"{name}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
             problems.AddRange(Scan(_app.ProcessId, $"{name} {id}"));
+            if (theme == "light" && !solid) // review F-09: every page has its help
+            {
+                Find(window, "HelpButton").AsButton().Invoke();
+                var help = _app.GetAllTopLevelWindows(_automation).SelectMany(w => w.FindAllDescendants(cf => cf.ByAutomationId("HelpText")))
+                    .Concat(_automation.GetDesktop().FindAllDescendants(cf => cf.ByAutomationId("HelpText"))).FirstOrDefault();
+                Assert.True(help is not null && TextOf(help).Length > 40, $"no help text on {id}");
+                if (id == "TabCleanup") Capture.Element(window).ToFile(Path.Join(shots, "light-17-Help.png"));
+                FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.ESCAPE);
+                Thread.Sleep(300);
+            }
         }
 
         foreach (var p in problems) output.WriteLine(p);
@@ -539,6 +550,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
+            // Inbox 64 (D-06): every file of a copied folder is listed under it, not only "(3 files)".
+            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -705,6 +718,17 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             var main = Find(window, "CleanupMain");
             var scroll = main.Patterns.Scroll.Pattern;
             Tick(window, "Tick-user-temp");
+            BarLinesUp(window, "default width");
+            var size = window.BoundingRectangle;
+            window.Patterns.Transform.Pattern.Resize(840, size.Height);
+            Thread.Sleep(500);
+            BarLinesUp(window, "narrow window");
+            window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            Thread.Sleep(500);
+            BarLinesUp(window, "whole screen");
+            window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Normal);
+            window.Patterns.Transform.Pattern.Resize(size.Width, size.Height);
+            Thread.Sleep(500);
             scroll.SetScrollPercent(-1, 100); // to the end of the list
             WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
             var before = scroll.VerticalScrollPercent.Value;
@@ -743,6 +767,118 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Inbox 70: the floating bar and the cards share both edges. The first thing in a card (a tick box) and in
+    /// the bar (its text) stand the same distance from the edge, and so do the last (a size and the Review button).</summary>
+    private static void BarLinesUp(Window window, string when)
+    {
+        var tick = Find(window, "Tick-user-temp").BoundingRectangle;
+        var sizes = Find(window, "CleanupGroups").FindAllDescendants(cf => cf.ByControlType(ControlType.Text))
+            .Where(e => System.Text.RegularExpressions.Regex.IsMatch(e.Name ?? "", @"^[\d.,]+ (B|KB|MB|GB)$")).Select(e => e.BoundingRectangle).Where(r => r.Width > 0).ToList();
+        Assert.NotEmpty(sizes);
+        var text = Find(window, "TickedText").BoundingRectangle;
+        var review = Find(window, "CleanupReview").BoundingRectangle;
+        var right = sizes.Max(r => r.Right);
+        Assert.True(Math.Abs(tick.Left - text.Left) <= 2, $"{when}: left edges {tick.Left} (card) and {text.Left} (bar)");
+        Assert.True(Math.Abs(right - review.Right) <= 2, $"{when}: right edges {right} (card) and {review.Right} (bar)");
+    }
+
+    /// <summary>D-068 (Q63 A): temporary files from an encrypted drive bound for an unencrypted one: the warning stands in
+    /// its own card, the holding area stays selected, and the card goes away with another way. The runner's drives have
+    /// no BitLocker, so their state is pretended (test switch); nothing is removed.</summary>
+    [Theory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    [InlineData("contrast")]
+    public void The_encryption_warning_has_its_own_card(string theme)
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        Directory.CreateDirectory(temp);
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        var old = Path.Join(temp, "old.tmp");
+        File.WriteAllBytes(old, new byte[200_000]);
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        File.SetCreationTimeUtc(old, DateTime.UtcNow.AddDays(-30));
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", theme, "--sandbox", sandbox }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            var source = Path.GetPathRoot(sandbox)!.TrimEnd('\\');
+            start.Environment["CETOX_TEST_ENCRYPTED"] = string.Join(';', DriveInfo.GetDrives().Select(d => d.Name.TrimEnd('\\'))
+                .Select(d => d + "=" + (d.Equals(source, StringComparison.OrdinalIgnoreCase) ? "on" : "off")));
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
+            Look(window);
+            Tick(window, "Tick-user-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 60);
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-18-Warning.png"));
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked, "the holding area stays selected for temporary files");
+            var warning = Find(window, "ReviewWarning");
+            Assert.Contains("is not encrypted: these temporary files", TextOf(warning), StringComparison.Ordinal);
+            Assert.True(warning.BoundingRectangle.Bottom < Find(window, "WayHolding").BoundingRectangle.Top, "the card stands above the ways");
+            var problems = Scan(_app.ProcessId, $"warning card {theme}").ToList();
+            window.Patterns.Transform.Pattern.Resize(820, 560); // the smallest window: the buttons stay in view
+            Thread.Sleep(500);
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-19-Warning-small.png"));
+            var act = Find(window, "CleanupAct").BoundingRectangle;
+            Assert.True(act.Height > 0 && act.Bottom <= window.BoundingRectangle.Bottom, $"the action button ends at {act.Bottom}, the window at {window.BoundingRectangle.Bottom}");
+            Find(window, "WayPermanent").AsRadioButton().IsChecked = true;
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("ReviewWarning")) is null or { IsOffscreen: true }, 5);
+            Assert.True(File.Exists(old), "only looked at");
+            foreach (var p in problems) output.WriteLine(p);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Q61 A (D-066): opened by the sign-in check, Cetox says why and offers "Remind me in 7 days".</summary>
+    [Fact]
+    public void The_sign_in_notice_says_why_and_can_wait_7_days()
+    {
+        var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
+        if (string.IsNullOrEmpty(exe)) return;
+        var settings = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
+        var was = File.Exists(settings) ? File.ReadAllBytes(settings) : null; // put back afterwards
+        try
+        {
+            var start = new ProcessStartInfo(exe);
+            foreach (var a in new[] { "--theme", "light", "--test-sign-in" }) start.ArgumentList.Add(a);
+            start.Environment["CETOX_UI_TEST"] = "1";
+            _app = Application.Launch(start);
+            var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+            Assert.NotNull(window);
+            window.SetForeground();
+            Assert.Equal("Cetox opened because C: has only 12.0 GB free of 237.0 GB.", TextOf(Find(window, "SignInText")));
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            Capture.Element(window).ToFile(Path.Join(shots, "light-20-SignIn.png"));
+            var problems = Scan(_app.ProcessId, "sign-in notice").ToList();
+            Find(window, "SignInLater").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "SignInText")).StartsWith("Cetox will not open at sign-in before ", StringComparison.Ordinal), 5);
+            Find(window, "SignInClose").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("SignInText")) is null or { IsOffscreen: true }, 5);
+            Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            if (was is not null) File.WriteAllBytes(settings, was); else File.Delete(settings);
+        }
+    }
+
     /// <summary>Website pictures (D-055, inbox 35): the invented Example PC, made by the real app. Overview, Clean up,
     /// Review and About in Light and Dark, window only, about 1280 × 800, saved as website-&lt;page&gt;-&lt;mode&gt;.png and
     /// printed with the other screenshots. Nothing of this PC is shown and nothing is changed (no Act).</summary>
@@ -771,11 +907,28 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             {
                 Thread.Sleep(1500); // let bars and cards settle
                 var file = Path.Join(made, $"website-{page}.png");
+                var bars = Path.Join(made, $"website-{page}.bars-wrong.txt");
                 if (File.Exists(file)) File.Delete(file);
+                if (File.Exists(bars)) File.Delete(bars);
+                var error = Path.Join(made, $"website-{page}.error.txt");
+                if (File.Exists(error)) File.Delete(error);
                 window.Focus();
                 FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
-                WaitUntil(() => File.Exists(file) && new FileInfo(file).Length > 10_000, 15);
+                var key = Path.Join(made, "website-key.txt");
+                if (File.Exists(key)) File.Delete(key);
+                try
+                {
+                    WaitUntil(() => File.Exists(error) || (File.Exists(file) && new FileInfo(file).Length > 10_000), 15);
+                }
+                catch (Exception) // say what happened: the key never arrived, or the picture hung
+                {
+                    Capture.Screen().ToFile(Path.Join(shots, $"website-{page}-{theme}-FAILED-screen.png"));
+                    throw new Xunit.Sdk.XunitException($"{page}: no picture; F12 " + (File.Exists(key) ? "arrived" : "never arrived"));
+                }
+                Assert.False(File.Exists(error), File.Exists(error) ? $"{page}: picture failed: {File.ReadAllText(error)}" : "");
                 Thread.Sleep(300);
+                // Inbox 68: every bar in the picture filled as far as its value (the app writes this file when one is not).
+                Assert.False(File.Exists(bars), File.Exists(bars) ? $"{page}: bar drawn wrong: {File.ReadAllText(bars)}" : "");
                 File.Copy(file, Path.Join(shots, $"website-{page}-{theme}.png"), overwrite: true);
             }
             Shot("overview");
@@ -786,9 +939,12 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
             window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
             Look(window);
-            Shot("cleanup");
+            // Brand's re-shoot list (closeout plan): three Safe places ticked, so the bar shows a total and Review is on.
             Tick(window, "Tick-user-temp");
             Tick(window, "Tick-chrome-cache");
+            Tick(window, "Tick-edge-cache");
+            Assert.True(Find(window, "CleanupReview").IsEnabled);
+            Shot("cleanup");
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct") is { IsOffscreen: false }, 30);
             var review = string.Join(" ", Find(window, "ReviewList").FindAllChildren().Select(i => i.Name));
@@ -796,6 +952,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.DoesNotContain(Environment.UserName, review, StringComparison.OrdinalIgnoreCase);
             Shot("review");
             Find(window, "CleanupBack").AsButton().Invoke();
+
+            // Startup apps with Undo: one app turned off on the invented list (nothing of this PC changes).
+            window.FindFirstDescendant(cf => cf.ByAutomationId("TabStartup")).AsTabItem().Select();
+            Find(window, "StartupTick-Spotify", 15).AsCheckBox().IsChecked = true;
+            Find(window, "StartupTurnOff").AsButton().Invoke();
+            WaitUntil(() => Find(window, "StartupUndo") is { IsOffscreen: false }, 15);
+            Shot("startup");
 
             window.FindFirstDescendant(cf => cf.ByAutomationId("TabAbout")).AsTabItem().Select();
             Shot("about");
@@ -1157,6 +1320,19 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         var selfTest = Find(window, "SelfTestText");
         Assert.Contains("passed", TextOf(selfTest), StringComparison.Ordinal);
         Assert.Equal(before, TextOf(report)); // the report box still shows the report
+        // Inbox 67: a result in a live region is announced (LiveRegionChanged), not only shown.
+        var heard = 0;
+        var listener = window.RegisterAutomationEvent(window.Automation.EventLibrary.Element.LiveRegionChangedEvent, TreeScope.Subtree,
+            (_, _) => Interlocked.Increment(ref heard));
+        try
+        {
+            copySelfTest.Invoke();
+            WaitUntil(() => Volatile.Read(ref heard) > 0, 10);
+        }
+        finally
+        {
+            listener.Dispose();
+        }
     }
 
     /// <summary>Finds an element by its id, waiting up to 10 s: a page's controls appear only after its tab is shown.</summary>

@@ -210,11 +210,17 @@ public sealed class HoldingStore
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
     {
-        ListNotWritten = false;
+        ListNotWritten = TooManyFiles = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         if (m.Problem() is not null) return false;
+        if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
+        {
+            TooManyFiles = true;
+            Diag.Problem("holding", $"{plan.Id}: {plan.Files.Count} files are too many for one holding batch");
+            return false;
+        }
         ListNotWritten = !Write(m);
         return !ListNotWritten;
     }
@@ -222,6 +228,9 @@ public sealed class HoldingStore
     /// <summary>The last <see cref="Begin"/> failed because the list could not be written on this PC (its own drive
     /// full, for example), not because of the holding drive: the message names the real cause (review D-05).</summary>
     public bool ListNotWritten { get; private set; }
+
+    /// <summary>The last <see cref="Begin"/> refused the batch: too many files for one holding list (inbox 63).</summary>
+    public bool TooManyFiles { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
     /// held nothing is removed. False: the list could not be saved (the user is told; the next start sets it right).</summary>
@@ -236,7 +245,8 @@ public sealed class HoldingStore
         }
         var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
-            Own(result.BatchId)?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
+            // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
+            (Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json")))?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
@@ -756,7 +766,20 @@ public sealed class ActionLogFile(string path) : IActionLog
     public string Path { get; } = path;
 
     public static ActionLogFile ForCurrentUser() =>
-        new(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.log"));
+        new(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.log"))
+        {
+            HistoryPath = System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), HistoryFolderName, "actions.log"),
+        };
+
+    /// <summary>Beside the program's folder, not in it: uninstalling (and Setup over an existing Cetox) empties
+    /// %LOCALAPPDATA%\Cetox, and the action log went with it (inbox 71).</summary>
+    public const string HistoryFolderName = "Cetox history";
+
+    /// <summary>The second copy of the log that survives an uninstall (null: none, as in most tests). The log itself
+    /// stays where it is and stays the one that counts: the copy never decides whether an action may run.</summary>
+    public string? HistoryPath { get; init; }
+
+    private readonly object _writing = new(); // a line and the start-up check of the copy never mix
 
     /// <summary>Where the reserve for a full disk lies (tests give their own; null: beside the real log).</summary>
     public string? ReservePath { get; init; }
@@ -766,7 +789,99 @@ public sealed class ActionLogFile(string path) : IActionLog
         // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
         if (ExamplePc.Active) return false;
         Exception? last = null;
-        return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
+        lock (_writing) return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
+    }
+
+    /// <summary>Brings the copy up to the log after each line: normally that line, after a missed write also the ones
+    /// before it. A copy that is no earlier state of this log is left for <see cref="KeepHistory"/>. Never fails the action.</summary>
+    private void AppendHistory()
+    {
+        if (HistoryPath is null) return;
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(HistoryPath)!);
+            using var log = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var copy = new FileStream(HistoryPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            if (copy.Length > log.Length) return;
+            var end = new byte[(int)Math.Min(copy.Length, 4096)]; // the same end at the same place: an earlier state of this log
+            var there = new byte[end.Length];
+            copy.Seek(-end.Length, SeekOrigin.End);
+            copy.ReadExactly(end);
+            log.Seek(copy.Length - there.Length, SeekOrigin.Begin);
+            log.ReadExactly(there);
+            if (!end.AsSpan().SequenceEqual(there)) return;
+            log.CopyTo(copy);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diag.Problem("log", "the second copy of the action log was not written; set right at the next start", ex);
+        }
+    }
+
+    /// <summary>
+    /// At start, before anything is written: a log that is gone (Cetox was uninstalled and installed again) comes back
+    /// from the copy; a log that began anew without the copy (an older Cetox in between) gets its earlier lines back in
+    /// front; otherwise the copy is brought up to date. Returns true when earlier history came back.
+    /// </summary>
+    public bool KeepHistory()
+    {
+        if (HistoryPath is null || ExamplePc.Active) return false;
+        lock (_writing)
+        {
+            try
+            {
+                var log = File.Exists(Path) ? File.ReadAllBytes(Path) : [];
+                var copy = File.Exists(HistoryPath) ? File.ReadAllBytes(HistoryPath) : [];
+                if (log.AsSpan().StartsWith(copy)) // the usual case: the same, or the log is ahead
+                {
+                    if (log.Length > copy.Length) Replace(HistoryPath, log);
+                    return false;
+                }
+                // Only lines Cetox can read come back, each once, the earlier ones first.
+                var here = Lines(log);
+                var known = here.ToHashSet(StringComparer.Ordinal);
+                var earlier = Lines(copy).Where(l => !known.Contains(l) && ActionLogFormat.Parse([l]).Count == 1).ToList();
+                if (earlier.Count == 0) // nothing in it that is not here
+                {
+                    if (copy.Length > 0) File.Move(HistoryPath, HistoryPath + ".1", overwrite: true);
+                    if (log.Length > 0) Replace(HistoryPath, log);
+                    return false;
+                }
+                var joined = Encoding.UTF8.GetBytes(string.Concat(earlier.Concat(here).Select(l => l + "\n")));
+                Replace(Path, joined);
+                Replace(HistoryPath, joined);
+                Diag.Info("log", $"{earlier.Count} earlier lines of the action log came back from its second copy");
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Diag.Problem("log", "the second copy of the action log was not checked", ex);
+                return false;
+            }
+        }
+
+        static string[] Lines(byte[] bytes) => Encoding.UTF8.GetString(bytes).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>Written beside it and put in place in one step: a crash or a full disk leaves the old file whole.</summary>
+    private static void Replace(string path, byte[] bytes)
+    {
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
+        var temp = path + ".new";
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            throw;
+        }
     }
 
     private bool TryAppend(string line, out Exception? error)
@@ -776,21 +891,29 @@ public sealed class ActionLogFile(string path) : IActionLog
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
             if (File.Exists(Path) && new FileInfo(Path).Length > Limit && ActionLogFormat.Unfinished(ReadAll()).Count == 0)
+            {
                 File.Move(Path, Path + ".1", overwrite: true);
+                if (HistoryPath is not null && File.Exists(HistoryPath)) // the copy starts anew with it
+                    try { File.Move(HistoryPath, HistoryPath + ".1", overwrite: true); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("log", "second copy not put aside", ex); }
+            }
             // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
-            using var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1);
-            var start = stream.Length;
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            try
+            using (var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1))
             {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
+                var start = stream.Length;
+                try
+                {
+                    stream.Write(bytes);
+                    stream.Flush(flushToDisk: true);
+                }
+                catch (IOException)
+                {
+                    try { stream.SetLength(start); } catch (IOException) { } // never leave half a line before the next one
+                    throw;
+                }
             }
-            catch (IOException)
-            {
-                try { stream.SetLength(start); } catch (IOException) { } // never leave half a line before the next one
-                throw;
-            }
+            AppendHistory();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
