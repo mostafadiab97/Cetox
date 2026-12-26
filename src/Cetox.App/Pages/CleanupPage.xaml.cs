@@ -1032,7 +1032,7 @@ public partial class CleanupPage : UserControl
         SelectionBar.Visibility = Visibility.Collapsed;
         ReviewView.Visibility = Visibility.Visible;
         var review = state == "review";
-        WayPanel.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        WayPanel.Visibility = WayScroll.Visibility = review ? Visibility.Visible : Visibility.Collapsed; // an empty scroll area has no place on screen (Axe)
         ActButton.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
         SaveListButton.Visibility = review || state == "result" ? Visibility.Visible : Visibility.Collapsed;
         CopyReportButton.Visibility = state == "report" ? Visibility.Visible : Visibility.Collapsed;

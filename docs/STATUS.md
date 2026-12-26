@@ -1,6 +1,6 @@
 # Status
 
-- **Current version:** 0.13.0 (built 2026-12-21 on `v0.13`, waiting for the owner's yes to publish): the close-out
+- **Current version:** 0.13.0 (on `v0.13`, with the owner's fixes of 2026-12-26, inbox 70–78; waiting for his yes to publish): the close-out
   plan's usability group (group 4) and item 60 (Report on GitHub, D-063). Released before: 0.12.0 (2026-12-21),
   0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
 - **Owner's last report (2026-12-21):** 0.11.0, 8 of 8 steps passed; the bar should be solid (done in 0.12.0).
