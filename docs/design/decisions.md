@@ -71,6 +71,10 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-062 | 2026-12-21 | 1.0 only when every point is closed; public right away (Q58 B, owner) | Versions stay 0.x until every open review point and known issue is closed; then 1.0 is shared publicly straight away (no colleague test round first). Colleagues' notes go into later versions | C |
 | D-063 | 2026-12-21 | Where to send a problem (Q59, owner) | Both, the user chooses: "Copy diagnostic log" to send to whoever helps them, or a link to the repository's public issue page, with a plain note that anything posted there is public | C |
 | D-064 | 2026-12-21 | Publish 0.12.0 (owner); immutable releases on | Owner's yes to publish 0.12.0; the owner switched on immutable releases after the Dev team checked the release job (draft, upload, publish) | C |
+| D-065 | 2026-12-22 | PC name in the report (Q60 A, owner, in the Dev chat) | "Include the PC name" on Report, off by default each time | C |
+| D-066 | 2026-12-26 | Sign-in check (Q61 A) | Warn only when a drive is below the chosen percentage and also below 30 GB, or below 5 GB at any size; "Remind me in 7 days" | C |
+| D-067 | 2026-12-26 | Code signing (Q62 A) | Stay unsigned for now; the website and README say plainly what Windows will show. No certificate is bought | C |
+| D-068 | 2026-12-26 | Encryption warning also for temporary files (Q63 A, owner) | Temporary files and caches from an encrypted drive bound for an unencrypted holding drive: a warning too, but the holding area stays selected. Every encryption warning is shown with a warning icon and stands out from the ordinary text around it; a line of text alone is not enough. Extends D-060 | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |
