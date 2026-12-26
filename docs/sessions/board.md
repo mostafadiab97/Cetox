@@ -4,14 +4,14 @@ Updated: 2026-12-26, 21:40
 
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
-| Project Lead | planning, decisions, reports to the owner | running | publish 0.13.0 |
-| Dev team | `dev` | 0.13.0 handed over, green; next: 0.14.0 with the owner's 0.12.0 notes (inbox 70-73) | - |
+| Project Lead | planning, decisions, reports to the owner | running | - |
+| Dev team | `dev` | adding the owner's 0.12.0 notes to 0.13.0 (inbox 78), then 0.14.0 | - |
 | Brand & Marketing | `brand` | website: new pictures and wording (inbox 11-14) | - |
 | Film studio | `film` | later | - |
 
 ## Open with the owner
 
-- Yes to publish 0.13.0 (holds the data-safety fixes of the second review).
+- 0.13.0: publish after the new hand-over (holds the data-safety fixes of the second review).
 - No open questions (Q61-Q63 answered: D-066 to D-068).
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 

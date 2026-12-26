@@ -2,6 +2,20 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:25 — change of plan: items 70-77 go into 0.13.0 (owner)
+
+- [ ] **78. 0.13.0 is not published yet; the owner wants these fixes in it.** This replaces "do not change `v0.13`"
+  and "into 0.14.0" in items 70-77 below. Work on `v0.13`:
+  1. Merge `main` first (decisions D-065 to D-068).
+  2. Do 70 (bar lines up), 71 (log history), 72 (checklist), 73 (status), 74 (sign-in check, README), 75 a and c, 76
+     (warning card) and 77 (false holding text). Nothing else: the rest of the close-out plan stays in 0.14.0.
+  3. If 71 cannot be done safely and quickly, say in Show log that the history starts at this installation, and put
+     the rest into 0.14.0. No safety rule or test is cut for speed.
+  4. Short helper review of the new changes only; user notes (at most 8 lines) and the checklist updated, at most 10
+     steps, all possible on a standard account, each saying which places to tick.
+  5. Green, then hand over. **Do not publish.** Then go on with 0.14.0 on its own branch from `v0.13`.
+  The version in the owner's hands (0.12.0) still has the Recycle Bin problem (item 61), so do this first.
+
 ## 2026-12-26, 22:15 — step 7 passed; Q63 answered
 
 - [ ] **76. Q63 A (D-068): a warning that users notice.** Item 75: the owner's own files show the warning and the Recycle

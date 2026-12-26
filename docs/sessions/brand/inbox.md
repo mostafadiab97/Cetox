@@ -16,7 +16,8 @@ the owner accepts into `main`.
   The Dev team made new ones: `docs/sessions/dev/previews/website/`. Check every bar against its numbers before you use
   them.
 - [ ] **13. Finish item 11 (wording that promises more than the app) against 0.13.0:** user notes in
-  `docs/release-notes/0.13.0.md` on the branch `v0.13`. Do not write about code signing yet: Q62 is with the owner.
+  `docs/release-notes/0.13.0.md` on the branch `v0.13`. (These notes may still change a little: 0.13.0 gets a
+  few more fixes.) Do not write about code signing yet: Q62 is with the owner.
   Then mark the draft ready; the Project Lead copies it to `main` after 0.13.0 is published.
 - [ ] **14. Privacy:** the "Updated:" line in your `status.md` names a place in brackets. Remove it and never write a
   city or time zone (public repository).
