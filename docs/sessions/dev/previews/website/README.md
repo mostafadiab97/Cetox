@@ -11,5 +11,5 @@ smaller), PNG. Names match the website's `img/*.webp`: overview, cleanup, review
   invented list).
 - **report-cover.png** (new, Brand's item 3): page 1 of the Example PC's PDF report, rendered at 110 dpi (A4).
 
-Run: 51057313514 (`v0.13` at `130f58a`). Every bar is checked by the screen test: its fill matches its value
+Run: 52001817773 (`v0.13` at `748834d`). Every bar is checked by the screen test: its fill matches its value
 (inbox 68; the 0.10.0 to 0.13.0 pictures drew the bars at the window's old width). The small "Example PC" label sits at the bottom right.
