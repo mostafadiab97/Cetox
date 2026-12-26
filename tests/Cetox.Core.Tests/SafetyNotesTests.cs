@@ -56,12 +56,14 @@ public sealed class SafetyNotesTests
         Assert.Equal(!leaves ? EncryptionNotice.None : yours ? EncryptionNotice.YourFiles : EncryptionNotice.TemporaryFiles, WayChooser.Encryption(drives, files, "D:"));
         var pick = WayChooser.Preselect(drives, "C:", 1000, recycleBinFits: true, files);
         Assert.Equal(leaves && yours ? RemoveWay.RecycleBin : RemoveWay.HoldingArea, pick.Way);
-        var held = ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick.Why, false);
-        Assert.Equal(!leaves ? "" : yours ? t.HoldingNotEncrypted("D:") : t.HoldingTempNotEncrypted("D:"), held);
-        Assert.Equal(leaves && yours ? t.WhyEncryptedSource("D:") : "", ReviewWords.Warning(t, drives, files, RemoveWay.RecycleBin, "D:", pick.Why, false));
-        Assert.Equal("", ReviewWords.Warning(t, drives, files, RemoveWay.Permanent, "D:", pick.Why, false)); // nothing is held then
-        Assert.Equal("", ReviewWords.Warning(t, drives, [], RemoveWay.HoldingArea, "D:", pick.Why, false));
-        Assert.Equal(t.KeptCopyTicked, ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick.Why, true)); // it stops the action
+        var held = ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick, true, false);
+        Assert.Equal(!leaves ? "" : (yours ? t.HoldingNotEncrypted("D:") : t.HoldingTempNotEncrypted("D:")) + " " + t.RecycleKeepsThem, held);
+        Assert.DoesNotContain("Recycle Bin", ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick, false, false), StringComparison.Ordinal); // no room there: not advised
+        Assert.Equal(leaves && yours ? t.WhyEncryptedSource("D:") : "", ReviewWords.Warning(t, drives, files, RemoveWay.RecycleBin, "D:", pick, true, false));
+        Assert.DoesNotContain("E:", ReviewWords.Warning(t, drives, files, RemoveWay.RecycleBin, "E:", pick, true, false), StringComparison.Ordinal); // another drive picked since
+        Assert.Equal("", ReviewWords.Warning(t, drives, files, RemoveWay.Permanent, "D:", pick, true, false)); // nothing is held then
+        Assert.Equal("", ReviewWords.Warning(t, drives, [], RemoveWay.HoldingArea, "D:", pick, true, false));
+        Assert.Equal(t.KeptCopyTicked, ReviewWords.Warning(t, drives, files, RemoveWay.HoldingArea, "D:", pick, true, true)); // it stops the action
     }
 
     /// <summary>Inbox 77: "frees no space" was said with nothing ticked.</summary>

@@ -245,7 +245,8 @@ public sealed class HoldingStore
         }
         var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
-            Own(result.BatchId)?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
+            // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
+            (Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json")))?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
@@ -791,18 +792,25 @@ public sealed class ActionLogFile(string path) : IActionLog
         lock (_writing) return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
     }
 
-    /// <summary>The same line for the copy, only while the copy is in step (as long as the log was before the line);
-    /// otherwise <see cref="KeepHistory"/> sets it right at the next start. Never fails the action.</summary>
-    private void AppendHistory(long before, byte[] bytes)
+    /// <summary>Brings the copy up to the log after each line: normally that line, after a missed write also the ones
+    /// before it. A copy that is no earlier state of this log is left for <see cref="KeepHistory"/>. Never fails the action.</summary>
+    private void AppendHistory()
     {
         if (HistoryPath is null) return;
         try
         {
-            var info = new FileInfo(HistoryPath);
-            if ((info.Exists ? info.Length : 0) != before) return;
-            Directory.CreateDirectory(info.DirectoryName!);
-            using var stream = new FileStream(HistoryPath, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1);
-            stream.Write(bytes);
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(HistoryPath)!);
+            using var log = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var copy = new FileStream(HistoryPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+            if (copy.Length > log.Length) return;
+            var end = new byte[(int)Math.Min(copy.Length, 4096)]; // the same end at the same place: an earlier state of this log
+            var there = new byte[end.Length];
+            copy.Seek(-end.Length, SeekOrigin.End);
+            copy.ReadExactly(end);
+            log.Seek(copy.Length - there.Length, SeekOrigin.Begin);
+            log.ReadExactly(there);
+            if (!end.AsSpan().SequenceEqual(there)) return;
+            log.CopyTo(copy);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -824,7 +832,6 @@ public sealed class ActionLogFile(string path) : IActionLog
             {
                 var log = File.Exists(Path) ? File.ReadAllBytes(Path) : [];
                 var copy = File.Exists(HistoryPath) ? File.ReadAllBytes(HistoryPath) : [];
-                if (copy.Length > Limit * 2) return false; // not a file Cetox writes
                 if (log.AsSpan().StartsWith(copy)) // the usual case: the same, or the log is ahead
                 {
                     if (log.Length > copy.Length) Replace(HistoryPath, log);
@@ -834,7 +841,7 @@ public sealed class ActionLogFile(string path) : IActionLog
                 var here = Lines(log);
                 var known = here.ToHashSet(StringComparer.Ordinal);
                 var earlier = Lines(copy).Where(l => !known.Contains(l) && ActionLogFormat.Parse([l]).Count == 1).ToList();
-                if (earlier.Count == 0 || copy.Length + (long)log.Length > Limit)
+                if (earlier.Count == 0) // nothing in it that is not here
                 {
                     if (copy.Length > 0) File.Move(HistoryPath, HistoryPath + ".1", overwrite: true);
                     if (log.Length > 0) Replace(HistoryPath, log);
@@ -892,10 +899,9 @@ public sealed class ActionLogFile(string path) : IActionLog
             }
             // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            long start;
             using (var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1))
             {
-                start = stream.Length;
+                var start = stream.Length;
                 try
                 {
                     stream.Write(bytes);
@@ -907,7 +913,7 @@ public sealed class ActionLogFile(string path) : IActionLog
                     throw;
                 }
             }
-            AppendHistory(start, bytes);
+            AppendHistory();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

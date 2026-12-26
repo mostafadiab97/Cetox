@@ -18,7 +18,7 @@ public static class Encryption
         return null;
     }
 
-    /// <summary>The other fixed drives that are ready, for Windows status (inbox 72).</summary>
+    /// <summary>The other fixed drives, for Windows status (inbox 72); a locked one cannot be read and says so.</summary>
     public static IReadOnlyList<DriveEncryption> OtherDrives()
     {
         var list = new List<DriveEncryption>();
@@ -26,7 +26,7 @@ public static class Encryption
         {
             var name = d.Name.TrimEnd('\\');
             if (name.Equals("C:", StringComparison.OrdinalIgnoreCase)) continue;
-            try { if (d.DriveType == DriveType.Fixed && d.IsReady) list.Add(new(name, BitLocker(name))); }
+            try { if (d.DriveType == DriveType.Fixed) list.Add(new(name, d.IsReady ? BitLocker(name) : OnOff.Unknown)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // it went away while reading
         }
         return list;

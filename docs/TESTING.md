@@ -5,42 +5,48 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 
 ## Manual test checklist — v0.13.0 (at most 10 steps)
 
-1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.13.0"; About has **Report on
-   GitHub**, **Website** and **Release notes**, and a line that anything posted on GitHub is public. Press **Report on
-   GitHub**. *Expected:* your browser opens the new-issue page of Cetox's repository (close it without posting).
-2. **Overview**. *Expected:* a card "How Cetox works" with three short steps. **Got it** hides it; after closing and
-   starting Cetox again it stays hidden. Press **Help for this page** (above the colour mode) on two pages.
-   *Expected:* a short text about that page; Esc closes it.
-3. **Clean up** → **Look** → tick **Temporary files** → **Review**. *Expected:* each row shows size, then the file
-   name, then its folder in grey; pointing at a row shows the whole path. **Back**.
-4. In the group **Windows (needs administrator rights)** press **Copy note for IT**. *Expected:* no Windows password
-   prompt; pasted into Notepad, a short note listing those places.
-5. **Space** → scan C:, then make the window small (drag a corner). *Expected:* the page scrolls; the two lists stay
-   tall; one line "Done: … GB in … files and … folders, … seconds" instead of four tiles. **Open Clean up** opens Clean
-   up.
-6. Keep the window small: **Startup apps**, then **Running apps**. *Expected:* no column is cut off at the card's
-   edge; a long name ends in "…" and shows in full when you point at it.
-7. Close Cetox, start it, go straight to **Report** (open no other page). *Expected:* after a moment the text lists
-   your startup apps, the programs using the most memory, Windows status, "Memory: … in use of …" and Cetox's action
-   log; **Save as PDF** has the same parts. Tick **Include the PC name**. *Expected:* a line "PC name: …" appears;
-   untick it and the line is gone (it is off again after a restart).
-8. **Clean up**: press Tab until a ticked box has focus, in **Light** and in **Dark**. *Expected:* a clear ring
-   around the box and its label.
-9. Windows Settings → Accessibility → **Contrast themes** → Night sky → Apply; in Cetox point at buttons and rows,
-   look at **Overview**'s bars and a greyed button (**Stop**). *Expected:* a coloured edge on what you point at, bars
-   with an outline, the greyed button in grey text. Set the contrast theme back to None.
-10. Clean up **Temporary files** to the holding area. *Expected:* under "Done" first a card with what was moved and
-    the space measured (a tick when everything went, "!" when some files were left alone); below it a short box with
-    only the files left alone, or no box at all when none were.
+Every step works on a standard account; none needs an administrator's password. If Windows ever asks for one, press
+**No** and write down which step it was.
 
-Tested automatically only: the low-space card leading to Clean up, folders on a network or substituted drive (not
-looked at, named in one line), Store-app and saved-game folders never called leftovers, numbers and dates in English
-format on any region setting, every error sentence of each action; and the data-safety fixes of the second review:
-the Recycle Bin takes only the listed file (a web page's "_files" folder stays), Outlook's and Office's copies in the
-internet cache stay, a very large holding batch is refused before anything moves, the ways follow what is ticked, a
-duplicate goes only when its twin is byte for byte the same, every file of a copied folder is listed, a failed status
-reading says "could not be read", an update never installs at start by itself, results are announced to screen
-readers.
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.13.0". Press **Report on
+   GitHub**. *Expected:* your browser opens the new-issue page of Cetox's repository; close it without posting.
+2. **Overview**. *Expected:* a card "How Cetox works"; **Got it** hides it, also after a restart. Press **Help for this
+   page** (bottom left) on two pages. *Expected:* a short text about that page; Esc closes it.
+3. **Clean up** → **Look** → tick only **Temporary files**. *Expected:* the bar at the bottom starts and ends exactly
+   where the cards do. Make the window narrow, then full screen. *Expected:* still in line.
+4. **Windows status**. *Expected:* one line "Drive encryption (BitLocker) on …" for each fixed drive. To compare: in
+   Explorer → **This PC**, an encrypted drive has a small padlock on its icon. Note which drives say **On**.
+5. **Clean up** with only **Temporary files** ticked → **Review**. *Expected:* each row shows size, file name, then the
+   folder in grey. If step 4 said C: **On** and D: **Off**: a coloured card with a warning sign above the choices says D:
+   is not encrypted, and the holding area stays selected. If step 4 said anything else: no such card, and that is right.
+6. Same review: move the files to the holding area. *Expected:* under "Done" first a card with what was moved (a tick,
+   or "!" when some files were left alone), below it only the files left alone. Press **Back**.
+7. Untick **Temporary files**, tick only **Big old files** → **Review**, and tick none of the files listed. *Expected:*
+   the holding area's line says nothing about space. (No such files on this PC: skip.) Tick one file. *Expected:* the
+   line now names the space; with C: **On** and D: **Off** the card appears and the Recycle Bin is selected. **Back**.
+8. Close Cetox, start it, go straight to **Report**. *Expected:* after a moment it lists startup apps, the programs using
+   the most memory, Windows status, "Memory: …" and the action log. Tick **Include the PC name**: a line "PC name: …"
+   appears; untick it: gone.
+9. **About** → tick **Check free space when I sign in**, set the level to 25 %, sign out and in. *Expected:* Cetox opens
+   only if C: has less than 30 GB free (or less than 5 GB). If it opens, a line on top says why; press **Remind me in
+   7 days**: it names the date. Untick the box again if you do not want the check.
+10. With the files of step 6 still held: uninstall Cetox (Settings → Apps → Installed apps), install 0.13.0 again from
+    Setup.exe, open **Clean up** → **Show log**. *Expected:* the removal of step 6 is still listed, and a line that the
+    held batch was found again. **Restore** works.
+
+Not tested by hand, because it needs an administrator's password: Windows' own temporary files, program leftovers, old
+drivers, startup apps for everyone.
+
+Tested automatically only: the low-space card leading to Clean up, folders on a network or substituted drive, Store-app
+and saved-game folders never called leftovers, English numbers and dates on any region setting, the error sentence of
+each action, Space at a small window, Startup and Running columns, the focus ring, the high-contrast colours; and the
+data-safety fixes of the second review: the Recycle Bin takes only the listed file (a web page's "_files" folder stays),
+Outlook's and Office's copies in the internet cache stay, a very large holding batch is refused before anything moves,
+the ways follow what is ticked, a duplicate goes only when its twin is byte for byte the same, every file of a copied
+folder is listed, a failed status reading says "could not be read", an update never installs at start by itself, results
+are announced to screen readers.
+
+Not tested at all: a real contrast theme, Narrator.
 
 ## Manual test checklist — v0.12.0 (at most 10 steps)
 

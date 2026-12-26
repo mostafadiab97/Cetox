@@ -31,6 +31,17 @@ with one line that anything posted there is public. About also links the website
   highlight colour, bar tracks an outline, greyed controls Windows' grey text (U-07, 0.2 #13); a high-contrast picture
   run in CI.
 
+**The owner's 0.12.0 test (inbox 70–77, Q61–Q63):** steps 1, 2, 3, 6, 7, 8 and 9 passed; from his notes:
+- The floating bar on Clean up lines up with the cards at any window width (70).
+- The action log survives an uninstall: Velopack empties `%LOCALAPPDATA%\Cetox`, so a second copy is kept in
+  `%LOCALAPPDATA%\Cetox history` and comes back at start (71). It stays on the PC after uninstalling, like the settings.
+- Temporary files from an encrypted drive bound for an unencrypted holding drive warn too, the holding area stays
+  selected; every message that changes the choice stands in a card with a warning icon (76, D-068).
+- With nothing ticked, the holding area's line no longer says it frees no space (77).
+- The sign-in check opens Cetox below the level and 30 GB, or below 5 GB; it says why and offers "Remind me in 7 days"
+  (74, D-066). The README says what Windows shows for an unsigned program (D-067).
+- Windows status shows every fixed drive's encryption; the diagnostic log has it too (72, 75).
+
 **Second review, first (inbox 61–64, each with a test written first):**
 - Recycle Bin calls take only the listed file: Windows took a web page's "_files" folder along with the page; the test
   showed it on CI before the fix (`FOF_NO_CONNECTED_ELEMENTS`).

@@ -61,6 +61,35 @@ public sealed class ActionLogHistoryTests : IDisposable
         Assert.False(Log().KeepHistory());
     }
 
+    /// <summary>A line the copy missed (a scanner held the file) is made up for with the next one, so "started" never
+    /// comes back without its "finished".</summary>
+    [Fact]
+    public void A_missed_line_is_made_up_for_at_the_next_write()
+    {
+        var log = Log();
+        Assert.True(log.Append(Note("a")));
+        using (new FileStream(log.HistoryPath!, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.True(log.Append(Note("b")));
+        Assert.True(log.Append(Note("c")));
+        Directory.Delete(Installed, recursive: true);
+        Assert.True(Log().KeepHistory());
+        Assert.Equal(["a", "b", "c"], Batches(Log()));
+    }
+
+    [Fact]
+    public void A_very_long_history_comes_back_too()
+    {
+        var line = ActionLogFormat.Note("found-again", "big", DateTimeOffset.UnixEpoch, [new string('x', 1 << 20)]) + "\n";
+        Directory.CreateDirectory(Path.Join(_root, "Cetox history"));
+        using (var w = new StreamWriter(Path.Join(_root, "Cetox history", "actions.log")))
+        {
+            w.Write(Note("first") + "\n");
+            for (var i = 0; i < 24; i++) w.Write(line.Replace("big", "big" + i, StringComparison.Ordinal)); // past the 20 MB of one log
+        }
+        Assert.True(Log().KeepHistory());
+        Assert.Equal(25, Batches(Log()).Count);
+    }
+
     [Fact]
     public void A_copy_that_is_not_a_log_brings_nothing_back_and_a_blocked_copy_never_stops_an_action()
     {

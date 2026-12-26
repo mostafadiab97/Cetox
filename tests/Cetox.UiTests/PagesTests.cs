@@ -850,6 +850,8 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         if (string.IsNullOrEmpty(exe)) return;
+        var settings = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
+        var was = File.Exists(settings) ? File.ReadAllBytes(settings) : null; // put back afterwards
         try
         {
             var start = new ProcessStartInfo(exe);
@@ -873,6 +875,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         finally
         {
             try { _app?.Close(); } catch (InvalidOperationException) { }
+            if (was is not null) File.WriteAllBytes(settings, was); else File.Delete(settings);
         }
     }
 

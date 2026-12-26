@@ -1,6 +1,6 @@
 <UserControl x:Class="Cetox.App.Pages.CleanupPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" SizeChanged="OnReviewSize">
   <!-- Clean up (FR-08..FR-13): Look measures; Safe places get a tick box; Review lists every file and the way to remove
        them (holding area, Recycle Bin, permanent; one pre-selected); the action button names what will happen; the
        result says what was done and what was left alone. The holding area and the log come first on the page (0.5.1). -->
@@ -104,6 +104,8 @@
                      TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      AutomationProperties.AutomationId="LogText" />
+            <TextBlock x:Name="LogStays" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
+                       AutomationProperties.AutomationId="LogStays" />
           </StackPanel>
         </Border>
 
@@ -220,7 +222,7 @@
         </ItemsControl>
         </ScrollViewer>
         <DockPanel>
-          <Button x:Name="ReviewButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="OnReview" IsEnabled="False"
+          <Button x:Name="ReviewButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnReview" IsEnabled="False"
                   AutomationProperties.AutomationId="CleanupReview" />
           <Button x:Name="SelectedToggle" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToggleSelected" Margin="0,0,8,0"
                   IsEnabled="False" AutomationProperties.AutomationId="SelectedToggle" />
@@ -239,7 +241,7 @@
         <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
       <TextBlock x:Name="ReviewHeading" Grid.Row="0" Style="{StaticResource TitleStyle}" />
-      <StackPanel Grid.Row="1">
+      <StackPanel x:Name="ReviewTop" Grid.Row="1" SizeChanged="OnReviewSize">
       <DockPanel Margin="0,4,0,8">
         <Button x:Name="SaveListButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
                 AutomationProperties.AutomationId="SaveList" />
@@ -286,6 +288,8 @@
 
       <StackPanel Grid.Row="3" Margin="0,12,0,0">
         <!-- The way (FR-11, P-001): one pre-selected (Q35 A, Q39 A), unavailable ways say why. -->
+        <!-- In a small window this part scrolls, so the buttons under it always stay in view (FitReview). -->
+        <ScrollViewer x:Name="WayScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel x:Name="WayPanel">
           <!-- D-068: what changes the user's choice stands out: an icon, its own colours, above the ways. -->
           <Border x:Name="WarnCard" Style="{StaticResource WarnCardStyle}" Visibility="Collapsed">
@@ -325,6 +329,7 @@
           <TextBlock x:Name="LeftoversNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"
                      AutomationProperties.AutomationId="LeftoversNote" />
         </StackPanel>
+        </ScrollViewer>
 
         <!-- While it runs. -->
         <StackPanel x:Name="WorkPanel" Visibility="Collapsed">
@@ -332,7 +337,7 @@
           <TextBlock x:Name="WorkText" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
 
-        <WrapPanel Margin="0,8,0,0">
+        <WrapPanel x:Name="ActRow" Margin="0,8,0,0" SizeChanged="OnReviewSize">
           <Button x:Name="ActButton" Style="{StaticResource PrimaryButton}" Click="OnAct" AutomationProperties.AutomationId="CleanupAct" />
           <Button x:Name="WorkStop" Style="{StaticResource SecondaryButton}" Click="OnWorkStop" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupWorkStop" />
           <Button x:Name="ShowWhichButton" Style="{StaticResource SecondaryButton}" Click="OnShowWhich" Visibility="Collapsed" AutomationProperties.AutomationId="ShowWhich" />

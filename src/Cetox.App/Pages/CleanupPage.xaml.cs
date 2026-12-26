@@ -816,8 +816,6 @@ public partial class CleanupPage : UserControl
         Recompute();
     }
 
-    /// <summary>The floating bar (inbox 48): the list's bottom margin is the bar's height, so the last card can be
-    /// scrolled fully above it; without the bar, the page's normal margin.</summary>
     /// <summary>Inbox 70: the cards are centred in what the scroll bar leaves; the floating bar gets the same room, so
     /// both edges line up at any window width, with and without a scroll bar.</summary>
     private void OnMainScroll(object sender, ScrollChangedEventArgs e)
@@ -847,6 +845,17 @@ public partial class CleanupPage : UserControl
         }, System.Windows.Threading.DispatcherPriority.Background); // after the list brought it into view
     }
 
+    /// <summary>The warning card must never push the action button or Back out of a small window: the ways get the height
+    /// that the heading, the smallest list and the buttons leave, and scroll inside it (helper review 0.13 c, 1).</summary>
+    private void OnReviewSize(object sender, SizeChangedEventArgs e)
+    {
+        var pad = (Thickness)FindResource("PagePadding");
+        var room = ActualHeight - pad.Top - pad.Bottom - ReviewHeading.ActualHeight - ReviewTop.ActualHeight - 80 - 12 - ActRow.ActualHeight - 8;
+        WayScroll.MaxHeight = Math.Max(60, room);
+    }
+
+    /// <summary>The floating bar (inbox 48): the list's bottom margin is the bar's height, so the last card can be
+    /// scrolled fully above it; without the bar, the page's normal margin.</summary>
     private void FitUnderBar()
     {
         var pad = (Thickness)FindResource("PagePadding");
@@ -979,7 +988,8 @@ public partial class CleanupPage : UserControl
     /// and the "worth a look" colours; it follows the ticks, the way and the holding drive.</summary>
     private void UpdateWarning()
     {
-        var text = _adminReview ? "" : ReviewWords.Warning(Texts.Current, _drives, _planned, ChosenWay, HoldDrive, _preselect?.Why, _keptCopyTicked);
+        var text = _adminReview ? "" : ReviewWords.Warning(Texts.Current, _drives, _planned, ChosenWay, HoldDrive, _preselect,
+            WayRecycle.IsEnabled, _keptCopyTicked);
         if (WarnText.Text != text) WarnText.Text = text;
         WarnCard.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -1536,6 +1546,8 @@ public partial class CleanupPage : UserControl
         var show = LogText.Visibility != Visibility.Visible;
         LogText.Text = show ? LogSummary(t) : "";
         LogText.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        LogStays.Text = t.LogStays; // what stays on the PC is said where the log is shown (helper review 0.13 c, 7)
+        LogStays.Visibility = LogText.Visibility;
         LogButton.Content = show ? t.HideLog : t.ShowLog;
         CopyLog.Content = t.CopyLog;
         CopyLog.Visibility = LogText.Visibility;

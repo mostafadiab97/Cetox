@@ -38,3 +38,21 @@ selects "Delete permanently" for the user. 11 points, all fixed (commit `30bb79a
 
 The screen test then found that the website pictures were no longer made: writing a bar's value to re-lay it out
 failed. The fill is now set the way the bar sets it (value never written), and a failed picture writes its reason.
+
+## Third helper review: the owner's fixes, inbox 70–77 (2026-12-26)
+
+Read by an independent helper (commit `a681a06`). No way found for the history copy to cost a user a file. 10 points, all
+fixed; points 1 and 2 were also found by the new screen tests on CI.
+
+| # | Kind | Point | Fix |
+|---|---|---|---|
+| 1 | Bug | The warning card pushed the action button and Back out of a small window | The ways scroll in the height that is left; the buttons stay in view (screen test at 820 × 560) |
+| 2 | Test/look | The Review button in the bar stood 8 px short of the bar's inner edge | Margin removed: both right edges line up |
+| 3 | Safety | A log copy over 20 MB was not brought back | Comes back whatever its size (test with 24 MB) |
+| 4 | Words | With three drives the card could call an encrypted drive unencrypted | It names the drive the pre-selection was about |
+| 5 | Safety | One missed write stopped the copy: after a reinstall "stopped in the middle" could be said wrongly | The next line makes up for missed ones; a batch's own keep time is read from the list beside the files |
+| 6 | Words | The Recycle Bin was advised when it had no room | Only advised when it can be chosen |
+| 7 | Privacy | That the log's copy stays after uninstalling was only in the checklist | Said under the log in Cetox and in `docs/SECURITY.md` |
+| 8 | Words | A locked BitLocker drive was left out of Windows status | Listed as "could not be read" |
+| 9 | Test | The sign-in test left a real setting changed | Put back afterwards |
+| 10 | Nit | A comment above the wrong method | Moved |

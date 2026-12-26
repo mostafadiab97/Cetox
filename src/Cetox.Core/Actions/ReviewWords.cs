@@ -19,17 +19,19 @@ public static class ReviewWords
 
     /// <summary>The warning card for the way chosen now; empty when there is nothing to warn about.</summary>
     public static string Warning(TextSet t, IReadOnlyList<DriveSpace> drives, IReadOnlyList<PlannedFile> planned, RemoveWay? way,
-        string? holdingDrive, PreselectWhy? why, bool keptCopyTicked)
+        string? holdingDrive, Preselection? preselect, bool recycleFits, bool keptCopyTicked)
     {
         if (keptCopyTicked) return t.KeptCopyTicked;
         if (planned.Count == 0) return "";
-        if (why == PreselectWhy.NothingFits && way is null) return t.WhyNothingFits;
-        if (way == RemoveWay.RecycleBin && why == PreselectWhy.EncryptedSource && holdingDrive is not null) return t.WhyEncryptedSource(holdingDrive);
+        if (preselect?.Why == PreselectWhy.NothingFits && way is null) return t.WhyNothingFits;
+        // The drive the pre-selection spoke of, not the one picked in the list since (that one may be encrypted).
+        if (way == RemoveWay.RecycleBin && preselect is { Why: PreselectWhy.EncryptedSource, HoldingDrive: { } named }) return t.WhyEncryptedSource(named);
         if (way != RemoveWay.HoldingArea || holdingDrive is null) return "";
+        var advice = recycleFits ? " " + t.RecycleKeepsThem : ""; // never advise a way that is switched off
         return WayChooser.Encryption(drives, planned, holdingDrive) switch
         {
-            EncryptionNotice.YourFiles => t.HoldingNotEncrypted(holdingDrive),
-            EncryptionNotice.TemporaryFiles => t.HoldingTempNotEncrypted(holdingDrive),
+            EncryptionNotice.YourFiles => t.HoldingNotEncrypted(holdingDrive) + advice,
+            EncryptionNotice.TemporaryFiles => t.HoldingTempNotEncrypted(holdingDrive) + advice,
             _ => "",
         };
     }

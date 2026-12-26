@@ -23,6 +23,12 @@ says how releases are made, what the update checks, what it does not check yet, 
 - The download is checked against the size and SHA checksum published with the release (Velopack) before it is
   installed.
 
+## What stays on your PC after uninstalling
+
+- The settings (`%APPDATA%\Cetox`), files still held (`<drive>:\Cetox Holding`) and a copy of the action log
+  (`%LOCALAPPDATA%\Cetox history`), so a new installation can still show and restore what Cetox did. The log holds the
+  full paths of the files Cetox removed, on this PC only. Delete these folders to remove them; restore held files first.
+
 ## What it does not do yet
 
 - **No Windows code signing.** Cetox's program files are not signed with a paid code-signing certificate, so Windows

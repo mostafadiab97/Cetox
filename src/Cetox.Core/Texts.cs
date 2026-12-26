@@ -361,6 +361,8 @@ public sealed record TextSet
     public required Func<string, string> HoldingNotEncrypted { get; init; }
     /// <summary>D-068 (Q63 A): the same for temporary files and caches; the holding area stays selected.</summary>
     public required Func<string, string> HoldingTempNotEncrypted { get; init; }
+    public required string RecycleKeepsThem { get; init; }
+    public required string LogStays { get; init; }
     /// <summary>The holding area's line while nothing is ticked (inbox 77).</summary>
     public required Func<string, int, string> WayHoldingEmpty { get; init; }
     public required string HideFiles { get; init; }
@@ -1067,9 +1069,11 @@ public static class Texts
         FilesOfBatch = line => E($"Files of {line}"),
         AdminLogNotClosed = "the closing line of the action log could not be written",
         WhyEncryptedSource = drive => E($"Some of your files are on an encrypted drive, and drive {drive} is not encrypted: held there, they would lie unencrypted. So the Recycle Bin, on their own drive, is chosen. You can still choose the holding area."),
-        HoldingTempNotEncrypted = drive => E($"Drive {drive} is not encrypted: these temporary files come from an encrypted drive and would lie there unencrypted while held. They can hold traces of your work. To avoid that, choose the Recycle Bin or Delete permanently."),
+        HoldingTempNotEncrypted = drive => E($"Drive {drive} is not encrypted: these temporary files come from an encrypted drive and would lie there unencrypted while held."),
+        RecycleKeepsThem = "The Recycle Bin keeps them on their own drive.",
+        LogStays = @"This log stays on this PC when you uninstall Cetox, in %LOCALAPPDATA%\Cetox history, so a new installation still shows it. Delete that folder to remove it.",
         WayHoldingEmpty = (drive, days) => E($"Holding area on drive {drive} — you can restore everything for {days} days."),
-        HoldingNotEncrypted = drive => E($"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held. The Recycle Bin keeps them on their own drive."),
+        HoldingNotEncrypted = drive => E($"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held."),
         HideFiles = "Hide files",
         RestoreSelected = "Restore selected",
         ChooseHeldFile = path => E($"Choose {path}"),
