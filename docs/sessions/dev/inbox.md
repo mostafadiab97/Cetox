@@ -2,6 +2,31 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-26, 22:35 — early in 0.14.0: guard the AI-tool files (Q64 A, D-069)
+
+Finish and hand over 0.13.0 first (item 78). Then these come at the start of 0.14.0, in this order:
+
+- [ ] **79. A check for files that AI tools and editors load or run by themselves.** Reason: worms with stolen Git
+  sign-ins plant them (a session-start hook, a folder-open task). A Node script `tools/check-agent-files.mjs`, no
+  dependencies:
+  - Fails on any new, changed or deleted-but-listed file of this kind unless its SHA-256 is in an approved list in
+    the repository. At least: `.claude/`, `.vscode/`, `.cursor/`, `.gemini/`, `.codex/`, `.windsurf/`, `.devcontainer/`,
+    `.husky/`, `.mcp.json`, `.cursorrules`, `AGENTS.md`, `GEMINI.md`, `CLAUDE.local.md`, Copilot instructions, in any
+    folder and any letter case.
+  - `CLAUDE.md` changes often, so it is not locked: only the one in the root is allowed, and hidden or
+    direction-changing characters in it fail the check.
+  - Runs in `ci.yml` next to the privacy check and in the daily workflow on `main` and `sessions` (docs-only pushes
+    skip CI). Like the privacy script, the daily run takes the script and the list from `main`.
+  - Tests: planted samples for each kind, a changed byte, a different letter case, an approved file.
+  - Say in `docs/SECURITY.md` what it is not: it warns after a push and does not stop one.
+  - Today's scan of all branches: clean, only our own `CLAUDE.md`.
+- [ ] **80. The never-do guard, moved forward from the close-out plan (T-05).** `.claude/hooks/never-do.mjs` with tests:
+  no force-push, no branch, tag or release deletion, no change of repository visibility. It is the first entry on the
+  approved list. The owner switches it on himself; give the Project Lead the plain steps. Until then `CLAUDE.md` must
+  not read as if it were already active.
+- [ ] **81. Pin every GitHub action to a full commit** with the version in a comment, as `pages.yml` already does
+  (moved forward from X-04).
+
 ## 2026-12-26, 22:25 — change of plan: items 70-77 go into 0.13.0 (owner)
 
 - [ ] **78. 0.13.0 is not published yet; the owner wants these fixes in it.** This replaces "do not change `v0.13`"
