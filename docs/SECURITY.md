@@ -33,9 +33,11 @@ says how releases are made, what the update checks, what it does not check yet, 
 
 AI tools and editors run or load some files as soon as a folder is opened (`.claude/`, `.vscode/`, `AGENTS.md` and
 similar); worms plant such files with stolen sign-ins. `tools/check-agent-files.mjs` fails when one is new, changed or
-missing against the list of approved fingerprints, on every build and once a day on `main` and `sessions`. **It warns
-after a push; it does not stop one,** and someone who can push could change the list too: such a change is visible in
-the history. If it fails and nobody made the change on purpose: open nothing in the folder, change the GitHub password,
+missing against the list of approved fingerprints, on every build and once a day on every branch, always with the
+script and the list of `main`. Some rules hold whatever the list says: a settings file may only start our own scripts in
+`.claude/hooks/`, no workflow outside the three we have, no package manifest or build file that runs something of its
+own. **It warns after a push; it does not stop one,** and someone who can push to `main` can also change the script and
+the list: such a change is visible in the history. A commit marked to skip CI is first seen by the daily run. If it fails and nobody made the change on purpose: open nothing in the folder, change the GitHub password,
 end all GitHub sessions and remove unknown keys and tokens, then restore the file from an older version.
 
 ## What it does not do yet
