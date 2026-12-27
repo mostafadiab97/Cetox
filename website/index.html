@@ -146,7 +146,7 @@
   /* Cleaning steps */
   .clean { display: grid; grid-template-columns: 1fr 1.25fr; gap: 32px; align-items: start; }
   .groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }
-  .groups .card { padding: 16px 18px; display: grid; gap: 4px; }
+  .groups .card { padding: 16px 18px; display: grid; grid-template-rows: 28px 1fr; gap: 4px; }
   .groups b { font-size: 17px; }
   .groups .tag { margin-left: 0; font-size: 14px; padding: 1px 10px; }
   .groups span { color: var(--muted); font-size: 15px; }
@@ -182,6 +182,8 @@
   .file p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
   .note { border-left: 3px solid var(--attention); padding: 4px 0 4px 16px; margin: 18px 0 0; font-size: 15.5px; }
   .note b { color: var(--ink); }
+  .note p { margin: 0 0 10px; }
+  .note p:last-child { margin: 10px 0 0; }
   code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: .92em; background: var(--accent-soft); padding: 1px 5px; border-radius: 5px; }
 
   /* FAQ */
@@ -256,7 +258,7 @@
           <a class="btn primary" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Setup.exe">Download for Windows</a>
           <a class="btn secondary" href="#cleaning">See how it cleans</a>
         </div>
-        <p class="fineprint">Free to use · always the latest version · no account, nothing to sign up for</p>
+        <p class="fineprint">Free to use · always the latest version · no account · not signed, so <a href="#unsigned">Windows may warn you</a></p>
       </div>
     </div>
   </div>
@@ -278,7 +280,7 @@
         <div class="card">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
           <h3>It asks before it touches.</h3>
-          <p>You see every file first and choose how it goes. The safe way is pre-selected, and you can bring things back.</p>
+          <p>You see the list first and choose how it goes. For your own files, a way to bring them back is pre-selected. Windows' own files can only be deleted for good, and the screen says so.</p>
         </div>
       </div>
     </div>
@@ -300,34 +302,41 @@
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/></svg></div><b>Space</b><span>Where your space went: biggest folders and files, and what grew.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6M18 6l-8 8M10 14l3 3-5 4H3v-5z"/></svg></div><b>Clean up</b><span>What could be removed, how big it is and what removing it would cost.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.3 7.3a8 8 0 1 0 11.4 0"/></svg></div><b>Startup apps</b><span>Which programs start with Windows. Turn them off or on, with Undo.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Running apps</b><span>Which apps use the most memory and processor right now. Ask one to close, the normal way.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><b>Running apps</b><span>Which apps use the most memory and processor right now. Ask one that has a window to close, the normal way.</span></div>
         <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div><b>Windows settings</b><span>Animations and tips, switched here. Power mode and background apps, shown with Windows' own page one click away.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><b>Windows status</b><span>Security, updates, disk health and the problems Windows recorded.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Report</b><span>Everything in one place, as text or as a PDF with chapters and links, ready for whoever helps you with your PC.</span></div>
-        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></div><b>About</b><span>Updates, space warnings, how long removed files are kept, and Light, Dark or System.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><b>Windows status</b><span>Security, updates, disk health and the problems Windows recorded. If something can't be read, it says so.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></div><b>Report</b><span>Everything in one place, as text or PDF, ready for whoever helps you. Your PC's name is in it only if you tick it.</span></div>
+        <div class="card"><div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></div><b>About</b><span>Updates, space warnings, how long held files are kept, and what to do when something goes wrong.</span></div>
       </div>
+      <figure style="margin-top:28px">
+        <div class="shot">
+          <img class="only-light" src="img/startup-light.webp" alt="Cetox Startup apps page: Spotify was just turned off at startup, the Undo button is active, and three of five programs still start automatically" width="1280" height="800" loading="lazy">
+          <img class="only-dark" src="img/startup-dark.webp" alt="Cetox Startup apps page in dark mode: Spotify was just turned off at startup, the Undo button is active, and three of five programs still start automatically" width="1280" height="800" loading="lazy">
+        </div>
+        <figcaption>Startup apps: Spotify was just turned off with Windows' own switch. Undo turns it back on.</figcaption>
+      </figure>
     </div>
   </section>
 
   <section id="cleaning" aria-labelledby="clean-h">
     <div class="wrap">
       <h2 id="clean-h">Cleaning, the careful way</h2>
-      <p class="sub">Cetox sorts what it finds into four groups and tells you, for each place, what removing it would cost. Nothing is ticked for you.</p>
+      <p class="sub">Cetox sorts what it finds into four groups and tells you what removing each place would cost. A tick box means Cetox can remove it. No tick box means it only shows it, and says why. Nothing is ticked for you.</p>
       <div class="groups">
         <div class="card"><b><span class="tag fine">Safe</span></b><span>Temporary files, error reports, picture previews, app caches. Programs make new ones when needed.</span></div>
-        <div class="card"><b>Check first</b><span>Things that cost something to bring back, like offline music, developer downloads or OneDrive copies. Read the line, then decide.</span></div>
-        <div class="card"><b>Your files</b><span>Duplicate files, big files untouched for six months, old downloads. Listed one by one; you choose each file.</span></div>
-        <div class="card"><b>Needs IT (admin rights)</b><span>Windows' own temporary files, Windows Update downloads, old drivers, leftovers of removed programs. Windows' own prompt asks for an administrator first.</span></div>
+        <div class="card"><b>Check first</b><span>Offline music, developer downloads, OneDrive copies. Cetox shows and explains these but doesn't remove them: they may hold things you want to keep.</span></div>
+        <div class="card"><b>Your files</b><span>Duplicates, big files unchanged for six months, folders left by removed programs. You tick what goes. Old downloads and the Recycle Bin are only shown, with a button to open them in Windows.</span></div>
+        <div class="card"><b>Needs IT (admin rights)</b><span>Windows' own temporary files, Windows Update downloads, old drivers, leftovers in Program Files. Windows' own prompt asks for an administrator first.</span></div>
       </div>
       <div class="clean">
         <ol class="steps">
           <li class="card"><b>Look and tick.</b><span>Each place shows its size and what removing it would cost ("Folders show previews a little slower once"). The bar at the bottom keeps your selection.</span></li>
-          <li class="card"><b>Review every file.</b><span>Before anything is removed you get the full list, and can save it. Only those files are touched; a file that changed since is left alone.</span></li>
+          <li class="card"><b>Review the list.</b><span>Before anything is removed you get the full list, file names first, and can save it. Only what's listed is touched; a file that changed since is left alone.</span></li>
           <li class="card"><b>Choose how.</b>
             <div class="ways">
-              <span class="way"><b>Holding area</b> on another drive: space on C: comes free now, everything can be restored for as long as you choose (7 days unless you change it).</span>
+              <span class="way"><b>Holding area</b> on another drive: space on C: comes free now, and you can restore everything, or only some files, for as long as you choose (7 days unless you change it).</span>
               <span class="way"><b>Recycle Bin</b>: restore the Windows way.</span>
-              <span class="way"><b>Delete permanently</b>: never pre-selected.</span>
+              <span class="way"><b>Delete permanently</b>: no way back. Never pre-selected for your own files. For Windows' own files and old drivers it's the only way, and the screen says so.</span>
             </div>
           </li>
           <li class="card"><b>See what really happened.</b><span>What was moved, what was left alone and why, and how much space C: actually gained, measured.</span></li>
@@ -335,17 +344,17 @@
         <div class="shots">
           <figure>
             <div class="shot">
-              <img class="only-light" src="img/cleanup-light.webp" alt="Cetox Clean up page: totals for safe to clean, check first, your files and needs IT, then temporary files, error reports and picture previews, each marked Safe with what removing them would cost" width="1280" height="800" loading="lazy">
-              <img class="only-dark" src="img/cleanup-dark.webp" alt="Cetox Clean up page in dark mode: totals for safe to clean, check first, your files and needs IT, then temporary files, error reports and picture previews, each marked Safe" width="1280" height="800" loading="lazy">
+              <img class="only-light" src="img/cleanup-light.webp" alt="Cetox Clean up page: temporary files and the Chrome and Edge caches are ticked, the bar at the bottom shows 3 selected, 3.0 GB, and a Review button. Spotify data is marked Check first and has no tick box" width="1280" height="800" loading="lazy">
+              <img class="only-dark" src="img/cleanup-dark.webp" alt="Cetox Clean up page in dark mode: three safe places are ticked, the bar at the bottom shows 3 selected, 3.0 GB, and a Review button. Spotify data is marked Check first and has no tick box" width="1280" height="800" loading="lazy">
             </div>
-            <figcaption>Clean up: what each place holds, and what removing it would cost.</figcaption>
+            <figcaption>Clean up: three safe places ticked. Spotify's offline music has no tick box, because Cetox doesn't remove it.</figcaption>
           </figure>
           <figure>
             <div class="shot">
-              <img class="only-light" src="img/review-light.webp" alt="Cetox Review page: the full list of 13,330 files to be removed, a button to save the list, and the three ways to remove them with the holding area selected" width="1280" height="800" loading="lazy">
+              <img class="only-light" src="img/review-light.webp" alt="Cetox Review page: the full list of 16,430 files to be removed, a button to save the list, and the three ways to remove them with the holding area selected" width="1280" height="800" loading="lazy">
               <img class="only-dark" src="img/review-dark.webp" alt="Cetox Review page in dark mode: the full list of files to be removed and the three ways to remove them, with the holding area selected" width="1280" height="800" loading="lazy">
             </div>
-            <figcaption>Review: every file is listed before anything is removed.</figcaption>
+            <figcaption>Review: the full list, before anything is removed.</figcaption>
           </figure>
         </div>
       </div>
@@ -361,10 +370,10 @@
           <h3>Never</h3>
           <ul class="plain never">
             <li>Registry "cleaning" or "RAM boost"</li>
-            <li>A health score, red warnings or countdowns</li>
+            <li>A health score, countdowns or warnings made to scare you</li>
             <li>Driver updating</li>
             <li>Ads, or anything running in the background you didn't ask for</li>
-            <li>Ticking your own files for you: you choose each one</li>
+            <li>Ticking your files for you: you choose what goes</li>
             <li>Ending an app by force: it only asks the app to close</li>
             <li>Changing Windows in undocumented ways: where Windows has its own page, Cetox opens it</li>
             <li>Seeing an administrator's password: Windows' own prompt asks for it</li>
@@ -373,8 +382,9 @@
         <div class="card">
           <h3>Not yet</h3>
           <ul class="plain">
+            <li>Removing "Check first" places and old downloads <small>(shown and explained today)</small></li>
             <li>Startup entries of Microsoft Store apps and scheduled tasks <small>(shown elsewhere in Windows, not yet in Cetox)</small></li>
-            <li>A code-signed installer <small>(see Download)</small></li>
+            <li>A signed installer <small>(see <a href="#unsigned">what Windows may say</a>)</small></li>
             <li>Arabic <small>(planned)</small></li>
           </ul>
           <p class="fineprint">Cetox is still growing. What's listed on this page is in the version you download today.</p>
@@ -389,10 +399,10 @@
         <h2 id="privacy-h" style="margin-bottom:16px">What stays on your PC: everything</h2>
         <ul class="plain">
           <li>No account, no tracking, nothing about you or your PC is sent anywhere.</li>
-          <li>Cetox goes online in two cases, and only if you say so. <b>Updates:</b> it asks once whether it may check for new versions when it starts; if you say yes, it contacts GitHub only for that, and asks before updating. <b>Internet check:</b> on Windows status, only when you press the button, it asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.</li>
+          <li>Cetox goes online in two cases, and only if you say so. <b>Updates:</b> it checks for a new version when you press the button, or at each start if you allowed that. It contacts GitHub only for that, and asks before updating. <b>Internet check:</b> on Windows status, only when you press the button, it asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.</li>
           <li>Updates show what's new first and install only after your click.</li>
           <li>When something needs an administrator, Windows' own prompt asks for the password. Cetox never sees it.</li>
-          <li>The report (text or PDF) and the log of what was removed stay on your PC. You decide whether to send the report to anyone.</li>
+          <li>The report and the logs stay on your PC. You decide whether to send them to anyone. "Report on GitHub" opens a public page in your browser: anyone can read what you post there.</li>
           <li>This website loads nothing from other sites and sets no cookies.</li>
         </ul>
       </div>
@@ -416,7 +426,15 @@
             <a class="btn secondary small" href="https://github.com/__REPO__/releases/latest/download/Cetox-win-Portable.zip">Download the zip</a>
           </div>
         </div>
-        <p class="note"><b>The installer isn't code-signed yet.</b> Windows may show "Windows protected your PC". Choose <b>More info</b>, then <b>Run anyway</b>. To be sure the file is ours, compare its SHA-256 checksum with the one GitHub shows next to the file on the <a href="https://github.com/__REPO__/releases/latest">release page</a>.</p>
+        <div class="note" id="unsigned">
+          <p><b>Cetox isn't signed, so Windows may warn you or block it.</b> A signature is a paid certificate that tells Windows who made a program. We haven't bought one for now, so Windows can't name the publisher.</p>
+          <ul class="plain">
+            <li><b>"Windows protected your PC", unknown publisher:</b> this is SmartScreen, which doesn't know the file. If you decide to trust it after the check below, choose More info, then Run anyway.</li>
+            <li><b>Smart App Control</b> (on some Windows 11 PCs) may block Cetox, and it has no exception for a single app. Then Cetox won't run on that PC for now. Please leave the protection on.</li>
+            <li><b>A work or school PC</b> may block it by policy. Ask your IT department.</li>
+          </ul>
+          <p><b>Check the file first:</b> compare its SHA-256 checksum with the one GitHub shows next to it on the <a href="https://github.com/__REPO__/releases/latest">release page</a>. If they match, it's the file we published.</p>
+        </div>
         <p class="fineprint">All versions and their notes: <a href="https://github.com/__REPO__/releases">the releases page on GitHub</a></p>
       </div>
     </div>
@@ -429,11 +447,11 @@
         <details><summary>Will Cetox make my PC faster?</summary>
           <p>It doesn't promise that. It shows what fills your drive, what starts with Windows and what uses memory right now, so you can see where the problem is. A nearly full C: drive does slow Windows down, and freeing space there helps; Cetox tells you how much space was really gained.</p></details>
         <details><summary>Can it delete something I need?</summary>
-          <p>Nothing is ticked for you, your own files are chosen one by one, and you see the full list before anything goes. The holding area keeps everything for as long as you choose (7 days unless you change it), so you can restore it. Folders of removed programs never go straight to permanent deletion, and permanent deletion is never pre-selected.</p></details>
+          <p>Nothing is ticked for you, and you see the full list before anything goes. For duplicates, one copy always stays. What you put in the holding area can be restored for as long as you choose (7 days unless you change it). Folders of removed programs never go straight to permanent deletion. Two things can't be brought back: what you delete permanently yourself, and Windows' own files and old drivers, which can only be deleted for good. The screen says so before you agree.</p></details>
         <details><summary>Does it need administrator rights?</summary>
-          <p>Not for most things. Cleaning Windows' own files, old drivers and leftovers in Program Files needs them: Windows' own prompt asks once for each batch you approve. On a standard account, someone who knows an administrator's password can type it there; Cetox never sees it. If nobody can, Cetox gives you a note for IT instead.</p></details>
-        <details><summary>Why does Windows warn me when I run the installer?</summary>
-          <p>The installer isn't code-signed yet, so SmartScreen doesn't know it. Choose More info, then Run anyway, and check the SHA-256 on the release page if you want to be sure the file is ours.</p></details>
+          <p>Not for most things. Cleaning Windows' own files, old drivers and leftovers in Program Files needs them, and Windows' own prompt asks each time. On a standard account, someone can type an administrator's password there; Cetox never sees it. Leftovers in Program Files need an administrator to be signed in. If nobody can help, "Copy note for IT" gives you a text to send, without any password.</p></details>
+        <details><summary>Why does Windows warn me, or block Cetox?</summary>
+          <p>Because Cetox isn't signed: we haven't bought the certificate that tells Windows who made it. SmartScreen may show a warning; Smart App Control or a company policy may block Cetox completely. <a href="#unsigned">What each one means, and how to check the file</a>.</p></details>
         <details><summary>What does it cost?</summary>
           <p>Nothing. Cetox is free to use, with no trial that ends and nothing to buy inside the app.</p></details>
         <details><summary>Is the code public?</summary>
