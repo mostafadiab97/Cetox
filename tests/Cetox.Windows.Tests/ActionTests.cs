@@ -827,6 +827,56 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
     }
 
+    /// <summary>Presses Stop after the given number of files, on the working thread itself.</summary>
+    private sealed class StopAfter(int files) : IProgress<int>, IDisposable
+    {
+        private readonly CancellationTokenSource _stop = new();
+        public CancellationToken Token => _stop.Token;
+        public void Report(int value) { if (value >= files) _stop.Cancel(); }
+        public void Dispose() => _stop.Dispose();
+    }
+
+    [Fact]
+    public void A_stopped_restore_or_removal_leaves_the_rest_held_and_can_go_on_later()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 6).Select(i => Make($"stop{i}.bin", 500, 60 + i)).ToArray();
+        var (plan, _, store) = HoldNow(files);
+        HoldingManifest Batch() => store.Batches().Single(m => m.BatchId == plan.Id);
+        using (var stop = new StopAfter(2))
+        {
+            var back = store.Restore(Batch(), RestoreConflict.KeepBoth, progress: stop, stop: stop.Token);
+            Assert.Equal(2, back.Count(r => r.Outcome == Outcome.Done));
+            Assert.Equal(4, back.Count(r => r.Outcome == Outcome.Stopped));
+        }
+        Assert.Equal(4, Batch().Files.Count);
+        using (var stop = new StopAfter(1))
+        {
+            var gone = store.Remove([Batch()], stop, stop.Token);
+            Assert.Equal(1, gone.Count(r => r.Outcome == Outcome.Done));
+        }
+        Assert.Equal(3, Batch().Files.Count);
+        Assert.All(store.Restore(Batch(), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.Equal(5, files.Count(File.Exists));
+        Assert.Empty(ActionLogFormat.Unfinished(_log.ReadAll()));
+    }
+
+    [Fact]
+    public void Stop_works_inside_a_big_file_and_leaves_the_original()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("big.bin", 3_000_000, 57);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        Assert.True(Store().Begin(plan));
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        var r = new FileActions(new ShellRecycleBin(), stop: stop.Token).Hold(plan.Files[0], plan.Id, HoldDrive);
+        Assert.Equal(ActKind.Stopped, r.Kind);
+        Assert.Equal(hash, Hash(a));
+        Assert.False(File.Exists(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a) + ".cetox-partial"));
+    }
+
     [Fact]
     public void One_folder_named_like_a_short_name_does_not_stop_the_batch()
     {

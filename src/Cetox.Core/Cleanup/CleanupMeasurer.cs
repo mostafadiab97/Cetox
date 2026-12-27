@@ -9,7 +9,7 @@ public sealed record CleanupEntry(string Path, long? Size = null, DateTime? Chan
 
 /// <summary>What one catalog place holds now. <see cref="NotReadable"/>: the place exists but this user may not look
 /// inside (typical for Windows folders); its size is then unknown, never guessed.</summary>
-public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false)
+public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false)
 {
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
@@ -23,8 +23,9 @@ public sealed record CopiedFolderSet(long Size, IReadOnlyList<string> Folders, I
     public long Extra => Size * (Folders.Count - 1);
 }
 
-/// <summary>What the duplicate finder found: copied folders, and single identical files outside them.</summary>
-public sealed record DuplicateFind(IReadOnlyList<DuplicateSet> Files, IReadOnlyList<CopiedFolderSet> Folders)
+/// <summary>What the duplicate finder found: copied folders, and single identical files outside them.
+/// <see cref="LimitReached"/>: it stopped comparing at the reading limit, so there may be more (review P-02).</summary>
+public sealed record DuplicateFind(IReadOnlyList<DuplicateSet> Files, IReadOnlyList<CopiedFolderSet> Folders, bool LimitReached = false)
 {
     public long Extra => Files.Sum(s => s.Extra) + Folders.Sum(f => f.Extra);
 }
@@ -161,14 +162,14 @@ public static class CleanupMeasurer
     /// Single files of at least <paramref name="minSize"/> are compared as before; a set that is just the same file in
     /// each copy of one copied folder is left out (the folder covers it).
     /// </summary>
-    public static DuplicateFind FindDuplicates(IEnumerable<string> roots, long minSize, long folderMin, CancellationToken cancel = default)
+    public static DuplicateFind FindDuplicates(IEnumerable<string> roots, long minSize, long folderMin, CancellationToken cancel = default, long readAtMost = HashBudget)
     {
         var outer = OuterRoots(roots);
         var all = new List<(string Path, long Size)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // a file reached through two roots is one file
         foreach (var root in outer)
             Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); });
-        var budget = new long[] { HashBudget };
+        var budget = new long[] { readAtMost };
         var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase); // whole-file hashes, read once
         var folders = folderMin == long.MaxValue ? [] : CopiedFolders(outer, all, folderMin, budget, cache, cancel);
 
@@ -194,10 +195,10 @@ public static class CleanupMeasurer
                     if (!folders.Any(f => Covers(f, whole))) sets.Add(new DuplicateSet(size, whole));
         }
         Diagnostics.Diag.Info("duplicates", $"{all.Count:N0} files walked; {folders.Count} copied folders ({folders.Sum(f => f.Files.Count):N0} files each set), "
-            + $"{sets.Count} sets of single files of {minSize:N0} bytes or more; {HashBudget - budget[0]:N0} bytes read"
+            + $"{sets.Count} sets of single files of {minSize:N0} bytes or more; {readAtMost - budget[0]:N0} bytes read"
             + (budget[0] <= 0 ? "; reading limit reached, the rest was not compared" : "")
             + $"; {cache.Count(c => c.Value is null):N0} files could not be read (locked or gone)");
-        return new DuplicateFind(sets.OrderByDescending(s => s.Extra).ToList(), folders);
+        return new DuplicateFind(sets.OrderByDescending(s => s.Extra).ToList(), folders, budget[0] <= 0);
     }
 
     /// <summary>The set is the same file in each copy of the folder set, and nothing else.</summary>

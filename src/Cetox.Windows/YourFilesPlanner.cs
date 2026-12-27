@@ -12,7 +12,8 @@ namespace Cetox.Windows;
 public static class YourFilesPlanner
 {
     /// <param name="Folders">Copied folders (inbox 49): one tick box per copy for all its files.</param>
-    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups, IReadOnlyList<CopiedFolderGroup>? Folders = null)
+    /// <param name="LimitReached">The duplicate search stopped at its reading limit; there may be more.</param>
+    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups, IReadOnlyList<CopiedFolderGroup>? Folders = null, bool LimitReached = false)
     {
         public IReadOnlyList<CopiedFolderGroup> CopiedFolders => Folders ?? [];
     }
@@ -43,6 +44,7 @@ public static class YourFilesPlanner
         var files = new List<PlannedFile>();
         var groups = new List<DuplicateGroup>();
         var folders = new List<CopiedFolderGroup>();
+        var limit = false;
         string RootOf(string path) => RootFor(roots, path);
         void Offer(PlannedFile f)
         {
@@ -58,7 +60,8 @@ public static class YourFilesPlanner
                     break;
                 case CleanupCatalog.Duplicates:
                     var main = mainFolders ?? MainFolders();
-                    var found = CleanupMeasurer.FindDuplicates(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, cancel);
+                    var found = DuplicateCache.Find(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, fresh: false, cancel);
+                    limit = found.LimitReached;
                     foreach (var set in found.Files)
                     {
                         var keeper = DuplicateRules.Keeper(set.Paths, Changed, main);
@@ -93,7 +96,7 @@ public static class YourFilesPlanner
         }
         Cetox.Core.Diagnostics.Diag.Info("review", $"your files: {files.Count:N0} offered, {groups.Count} duplicate groups, {folders.Count} copied folders"
             + (folders.Count > 0 ? " (" + string.Join("; ", folders.Select(g => $"{g.Folders.Count} copies of {g.Files.Count:N0} files, keeps {Cetox.Core.Diagnostics.Diag.P(g.Keeper)}")) + ")" : ""));
-        return new Result(files, groups, folders);
+        return new Result(files, groups, folders, limit);
     }
 
     private static DateTime Changed(string path)

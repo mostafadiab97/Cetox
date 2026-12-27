@@ -13,7 +13,7 @@ namespace Cetox.UiTests;
 /// <summary>
 /// Opens Cetox, visits every page, saves a screenshot of each to CETOX_SCREENSHOTS (default: e2e-out) and runs the
 /// Axe.Windows accessibility scan on each page. Any accessibility error fails the test (engineering rule).
-/// Skipped (passes) when CETOX_EXE is not set, so `dotnet test` without a published app stays green.
+/// Skipped by name when CETOX_EXE is not set (see Screen.cs).
 /// </summary>
 [Collection("Cetox app")] // one Cetox at a time: the tests share the action lock and Windows' temporary folder
 public sealed class PagesTests(ITestOutputHelper output) : IDisposable
@@ -29,7 +29,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
         _automation.Dispose();
     }
 
-    [Theory]
+    [ScreenTheory]
     [InlineData("light", false)]
     [InlineData("dark", false)]
     [InlineData("light", true)]
@@ -38,7 +38,7 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     public void Every_page_opens_and_has_no_accessibility_errors(string theme, bool solid)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
         Directory.CreateDirectory(shots);
         var scanFolder = Environment.GetEnvironmentVariable("CETOX_SCAN_FOLDER");
@@ -123,11 +123,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the title-bar icon changes alone: the window's small icon is Cetox's own, the big one (taskbar, Alt+Tab)
     /// stays the exe's tile.
     /// </summary>
-    [Fact]
+    [ScreenFact]
     public void Look_switch_repaints_at_once_and_is_remembered()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         using var personalize = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var before = personalize.GetValue("AppsUseLightTheme");
         UseSystemTheme();
@@ -178,11 +178,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// "another program" is left alone, a fresh temp file is not listed, and a link into a "Documents" folder is never
     /// followed. Axe.Windows scans the review and result screens.
     /// </summary>
-    [Fact]
+    [ScreenFact]
     public void Cleaning_in_a_sandbox_holds_restores_deletes_and_recycles()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
         Directory.CreateDirectory(shots);
         var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
@@ -382,11 +382,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Windows' own temporary folder (FR-16) through the window: the administrator helper lists it after Windows'
     /// prompt (none on the CI runner), the review offers only "delete for good", and the approved files are deleted.
     /// The runner's own old files in that folder may go too (it is a throw-away machine); the test's fresh file stays.</summary>
-    [Fact]
+    [ScreenFact]
     public void Windows_temp_is_cleaned_through_the_administrator_helper()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
         Directory.CreateDirectory(shots);
         var winTemp = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp");
@@ -455,11 +455,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Windows settings (FR-17, Q48 A): the four cards show; "Tips and suggestions" is turned off with a click and
     /// put back with Undo (Windows' own value for this user is read back each time).</summary>
-    [Fact]
+    [ScreenFact]
     public void A_Windows_setting_is_changed_with_a_click_and_put_back_with_Undo()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         const string key = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", value = "SubscribedContent-338389Enabled";
         object? Value() { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key); return k?.GetValue(value); }
         var before = Value();
@@ -494,11 +494,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Inbox 37: a whole folder copied from Downloads into Documents (Explorer copy: new creation time), groups
     /// of 2 and 3 copies, and one copy in OneDrive. "Keep this one" is pressed on each copy in turn; every time exactly
     /// one copy stays, every other copy gets a tick box, the OneDrive copy says why it has none, nothing is ticked.</summary>
-    [Fact]
+    [ScreenFact]
     public void Keep_this_one_works_on_every_copy_of_a_copied_folder()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(Path.Join(sandbox, "AppData", "Local", "Temp"));
         File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
@@ -594,11 +594,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Review R-08: a second start of Cetox hands over to the window that is open and ends; one window.</summary>
-    [Fact]
+    [ScreenFact]
     public void A_second_start_brings_the_open_window_forward_and_ends()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         try
         {
             var start = new ProcessStartInfo(exe);
@@ -621,13 +621,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
     /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
     /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
-    [Theory]
+    [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
     public void The_update_banner_is_one_line_with_normal_buttons_and_a_small_notes_box(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var notes = Path.Join(Path.GetTempPath(), "cetox-notes-" + Guid.NewGuid().ToString("N")[..8] + ".md");
         File.WriteAllLines(notes, Enumerable.Range(1, 12).Select(i => $"- Line {i} of what is new in this version."));
         try
@@ -687,13 +687,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.
     /// Inbox 48: the bar floats over the list; at the end of the list the last card lies fully above it. Light and Dark
     /// are photographed.</summary>
-    [Theory]
+    [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
     public void The_selection_bar_keeps_place_and_ticks_and_unticks_without_scrolling(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
         var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
         Directory.CreateDirectory(temp);
@@ -785,14 +785,14 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>D-068 (Q63 A): temporary files from an encrypted drive bound for an unencrypted one: the warning stands in
     /// its own card, the holding area stays selected, and the card goes away with another way. The runner's drives have
     /// no BitLocker, so their state is pretended (test switch); nothing is removed.</summary>
-    [Theory]
+    [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
     [InlineData("contrast")]
     public void The_encryption_warning_has_its_own_card(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
         var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
         Directory.CreateDirectory(temp);
@@ -845,11 +845,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Q61 A (D-066): opened by the sign-in check, Cetox says why and offers "Remind me in 7 days".</summary>
-    [Fact]
+    [ScreenFact]
     public void The_sign_in_notice_says_why_and_can_wait_7_days()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var settings = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Cetox", "settings.json");
         var was = File.Exists(settings) ? File.ReadAllBytes(settings) : null; // put back afterwards
         try
@@ -882,13 +882,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Website pictures (D-055, inbox 35): the invented Example PC, made by the real app. Overview, Clean up,
     /// Review and About in Light and Dark, window only, about 1280 × 800, saved as website-&lt;page&gt;-&lt;mode&gt;.png and
     /// printed with the other screenshots. Nothing of this PC is shown and nothing is changed (no Act).</summary>
-    [Theory]
+    [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
     public void Website_pictures_of_the_Example_PC(string theme)
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
         Directory.CreateDirectory(shots);
         try
@@ -972,11 +972,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>
-    [Fact]
+    [ScreenFact]
     public void Your_own_files_are_chosen_one_by_one_and_one_copy_always_stays()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
         Directory.CreateDirectory(shots);
         var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
@@ -1071,11 +1071,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
     /// back on with Undo; the entry itself stays.</summary>
-    [Fact]
+    [ScreenFact]
     public void A_startup_app_is_turned_off_and_back_on_with_Undo()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         const string name = "CetoxUiTestApp";
         const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
@@ -1115,12 +1115,13 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
     /// again with "Start again".</summary>
-    [Fact]
+    [ScreenFact]
     public void An_app_is_closed_the_normal_way_and_started_again()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
         var notepadExe = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
-        if (string.IsNullOrEmpty(exe) || !File.Exists(notepadExe) || Process.GetProcessesByName("notepad").Length > 0) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
+        Assert.True(File.Exists(notepadExe) && Process.GetProcessesByName("notepad").Length == 0, "this test needs Notepad, and no Notepad open already");
         using var notepad = Process.Start(notepadExe);
         try
         {
@@ -1169,11 +1170,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the pointer is found the way WPF finds it. The runner has no visible pointer, so Windows cannot be asked from
     /// outside (the 0.5.1 black-box test could not tell; 0.9 CI showed it).
     /// </summary>
-    [Fact]
+    [ScreenFact]
     public void The_hand_shows_over_clickable_controls_and_nowhere_else()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var file = Path.Join(Path.GetTempPath(), "cetox-pointer-" + Guid.NewGuid().ToString("N")[..8] + ".txt");
         var start = new ProcessStartInfo(exe);
         foreach (var a in new[] { "--theme", "light", "--pointer-check", file }) start.ArgumentList.Add(a);
@@ -1342,11 +1343,11 @@ public sealed class PagesTests(ITestOutputHelper output) : IDisposable
     /// registry value, then the settings-change broadcast) and the window's own pixels are read. The runner's setting is
     /// put back afterwards. Lives in this class so it never runs beside the page test.
     /// </summary>
-    [Fact]
+    [ScreenFact]
     public void Follows_Windows_light_and_dark_while_open()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         using var personalize = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
         var before = personalize.GetValue("AppsUseLightTheme");
         UseSystemTheme(); // an earlier run may have saved "Light" or "Dark" as the user's choice

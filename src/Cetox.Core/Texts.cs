@@ -417,6 +417,9 @@ public sealed record TextSet
     public required string CopyStays { get; init; }
     public required Func<string, string> NothingFoundIn { get; init; }
     public required string PlaceNotReadable { get; init; }
+    /// <summary>Review P-02: the duplicate search stopped at its reading limit.</summary>
+    public required string DuplicateLimit { get; init; }
+    public required string DuplicateLimitShort { get; init; }
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
@@ -1160,6 +1163,8 @@ public static class Texts
         KeepThisCopy = "Keep this one",
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
+        DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
+        DuplicateLimitShort = "not everything was compared (20 GB read)",
         PlaceNotReadable = "Cetox could not look inside this place (Windows did not allow it). Nothing was changed.",
         NothingFoundIn = id => id switch
         {

@@ -22,7 +22,8 @@ namespace Cetox.Windows;
 /// </list>
 /// </summary>
 /// <param name="userSid">The Windows account whose holding folder is used (review 0.5, B2); the current one by default.</param>
-public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) : IFileActions
+/// <param name="stop">Stop also works in the middle of a big file (review R-06): its partial copy goes, the original stays.</param>
+public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, CancellationToken stop = default) : IFileActions
 {
     private readonly string _sid = userSid ?? HoldingStore.CurrentSid();
 
@@ -182,7 +183,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
     {
         using var source = Open(file.Path, file.Size, file.ChangedUtc, read: true, out var fail, out var facts);
         if (source is null) return fail;
-        return GoneMeanwhile(MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive), file.Path);
+        return GoneMeanwhile(MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive, stop: stop), file.Path);
     }
 
     /// <summary>
@@ -194,7 +195,8 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
     /// </summary>
     /// <param name="expectedSha256">When restoring: the fingerprint Cetox noted when it held the file. A held copy with
     /// other content is not put back (review 0.5, B1).</param>
-    public static ActResult MoveChecked(SafeFileHandle source, OpenFacts facts, string target, string targetDrive, string? expectedSha256 = null)
+    public static ActResult MoveChecked(SafeFileHandle source, OpenFacts facts, string target, string targetDrive, string? expectedSha256 = null,
+        CancellationToken stop = default)
     {
         var partial = target + Partial;
         var made = false; // only a partial copy this call created is ever deleted (review 0.5, finding 7)
@@ -217,6 +219,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
                 int read;
                 while ((read = RandomAccess.Read(source, buffer, offset)) > 0)
                 {
+                    stop.ThrowIfCancellationRequested();
                     sha.AppendData(buffer, 0, read);
                     output.Write(buffer, 0, read);
                     offset += read;
@@ -228,7 +231,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             var hex = Convert.ToHexString(hash);
             if (expectedSha256 is not null && !string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("the held copy is not the file Cetox put there, so it was not put back");
-            if (!HashOf(partial).AsSpan().SequenceEqual(hash)) throw new IOException("the copy differs from the original");
+            if (!HashOf(partial, stop).AsSpan().SequenceEqual(hash)) throw new IOException("the copy differs from the original");
             File.SetCreationTimeUtc(partial, facts.CreatedUtc);
             File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
             // Written through: the new name is on the disk before the original is deleted, so a power cut can never
@@ -248,6 +251,11 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
             }
             return new ActResult(ActKind.Done, HeldAt: target, Sha256: hex);
         }
+        catch (OperationCanceledException)
+        {
+            if (made) TryDelete(partial);
+            return new ActResult(ActKind.Stopped, "Stop was pressed while this file was being copied");
+        }
         catch (IOException ex) when (IsDiskFull(ex))
         {
             if (made) TryDelete(partial);
@@ -264,10 +272,18 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null) 
     public static string HeldPath(string drive, string sid, string batchId, string original) =>
         Path.Join(HoldingStore.BatchFolder(drive, sid, batchId), "files", original[..1], original[3..]);
 
-    private static byte[] HashOf(string path)
+    private static byte[] HashOf(string path, CancellationToken stop)
     {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None, 1 << 16, FileOptions.SequentialScan);
-        return SHA256.HashData(stream);
+        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[1 << 16];
+        int read;
+        while ((read = stream.Read(buffer)) > 0)
+        {
+            stop.ThrowIfCancellationRequested();
+            sha.AppendData(buffer, 0, read);
+        }
+        return sha.GetHashAndReset();
     }
 
     /// <summary>Size and times of an open file, read through its handle.</summary>

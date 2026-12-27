@@ -238,6 +238,7 @@ public partial class CleanupPage : UserControl
         AutomationProperties.SetName(DriveChoice, t.HoldingDriveLabel);
         BackButton.Content = t.Back;
         WorkStop.Content = t.Stop;
+        HoldStop.Content = t.Stop;
         ShowWhichButton.Content = t.ShowWhich;
         UndoButton.Content = t.RestoreBatch;
         AutomationProperties.SetName(ResultText, t.ResultHeading);
@@ -358,6 +359,7 @@ public partial class CleanupPage : UserControl
         }));
         if (detail.Length == 0) // never an empty block (inbox 38)
             detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
+        if (i.LimitReached) detail = t.DuplicateLimit + (detail.Length > 0 ? Environment.NewLine + detail : "");
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
@@ -517,6 +519,7 @@ public partial class CleanupPage : UserControl
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
+                if (yours.LimitReached) rows.Add(new ReviewRow("   " + t.DuplicateLimit));
                 // Copied folders first (inbox 49): one row per copy, one tick box for all its files; the copy that stays
                 // and "Keep this one" as for single files.
                 foreach (var g in yours.CopiedFolders)
@@ -1150,7 +1153,7 @@ public partial class CleanupPage : UserControl
                             : holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
                         return null;
                     }
-                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
+                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
                     if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
@@ -1262,7 +1265,9 @@ public partial class CleanupPage : UserControl
     /// window's thread. A reporter made on a background thread updated the window from there, and Windows ended Cetox
     /// (owner's 0.5.0 test, step 9; fixed in 0.5.1).
     /// </summary>
-    private static async Task<IReadOnlyList<FileResult>?> Locked(Func<IProgress<int>, IReadOnlyList<FileResult>> work, Action<int> report, Action<string> say)
+    /// <param name="stopButton">Shown while the work runs; it stops between two files or inside a big one, and what is
+    /// left stays held (review P-03).</param>
+    private async Task<IReadOnlyList<FileResult>?> Locked(Button stopButton, Func<IProgress<int>, CancellationToken, IReadOnlyList<FileResult>> work, Action<int> report, Action<string> say)
     {
         using var gate = ActionLock.TryTake();
         if (gate is null)
@@ -1271,9 +1276,18 @@ public partial class CleanupPage : UserControl
             return null;
         }
         var progress = new Progress<int>(report); // on the window's thread: see above
+        using var stop = new CancellationTokenSource();
+        _work = stop;
+        stopButton.IsEnabled = true;
+        stopButton.Visibility = Visibility.Visible;
         App.State.Busy++;
-        try { return await Task.Run(() => work(progress)); }
-        finally { App.State.Busy--; }
+        try { return await Task.Run(() => work(progress, stop.Token)); }
+        finally
+        {
+            App.State.Busy--;
+            _work = null;
+            stopButton.Visibility = Visibility.Collapsed;
+        }
     }
 
     /// <summary>The result line of a restore or removal; "nothing done" when the log line could not be written first.</summary>
@@ -1379,7 +1393,7 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         UndoButton.IsEnabled = false;
         BackButton.IsEnabled = false;
-        var back = await Locked(progress => App.State.Holding.Restore(batch, conflict, progress: progress),
+        var back = await Locked(WorkStop, (progress, stop) => App.State.Holding.Restore(batch, conflict, progress: progress, stop: stop),
             n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count), say => ResultText.Text = before + Environment.NewLine + say);
         UndoButton.IsEnabled = true;
         BackButton.IsEnabled = true;
@@ -1471,7 +1485,7 @@ public partial class CleanupPage : UserControl
         ExpiredRemove.IsEnabled = false;
         var total = listed.Sum(b => b.Files.Count);
         IReadOnlyList<FileResult>? removed;
-        try { removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say); }
+        try { removed = await Locked(HoldStop, (progress, stop) => App.State.Holding.Remove(listed, progress, stop), Working(total), say => HoldingResult.Text = say); }
         finally { ExpiredRemove.IsEnabled = true; } // also after an error (short review 0.5.1)
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1489,7 +1503,7 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? back;
-        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        try { back = await Locked(HoldStop, (progress, stop) => App.State.Holding.Restore(row.Batch, conflict, progress: progress, stop: stop), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1517,7 +1531,7 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? back;
-        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, only, progress), Working(only.Count), say => HoldingResult.Text = say); }
+        try { back = await Locked(HoldStop, (progress, stop) => App.State.Holding.Restore(row.Batch, conflict, only, progress, stop), Working(only.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1534,7 +1548,7 @@ public partial class CleanupPage : UserControl
         if (RowOf(sender) is not { } row) return;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? removed;
-        try { removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        try { removed = await Locked(HoldStop, (progress, stop) => App.State.Holding.Remove([row.Batch], progress, stop), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();

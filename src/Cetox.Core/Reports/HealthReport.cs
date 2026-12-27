@@ -86,7 +86,7 @@ public static class HealthReport
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
-                var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)})";
+                var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)}){(item.LimitReached ? "; " + t.DuplicateLimitShort : "")}";
                 sb.AppendLine($"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
                 if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))

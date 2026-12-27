@@ -175,11 +175,11 @@ public static class CleanupProbe
 
     private static CleanupItem Duplicates(CleanupLocation loc, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.FindDuplicates(UserFolders(), DuplicateMin, CopiedFolderMin, cancel);
+        var found = DuplicateCache.Find(UserFolders(), DuplicateMin, CopiedFolderMin, fresh: true, cancel);
         var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();
-        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries);
+        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached);
     }
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)

@@ -88,7 +88,7 @@ public static class ReportOutline
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
                 var lines = new List<ReportLine>
                 {
-                    new($"{t.RiskWord(item.Location.Risk)} · {(item.NotReadable ? t.SizeNotReadable : t.FileCountText(item.Files))}",
+                    new($"{t.RiskWord(item.Location.Risk)} · {(item.NotReadable ? t.SizeNotReadable : t.FileCountText(item.Files))}{(item.LimitReached ? " · " + t.DuplicateLimitShort : "")}",
                         item.Location.Risk == Cleanup.CleanupRisk.Safe ? CheckState.Fine : CheckState.Attention,
                         item.NotReadable ? null : SizeFormat.Bytes(item.Bytes)),
                 };

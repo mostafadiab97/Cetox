@@ -91,6 +91,8 @@
             <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button x:Name="HoldStop" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnWorkStop" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="HoldStop" />
               <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" Click="OnShowLog"
                       AutomationProperties.AutomationId="ShowLog" />
               <!-- Owner's 0.5.1 note (inbox 26): the log as plain text, newest first, paths masked like the report. -->

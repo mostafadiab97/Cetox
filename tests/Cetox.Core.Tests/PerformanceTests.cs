@@ -37,5 +37,49 @@ public sealed class PerformanceTests(ITestOutputHelper output) : IDisposable
 
         Assert.Equal(folders * filesPerFolder, r.Root.FileCount);
         Assert.True(scan.Elapsed < TimeSpan.FromSeconds(60), $"scan took {scan.Elapsed.TotalSeconds:0.0} s");
+        output.WriteLine($"PERF peak memory {Process.GetCurrentProcess().PeakWorkingSet64 >> 20} MB");
+    }
+
+    /// <summary>Review T-02: the duplicate search over 20,000 files, with a folder of 5,000 files copied twice and 200
+    /// pairs of single files.</summary>
+    [Fact]
+    public void Finds_duplicates_and_copied_folders_quickly()
+    {
+        var random = new Random(11);
+        void Write(string relative, byte[] data)
+        {
+            var path = Path.Join(_root, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, data);
+        }
+        byte[] Bytes(int n) { var b = new byte[n]; random.NextBytes(b); return b; }
+        for (var i = 0; i < 9_600; i++) Write(Path.Join("other", $"{i % 100}", $"{i}.bin"), Bytes(500 + i % 3000));
+        for (var i = 0; i < 5_000; i++)
+        {
+            var data = Bytes(2_000);
+            foreach (var copy in new[] { "one", "two" }) Write(Path.Join(copy, "Album", $"{i % 50}", $"{i}.bin"), data);
+        }
+        for (var i = 0; i < 200; i++)
+        {
+            var data = Bytes(100_000 + i);
+            Write(Path.Join("other", "a", $"{i}.dat"), data);
+            Write(Path.Join("other", "b", $"copy {i}.dat"), data);
+        }
+        var watch = Stopwatch.StartNew();
+        var found = Cetox.Core.Cleanup.CleanupMeasurer.FindDuplicates([_root], 100_000, 1_000_000);
+        output.WriteLine($"PERF duplicate search of 20,000 files: {watch.Elapsed.TotalSeconds:0.00} s; peak memory {Process.GetCurrentProcess().PeakWorkingSet64 >> 20} MB");
+        Assert.Equal(200, found.Files.Count);
+        Assert.Equal(5_000, Assert.Single(found.Folders).Files.Count);
+        Assert.False(found.LimitReached);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(60), $"the search took {watch.Elapsed.TotalSeconds:0.0} s");
+    }
+
+    /// <summary>Review P-02: the search says so when it stops at its reading limit.</summary>
+    [Fact]
+    public void A_search_cut_off_at_the_reading_limit_says_so()
+    {
+        foreach (var name in new[] { "a", "b", "c", "d" }) File.WriteAllBytes(Path.Join(_root, name), new byte[200_000]);
+        Assert.True(Cetox.Core.Cleanup.CleanupMeasurer.FindDuplicates([_root], 100_000, long.MaxValue, readAtMost: 100_000).LimitReached);
+        Assert.False(Cetox.Core.Cleanup.CleanupMeasurer.FindDuplicates([_root], 100_000, long.MaxValue).LimitReached);
     }
 }

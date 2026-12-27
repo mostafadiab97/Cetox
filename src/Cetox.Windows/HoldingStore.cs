@@ -428,7 +428,8 @@ public sealed class HoldingStore
 
     /// <summary>Moves a batch's files back. Each file ends with one result; files not restored stay held and listed.
     /// Works from Cetox's own list of the batch as it is now, never from the copy passed in.</summary>
-    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null)
+    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null,
+        CancellationToken stop = default)
     {
         ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
@@ -440,6 +441,7 @@ public sealed class HoldingStore
         foreach (var f in m.Files)
         {
             if (only is not null && !only.Contains(f.Original)) { stay.Add(f); continue; }
+            if (stop.IsCancellationRequested) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.Stopped)); continue; } // stays held
             var target = f.Original;
             if (File.Exists(target) || Directory.Exists(target))
             {
@@ -455,25 +457,26 @@ public sealed class HoldingStore
             }
             var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
             using var source = FileActions.Open(held, f.Size, null, read: true, out var fail, out var facts);
-            var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256);
+            var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256, stop);
             if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : "restored as " + Path.GetFileName(target), target));
             else
             {
                 stay.Add(f);
-                results.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed,
+                results.Add(new(f.Original, f.Size, r.Kind switch { ActKind.InUse => Outcome.SkippedInUse, ActKind.Stopped => Outcome.Stopped, _ => Outcome.Failed },
                     r.Kind == ActKind.Gone ? r.Reason ?? "the held copy is missing" : r.Reason));
             }
             progress?.Report(results.Count);
         }
         // Empty folders the batch removed (copied folders, inbox 49) come back with a full restore; making an empty
         // folder can never overwrite anything.
-        if (only is null)
+        var stopped = stop.IsCancellationRequested && stay.Count > 0;
+        if (only is null && !stopped)
             foreach (var d in m.Folders ?? [])
             {
                 try { Directory.CreateDirectory(d); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(d, 0, Outcome.Failed, ex.Message)); }
             }
-        Keep(only is null ? m with { Folders = null } : m, stay);
+        Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
         _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
         Summary("restore", m.BatchId, results);
         return results;
@@ -481,12 +484,13 @@ public sealed class HoldingStore
 
     /// <summary>Deletes the held copies of the given batches (the user clicked "Remove" or confirmed the expired list).
     /// A copy that is not there any more is reported as such; a copy that changed is left alone.</summary>
-    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null)
+    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null, CancellationToken stop = default)
     {
         ListSaved = true;
         var results = new List<FileResult>();
         foreach (var batch in batches)
         {
+            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, "Stop was pressed before this batch")); continue; }
             if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             {
                 results.AddRange(Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area"));
@@ -501,6 +505,7 @@ public sealed class HoldingStore
             var mine = new List<FileResult>();
             foreach (var f in m.Files)
             {
+                if (stop.IsCancellationRequested) { stay.Add(f); mine.Add(new(f.Original, f.Size, Outcome.Stopped)); continue; }
                 var path = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 using var held = FileActions.Open(path, f.Size, null, read: false, out var fail, out _);
                 var r = held is null ? fail : FileActions.DeleteOpened(held);

@@ -56,10 +56,10 @@ jobs:
         run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
 
       - name: Performance test (alone)
-        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|generated|Passed!|Failed!|error"
+        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed"
 
       - name: Performance test of the 0.5 file operations (alone, C to D)
-        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|Passed!|Failed!|error"
+        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed"
 
       - name: Publish (self-contained folder, win-x64)
         run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
@@ -101,6 +101,7 @@ jobs:
         timeout-minutes: 20 # a hung screen test fails instead of blocking the runner
         env:
           CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
+          CETOX_SCREEN: required # nothing is skipped here: a missing program fails every test (review T-01)
           CETOX_SCREENSHOTS: ${{ github.workspace }}\e2e-out
           # A mid-sized folder: the runner's disk is sometimes very slow for minutes (seen 2026-12-10), which made
           # scans of all of Program Files flaky; the behaviour checked is the same.

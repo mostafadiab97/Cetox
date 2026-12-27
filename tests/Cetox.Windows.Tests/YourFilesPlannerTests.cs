@@ -62,6 +62,30 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.Empty(r.Groups);
     }
 
+    /// <summary>Review P-01: one search per Look, and a new one as soon as anything in its result changed.</summary>
+    [Fact]
+    public void The_review_uses_the_looks_duplicate_search_until_something_changes()
+    {
+        var a = Make(@"one\Album\a.bin", 5000, daysOld: 3);
+        Make(@"one\Album\b.bin", 6000, daysOld: 3);
+        Make(@"two\Album\a.bin", 5000, daysOld: 3);
+        Make(@"two\Album\b.bin", 6000, daysOld: 3);
+        DuplicateFind Find(bool fresh) => DuplicateCache.Find([_root], 4000, 4000, fresh, CancellationToken.None);
+        Thread.Sleep(50); // the folders' own times must lie before the search
+        var look = Find(fresh: true);
+        Assert.Single(look.Folders);
+        Assert.Same(look, Find(fresh: false));
+        Assert.NotSame(look, Find(fresh: true)); // a new Look always searches
+
+        Make(@"two\Album\new.bin", 10); // one copy gained a file: the folders are not the same any more
+        Assert.Empty(Find(fresh: false).Folders);
+        Thread.Sleep(50);
+        var again = Find(fresh: true);
+        Assert.Same(again, Find(fresh: false));
+        File.WriteAllBytes(a, new byte[5000]); // same size, new time
+        Assert.NotSame(again, Find(fresh: false));
+    }
+
     [Fact]
     public void Big_old_files_in_OneDrive_are_neither_counted_nor_offered()
     {

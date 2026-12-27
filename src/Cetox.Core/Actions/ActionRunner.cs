@@ -10,6 +10,8 @@ public enum ActKind
     /// <summary>The holding drive is full.</summary>
     DiskFull,
     Failed,
+    /// <summary>Stop was pressed while a file was being copied; its original is untouched.</summary>
+    Stopped,
 }
 
 public readonly record struct ActResult(ActKind Kind, string? Reason = null, string? HeldAt = null, string? Sha256 = null);
@@ -200,6 +202,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 full = true;
                 return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");
             case ActKind.Failed: return new(f.Path, f.Size, Outcome.Failed, r.Reason);
+            case ActKind.Stopped: return new(f.Path, f.Size, Outcome.Stopped, r.Reason);
             default: return new(f.Path, f.Size, Outcome.SkippedInUse, r.Reason);
         }
     }
