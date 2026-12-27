@@ -4,6 +4,12 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2026-12-27, 08:00 — website is live
+
+- [ ] **16. Your 0.13.0 website is live** (nothing to do now). The Project Lead replaced the overview, Clean up and
+  About pictures with the Dev team's newest ones, because yours still showed the bar out of line; same names and sizes, WebP.
+  For the next change start from `website/` on `main`.
+
 ## 2026-12-26, 22:00 — code signing answered
 
 - [ ] **15. Q62 A (D-067): Cetox stays unsigned for now.** Say so plainly near the download button: Windows may show

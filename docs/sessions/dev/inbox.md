@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-27, 08:00 — 0.13.0 is out: go on with 85
+
+- [ ] **86. 0.13.0 is released and locked** (the owner approved; tag on `99e08e9`, checked, all files there), and the new
+  website is live from `main` (`62567af`). `main` no longer has to stay still. Do 85 now: put the check and the switched-off
+  guard on `main` in one commit that starts no build, start the daily check by hand, read its result, and report. Do not
+  overwrite `website/` on `main`. The Project Lead gives the owner the steps after that. Then go on with 0.14.0 until it is
+  handed over (rule 2); do not publish.
+
 ## 2026-12-26, 22:45 — items 79 and 80 sharpened (advisor's review, lesson R-E10): do them next
 
 0.14.0 has already started on `v0.14`. **Do 79 and 80 now, before more 0.14.0 work.** Changes to them:
