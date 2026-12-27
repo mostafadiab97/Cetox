@@ -202,7 +202,7 @@ public static class CleanupMeasurer
     }
 
     /// <summary>The set is the same file in each copy of the folder set, and nothing else.</summary>
-    private static bool Covers(CopiedFolderSet set, IReadOnlyList<string> paths)
+    private static bool Covers(CopiedFolderSet set, List<string> paths)
     {
         if (paths.Count != set.Folders.Count) return false;
         var folderOf = paths.Select(p => set.Folders.FirstOrDefault(f => p.StartsWith(f + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -355,14 +355,17 @@ public static class CleanupMeasurer
         return h;
     }
 
+    [ThreadStatic]
+    private static byte[]? _hashBuffer;
+
     private static string? HashOnce(string path, long offset, long length, long[] budget, CancellationToken cancel)
     {
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
             stream.Position = Math.Min(offset, stream.Length);
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            var buffer = new byte[1 << 16];
+            var buffer = _hashBuffer ??= new byte[1 << 16]; // one per search thread, not one per file (second review P-05)
             long left = length;
             int read;
             while (left > 0 && (read = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, left))) > 0)

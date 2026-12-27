@@ -61,18 +61,18 @@ public sealed partial class PagesTests
             Look(window);
             var all = Find(window, "TickAllSafe").AsButton();
             all.Focus();
-            Keyboard.Press(VirtualKeyShort.SPACE);
+            Keyboard.Type(VirtualKeyShort.SPACE);
             var box = Find(window, "Tick-user-temp").AsCheckBox();
             WaitUntil(() => box.IsChecked == true, 10);
             Assert.Matches(@"^Clean .+, .+ KB, Safe", box.Name);
 
             Find(window, "CleanupReview").Focus();
-            Keyboard.Press(VirtualKeyShort.RETURN);
+            Keyboard.Type(VirtualKeyShort.RETURN);
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
             string Focused() => _automation.FocusedElement() is { } f ? f.Properties.AutomationId.ValueOrDefault ?? "" : "";
             bool InList() { var list = Find(window, "ReviewList").BoundingRectangle; return Focused() == "ReviewList" || _automation.FocusedElement() is { } f && list.Contains(f.BoundingRectangle); }
             WaitUntil(InList, 10);
-            Keyboard.Press(VirtualKeyShort.ESCAPE);
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
             WaitUntil(() => Focused() == "CleanupReview", 10);
             Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "Esc is Back: the ticks stay");
 
@@ -80,7 +80,7 @@ public sealed partial class PagesTests
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
             Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
             Find(window, "CleanupAct").Focus();
-            Keyboard.Press(VirtualKeyShort.SPACE);
+            Keyboard.Type(VirtualKeyShort.SPACE);
             WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin:", StringComparison.Ordinal), 300);
             Assert.Contains("comes free when the Recycle Bin is emptied", TextOf(Find(window, "ResultText")), StringComparison.Ordinal);
             WaitUntil(() => Focused() == "ShowWhich", 10);
@@ -113,7 +113,7 @@ public sealed partial class PagesTests
             Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true);
             Find(window, "CleanupAct").AsButton().Invoke();
             var until = DateTime.UtcNow.AddSeconds(60);
-            while (files.Take(200).Any(File.Exists) && DateTime.UtcNow < until) Thread.Sleep(5); // well under way
+            while (files.Count(File.Exists) > files.Count - 400 && DateTime.UtcNow < until) { } // well under way
             _app!.Kill();
             _app.Dispose();
             _app = null;

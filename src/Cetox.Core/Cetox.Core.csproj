@@ -2,5 +2,9 @@
   <!-- Platform-neutral logic: models, formatting, texts. No Windows calls here, so it builds and tests anywhere. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- Second review T-06: the recommended code analysis; notes are errors like every warning. Not these two: the order
+         of parameters (CA1068) and names other languages reserve (CA1716) are style only here. -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <NoWarn>$(NoWarn);CA1068;CA1716</NoWarn>
   </PropertyGroup>
 </Project>

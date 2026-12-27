@@ -48,6 +48,8 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         start.ArgumentList.Add(theme);
         if (solid) start.ArgumentList.Add("--solid"); // 0.4: the solid look (Windows 10, transparency off) is photographed too
         if (!string.IsNullOrEmpty(scanFolder)) { start.ArgumentList.Add("--scan"); start.ArgumentList.Add(scanFolder); }
+        start.Environment["CETOX_UI_TEST"] = "1";
+        start.Environment["CETOX_TEST_FREE_PERCENT"] = "18"; // for the warning level below, whatever the machine
         _app = Application.Launch(start);
         // A freshly unpacked app is scanned by Windows Defender, so the first window can be slow (earlier project's lesson).
         var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
@@ -97,7 +99,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>0.3.1 fix, now tested (review 0.4, finding 4): a new warning level on About shows on Overview at once,
-    /// without "Look again". The CI runner's C: has about 19 % free, so 25 % puts it below the level.</summary>
+    /// without "Look again". The free space is made up (18 %), so 25 % puts it below the level on every machine.</summary>
     private static void Overview_follows_a_new_warning_level_at_once(Window window)
     {
         // Find waits for each tab (up to 10 s): a bare FindFirstDescendant can miss it for a moment while the page

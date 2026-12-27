@@ -49,8 +49,8 @@ public static class AppUsageCalculator
     /// </summary>
     public static IReadOnlyList<AppUsage> Calculate(IReadOnlyList<ProcessSample> before, IReadOnlyList<ProcessSample> after, TimeSpan interval, int processorCount)
     {
-        if (interval <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(interval));
-        if (processorCount < 1) throw new ArgumentOutOfRangeException(nameof(processorCount));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(interval, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(processorCount, 1);
         var first = before.Where(p => p.CpuTime is not null).GroupBy(p => p.Id).ToDictionary(g => g.Key, g => g.First().CpuTime!.Value);
         var budget = interval.TotalMilliseconds * processorCount;
 

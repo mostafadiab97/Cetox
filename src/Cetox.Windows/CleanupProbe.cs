@@ -43,6 +43,7 @@ public static class CleanupProbe
         {
             cancel.ThrowIfCancellationRequested();
             CleanupItem item;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 item = loc.Scanner switch
@@ -63,7 +64,7 @@ public static class CleanupProbe
                 Diag.Problem("look", $"{loc.Id}: not readable", ex);
                 item = new CleanupItem(loc, 0, 0, [], NotReadable: true); // never stop the whole look for one place
             }
-            Diag.Info("look", $"{loc.Id}: {item.Files:N0} files, {item.Bytes:N0} bytes" + (item.NotReadable ? ", not readable" : ""));
+            Diag.Info("look", $"{loc.Id}: {item.Files:N0} files, {item.Bytes:N0} bytes, {watch.ElapsedMilliseconds:N0} ms" + (item.NotReadable ? ", not readable" : ""));
             list.Add(item);
             progress?.Report(item);
         }

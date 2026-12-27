@@ -877,6 +877,99 @@ public sealed class ActionTests : IDisposable
         Assert.False(File.Exists(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a) + ".cetox-partial"));
     }
 
+    [Theory] // second review R-12: names in other scripts, and one with an emoji and a combining mark
+    [InlineData("Документы")]
+    [InlineData("المستندات")]
+    [InlineData("เอกสาร")]
+    [InlineData("書類")]
+    [InlineData("Übergröße é 📁")]
+    public void Names_in_every_script_are_held_and_come_back(string folder)
+    {
+        if (HoldDrive is null) return;
+        var a = Make(Path.Join(folder, folder + ".bin"), 700, 58);
+        var hash = Hash(a);
+        var (plan, result, store) = HoldNow(a);
+        Assert.Equal(Outcome.Done, Assert.Single(result.Files).Outcome);
+        Assert.False(File.Exists(a));
+        Assert.Equal(Outcome.Done, Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth)).Outcome);
+        Assert.Equal(hash, Hash(a));
+        Assert.Contains(ActionLogFormat.Parse(_log.ReadAll()), l => (l.Files ?? []).Any(f => f.Path == a));
+    }
+
+    /// <summary>Review D-09: a file only kept in the cloud is never counted or listed, so it is never downloaded.</summary>
+    [Fact]
+    public void A_cloud_only_file_is_not_looked_at()
+    {
+        var here = Make("here.bin", 100, 1);
+        var cloud = Make("cloud.bin", 100, 2);
+        File.SetAttributes(cloud, FileAttributes.Offline);
+        var seen = new List<string>();
+        Cetox.Core.Cleanup.CleanupMeasurer.Walk(Path.GetDirectoryName(here)!, null, null, CancellationToken.None, (p, _, _) => seen.Add(p));
+        Assert.Contains(here, seen);
+        Assert.DoesNotContain(cloud, seen);
+    }
+
+    /// <summary>Review D-09: past its limit the log is put aside, with its second copy, and a new one begins; never while
+    /// a batch is unfinished.</summary>
+    [Fact]
+    public void A_full_log_is_put_aside_but_never_with_an_unfinished_batch_in_it()
+    {
+        var path = Path.Join(_root, "rotate", "actions.log");
+        var log = new ActionLogFile(path) { HistoryPath = Path.Join(_root, "rotate-copy", "actions.log") };
+        var plan = Plan(RemoveWay.Permanent, Make("r.bin", 10));
+        Assert.True(log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now)));
+        var filler = ActionLogFormat.Note("test", "-", DateTimeOffset.Now, [new string('x', 1 << 20)]);
+        for (var i = 0; i < 21; i++) Assert.True(log.Append(filler));
+        Assert.True(new FileInfo(path).Length > ActionLogFile.Limit);
+        Assert.False(File.Exists(path + ".1"), "an unfinished batch is still in it");
+        Assert.True(log.Append(ActionLogFormat.Finished(new BatchResult(plan.Id, plan.Way, [new(plan.Files[0].Path, 10, Outcome.Done)], Started: true, LogComplete: true), DateTimeOffset.Now)));
+        Assert.True(log.Append(ActionLogFormat.Note("test", "-", DateTimeOffset.Now, ["new log"])));
+        Assert.True(File.Exists(path + ".1") && File.Exists(log.HistoryPath + ".1"));
+        Assert.Single(log.ReadAll());
+    }
+
+    /// <summary>Review D-09 (L-04): a holding drive that really is full, a small virtual disk made for this test (CI only: it
+    /// needs an administrator). The file that does not fit stays, no half copy is left, and the rest is not touched.</summary>
+    [Fact]
+    public void A_drive_that_is_really_full_leaves_every_file_where_it_was()
+    {
+        if (Environment.GetEnvironmentVariable("CI") != "true") return; // needs an administrator
+        var letter = Enumerable.Range('R', 8).Select(c => (char)c).First(c => !Directory.Exists(c + @":\"));
+        var disk = Path.Join(_root, "small.vhd");
+        void Diskpart(params string[] lines)
+        {
+            var script = Path.Join(_root, "disk.txt");
+            File.WriteAllLines(script, lines);
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("diskpart", ["/s", script]) { RedirectStandardOutput = true })!;
+            var said = p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            Assert.True(p.ExitCode == 0, said);
+        }
+        Directory.CreateDirectory(_root);
+        Diskpart($"create vdisk file=\"{disk}\" maximum=40 type=fixed", $"select vdisk file=\"{disk}\"", "attach vdisk", "create partition primary",
+            "format fs=ntfs quick", $"assign letter={letter}");
+        try
+        {
+            var small = Make("small.bin", 1_000_000, 70);
+            var big = Make("big.bin", 60_000_000, 71);
+            var after = Make("after.bin", 1000, 72);
+            var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), RemoveWay.HoldingArea, letter + ":", [Planned(small), Planned(big), Planned(after)], DateTimeOffset.Now, Confirmed: true);
+            var store = Store();
+            Assert.True(store.Begin(plan));
+            var result = Run(plan);
+            Assert.Equal([Outcome.Done, Outcome.SkippedNoRoom, Outcome.SkippedNoRoom], result.Files.Select(f => f.Outcome).ToArray());
+            Assert.True(File.Exists(big) && File.Exists(after));
+            Assert.Empty(Directory.GetFiles(HoldingStore.BatchFolder(letter + ":", Sid, plan.Id), "*.cetox-partial", SearchOption.AllDirectories));
+            Assert.True(store.Finish(result, letter + ":", plan.Made));
+            Assert.All(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+            Assert.True(File.Exists(small));
+        }
+        finally
+        {
+            Diskpart($"select vdisk file=\"{disk}\"", "detach vdisk");
+        }
+    }
+
     [Fact]
     public void One_folder_named_like_a_short_name_does_not_stop_the_batch()
     {

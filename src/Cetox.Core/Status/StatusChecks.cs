@@ -176,7 +176,7 @@ public static class WindowsSupport
         || (w.ProductName?.Contains("Server", StringComparison.OrdinalIgnoreCase) ?? false);
 
     /// <summary>Long-term (LTSC) editions ("EnterpriseS", "IoTEnterpriseS") have their own, much longer dates.</summary>
-    public static bool IsLtsc(WindowsFacts w) => w.EditionId?.EndsWith("S", StringComparison.Ordinal) == true
+    public static bool IsLtsc(WindowsFacts w) => w.EditionId?.EndsWith('S') == true
         && (w.EditionId.StartsWith("Enterprise", StringComparison.OrdinalIgnoreCase) || w.EditionId.StartsWith("IoTEnterprise", StringComparison.OrdinalIgnoreCase));
 
     public static DateOnly? EndOfUpdates(WindowsFacts w)

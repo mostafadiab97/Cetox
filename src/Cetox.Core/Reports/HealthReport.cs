@@ -43,8 +43,8 @@ public static class HealthReport
     {
         var sb = new StringBuilder();
         sb.AppendLine(t.ReportTitle);
-        sb.AppendLine($"{t.ReportVersion}: {input.AppVersion}");
-        sb.AppendLine($"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
+        sb.AppendLine(Texts.EnglishFormat, $"{t.ReportVersion}: {input.AppVersion}");
+        sb.AppendLine(Texts.EnglishFormat, $"{t.ReportTime}: {input.Time.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture)}");
         if (PcNameLine(t, input) is { } pc) sb.AppendLine(pc); // only when the user ticked it (Q60 A)
         sb.AppendLine();
 
@@ -55,23 +55,23 @@ public static class HealthReport
                 .Select(c => StatusLine(t, c)))
             .ToList();
         sb.AppendLine(t.ReportSummaryHeading);
-        if (flagged.Count == 0) sb.AppendLine($"  {t.ReportNothingFlagged}");
+        if (flagged.Count == 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportNothingFlagged}");
         foreach (var line in flagged) sb.AppendLine(line);
         sb.AppendLine();
 
         var w = input.Windows;
         sb.AppendLine(t.WindowsHeading);
-        sb.AppendLine($"  {t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}");
-        sb.AppendLine($"  {t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}");
-        sb.AppendLine($"  {t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}");
-        sb.AppendLine($"  {MemoryLine(t, input.Memory)}");
+        sb.AppendLine(Texts.EnglishFormat, $"  {t.EditionLabel}: {WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown}");
+        sb.AppendLine(Texts.EnglishFormat, $"  {t.VersionLabel}: {w.DisplayVersion ?? t.Unknown}");
+        sb.AppendLine(Texts.EnglishFormat, $"  {t.BuildLabel}: {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}");
+        sb.AppendLine(Texts.EnglishFormat, $"  {MemoryLine(t, input.Memory)}");
         sb.AppendLine();
 
         sb.AppendLine(t.DrivesHeading);
         foreach (var d in input.Drives)
         {
-            sb.Append($"  {d.Name} {DriveLine(t, d)}");
-            if (IsLow(d)) sb.Append($"  ! {t.LowSpaceWarning}");
+            sb.Append(Texts.EnglishFormat, $"  {d.Name} {DriveLine(t, d)}");
+            if (IsLow(d)) sb.Append(Texts.EnglishFormat, $"  ! {t.LowSpaceWarning}");
             sb.AppendLine();
         }
         sb.AppendLine();
@@ -87,13 +87,13 @@ public static class HealthReport
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
                 var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)}){(item.LimitReached ? "; " + t.DuplicateLimitShort : "")}";
-                sb.AppendLine($"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
+                sb.AppendLine(Texts.EnglishFormat, $"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
                 if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
                 {
                     var path = input.HideFileNames ? Path.Join(Path.GetDirectoryName(e.Path) ?? "", PathPrivacy.HiddenName(t, Path.GetFileName(e.Path))) : e.Path;
                     var amount = e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value);
-                    sb.AppendLine($"      {amount,12}  {PathPrivacy.Mask(path, input.UserProfile)}");
+                    sb.AppendLine(Texts.EnglishFormat, $"      {amount,12}  {PathPrivacy.Mask(path, input.UserProfile)}");
                 }
             }
             sb.AppendLine();
@@ -116,25 +116,25 @@ public static class HealthReport
         else if (input.Status is null) // an empty reading (the Example PC) has nothing to say
         {
             sb.AppendLine(t.StatusHeading);
-            sb.AppendLine($"  {t.ReportStatusNotChecked}");
+            sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportStatusNotChecked}");
             sb.AppendLine();
         }
 
         if (input.Scan is { } scan)
         {
             var root = scan.Root;
-            sb.AppendLine($"{t.ReportScanOf(PathPrivacy.Mask(root.FullPath, input.UserProfile))}: {SizeFormat.Bytes(root.Size)}");
-            sb.AppendLine($"  {t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)}");
-            if (scan.Cancelled) sb.AppendLine($"  {t.ScanStopped}");
-            if (scan.UnreadableFolders > 0) sb.AppendLine($"  {t.UnreadableNote(scan.UnreadableFolders)}");
-            if (root.CloudOnlySize > 0) sb.AppendLine($"  {t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))}");
-            sb.AppendLine($"  {t.ReportTopFolders}:");
+            sb.AppendLine(Texts.EnglishFormat, $"{t.ReportScanOf(PathPrivacy.Mask(root.FullPath, input.UserProfile))}: {SizeFormat.Bytes(root.Size)}");
+            sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)}");
+            if (scan.Cancelled) sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanStopped}");
+            if (scan.UnreadableFolders > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.UnreadableNote(scan.UnreadableFolders)}");
+            if (root.CloudOnlySize > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))}");
+            sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportTopFolders}:");
             // A stopped scan has not reached some folders: leave those 0-byte rows out (owner, 0.2.0 report).
             foreach (var n in root.Children.Where(c => c.Size > 0 || !scan.Root.Incomplete).Take(10))
-                sb.AppendLine($"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Mask(n.FullPath, input.UserProfile)}");
-            sb.AppendLine($"  {t.BiggestFilesHeading}:");
+                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Mask(n.FullPath, input.UserProfile)}");
+            sb.AppendLine(Texts.EnglishFormat, $"  {t.BiggestFilesHeading}:");
             foreach (var f in scan.BiggestFiles.Take(10))
-                sb.AppendLine($"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Mask(Path.Join(f.FolderPath, input.HideFileNames ? PathPrivacy.HiddenName(t, f.Name) : f.Name), input.UserProfile)}");
+                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Mask(Path.Join(f.FolderPath, input.HideFileNames ? PathPrivacy.HiddenName(t, f.Name) : f.Name), input.UserProfile)}");
         }
         else
         {
@@ -144,13 +144,13 @@ public static class HealthReport
 
         if (input.Startup is { } startup)
         {
-            sb.AppendLine($"{t.NavStartup}: {t.StartupSummary(startup.Count(s => s.Enabled), startup.Count)}");
+            sb.AppendLine(Texts.EnglishFormat, $"{t.NavStartup}: {t.StartupSummary(startup.Count(s => s.Enabled), startup.Count)}");
             foreach (var s in startup.OrderByDescending(s => s.Enabled).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var scope = s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers;
                 var state = s.Enabled ? t.StateOn : t.StateOff;
                 var missing = s.FileExists ? "" : $" ({t.FileMissing})";
-                sb.AppendLine($"  [{state}] {s.Name} — {s.Publisher ?? t.Unknown} — {scope}{missing}");
+                sb.AppendLine(Texts.EnglishFormat, $"  [{state}] {s.Name} — {s.Publisher ?? t.Unknown} — {scope}{missing}");
             }
             sb.AppendLine();
         }
@@ -161,7 +161,7 @@ public static class HealthReport
             foreach (var a in running.Take(10))
             {
                 var cpu = a.CpuUnknown ? t.Unknown : a.CpuPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%";
-                sb.AppendLine($"  {SizeFormat.Bytes(a.PrivateBytes),10}  {a.Name} ×{a.ProcessCount} · {t.ReportCpu} {cpu}"); // as in the PDF
+                sb.AppendLine(Texts.EnglishFormat, $"  {SizeFormat.Bytes(a.PrivateBytes),10}  {a.Name} ×{a.ProcessCount} · {t.ReportCpu} {cpu}"); // as in the PDF
             }
             sb.AppendLine();
         }
@@ -171,7 +171,7 @@ public static class HealthReport
             // The action log, as in the PDF (review F-10): the user folder masked wherever it appears.
             sb.AppendLine(t.ReportLogHeading);
             foreach (var line in log.Count == 0 ? [t.LogEmpty] : log.Take(100))
-                sb.AppendLine($"  {MaskAnywhere(line, input.UserProfile)}");
+                sb.AppendLine(Texts.EnglishFormat, $"  {MaskAnywhere(line, input.UserProfile)}");
         }
         return sb.ToString();
     }
