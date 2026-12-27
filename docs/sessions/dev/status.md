@@ -1,15 +1,12 @@
 # dev — status
-Updated: 2026-12-26 · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-27 · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.13.0 is built from `main` (`99e08e9`, run 52004904209: build green) and waits for the owner's approval click on the
-`release` job; it is not out yet.** 0.14.0 is under way on `v0.14`, not handed over.
-**Stopped here because the owner is needed (rule 2b).**
+**85 is done: the file check and the switched-off guard are on `main`** (`2357601`, tools and documents only, no build, no
+release, `website/` untouched). The daily check was started by hand: run 52066074881 green, all 28 branches clean.
+0.14.0 goes on on `v0.14`, not handed over.
 ## Needs the owner
-1. **Approve the waiting release:** the run 52004904209 → "Review deployments" → tick `release` → "Approve and deploy".
-2. Afterwards, switching on the guard (steps below), once it is on `main`.
-## Please keep `main` still until 0.13.0 is out
-The release step of 0.13.0 does not name its commit, so the tag would point at whatever is newest on `main` at that
-moment. For this reason the guard (85) is **not on `main` yet**. From 0.14.0 on, the step names its commit.
+- Switching the guard on, with the Project Lead: the steps and the exact text to paste are in
+  `docs/process/never-do-guard.md` on `main`.
 ## Done on `v0.14`
 - **84 (79) File check** `tools/check-agent-files.mjs`: approved list by SHA-256, plus fixed rules that hold whatever the
   list says (hook kinds, only our scripts in `.claude/hooks/`, no unknown keys, three workflow names, no package manifests,
@@ -24,24 +21,19 @@ moment. For this reason the guard (85) is **not on `main` yet**. From 0.14.0 on,
 - Files in use are tried again together at the end (1,000 locked files: two short waits, not 2,000).
 ## Evidence
 - `52fa6be`, run 52007520654: green (975 unit, 107 Windows, 29 + 29 screen tests, performance, package).
-- Not checked: the daily run on every branch on GitHub itself (needs the file on `main`; run here by hand), the guard inside
-  a real chat (tested as a program with the hook's input), a real crash. No helper review of 0.14.0 yet.
-## 85: resume here
-1. When 0.13.0 is out: put these files of `v0.14` on `main` in one commit marked to skip CI: `.claude`, `tools`, `.github`,
-   `docs/SECURITY.md`, `docs/process/never-do-guard.md`, `CLAUDE.md`. Then start "Daily privacy check" by hand and read it.
-2. The owner's steps (also in `docs/process/never-do-guard.md`, with the exact text to paste): on GitHub, branch `main`,
-   Add file → Create new file → name `.claude/settings.json` → paste the text → Commit changes. Test: ask a new chat to run
-   `git push --force --dry-run`; it must say the guard refused it.
+- Not checked: the guard inside a real chat (tested as a program with the hook's input), a real crash. No helper review of
+  0.14.0 yet.
 ## Changes on GitHub
-- `v0.14` pushed (with `main` merged in); `sessions`: this status. Nothing on `main`; no releases, tags, settings or
+- 27 Dec: one commit on `main` (`2357601`), one hand start of "Daily privacy check". `v0.14` and `sessions` pushed. No
+  releases, tags, settings or
   visibility changes. GitHub answers pushes with "this repository moved" to the spelling `Cetox` (capital C); it still works.
 ## Inbox items handled
 - [x] 2026-12-26 79, 80, 81, 83, 84: done on `v0.14`. 82: `main` merged, 0.14.0 going on.
-- [ ] 2026-12-26 85: ready, waits for the release of 0.13.0 (above).
+- [x] 2026-12-26 85 and 2026-12-27 86: check and guard on `main`, daily check run and read; 0.14.0 going on.
 - [x] 2026-12-26 70, 71, 72, 73, 74, 75, 76, 77: done in 0.13.0 (above).
 - [x] 2026-12-26 78: 1–5 done (0.13.0 handed over, not published); 0.14.0 started after it.
 - [x] 2026-12-22 61–69 and Q60 A: done in 0.13.0. 2026-12-21 51–60: done in 0.12.0 and 0.13.0.
 - [x] Everything older: done (0.4.0 to 0.11.0; details in this file's history).
 ## Next
-- After 85: the 0.14.0 speed and test table and the "also" table of `docs/reviews/2026-12-21-closeout-plan.md`, then helper
+- The 0.14.0 speed and test table and the "also" table of `docs/reviews/2026-12-21-closeout-plan.md`, then helper
   review, release files, hand-over (not published). A fresh Dev chat can start from this file.
