@@ -66,7 +66,7 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 | **Done on `v0.14`:** P-02 | The 20 GB limit said on screen | U |
 | **Done on `v0.14`:** P-03, R-06, D-13 | Restore and removal stoppable, window closable after a stop; (restore keeps its full check; the tests show the drive, not the check, sets the time); Stop inside a big file | W: stop half-way; P: 20,000 files time limit |
 | **Done on `v0.14`:** T-01 | Screen and Windows tests fail (not pass) when their program is missing, except in the unit step, which skips them by name | CI: count of skipped tests printed |
-| T-02, R-13 | Speed tests for duplicates and copied folders, restore time limit, NFR-08 scan target; peak memory printed | P |
+| **Done on `v0.14`:** T-02, R-13 | Speed tests for duplicates and copied folders, restore time limit, NFR-08 scan target; peak memory printed | P |
 | **Done on `v0.14`:** T-07 | Speed-test steps show their failure; hold/restore test shorter | CI |
 | **Done on `v0.14`:** U-09 | Screen tests at a small window, 150 % scaling and high contrast | S |
 | **Done on `v0.14`:** D-09 | Tests for cloud-only files, log rotation, a full disk (small virtual disk on the runner), Recycle Bin edge cases | W |
@@ -178,15 +178,15 @@ yet checked line by line, checked when it is fixed; *no longer* = an earlier ver
 | --- | --- | --- | --- | --- |
 | **Done on `v0.14`:** locked wait | O P-01 | yes (200 ms × 2 per locked file) | One pass, then all locked files retried together once | U: 1,000 locked files under a time limit |
 | **Done on `v0.14`:** buffer | O P-05 | likely | One buffer per search | P |
-| look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
+| **Measured from 0.14.0, the change moved to 0.15.0:** look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
 | **Done on `v0.14`:** UI-thread reads | O P-04, F R-13 S-05 | yes (`HoldingDays`, `WarnPercent` load the file per call) | Settings cached; startup list read off the window's thread | U/S |
 | **Done on `v0.14`:** machine-dependent tests | O T-06, F T-05 | yes | Made-up drive reading; Windows tests that touch settings listed in TESTING | U |
 | **Done on `v0.14`:** no analysers | F T-06 | yes | Recommended analysers on for Core; the 29 notes fixed | CI |
 | **Done on `v0.14`:** self-test cannot fail | O T-07 | likely | A self-test check that can fail in CI | CI |
 | **Done on `v0.14`:** Notepad | O T-09 | yes (`AppCloserTests` ends every Notepad) | Only the Notepad the test started | W |
-| real-PC tests | O R-12, F R-09 | yes | Non-Latin folder names and `de-DE`/`ar-SA`/`th-TH` runs (automatic); `windows-2022` job; a written pass on Windows 10, a standard account, OneDrive backup, 150 % before 1.0 | CI + M |
+| **Automatic part done on `v0.14`; the written pass stays for before 1.0:** real-PC tests | O R-12, F R-09 | yes | Non-Latin folder names and `de-DE`/`ar-SA`/`th-TH` runs (automatic); `windows-2022` job; a written pass on Windows 10, a standard account, OneDrive backup, 150 % before 1.0 | CI + M |
 | **Done on `v0.14`:** one-drive PC | O F-04, F F-05 | partly (0.12.0 gave the Recycle Bin place Windows' button) | After a Recycle Bin run: "space comes free when the bin is emptied" with Open the Recycle Bin | S |
-| prompt twice | O F-03, F F-08 | yes | Say it before the first prompt; one prompt for list and delete if the 0.15.0 security work finds it safe | S + 0.15.0 |
+| **Said first on `v0.14`; one prompt with the 0.15.0 security work:** prompt twice | O F-03, F F-08 | yes | Say it before the first prompt; one prompt for list and delete if the 0.15.0 security work finds it safe | S + 0.15.0 |
 | **Done on `v0.14`:** settings on About | O F-24 U-14, F F-17 | yes | Sign-in note under its own box; holding days its own heading | S |
 | **Done on `v0.14`:** tick all | O F-13 | likely | "Tick all Safe places" | S |
 | **Done on `v0.14`:** card dropped | O F-25 | likely | The most useful card never dropped | U |

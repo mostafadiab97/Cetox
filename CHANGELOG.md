@@ -2,6 +2,36 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.14.0 — Data safety, speed and tests (review group 5)
+
+0.13.0 was published from `main` on 2026-12-27 (immutable release); the owner's checklist result for it is still to come.
+0.14.0 closes the close-out plan's group 5 and the second review's data-safety topics
+(`docs/reviews/2026-12-21-closeout-plan.md`). No new product decision was needed.
+
+**Data safety:**
+- Recovery after a crash: a held file stays restorable when its program made a new one of the same name; a partial copy
+  that may be the only one is never cleaned away; a file already restored is not listed as held too; a file Cetox may not
+  see is "not known", never "removed".
+- Lists that Windows gives only in part (drivers, installed programs) stop the look for that place instead of passing for
+  complete; OneDrive folders are found from the registry too; a line cut off in the action log no longer spoils the next.
+- One folder named like a short name ("backup~1") no longer stops a whole batch; a path too long for the Recycle Bin says so.
+- An administrator prompt blocked by a company rule is explained.
+
+**Speed and stopping:** duplicates are searched once per look; the 20 GB reading limit is said on screen and in the report;
+Stop works inside a big file and during restore and removal; files in use are tried again together; Overview reads off
+the window's thread; settings are read again only when they changed.
+
+**Easier to use:** "Tick all Safe places"; keyboard focus on every swap of Clean up, Esc = Back; values in the names of tiles
+and tick boxes; "Open the Recycle Bin" on the result; holding days under their own heading on About; the list step of an
+administrator cleaning says that Windows asks twice; "1 file" (inbox 83).
+
+**Tests and build:** screen tests are skipped by name without the program and required in their own step; install, update,
+go back and uninstall on CI; the older Windows Server; German, Arabic and Thai settings; a drive that is really full; Cetox
+ended hard in the middle of a batch; speed limits for duplicates and restore; recommended code analysis for Core.
+
+**Repository (inbox 79-81, 84-86):** check for files that AI tools and editors run by themselves; the never-do guard
+(switched off); every GitHub action pinned to a commit; a release's tag names the commit it was built from.
+
 ## 0.13.0 — Easier to use, a complete report (review group 4)
 
 0.12.0 was published from `main` on 2026-12-21 (immutable release, five files); the owner's checklist result for it is

@@ -3,6 +3,34 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.14.0 (at most 10 steps)
+
+Every step works on a standard account; none needs an administrator's password. If Windows ever asks for one, press
+**No** and write down which step it was.
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.14.0". The page has **Holding area**
+   as its own heading, and the note about signing in stands right under its tick box.
+2. **Overview**. *Expected:* the window opens at once; the tiles fill a moment later.
+3. **Clean up** → **Look** → **Tick all Safe places**. *Expected:* only places marked "Safe" are ticked. Then, with
+   **Show selected** in the bar at the bottom, untick everything except **Temporary files**.
+4. With only **Temporary files** ticked, press Enter on **Review**. *Expected:* the list opens. Press Esc. *Expected:* back
+   on the list of places, the tick is still there.
+5. **Review** again, choose the **holding area**, move the files. **Back**. In **Holding area** press **Restore** and at once
+   **Stop**. *Expected:* a line says how many came back and how many are still held (with few files it may finish first).
+   Press **Restore** again. *Expected:* all are back.
+6. Tick only **Temporary files** → **Review** → **Recycle Bin** → act. *Expected:* the result says the space comes free when the
+   Recycle Bin is emptied, and **Open the Recycle Bin** opens it.
+7. Tick only **Duplicate files** → **Review** (ticking nothing in the list). *Expected:* it opens clearly faster than the
+   look took for duplicates. (No duplicates on this PC: skip.) **Back**.
+
+Tested automatically only: recovery after a crash and after a hard stop, partly read lists, long paths, short names, a
+full holding drive, cloud-only files, other regions, install and going back to an older version.
+
+Not tested at all: a real power cut, a real contrast theme, Narrator, Windows 10 on a real PC.
+
+Some tests change real settings of the PC that runs them and put them back (Windows animations, one startup entry, a
+Notepad window): run the full test suite on CI or a spare PC.
+
 ## Manual test checklist — v0.13.0 (at most 10 steps)
 
 Every step works on a standard account; none needs an administrator's password. If Windows ever asks for one, press

@@ -106,7 +106,7 @@ jobs:
         # About 7 minutes on the runner (1.2 million files), so only on main and by hand, not on every branch push.
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
-          timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
+          timeout 600 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
 
       - name: Pages, screenshots and accessibility (Axe.Windows)
@@ -153,6 +153,7 @@ jobs:
           [ ! -e "$home/current" ] || { echo "::error::Cetox is installed already"; exit 1; }
           tag=$(gh release view --json tagName --jq .tagName); old="${tag#v}"
           mkdir published && gh release download "$tag" --dir published --pattern 'Cetox-win-Setup.exe' --pattern '*-full.nupkg'
+          mkdir try && cp "releases/Cetox-$VER-full.nupkg" try/ # a copy: the updater deletes a package it cannot apply
           stop() { taskkill //IM Cetox.exe //F >/dev/null 2>&1 || true; sleep 2; }
           check() { # $1 = version expected, $2 = when
             stop
@@ -163,8 +164,8 @@ jobs:
             echo "INSTALL $2: $is works"
           }
           timeout 120 published/Cetox-win-Setup.exe --silent; sleep 5; check "$old" "installed"
-          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -w "releases/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
-          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -w "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
+          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "try/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
+          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
           stop
           timeout 120 "$home/Update.exe" --silent uninstall; sleep 5
           [ ! -e "$home/current/Cetox.exe" ] || { echo "::error::uninstalled, but Cetox.exe is still there"; exit 1; }
