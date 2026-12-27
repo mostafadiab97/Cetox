@@ -21,8 +21,16 @@ public sealed class AppSettings
     /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
     public int? HoldingDays { get; set; }
 
-    /// <summary>The three steps on Overview were closed with "Got it" (review F-09); null = still shown.</summary>
-    public bool? IntroSeen { get; set; }
+    /// <summary>Where the window was last closed (Q65 A), one line of <see cref="Cetox.Core.Watch.WindowPlace"/>. Kept as it is
+    /// found: a damaged value must never cost the user the other choices in this file.</summary>
+    public JsonElement? WindowPlace { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LastWindowPlace
+    {
+        get => WindowPlace is { ValueKind: JsonValueKind.String } e ? e.GetString() : null;
+        set => WindowPlace = value is null ? null : JsonSerializer.SerializeToElement(value);
+    }
 
     /// <summary>"Remind me in 7 days" (Q61 A): until then the sign-in check does not open Cetox; null = not asked.</summary>
     public DateTimeOffset? SignInQuietUntil { get; set; }

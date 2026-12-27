@@ -8,25 +8,36 @@ tests in CI). Feedback by step number: "test 3 failed: …".
 Every step works on a standard account; none needs an administrator's password. If Windows ever asks for one, press
 **No** and write down which step it was.
 
-1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.14.0". The page has **Holding area**
-   as its own heading, and the note about signing in stands right under its tick box.
-2. **Overview**. *Expected:* the window opens at once; the tiles fill a moment later.
-3. **Clean up** → **Look** → **Tick all Safe places**. *Expected:* only places marked "Safe" are ticked. Then, with
-   **Show selected** in the bar at the bottom, untick everything except **Temporary files**.
-4. With only **Temporary files** ticked, press Enter on **Review**. *Expected:* the list opens. Press Esc. *Expected:* back
-   on the list of places, the tick is still there.
-5. **Review** again, choose the **holding area**, move the files. **Back**. In **Holding area** press **Restore** and at once
-   **Stop**. *Expected:* a line says how many came back and how many are still held (with few files it may finish first).
-   Press **Restore** again. *Expected:* all are back.
-6. Tick only **Temporary files** → **Review** → **Recycle Bin** → act. *Expected:* the result says the space comes free when the
-   Recycle Bin is emptied, and **Open the Recycle Bin** opens it.
-7. Tick only **Duplicate files** → **Review** (ticking nothing in the list). *Expected:* it opens clearly faster than the
-   look took for duplicates. (No duplicates on this PC: skip.) **Back**.
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.14.0". The page has "How Cetox works" with
+   three steps, each on its own line, and **Holding area** as a heading of its own.
+2. Move the Cetox window to your other display, make it smaller, close it, start it again. *Expected:* it opens there, in
+   that size. Make it full-screen, close, start. *Expected:* full-screen again. (One display: move it into a corner.)
+3. **Overview**. *Expected:* no card "How Cetox works" any more; "Start here: see what could be cleaned" instead. Press **Look
+   now**. *Expected:* Clean up opens and measures.
+4. When it has finished: **Tick all Safe places**. *Expected:* only places marked "Safe" are ticked. Press **Show selected** in
+   the bar at the bottom and untick everything except **Temporary files**.
+5. Press **Tab** until **Review** has the ring around it, then **Enter**. *Expected:* the list opens. Press **Esc**. *Expected:*
+   back to the places, the tick is still there.
+6. **Review** → **holding area** → move the files → **Back**. In **Holding area** press **Restore** and at once **Stop**.
+   *Expected:* a line says how many came back and how many are still held (with few files it may finish first). Press
+   **Restore** again. *Expected:* all are back.
+7. Tick only **Temporary files** → **Review** → **Recycle Bin** → move them. *Expected:* the result says the space comes free
+   when the Recycle Bin is emptied, and **Open the Recycle Bin** opens it.
+8. In Explorer, copy one file of more than 10 MB (a video, an installer) from Downloads to Documents. In Cetox: **Look**, tick
+   only **Duplicate files**, **Review**. *Expected:* the list shows your two copies and opens clearly faster than the look
+   took for "Duplicate files". Tick nothing, **Back**, then delete your copy in Explorer.
+9. **About** → tick **Check free space when I sign in**, choose 25 %. Then **Start** → your picture → **Sign out**, and sign in
+   again. (Windows + L only locks the PC; nothing starts then. Reinstalling Cetox switches this check off.) Wait up to two
+   minutes. *Expected:* if C: has less than 30 GB free, Cetox opens on the main display with a line on top saying why.
+   Then **About** → **Copy diagnostic log** and paste it to the Project Lead: it now says which part of the wait was
+   Windows' and which was Cetox's. Untick the box again if you do not want the check.
 
 Tested automatically only: recovery after a crash and after a hard stop, partly read lists, long paths, short names, a
-full holding drive, cloud-only files, other regions, install and going back to an older version.
+full holding drive, cloud-only files, other regions, install and going back to an older version; for the window: a display that
+is gone, another resolution or scaling, closing it minimised, a damaged settings value.
 
-Not tested at all: a real power cut, a real contrast theme, Narrator, Windows 10 on a real PC.
+Not tested at all: a real power cut, a real contrast theme, Narrator, Windows 10 on a real PC, two real displays with different
+scaling (step 2 does it if yours differ).
 
 Some tests change real settings of the PC that runs them and put them back (Windows animations, one startup entry, a
 Notepad window): run the full test suite on CI or a spare PC.

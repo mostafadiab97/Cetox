@@ -42,10 +42,9 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         Heading.Text = t.OverviewHeading;
         LookAgainButton.Content = t.LookAgain;
-        IntroTitle.Text = t.IntroTitle;
-        IntroSteps.Text = t.IntroSteps;
-        IntroDone.Content = t.IntroDone;
-        Intro.Visibility = App.State.Settings.Load().IntroSeen == true || Cetox.Windows.ExamplePc.Active ? Visibility.Collapsed : Visibility.Visible;
+        StartHereTitle.Text = t.StartHereTitle;
+        StartHereDetail.Text = t.StartHereDetail;
+        StartHereButton.Content = t.StartHereAction;
         GlanceLabel.Text = t.AtAGlance;
         DrivesLabel.Text = t.DrivesHeading;
         NothingText.Text = t.NothingToLookAt;
@@ -91,6 +90,8 @@ public partial class OverviewPage : UserControl
         {
             Cetox.Core.Diagnostics.Diag.Problem("overview", "shown to the user", ex);
             LookedAt.Text = t.OverviewFactFailed(ex.Message); // never fail silently
+            _statusFailed = true;
+            ShowFindings(); // "could not be read", never "still reading" for good
         }
     }
 
@@ -156,6 +157,7 @@ public partial class OverviewPage : UserControl
             expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
         var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null && _factsRead, _statusFailed,
             App.State.Status?.Any(c => c.State == Cetox.Core.Status.CheckState.Unknown) == true);
+        StartHere.Visibility = App.State.Cleanup is null && !Cetox.Windows.ExamplePc.Active ? Visibility.Visible : Visibility.Collapsed;
         FindingsLabel.Text = state == NothingState.Reading ? t.WorthALookPlain : t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
         // Inbox 64 (U-01): green only after the Windows status was read; while reading, neutral; failed, said so.
@@ -222,7 +224,7 @@ public partial class OverviewPage : UserControl
             // The Windows status takes a few seconds (WMI, event logs); its card joins "Worth a look" when ready.
             await App.State.LoadStatusAsync(again: _lookAgain);
             _lookAgain = false;
-            _statusFailed = false;
+            _statusFailed = !_factsRead;
             ShowFindings();
         }
         catch (Exception ex)
@@ -239,17 +241,11 @@ public partial class OverviewPage : UserControl
         }
     }
 
-    private void OnIntroDone(object sender, RoutedEventArgs e)
-    {
-        Intro.Visibility = Visibility.Collapsed;
-        var store = App.State.Settings;
-        var settings = store.Load();
-        settings.IntroSeen = true;
-        if (!store.Save(settings)) Cetox.Core.Diagnostics.Diag.Problem("settings", "the closed introduction could not be saved"); // shown again next time
-    }
+    private void OnStartHere(object sender, RoutedEventArgs e) => CleanRequested?.Invoke();
 
     private async void OnLookAgain(object sender, RoutedEventArgs e)
     {
+        LookAgainButton.IsEnabled = false; // on again at the end of RefreshAsync
         App.State.Startup = null;
         _lookAgain = true;
         await ShowQuickFactsAsync();

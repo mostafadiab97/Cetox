@@ -806,8 +806,47 @@ public sealed class ActionTests : IDisposable
         var held = HeldByHand(plan, a, half, ".cetox-partial");
         File.Delete(a);
         store.Reconcile();
-        Assert.True(File.Exists(held + ".cetox-partial"));
+        Assert.True(File.Exists(held + ".cetox-incomplete"));
         Assert.Contains(_log.ReadAll(), l => l.Contains("holding-leftovers", StringComparison.Ordinal));
+    }
+
+    /// <summary>Helper review 0.14, 1: the incomplete copy also survives a later start and the end of its batch, and the
+    /// result says so instead of "removed".</summary>
+    [Fact]
+    public void An_incomplete_copy_survives_the_restore_of_the_rest_of_its_batch()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("whole.bin", 2048, 59);
+        var b = Make("cut.bin", 2048, 61);
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        Assert.True(Store().Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        HeldByHand(plan, a, a);
+        var held = HeldByHand(plan, b, Make("half2.bin", 1000, 62), ".cetox-partial");
+        File.Delete(a);
+        File.Delete(b);
+        var results = Store().Reconcile().Single(r => r.Batch == plan.Id).Results;
+        Assert.Equal([Outcome.Done, Outcome.Failed], results.Select(r => r.Outcome).ToArray());
+        Assert.Contains(".cetox-incomplete", results[1].Reason, StringComparison.Ordinal);
+        var later = Store(); // Cetox started again
+        Assert.Empty(later.Reconcile());
+        Assert.All(later.Restore(later.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.True(File.Exists(a));
+        Assert.True(File.Exists(held + ".cetox-incomplete"));
+    }
+
+    [Fact]
+    public void A_held_copy_missing_after_a_cut_off_restore_is_said_not_dropped()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("asked.bin", 500, 63);
+        var b = Make("other.bin", 500, 64);
+        var (plan, result, store) = HoldNow(a, b);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, [a])); // only a was asked for
+        File.Delete(result.Files[1].HeldAt!);
+        var said = store.Reconcile().Single(r => r.Batch == plan.Id).Results;
+        Assert.Equal(Outcome.Failed, Assert.Single(said).Outcome);
+        Assert.Equal(a, Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files).Original);
     }
 
     [Theory]

@@ -33,7 +33,6 @@ public sealed class HoldingStore
     private readonly string _sid;
     private readonly Func<DateTimeOffset> _clock;
     private readonly Func<IEnumerable<string>> _holdDrives;
-    private readonly HashSet<string> _keptPartials = new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="indexFolder">Where Cetox keeps its own lists (private to the user).</param>
     /// <param name="sid">The Windows account (security id) whose holding folders are used.</param>
@@ -576,7 +575,7 @@ public sealed class HoldingStore
             {
                 var name = Path.GetFileName(file);
                 var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) && string.Equals(Path.GetDirectoryName(file), folder, StringComparison.OrdinalIgnoreCase)
-                    || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase) && !_keptPartials.Contains(file);
+                    || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase);
                 if (!own) { left.Add(file); continue; }
                 try { File.Delete(file); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { left.Add(file); }
@@ -605,6 +604,7 @@ public sealed class HoldingStore
         {
             var holding = started.Way == RemoveWay.HoldingArea && started.Drive is not null;
             string? drive = null;
+            var incomplete = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (holding)
             {
                 // Where the batch is now. A holding drive that cannot be reached (locked, not yet mounted, new letter not
@@ -614,13 +614,16 @@ public sealed class HoldingStore
                 foreach (var f in started.Files ?? [])
                 {
                     var held = FileActions.HeldPath(drive, _sid, started.Batch, f.Path);
-                    SettlePartial(held, f.Size, sourceExists: Seen(f.Path) == true);
-                    if (File.Exists(held + ".cetox-partial")) _keptPartials.Add(held + ".cetox-partial");
+                    if (SettlePartial(held, f.Size, Seen(f.Path)) is { } left) incomplete[f.Path] = left;
                     SettleDuplicate(held, f.Path);
                 }
+                // Said and logged at once, and under a name of its own, so no later step takes it for Cetox's own rest
+                // (helper review 0.14, 1).
+                if (incomplete.Count > 0) _log.Append(ActionLogFormat.Note("holding-leftovers", started.Batch, _clock(), incomplete.Values));
             }
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
-                .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) } : r).ToList();
+                .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
+                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = "Cetox stopped while copying it; what was copied is kept as " + rest } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time);
             _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
             found.Add((started.Batch, results));
@@ -655,7 +658,7 @@ public sealed class HoldingStore
                 foreach (var f in m.Files)
                 {
                     var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
-                    var stillHeld = File.Exists(held);
+                    if (Seen(held) is not { } stillHeld) { stay.Add(f); continue; } // cannot be seen now: it stays on the list
                     if (restoring && stillHeld && named.Contains(f.Original))
                     {
                         SettleRestorePartials(f.Original, partials);
@@ -665,6 +668,7 @@ public sealed class HoldingStore
                     }
                     if (stillHeld) stay.Add(f);
                     else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
+                    else results.Add(new(f.Original, f.Size, Outcome.Failed, "the held copy is missing")); // never dropped without a word
                 }
                 Keep(m, stay);
             }
@@ -718,18 +722,26 @@ public sealed class HoldingStore
     }
 
     /// <summary>A partial copy left in the holding folder: deleted while the original still exists; kept and named
-    /// properly when the original is gone and the copy is complete (the rename did not reach the disk); otherwise left
-    /// for the user to see.</summary>
-    private static void SettlePartial(string held, long size, bool sourceExists)
+    /// properly when the original is gone and the copy is complete (the rename did not reach the disk). Otherwise, also when
+    /// Windows does not let Cetox see the original, it may be all there is: it stays as "name.cetox-incomplete".</summary>
+    /// <returns>The path of a copy that stays for the user to see; null when nothing is left to say.</returns>
+    private static string? SettlePartial(string held, long size, bool? sourceExists)
     {
         var partial = held + ".cetox-partial";
         try
         {
-            if (!File.Exists(partial) || IsLink(partial)) return;
-            if (sourceExists) File.Delete(partial);
-            else if (!File.Exists(held) && new FileInfo(partial).Length == size) File.Move(partial, held);
+            if (File.Exists(held + ".cetox-incomplete")) return held + ".cetox-incomplete"; // recovery itself was cut off
+            if (!File.Exists(partial) || IsLink(partial)) return null;
+            if (sourceExists == true || File.Exists(held)) { File.Delete(partial); return null; } // the file itself is there, or held complete
+            if (sourceExists == false && new FileInfo(partial).Length == size) { File.Move(partial, held); return null; }
+            File.Move(partial, held + ".cetox-incomplete");
+            return held + ".cetox-incomplete";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diag.Problem("recovery", "a partial copy could not be settled: " + Diag.P(partial), ex);
+            return File.Exists(partial) && sourceExists != true ? partial : null;
+        }
     }
 
     /// <summary>Partial copies a cut-off restore left next to the original (called only while the held copy still

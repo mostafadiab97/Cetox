@@ -27,6 +27,8 @@ public partial class AboutPage : UserControl
         WebsiteButton.Content = t.Website;
         ReleaseNotesButton.Content = t.ReleaseNotes;
         Version.Text = t.VersionLine(AppState.AppVersion);
+        IntroTitle.Text = t.IntroTitle;
+        IntroSteps.Text = t.IntroSteps;
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
         CheckButton.Content = t.CheckForUpdates;

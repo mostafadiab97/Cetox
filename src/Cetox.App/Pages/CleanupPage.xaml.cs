@@ -479,6 +479,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
+            if (mine != _review) return; // an older review's failure never covers a newer list
             ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
@@ -688,7 +689,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
+            if (mine == _review) ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
         if (mine != _review) return;
@@ -1430,6 +1431,19 @@ public partial class CleanupPage : UserControl
     private async void OnUndo(object sender, RoutedEventArgs e)
     {
         if (_lastResult is not { } result) return;
+        // Off before the first wait: neither a second click nor Esc can come between (helper review 0.14, 5).
+        UndoButton.IsEnabled = false;
+        BackButton.IsEnabled = false;
+        try { await UndoAsync(result); }
+        finally
+        {
+            UndoButton.IsEnabled = true;
+            BackButton.IsEnabled = true;
+        }
+    }
+
+    private async Task UndoAsync(BatchResult result)
+    {
         var before = ResultText.Text;
         var batch = (await Task.Run(() => App.State.Holding.Batches())).FirstOrDefault(m => m.BatchId == result.BatchId);
         if (batch is null)
@@ -1438,12 +1452,8 @@ public partial class CleanupPage : UserControl
             return;
         }
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
-        UndoButton.IsEnabled = false;
-        BackButton.IsEnabled = false;
         var back = await Locked(WorkStop, (progress, stop) => App.State.Holding.Restore(batch, conflict, progress: progress, stop: stop),
             n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count), say => ResultText.Text = before + Environment.NewLine + say);
-        UndoButton.IsEnabled = true;
-        BackButton.IsEnabled = true;
         if (back is null) return;
         ResultText.Text = before + Environment.NewLine + Said(back, Texts.Current.RestoredResult);
         UndoButton.Visibility = Visibility.Collapsed;

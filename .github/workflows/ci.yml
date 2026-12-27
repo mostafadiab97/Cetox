@@ -61,14 +61,14 @@ jobs:
         run: |
           for c in de-DE ar-SA th-TH; do
             echo "== $c"
-            CETOX_CULTURE=$c dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category!=Performance"
+            CETOX_CULTURE=$c dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category!=Performance" -- RunConfiguration.TreatNoTestsAsError=true
           done
 
       - name: Performance test (alone)
-        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed"
+        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Performance test of the 0.5 file operations (alone, C to D)
-        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed"
+        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Publish (self-contained folder, win-x64)
         run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox

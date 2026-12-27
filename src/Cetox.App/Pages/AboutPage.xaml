@@ -22,6 +22,11 @@
           </DockPanel>
         </Grid>
       </Border>
+      <!-- D-071: the three steps, always here. -->
+      <TextBlock x:Name="IntroTitle" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+        <TextBlock x:Name="IntroSteps" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" LineHeight="26" AutomationProperties.AutomationId="IntroSteps" />
+      </Border>
       <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
         <StackPanel>

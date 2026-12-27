@@ -4,7 +4,8 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 
 ## 0.14.0 — Data safety, speed and tests (review group 5)
 
-0.13.0 was published from `main` on 2026-12-27 (immutable release); the owner's checklist result for it is still to come.
+0.13.0 was published from `main` on 2026-12-27 (immutable release). The owner's test: 9 of 10 steps passed, step 7 skipped
+(no big old files on his PC); from his notes, items 87-94 below.
 0.14.0 closes the close-out plan's group 5 and the second review's data-safety topics
 (`docs/reviews/2026-12-21-closeout-plan.md`). No new product decision was needed.
 
@@ -25,12 +26,22 @@ the window's thread; settings are read again only when they changed.
 and tick boxes; "Open the Recycle Bin" on the result; holding days under their own heading on About; the list step of an
 administrator cleaning says that Windows asks twice; "1 file" (inbox 83).
 
+**The owner's 0.13.0 test (inbox 87-94):**
+- "How Cetox works" lives on About, each step on its own line, step 3 in plain words (D-071); Overview says where to start.
+- The window opens where it was last closed, always wholly on a screen that is there; the sign-in check opens on the main
+  display (D-072).
+- The diagnostic log says when the sign-in check started and when the window was shown (he waited 85 seconds).
+
+**Helper review (12 points, all handled):** an incomplete copy left by a crash keeps a name of its own and is said; a held
+copy that is missing is said; Undo cannot be left half-way; an older review's failure never covers a newer list; a failed
+first reading on Overview is said. The points about the guard are in `tools/never-do-candidate.mjs` until the owner agrees.
+
 **Tests and build:** screen tests are skipped by name without the program and required in their own step; install, update,
 go back and uninstall on CI; the older Windows Server; German, Arabic and Thai settings; a drive that is really full; Cetox
 ended hard in the middle of a batch; speed limits for duplicates and restore; recommended code analysis for Core.
 
 **Repository (inbox 79-81, 84-86):** check for files that AI tools and editors run by themselves; the never-do guard
-(switched off); every GitHub action pinned to a commit; a release's tag names the commit it was built from.
+(switched on by the owner on 2026-12-27); every GitHub action pinned to a commit; a release's tag names the commit it was built from.
 
 ## 0.13.0 — Easier to use, a complete report (review group 4)
 

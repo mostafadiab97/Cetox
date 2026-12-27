@@ -16,4 +16,4 @@
   refusals, entries for everyone, a Program Files leftover, Windows settings, website pictures (Axe.Windows 0 errors).
 - **Not yet in place:** never-do hook switched on (owner); the standard-account prompt and driver removal are tested
   on the test PC only (checklist); Store-app and scheduled-task startup entries.
-- **Next:** owner's yes → publish 0.14.0 → owner runs its checklist (7 steps) → 0.15.0 (security hardening).
+- **Next:** owner's yes → publish 0.14.0 → owner runs its checklist (9 steps) → 0.15.0 (security hardening).

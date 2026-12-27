@@ -13,14 +13,14 @@
         </StackPanel>
       </DockPanel>
 
-      <!-- Review F-09: how Cetox works, in three steps, until "Got it". -->
-      <Border x:Name="Intro" Style="{StaticResource CardStyle}" Margin="0,0,0,20" Visibility="Collapsed" AutomationProperties.AutomationId="Intro">
+      <!-- D-071: "How Cetox works" is on About; here only where to start, until the first look of this session. -->
+      <Border x:Name="StartHere" Style="{StaticResource CardStyle}" Margin="0,0,0,20" Visibility="Collapsed" AutomationProperties.AutomationId="StartHere">
         <DockPanel>
-          <Button x:Name="IntroDone" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0" VerticalAlignment="Top"
-                  Click="OnIntroDone" AutomationProperties.AutomationId="IntroDone" />
-          <StackPanel>
-            <TextBlock x:Name="IntroTitle" Style="{StaticResource StrongStyle}" />
-            <TextBlock x:Name="IntroSteps" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.AutomationId="IntroSteps" />
+          <Button x:Name="StartHereButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="16,0,0,0" VerticalAlignment="Center"
+                  Click="OnStartHere" AutomationProperties.AutomationId="StartHereButton" />
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="StartHereTitle" Style="{StaticResource StrongStyle}" FontSize="15" />
+            <TextBlock x:Name="StartHereDetail" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
           </StackPanel>
         </DockPanel>
       </Border>

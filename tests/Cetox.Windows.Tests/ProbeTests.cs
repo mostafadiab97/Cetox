@@ -34,6 +34,26 @@ public class ProbeTests
 
 public sealed class SettingsTests : IDisposable
 {
+    /// <summary>Q65 A: a damaged window place never costs the user the other choices, and is replaced at the next closing.</summary>
+    [Theory]
+    [InlineData("12345")]
+    [InlineData("{\"x\":[1]}")]
+    [InlineData("\"nonsense\"")]
+    [InlineData("null")]
+    public void A_damaged_window_place_keeps_the_other_settings(string value)
+    {
+        var store = new SettingsStore(_folder);
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(store.FilePath, "{\"HoldingDays\":14,\"WindowPlace\":" + value + "}");
+        var s = store.Load();
+        Assert.Equal(14, s.HoldingDays);
+        Assert.Null(Cetox.Core.Watch.WindowPlace.Parse(s.LastWindowPlace));
+        s.LastWindowPlace = "1 2 900 600 | 0 0 1920 1080 | 96 | normal";
+        Assert.True(store.Save(s));
+        Assert.NotNull(Cetox.Core.Watch.WindowPlace.Parse(new SettingsStore(_folder).Load().LastWindowPlace));
+        Assert.Equal(14, store.Load().HoldingDays);
+    }
+
     private readonly string _folder = Directory.CreateTempSubdirectory("cetox-settings-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
