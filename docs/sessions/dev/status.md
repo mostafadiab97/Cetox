@@ -1,39 +1,45 @@
 # dev — status
 Updated: 2026-12-27 · Chat: Dev team (code, tests, CI, releases)
 ## State
-**85 is done: the file check and the switched-off guard are on `main`** (`2357601`, tools and documents only, no build, no
-release, `website/` untouched). The daily check was started by hand: run 52066074881 green, all 28 branches clean.
-0.14.0 goes on on `v0.14`, not handed over.
+**0.14.0 is ready and handed over on `v0.14` (`bbe9bff`). Not published.** Stopped here because it is handed over and the
+owner's yes is needed (rule 2a, 2b).
 ## Needs the owner
-- Switching the guard on, with the Project Lead: the steps and the exact text to paste are in
-  `docs/process/never-do-guard.md` on `main`.
-## Done on `v0.14`
-- **84 (79) File check** `tools/check-agent-files.mjs`: approved list by SHA-256, plus fixed rules that hold whatever the
-  list says (hook kinds, only our scripts in `.claude/hooks/`, no unknown keys, three workflow names, no package manifests,
-  no build files that run something). Every build, and daily on every branch with the script and list of `main`. Tests:
-  each fixed rule with its hash on the list still fails. All 28 branches scanned: clean. Limits in `docs/SECURITY.md`.
-- **80 Guard** `.claude/hooks/never-do.mjs` with tests, switched off; `CLAUDE.md` says "not active". It reads the words of
-  a command: a script file that does the same is not seen.
-- **81** All GitHub actions pinned to full commits; a test keeps it so.
-- **83** "1 files": 20 or so texts had the slip; one helper writes all counts now, and a test calls every text with one.
-- **Data safety, second review:** all topics of the first table are coded and tested (recovery after a crash, unreadable
-  lists, OneDrive folders, short-name folders, long paths, big old files in OneDrive no longer counted by Look).
-- Files in use are tried again together at the end (1,000 locked files: two short waits, not 2,000).
+1. **Publish 0.14.0? (recommended: yes)** Then: merge `v0.14` into `main`, wait for the green run, his approval click.
+2. **Q66: put the improved never-do guard on `main`? (recommended: yes, together with 0.14.0)** A helper review found that the
+   active guard misses some ordinary commands, for example a force-push after a comment line with an apostrophe, or
+   `gh pr close --delete-branch`, and wrongly refuses a few harmless ones. The improved one is tested and waits, inactive,
+   in `tools/never-do-candidate.mjs`. A: yes, with 0.14.0. B: yes, now, as a tools-only commit. C: leave it as it is.
+   With A or B it replaces `.claude/hooks/never-do.mjs` **on `main` first**, with its new SHA-256 in the approved list: a changed
+   hook on another branch alone turns the daily check red.
+## What is in 0.14.0
+- **Data safety:** all topics of the second review's first table, plus the helper review (12 points: 11 fixed, the guard's four in
+  the candidate, see Q66; the text inside workflows stays unlocked, said in `docs/SECURITY.md`).
+- **Speed and stopping:** one duplicate search per look, 20 GB limit said, Stop inside big files, in restore and removal; files in
+  use tried again together; Overview reads off the window's thread.
+- **The owner's test (87-94):** "How Cetox works" on About, "Start here" on Overview until the first look; the window opens where it
+  was closed; sign-in times in the diagnostic log; checklist rewritten: 9 steps, none needs luck or a password.
+- **Usability:** Tick all Safe places, keyboard focus and Esc on Clean up, values in names, Open the Recycle Bin, "1 file".
+- **Tests:** a new CI job on the older Windows Server; install 0.13.0 → update to 0.14.0 → back → uninstall; a really full drive;
+  Cetox ended hard in the middle of 4,000 files; German, Arabic, Thai settings; screen tests can no longer pass unrun.
 ## Evidence
-- `52fa6be`, run 52007520654: green (975 unit, 107 Windows, 29 + 29 screen tests, performance, package).
-- Not checked: the guard inside a real chat (tested as a program with the hook's input), a real crash. No helper review of
-  0.14.0 yet.
+- `bbe9bff`, run 52073112297: green, both jobs (996 unit, 124 Windows, 32 screen tests, 4 speed tests, install run).
+- Holding 5,000 small files takes 7 s, restoring them to C: 37 s on CI. The full check of each file stays, on purpose.
+## Not verified
+- Two real displays with different scaling (unit tests only; checklist step 2), a real power cut, a real contrast theme, Narrator,
+  Windows 10 on a real PC. The guard inside a real chat: for the next fresh Dev chat (item 92).
+- 85 seconds at sign-in (93): not explained yet. 0.14.0 writes the two times into the log; step 9 brings them.
+## Moved to 0.15.0
+- One walk instead of four in the look (0.14.0 logs each place's time first); one prompt instead of two for administrator places.
 ## Changes on GitHub
-- 27 Dec: one commit on `main` (`2357601`), one hand start of "Daily privacy check". `v0.14` and `sessions` pushed. No
-  releases, tags, settings or
-  visibility changes. GitHub answers pushes with "this repository moved" to the spelling `Cetox` (capital C); it still works.
+- `v0.14` pushed (with `main` merged in), `sessions`: this status. Earlier today, item 85: one commit on `main` (`2357601`) and one hand
+  start of the daily check (green). No releases, tags, settings or visibility changes.
 ## Inbox items handled
-- [x] 2026-12-26 79, 80, 81, 83, 84: done on `v0.14`. 82: `main` merged, 0.14.0 going on.
-- [x] 2026-12-26 85 and 2026-12-27 86: check and guard on `main`, daily check run and read; 0.14.0 going on.
+- [x] 2026-12-27 87, 88, 89, 90, 93, 94: in 0.14.0. 91: done by the Project Lead. 92: `main` merged, `docs/SECURITY.md` right; the test
+  inside a fresh chat is open.
+- [x] 2026-12-26 79-86: done.
 - [x] 2026-12-26 70, 71, 72, 73, 74, 75, 76, 77: done in 0.13.0 (above).
 - [x] 2026-12-26 78: 1–5 done (0.13.0 handed over, not published); 0.14.0 started after it.
 - [x] 2026-12-22 61–69 and Q60 A: done in 0.13.0. 2026-12-21 51–60: done in 0.12.0 and 0.13.0.
 - [x] Everything older: done (0.4.0 to 0.11.0; details in this file's history).
 ## Next
-- The 0.14.0 speed and test table and the "also" table of `docs/reviews/2026-12-21-closeout-plan.md`, then helper
-  review, release files, hand-over (not published). A fresh Dev chat can start from this file.
+- After the yes: publish 0.14.0, then 0.15.0 (security hardening). A fresh Dev chat is a good moment (it also tests the guard).
