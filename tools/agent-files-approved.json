@@ -1,0 +1,14 @@
+{
+  ".claude/hooks/never-do.mjs": {
+    "sha256": [
+      "4e94d40935d7aa8507ce87f5abb2718594e2d4ddab4b1c0fdb73af7a8ba4f5a2"
+    ]
+  },
+  ".claude/settings.json": {
+    "optional": true,
+    "sha256": [
+      "eeb08607ff4b1d20595c0bb55f90ed833d06a415fe3c00e287b9685552122c20",
+      "f1e18f64be590c83afda829dbfcf220bae00d0e0528f8f783b6208c5a7409eb8"
+    ]
+  }
+}

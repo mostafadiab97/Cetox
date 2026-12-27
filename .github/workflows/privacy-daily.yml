@@ -2,6 +2,7 @@
 # branch. This runs it once a day (and on demand) over both `main` and `sessions`, with the script from `main`.
 # Read-only: it changes nothing; a finding fails the run. GitHub e-mails a failed scheduled run to the account that
 # last changed the schedule line; the run also shows red on the Actions page. Runs only once this file is on `main`.
+# Its last step checks the files that AI tools and editors run by themselves (D-069) on every branch.
 name: Daily privacy check
 
 on:
@@ -22,21 +23,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: main
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
           path: main
+          fetch-depth: 0 # every branch, for the last step
           persist-credentials: false
       - name: sessions
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: sessions
           path: sessions
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: '22'
       - name: Privacy check on main
         run: node main/tools/check-privacy.mjs main
       - name: Privacy check on sessions (script from main)
         run: node main/tools/check-privacy.mjs sessions
+      # Inbox 84: every branch, always with the script and the approved list of `main`. Nothing of a branch is run.
+      - name: Files that tools run or load by themselves, on every branch
+        if: always()
+        run: node main/tools/check-agent-files.mjs main --every-branch
