@@ -12,7 +12,6 @@ Updated: 2026-12-27, 08:00
 ## Open with the owner
 
 - 0.13.0 tested (2026-12-27): repeat step 9 with a real sign-out.
-- Switching on the guard (steps given 2026-12-27).
 - Q65: which screen Cetox opens on.
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 

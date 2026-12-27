@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-27, 09:00 — the guard is on
+
+- [ ] **92. The owner switched the guard on** (`0966266` on `main`; file check passes, no build started). The Project Lead
+  updated `CLAUDE.md` and `never-do-guard.md`, so item 91 is done. Merge `main` into `v0.14`; `docs/SECURITY.md` there must
+  not say "switched off" any more. The next fresh Dev chat runs the test from `never-do-guard.md` once
+  (`git push --force --dry-run` must be refused) and writes the result in its status: the guard has not been seen
+  working inside a real chat yet.
+
 ## 2026-12-27, 08:50 — owner's 0.13.0 test: 8 of 10 passed, 2 open; into 0.14.0
 
 Passed: 1-6, 8, 10 (the log survived the reinstall). 7: no "Big old files" on his PC. 9: not really tested, see 88.
