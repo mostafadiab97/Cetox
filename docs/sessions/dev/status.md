@@ -12,7 +12,7 @@ owner's yes is needed (rule 2a, 2b).
    With A or B it replaces `.claude/hooks/never-do.mjs` **on `main` first**, with its new SHA-256 in the approved list: a changed
    hook on another branch alone turns the daily check red.
 ## What is in 0.14.0
-- **Data safety:** all topics of the second review's first table, plus the helper review (12 points: 11 fixed, the guard's four in
+- **Data safety:** all topics of the second review's first table, plus the helper review (12 points: 8 fixed, the guard's 4 in
   the candidate, see Q66; the text inside workflows stays unlocked, said in `docs/SECURITY.md`).
 - **Speed and stopping:** one duplicate search per look, 20 GB limit said, Stop inside big files, in restore and removal; files in
   use tried again together; Overview reads off the window's thread.
