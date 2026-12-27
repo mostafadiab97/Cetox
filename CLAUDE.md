@@ -38,8 +38,9 @@ Lessons from the owner's earlier project are in `docs/process/lessons-adopted.md
 ## Safety rules (never broken)
 - Never change repository visibility, delete releases/tags, rewrite published history or force-push.
 - Never delete a branch before the owner confirmed that exact branch.
-- Never-do guard hook (`.claude/hooks/never-do.mjs`, with tests): **not active** until the owner adds
-  `.claude/settings.json` himself (`docs/process/never-do-guard.md`); the rules above hold either way.
+- Never-do guard hook (`.claude/hooks/never-do.mjs`, with tests): **active since 2026-12-27** (the owner
+  added `.claude/settings.json`; `docs/process/never-do-guard.md`). It guards chats that start in a copy of this
+  repository holding that file; the rules above hold either way.
 - Ask before anything affecting the owner's accounts, money or anything public. Report every external change.
 - No personal data in files ("the owner"); a privacy check fails the build.
 - Only free, open-source dependencies whose licences allow commercial use; no paid services; unlicensed code is
