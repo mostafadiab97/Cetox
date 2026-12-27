@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-27, 09:10 — step 9 of 0.13.0 passed
+
+- [ ] **93. The sign-in check works on the owner's PC** after a real sign-out: Cetox opened on the main display with the
+  line on top. So the 0.13.0 checklist is complete (7 skipped: no such files). It took **85 seconds** after signing in. Most
+  of that is probably Windows, which starts such programs late, but nobody has measured it. Write into the diagnostic log
+  when `--watch` started and when the window was shown, so that Cetox's own share is known; fix it if it is more than a
+  few seconds. The checklist step says "wait up to two minutes".
+
 ## 2026-12-27, 09:00 — the guard is on
 
 - [ ] **92. The owner switched the guard on** (`0966266` on `main`; file check passes, no build started). The Project Lead
