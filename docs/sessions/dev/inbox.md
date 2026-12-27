@@ -2,6 +2,30 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-27, 08:50 — owner's 0.13.0 test: 8 of 10 passed, 2 open; into 0.14.0
+
+Passed: 1-6, 8, 10 (the log survived the reinstall). 7: no "Big old files" on his PC. 9: not really tested, see 88.
+
+- [ ] **87. "How Cetox works" moves to About (D-071)** and stays there for good: no "Got it", gone from Overview. Each
+  step on its own line. Step 3 "Choose how" was unclear ("choose how what?"). Suggested texts:
+  1. "Look: Cetox measures what could be cleaned. This changes nothing."
+  2. "Review: you see every file before anything happens to it."
+  3. "Remove: you decide what happens to those files: keep them in the holding area for some days, send them to the
+     Recycle Bin, or delete them for good. Until you press that button, nothing changes."
+  The help text of Clean up says "then choose how" too: same fix. Overview without the card must still show a first-time
+  user where to start.
+- [ ] **88. Checklist wording for the sign-in check.** The owner pressed Windows + L, which only locks the PC; no
+  program starts then. Say "Start, your picture, Sign out", what "lock" does not do, and that a reinstall switches the
+  check off (step 10 does that), so its order matters. He repeats the step; wait for his result before looking for a bug.
+- [ ] **89. Which screen Cetox opens on.** The owner's opens on his second display. Likely cause: `CenterScreen` in WPF
+  takes the screen where the mouse pointer is. Wait for Q65 before changing it; whatever the answer, the window must
+  always be fully on a screen that exists, and the sign-in check opens on the main screen.
+- [ ] **90. Checklist: no step that depends on luck.** Step 7 needed big old files. Where a step needs certain files, let
+  the owner make them (for example copy a folder, so that Duplicate files has something).
+- [ ] **91. The guard's steps** (`never-do-guard.md`): the owner's commit on `main` without the skip mark would start a
+  full build and a release approval request for a version that is already out. The Project Lead gives him the commit
+  message to paste; put it into the document as well.
+
 ## 2026-12-27, 08:00 — 0.13.0 is out: go on with 85
 
 - [ ] **86. 0.13.0 is released and locked** (the owner approved; tag on `99e08e9`, checked, all files there), and the new
