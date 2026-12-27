@@ -4,7 +4,7 @@
 would force-push, delete a branch, tag, release or the repository, rewrite published history, or change who can see the
 repository. Think of a circuit breaker: normal work passes, these few things trip it.
 
-**It is not active until the owner adds the settings file below.** It works for chats that open a copy of the
+**Switched on by the owner on 2026-12-27.** It works for chats that open a copy of the
 repository containing that file. It reads words, so a script file that does the same thing is not seen; GitHub's own
 branch rules are the stronger lock.
 
@@ -29,7 +29,8 @@ branch rules are the stronger lock.
 }
 ```
 
-4. **Commit changes**. The file check already knows this exact text; anything else in that file makes it fail.
+4. **Commit changes** with a message that carries the skip mark, or a full build and a release approval request
+   start: `Switch on the never-do guard [skip ci]`. The file check already knows this exact text; anything else in that file makes it fail.
 5. Test: ask a new chat to run `git push --force --dry-run`. It must answer that the guard refused it.
 
 To switch it off, the owner deletes that file again.
