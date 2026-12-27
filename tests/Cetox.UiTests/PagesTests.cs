@@ -914,10 +914,10 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
                 if (File.Exists(bars)) File.Delete(bars);
                 var error = Path.Join(made, $"website-{page}.error.txt");
                 if (File.Exists(error)) File.Delete(error);
-                window.Focus();
-                FlaUI.Core.Input.Keyboard.Press(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
                 var key = Path.Join(made, "website-key.txt");
-                if (File.Exists(key)) File.Delete(key);
+                if (File.Exists(key)) File.Delete(key); // before the key press: the app writes it at once (a race seen on CI, 2026-12-27)
+                window.Focus();
+                FlaUI.Core.Input.Keyboard.Type(FlaUI.Core.WindowsAPI.VirtualKeyShort.F12);
                 try
                 {
                     WaitUntil(() => File.Exists(error) || (File.Exists(file) && new FileInfo(file).Length > 10_000), 15);
