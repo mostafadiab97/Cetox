@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-27, 09:15 — Q65 answered
+
+- [ ] **94. Q65 A (D-072), completes item 89:** Cetox opens where it was last closed: screen, position, size and
+  full-screen state. The first time, or when that screen is gone, on the main display. The sign-in check always opens on
+  the main display and does not change the remembered place. The window is always fully reachable: test a screen that was
+  removed, a changed resolution, different scaling per screen, a minimised window at closing, and a damaged settings
+  value. Into 0.14.0.
+
 ## 2026-12-27, 09:10 — step 9 of 0.13.0 passed
 
 - [ ] **93. The sign-in check works on the owner's PC** after a real sign-out: Cetox opened on the main display with the

@@ -5,13 +5,13 @@ Updated: 2026-12-27, 08:00
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | - |
-| Dev team | `dev` | AI-file check and guard on `main`; 0.14.0 going on, with the owner's 0.13.0 notes (inbox 87-91) | Q65 |
+| Dev team | `dev` | AI-file check and guard on `main`; 0.14.0 going on, with the owner's 0.13.0 notes (inbox 87-91) | - |
 | Brand & Marketing | `brand` | website for 0.13.0 live; nothing open | - |
 | Film studio | `film` | later | - |
 
 ## Open with the owner
 
-- Q65: which screen Cetox opens on.
+- No open questions.
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 
 ## Current versions
