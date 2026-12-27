@@ -62,7 +62,13 @@ public static class Findings
         var enabled = startup?.Count(s => s.Enabled) ?? 0;
         if (enabled >= StartupNoticeFrom)
             list.Add(new Finding(FindingLevel.Info, t.FindingStartupTitle(enabled), t.FindingStartupDetail, FindingTarget.Startup, t.ReviewAction, null));
-        return list.OrderByDescending(f => f.Level).Take(MostShown).ToList();
+        // Within a level, a full drive first: it is what makes the PC heavy now. And the card that leads to freeing space
+        // is never the one that is cut: without another way there, it takes the last place (second review F-25).
+        var ordered = list.OrderByDescending(f => f.Level).ThenByDescending(f => f.SecondAction is not null).ToList();
+        var shown = ordered.Take(MostShown).ToList();
+        if (ordered.Skip(MostShown).FirstOrDefault(f => f.Target == FindingTarget.Cleanup && f.Argument is null) is { } clean
+            && !shown.Any(f => f.Target == FindingTarget.Cleanup) && shown[^1].Level != FindingLevel.Problem) shown[^1] = clean;
+        return shown;
     }
 }
 

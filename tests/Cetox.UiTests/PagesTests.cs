@@ -16,7 +16,7 @@ namespace Cetox.UiTests;
 /// Skipped by name when CETOX_EXE is not set (see Screen.cs).
 /// </summary>
 [Collection("Cetox app")] // one Cetox at a time: the tests share the action lock and Windows' temporary folder
-public sealed class PagesTests(ITestOutputHelper output) : IDisposable
+public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly string[] Tabs = ["TabOverview", "TabSpace", "TabCleanup", "TabStartup", "TabRunning", "TabWindows", "TabStatus", "TabReport", "TabAbout"];
     private Application? _app;

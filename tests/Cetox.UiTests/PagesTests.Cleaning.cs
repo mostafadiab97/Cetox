@@ -1,0 +1,140 @@
+using System.Diagnostics;
+using FlaUI.Core;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
+using Xunit;
+
+namespace Cetox.UiTests;
+
+/// <summary>0.14: cleaning by keyboard, and a Cetox that is ended hard in the middle of a batch.</summary>
+public sealed partial class PagesTests
+{
+    /// <summary>A sandbox with old temporary files, all dated back three days.</summary>
+    private static (string Sandbox, List<string> Files) OldTempFiles(int count, int bytes)
+    {
+        var sandbox = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        var temp = Path.Join(sandbox, "AppData", "Local", "Temp");
+        var old = DateTime.UtcNow.AddDays(-3);
+        var files = new List<string>();
+        for (var i = 0; i < count; i++)
+        {
+            var f = Path.Join(temp, $"t{i % 6}", $"old{i}.tmp");
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            File.WriteAllBytes(f, new byte[bytes + i]);
+            File.SetCreationTimeUtc(f, old);
+            File.SetLastWriteTimeUtc(f, old);
+            files.Add(f);
+        }
+        foreach (var folder in files.Select(f => Path.GetDirectoryName(f)!).Distinct())
+        {
+            Directory.SetCreationTimeUtc(folder, old);
+            Directory.SetLastWriteTimeUtc(folder, old);
+        }
+        File.WriteAllText(Path.Join(sandbox, ".cetox-sandbox"), "UI test");
+        return (sandbox, files);
+    }
+
+    private Window OpenCleanup(string sandbox)
+    {
+        var start = new ProcessStartInfo(Screen.Exe!);
+        foreach (var a in new[] { "--theme", "light", "--sandbox", sandbox }) start.ArgumentList.Add(a);
+        start.Environment["CETOX_UI_TEST"] = "1";
+        _app = Application.Launch(start);
+        var window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(120));
+        Assert.NotNull(window);
+        window.SetForeground();
+        Find(window, "TabCleanup").AsTabItem().Select();
+        return window;
+    }
+
+    /// <summary>Second review U-08, F-13, U-09, F-04: the focus follows the page (review, back, result), Esc is Back,
+    /// "Tick all Safe places" ticks only those, tick boxes say size and risk, and after the Recycle Bin its button is there.</summary>
+    [ScreenFact]
+    public void Cleaning_works_from_the_keyboard()
+    {
+        Assert.False(string.IsNullOrEmpty(Screen.Exe), "CETOX_EXE is not set");
+        var (sandbox, files) = OldTempFiles(30, 2000);
+        try
+        {
+            var window = OpenCleanup(sandbox);
+            Look(window);
+            var all = Find(window, "TickAllSafe").AsButton();
+            all.Focus();
+            Keyboard.Press(VirtualKeyShort.SPACE);
+            var box = Find(window, "Tick-user-temp").AsCheckBox();
+            WaitUntil(() => box.IsChecked == true, 10);
+            Assert.Matches(@"^Clean .+, .+ KB, Safe", box.Name);
+
+            Find(window, "CleanupReview").Focus();
+            Keyboard.Press(VirtualKeyShort.RETURN);
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            string Focused() => _automation.FocusedElement() is { } f ? f.Properties.AutomationId.ValueOrDefault ?? "" : "";
+            bool InList() { var list = Find(window, "ReviewList").BoundingRectangle; return Focused() == "ReviewList" || _automation.FocusedElement() is { } f && list.Contains(f.BoundingRectangle); }
+            WaitUntil(InList, 10);
+            Keyboard.Press(VirtualKeyShort.ESCAPE);
+            WaitUntil(() => Focused() == "CleanupReview", 10);
+            Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "Esc is Back: the ticks stay");
+
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
+            Find(window, "CleanupAct").Focus();
+            Keyboard.Press(VirtualKeyShort.SPACE);
+            WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin:", StringComparison.Ordinal), 300);
+            Assert.Contains("comes free when the Recycle Bin is emptied", TextOf(Find(window, "ResultText")), StringComparison.Ordinal);
+            WaitUntil(() => Focused() == "ShowWhich", 10);
+            Assert.True(Find(window, "OpenRecycleBin").IsEnabled);
+            Assert.All(files, f => Assert.False(File.Exists(f), f));
+            var problems = Scan(_app!.ProcessId, "result after the Recycle Bin").ToList();
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>Close-out plan, "power loss": Cetox is ended hard while it moves files to the holding area. Every file is
+    /// then either in its place or held, the next start says what happened, and Restore brings all of them back.</summary>
+    [ScreenFact]
+    public void A_hard_stop_in_the_middle_of_a_batch_loses_nothing()
+    {
+        Assert.False(string.IsNullOrEmpty(Screen.Exe), "CETOX_EXE is not set");
+        var (sandbox, files) = OldTempFiles(4000, 3000);
+        try
+        {
+            var window = OpenCleanup(sandbox);
+            Look(window);
+            Tick(window, "Tick-user-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true);
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var until = DateTime.UtcNow.AddSeconds(60);
+            while (files.Take(200).Any(File.Exists) && DateTime.UtcNow < until) Thread.Sleep(5); // well under way
+            _app!.Kill();
+            _app.Dispose();
+            _app = null;
+            Thread.Sleep(1000);
+            var stayed = files.Count(File.Exists);
+            output.WriteLine($"ended hard: {files.Count - stayed:N0} of {files.Count:N0} files were moved");
+            Assert.InRange(stayed, 1, files.Count - 200); // really in the middle
+
+            window = OpenCleanup(sandbox);
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is not null, 60);
+            WaitUntil(() => TextOf(Find(window, "ReconciledNote")).Contains("left alone", StringComparison.Ordinal), 30);
+            output.WriteLine(TextOf(Find(window, "ReconciledNote")));
+            Find(window, "HeldRestore").AsButton().Invoke();
+            WaitUntil(() => TextOf(Find(window, "HoldingResult")).Contains("Restored:", StringComparison.Ordinal), 300);
+            Assert.All(files, f => Assert.True(File.Exists(f), f));
+            for (var i = 0; i < files.Count; i += 97) Assert.Equal(3000 + i, new FileInfo(files[i]).Length);
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+}

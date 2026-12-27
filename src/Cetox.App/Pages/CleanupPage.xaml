@@ -115,6 +115,7 @@
         <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
           <Button x:Name="LookButton" Style="{StaticResource PrimaryButton}" Click="OnLook" AutomationProperties.AutomationId="CleanupLook" />
           <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="CleanupStop" />
+          <Button x:Name="TickAllSafe" Style="{StaticResource SecondaryButton}" Click="OnTickAllSafe" Visibility="Collapsed" AutomationProperties.AutomationId="TickAllSafe" />
         </WrapPanel>
         <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"
                  AutomationProperties.AutomationId="CleanupStatus" />
@@ -235,7 +236,7 @@
     </Border>
 
     <!-- The review, the progress and the result share this area; the page behind is hidden meanwhile. -->
-    <Grid x:Name="ReviewView" Grid.RowSpan="2" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
+    <Grid x:Name="ReviewView" KeyDown="OnReviewKey" Grid.RowSpan="2" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -344,6 +345,8 @@
           <Button x:Name="WorkStop" Style="{StaticResource SecondaryButton}" Click="OnWorkStop" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupWorkStop" />
           <Button x:Name="ShowWhichButton" Style="{StaticResource SecondaryButton}" Click="OnShowWhich" Visibility="Collapsed" AutomationProperties.AutomationId="ShowWhich" />
           <Button x:Name="UndoButton" Style="{StaticResource SecondaryButton}" Click="OnUndo" Visibility="Collapsed" Margin="8,0,0,0" AutomationProperties.AutomationId="RestoreBatch" />
+          <!-- After a Recycle Bin run (second review F-04): the space comes free only when the bin is emptied. -->
+          <Button x:Name="OpenBinButton" Style="{StaticResource SecondaryButton}" Click="OnOpenBin" Visibility="Collapsed" Margin="8,0,0,0" AutomationProperties.AutomationId="OpenRecycleBin" />
           <Button x:Name="BackButton" Style="{StaticResource SecondaryButton}" Click="OnBack" Margin="8,0,0,0" AutomationProperties.AutomationId="CleanupBack" />
         </WrapPanel>
       </StackPanel>

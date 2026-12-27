@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Cetox.Core;
 using Cetox.Core.Actions;
@@ -239,6 +240,10 @@ public partial class CleanupPage : UserControl
         BackButton.Content = t.Back;
         WorkStop.Content = t.Stop;
         HoldStop.Content = t.Stop;
+        TickAllSafe.Content = t.TickAllSafe;
+        OpenBinButton.Content = t.WindowsWayButton(WindowsWay.RecycleBin);
+        // A key held down never presses the button that just got the focus (Review, then Back, then Review …).
+        PreviewKeyDown += (_, e) => { if (e.IsRepeat && e.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is Button) e.Handled = true; };
         ShowWhichButton.Content = t.ShowWhich;
         UndoButton.Content = t.RestoreBatch;
         AutomationProperties.SetName(ResultText, t.ResultHeading);
@@ -306,6 +311,7 @@ public partial class CleanupPage : UserControl
             if (_cancel == mine)
             {
                 LookButton.IsEnabled = true;
+                if (StopButton.IsKeyboardFocused) LookButton.Focus(); // a button that is turned off loses the focus
                 StopButton.IsEnabled = false;
                 _cancel = null;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
@@ -367,7 +373,7 @@ public partial class CleanupPage : UserControl
         var why = !canTick && !i.IsEmpty && !i.NotReadable && CleanupWays.WhyNot(i.Location) is { } key ? t.NoTickWhy(key) : "";
         var way = why.Length > 0 ? CleanupWays.Way(i.Location) : WindowsWay.None;
         var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
-            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
+            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, $"{t.TickPlace(words.Name)}, {size}, {t.RiskWord(i.Location.Risk)}")
         {
             Ticked = canTick && ticked.Contains(i.Location.Id),
             ActionLabel = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageSettings : t.WindowsWayButton(way),
@@ -381,6 +387,15 @@ public partial class CleanupPage : UserControl
 
     private void OnTick(object sender, RoutedEventArgs e) => UpdateTicked();
 
+    private static bool IsSafeTick(Row r) => r.CanTick && r.Item.Location.Risk == CleanupRisk.Safe && !AdminCatalog.Has(r.Item.Location.Id);
+
+    /// <summary>Second review F-13: every Safe place at once; nothing else is ticked or unticked, and nothing is removed.</summary>
+    private void OnTickAllSafe(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _rows.Where(IsSafeTick)) r.Ticked = true;
+        UpdateTicked();
+    }
+
     private void UpdateTicked()
     {
         var t = Texts.Current;
@@ -388,6 +403,8 @@ public partial class CleanupPage : UserControl
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
         SelectedList.ItemsSource = ticked;
+        TickAllSafe.Visibility = _rows.Any(IsSafeTick) ? Visibility.Visible : Visibility.Collapsed;
+        TickAllSafe.IsEnabled = _rows.Any(r => IsSafeTick(r) && !r.Ticked) || TickAllSafe.IsKeyboardFocused;
         SelectedToggle.IsEnabled = ticked.Count > 0;
         if (ticked.Count == 0) SelectedList.Visibility = Visibility.Collapsed;
         SelectedToggle.Content = SelectedList.Visibility == Visibility.Visible ? t.HideSelected : t.ShowSelected;
@@ -1028,8 +1045,35 @@ public partial class CleanupPage : UserControl
         ActButton.IsEnabled = ChosenWay is RemoveWay.RecycleBin or RemoveWay.Permanent || (ChosenWay == RemoveWay.HoldingArea && HoldDrive is not null);
     }
 
+    /// <summary>Second review U-08: when the page swaps, the focus goes to what comes next, so the keyboard and a screen
+    /// reader go on there. Only when this page had the focus: it is never taken from elsewhere.</summary>
+    private void FocusNext(UIElement next)
+    {
+        if (!IsKeyboardFocusWithin && Keyboard.FocusedElement is not (null or Window)) return;
+        _ = Dispatcher.InvokeAsync(() => { if (next.IsVisible && next.IsEnabled) Keyboard.Focus(next); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Esc is Back, wherever Back is on screen (never while files are worked on).</summary>
+    private void OnReviewKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !BackButton.IsVisible || !BackButton.IsEnabled) return;
+        e.Handled = true;
+        OnBack(sender, e);
+    }
+
+    private void OnOpenBin(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
+            ReviewSummary.Text = Texts.Current.OpenWayFailed(ex.Message);
+        }
+    }
+
     private void ShowReview(string state)
     {
+        FocusNext(state switch { "review" => ReviewList, "work" => WorkStop, "result" => ShowWhichButton, _ => BackButton });
         if (MainView.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
         MainView.Visibility = Visibility.Collapsed;
         SelectionBar.Visibility = Visibility.Collapsed;
@@ -1052,6 +1096,8 @@ public partial class CleanupPage : UserControl
         ReviewList.Visibility = result && ReviewList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
         UndoButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.HoldingArea } r && r.Count(Outcome.Done) > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        OpenBinButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.RecycleBin } b && b.Count(Outcome.Done) > 0
             ? Visibility.Visible : Visibility.Collapsed;
         if (review) UpdateAct();
     }
@@ -1084,6 +1130,7 @@ public partial class CleanupPage : UserControl
         // Back to the same place in the list, with the same ticks (inbox 41); after the layout of the shown list.
         var offset = _mainOffset;
         _ = Dispatcher.InvokeAsync(() => MainView.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+        FocusNext(after ? StopButton : ReviewButton.IsEnabled ? ReviewButton : LookButton);
         if (after) await LookAsync(); // the sizes changed: look again
     }
 

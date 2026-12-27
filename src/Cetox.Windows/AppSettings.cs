@@ -50,13 +50,20 @@ public sealed class SettingsStore(string folder)
     /// choices in the unread file are not overwritten with empty ones (review 0.1, finding 8).</summary>
     public bool ReadFailed { get; private set; }
 
+    private ((DateTime, long) Stamp, string Text)? _read;
+
     public AppSettings Load()
     {
         ReadFailed = false;
         try
         {
-            if (!File.Exists(FilePath)) return new AppSettings();
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new AppSettings();
+            var file = new FileInfo(FilePath);
+            if (!file.Exists) return new AppSettings();
+            // The text is read again only when the file changed (second review, UI-thread reads): the pages ask for one
+            // setting at a time. Each caller still gets its own copy, so nobody changes another's.
+            var stamp = (file.LastWriteTimeUtc, file.Length);
+            if (_read is not { } read || read.Stamp != stamp) _read = read = (stamp, File.ReadAllText(FilePath));
+            return JsonSerializer.Deserialize<AppSettings>(read.Text, Json) ?? new AppSettings();
         }
         catch (JsonException)
         {
@@ -89,6 +96,7 @@ public sealed class SettingsStore(string folder)
                 try
                 {
                     File.Move(temp, FilePath, overwrite: true);
+                    _read = null;
                     return true;
                 }
                 catch (IOException) when (attempt < 5)

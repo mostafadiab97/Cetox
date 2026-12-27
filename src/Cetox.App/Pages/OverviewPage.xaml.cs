@@ -68,34 +68,54 @@ public partial class OverviewPage : UserControl
         // 12: no new reading of Windows on the UI thread); a new colour mode rebuilds the rows with its colours.
         App.State.WarnLevelChanged += ShowDrives;
         App.ThemeChanged += ShowDrives;
-        ShowQuickFacts();
+        _ = ShowQuickFactsAsync();
     }
 
-    /// <summary>Everything that is instant: Windows, drives, memory, startup list, the findings.</summary>
-    private void ShowQuickFacts()
+    private bool _factsRead;
+
+    /// <summary>What takes a moment only: Windows, drives, memory, startup list, the findings. Read off the window's
+    /// thread (review 0.4, 12): a slow or sleeping drive never freezes the window.</summary>
+    private async Task ShowQuickFactsAsync()
     {
         var t = Texts.Current;
-        LookedAt.Text = t.LookedAt(DateTimeOffset.Now);
+        try
+        {
+            var known = App.State.Startup;
+            var (w, memory, startup, drives) = await Task.Run(() => (WindowsProbe.ReadWindows(), WindowsProbe.ReadMemory(), known ?? StartupProbe.Read(), WindowsProbe.ReadDrives()));
+            App.State.Startup ??= startup;
+            _drives = drives;
+            _factsRead = true;
+            ShowFacts(t, w, memory);
+        }
+        catch (Exception ex)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("overview", "shown to the user", ex);
+            LookedAt.Text = t.OverviewFactFailed(ex.Message); // never fail silently
+        }
+    }
 
-        var w = WindowsProbe.ReadWindows();
+    private void ShowFacts(TextSet t, WindowsFacts w, (long Total, long Available)? read)
+    {
+        LookedAt.Text = t.LookedAt(DateTimeOffset.Now);
         WindowsName.Text = $"{WindowsNaming.FriendlyName(w.ProductName, w.Build) ?? t.Unknown} · {w.DisplayVersion ?? t.Unknown}";
         WindowsBuild.Text = $"{t.BuildLabel} {WindowsNaming.FullBuild(w.Build, w.UpdateRevision) ?? t.Unknown}";
 
-        if (WindowsProbe.ReadMemory() is { } memory && memory.Total > 0)
+        if (read is { } memory && memory.Total > 0)
         {
             var used = memory.Total - memory.Available;
             MemoryFigure.Text = SizeFormat.Bytes(used);
             MemoryOf.Text = t.OfTotal(SizeFormat.Bytes(memory.Total));
             MemoryBar.Value = 100.0 * used / memory.Total;
             AutomationProperties.SetName(MemoryBar, $"{t.TileMemory}: {MemoryFigure.Text} {MemoryOf.Text}");
+            AutomationProperties.SetName(MemoryTile, $"{t.TileMemory}: {MemoryFigure.Text} {MemoryOf.Text}"); // the value is part of the name (U-09)
         }
+        AutomationProperties.SetName(WindowsTile, $"{t.TileWindows}: {WindowsName.Text}, {WindowsBuild.Text}");
 
-        App.State.Startup ??= StartupProbe.Read();
-        var on = App.State.Startup.Count(s => s.Enabled);
+        var startup = App.State.Startup ?? [];
+        var on = startup.Count(s => s.Enabled);
         StartupFigure.Text = on.ToString(Texts.EnglishFormat);
-        StartupOff.Text = t.StartupOnOff(App.State.Startup.Count - on);
-
-        _drives = WindowsProbe.ReadDrives();
+        StartupOff.Text = t.StartupOnOff(startup.Count - on);
+        AutomationProperties.SetName(StartupTile, $"{t.TileStartup}: {StartupFigure.Text} {StartupOff.Text}");
         ShowDrives();
     }
 
@@ -134,7 +154,7 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         var findings = Findings.Build(t, _drives, App.State.Startup, App.State.Status, App.State.Cleanup, App.State.WarnPercent, App.State.History,
             expiredHeld: _expiredHeld, heldDays: App.State.HoldingDays);
-        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null, _statusFailed,
+        var state = Cetox.Core.Overview.NothingCard.Of(findings.Count, App.State.Status is not null && _factsRead, _statusFailed,
             App.State.Status?.Any(c => c.State == Cetox.Core.Status.CheckState.Unknown) == true);
         FindingsLabel.Text = state == NothingState.Reading ? t.WorthALookPlain : t.WorthALook(findings.Count);
         FindingList.ItemsSource = findings.Select((f, i) => Row(f, i == 0)).ToList();
@@ -189,6 +209,7 @@ public partial class OverviewPage : UserControl
             HeaviestName.Text = top?.Description ?? top?.Name ?? t.Unknown;
             HeaviestDetail.Text = top is null ? "" : t.HeaviestDetail(SizeFormat.Bytes(top.PrivateBytes),
                 top.CpuUnknown ? t.Unknown : $"{top.CpuPercent:0.#}%");
+            AutomationProperties.SetName(HeaviestTile, $"{t.TileHeaviest}: {HeaviestName.Text}, {HeaviestDetail.Text}");
         }
         catch (Exception ex)
         {
@@ -231,7 +252,7 @@ public partial class OverviewPage : UserControl
     {
         App.State.Startup = null;
         _lookAgain = true;
-        ShowQuickFacts();
+        await ShowQuickFactsAsync();
         await RefreshAsync();
     }
 

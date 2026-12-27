@@ -38,6 +38,17 @@ public sealed class FindingsTests
         Assert.Empty(Findings.Build(T, drives, startup));
     }
 
+    /// <summary>Second review F-25: with more than three cards, a full drive stays, and so does the way to free space.</summary>
+    [Fact]
+    public void The_card_that_frees_space_is_never_the_one_cut()
+    {
+        var expired = new[] { new Cetox.Core.Actions.HeldBatch("b", "D:", DateTimeOffset.Now.AddDays(-40), Gb, 5) };
+        Cetox.Core.Status.StatusCheck Check(Cetox.Core.Status.CheckState s) => new(default, "Defender", s, "off");
+        var full = Enumerable.Range(0, 2).Select(i => new DriveFacts($"{(char)('C' + i)}:", 100 * Gb, 1 * Gb)).ToList();
+        var shown = Findings.Build(T, full, null, [Check(Cetox.Core.Status.CheckState.Attention)], expiredHeld: expired);
+        Assert.Equal(2, shown.Count(f => f.SecondAction is not null));
+    }
+
     [Fact]
     public void Never_more_than_three_cards()
     {

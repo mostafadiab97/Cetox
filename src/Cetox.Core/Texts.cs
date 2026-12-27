@@ -381,6 +381,7 @@ public sealed record TextSet
     public required Func<Cleanup.WindowsWay, string> WindowsWayButton { get; init; }
     public required Func<Cleanup.WindowsWay, string, string> WindowsWayName { get; init; }
     public required Func<string, string> TickPlace { get; init; }
+    public required string TickAllSafe { get; init; }
     public required string ReviewButton { get; init; }
     public required Func<int, string, string> TickedSummary { get; init; }
     public required string NothingTicked { get; init; }
@@ -1124,6 +1125,7 @@ public static class Texts
         CleanupActNote = "Places with a tick box can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how. A place without a tick box says why, and where Windows can do it.",
         TickPlace = name => E($"Clean {name}"),
         ReviewButton = "Review…",
+        TickAllSafe = "Tick all Safe places",
         TickedSummary = (places, size) => E($"{places} selected · {size}"),
         NothingTicked = "Nothing selected yet: tick the places to clean.",
         ExamplePcLabel = "Example PC",
@@ -1204,7 +1206,7 @@ public static class Texts
         AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => E($"Move {size} to the Recycle Bin (Windows will ask)"),
-        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password.",
+        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and Windows asks once more before anything goes.",
         AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
@@ -1245,7 +1247,7 @@ public static class Texts
         Working = (done, total) => E($"Working: {done:N0} of {Files(total)}…"),
         ResultHeading = "Done",
         ResultHeld = (n, size, drive) => E($"Moved {Files(n)} ({size}) to the holding area on drive {drive}."),
-        ResultRecycled = (n, size) => E($"In the Recycle Bin: {Files(n)}, {size}. To undo, open the Recycle Bin and choose Restore."),
+        ResultRecycled = (n, size) => E($"In the Recycle Bin: {Files(n)}, {size}. To undo, open the Recycle Bin and choose Restore. The space comes free when the Recycle Bin is emptied."),
         ResultDeleted = (n, size) => E($"Deleted: {Files(n)}, {size}."),
         ResultLeft = (o, n) => o switch
         {
