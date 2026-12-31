@@ -573,7 +573,11 @@ public partial class CleanupPage : UserControl
                         var why = choice.WhyNot(folder);
                         var head = new ReviewRow($"   {SizeFormat.Bytes(g.Size),10}   {folder}\\  ({t.FolderFiles(g.Files.Count)})", stands, group: g.Id,
                             keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice)
-                            { Inside = g.Files.Count, FoldOf = folder };
+                        {
+                            // Name first, like files: closed, the name is what tells one copy from another.
+                            Inside = g.Files.Count, FoldOf = folder, Shown = "   " + ReviewLine.Shown(SizeFormat.Bytes(g.Size), folder),
+                            Where = $"{t.FolderFiles(g.Files.Count)} · {ReviewLine.Where(folder, first.Root)}",
+                        };
                         rows.Add(head);
                         // Every file of the copy is in the list under it (inbox 64, D-06), one click away (D-076).
                         rows.AddRange(g.FilesOf[folder].Select(f => new ReviewRow("         " + Line(f) + "   " + t.InCopiedFolder)
@@ -601,7 +605,10 @@ public partial class CleanupPage : UserControl
                 foreach (var folder in offered.GroupBy(f => f.Root, StringComparer.OrdinalIgnoreCase))
                 {
                     var head = new ReviewRow(string.Create(Texts.EnglishFormat, $"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\  ({t.FolderFiles(folder.Count())})"), folder: folder.Key, folderHeader: true)
-                        { Inside = folder.Count(), FoldOf = folder.Key };
+                        {
+                            Inside = folder.Count(), FoldOf = folder.Key, Shown = "   " + ReviewLine.Shown(SizeFormat.Bytes(folder.Sum(f => f.Size)), folder.Key),
+                            Where = $"{t.FolderFiles(folder.Count())} · {ReviewLine.Where(folder.Key, null)}",
+                        };
                     rows.Add(head);
                     rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)
                         { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key), Parent = head }));
