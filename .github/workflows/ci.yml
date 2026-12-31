@@ -28,6 +28,7 @@ env:
   # Every library, also the ones a library brings along, in exactly the version and content of packages.lock.json
   # (review X-04). MSBuild reads these as properties. How to change a version: docs/PITFALLS.md.
   RestorePackagesWithLockFile: 'true'
+  RestoreLockedMode: 'true'
 
 jobs:
   build:
@@ -60,9 +61,13 @@ jobs:
       - name: Build
         run: dotnet build Cetox.sln $BUILD_PROPS
 
-      - name: Lock files into the log
-        if: always()
-        run: for f in $(git ls-files -mo '*packages.lock.json'); do echo "LOCK $f $(base64 -w0 "$f")"; done
+      - name: After a wanted version change, the new lock files into the log
+        if: failure()
+        env:
+          RestoreLockedMode: 'false'
+        run: |
+          dotnet restore Cetox.sln --force-evaluate
+          for f in $(git ls-files -mo '*packages.lock.json'); do echo "LOCK $f $(base64 -w0 "$f")"; done
 
       - name: Unit and Windows tests
         run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"

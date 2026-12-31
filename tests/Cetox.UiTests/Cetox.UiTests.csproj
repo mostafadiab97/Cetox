@@ -11,7 +11,7 @@
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <PackageReference Include="FlaUI.UIA3" Version="4.0.0" />
-    <PackageReference Include="Axe.Windows" Version="2.*" />
+    <PackageReference Include="Axe.Windows" Version="2.4.2" />
   </ItemGroup>
   <ItemGroup>
     <!-- The administrator helper's message format, to talk to the real program file in AdminHelperTests. -->
