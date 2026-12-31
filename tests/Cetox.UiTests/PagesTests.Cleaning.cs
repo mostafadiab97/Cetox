@@ -121,8 +121,11 @@ public sealed partial class PagesTests
             var until = DateTime.UtcNow.AddSeconds(60);
             while (files.Count(File.Exists) > files.Count - 400 && DateTime.UtcNow < until) { } // well under way
             var asked = Stopwatch.StartNew();
-            Assert.All(windows, w => Assert.True(SessionEnd.Agrees(w), "Cetox holds the shutdown up"));
-            Assert.True(cetox.WaitForExit(5000), "Cetox did not end by itself");
+            var answers = windows.Select(SessionEnd.Ask).ToList();
+            foreach (var a in answers) output.WriteLine($"{a.Answer} after {asked.ElapsedMilliseconds} ms: {a.Window}");
+            Assert.True(cetox.WaitForExit(5000), "Cetox did not end by itself"); // a window that gave no answer must be gone by now
+            Assert.DoesNotContain(answers, a => a.Answer == "no");
+            Assert.Contains(answers, a => a.Answer == "yes");
             output.WriteLine($"ended after {asked.ElapsedMilliseconds} ms");
             Assert.True(asked.Elapsed < TimeSpan.FromSeconds(5), "Windows calls a program stuck after five seconds");
             _app.Dispose();
@@ -164,9 +167,18 @@ public sealed partial class PagesTests
             return found;
         }
 
-        /// <summary>True when the window agrees, or is gone because Cetox has ended already.</summary>
-        public static bool Agrees(IntPtr window) =>
-            SendMessageTimeout(window, 0x0011, IntPtr.Zero, IntPtr.Zero, 0, 10_000, out var answer) != IntPtr.Zero ? answer != IntPtr.Zero : !IsWindow(window);
+        /// <summary>"yes", "no", or that no answer came (a window that is closed while it is asked gives none), and the window's class.</summary>
+        public static (string Answer, string Window) Ask(IntPtr window)
+        {
+            var name = new char[200];
+            var title = new string(name, 0, GetClassName(window, name, name.Length));
+            var came = SendMessageTimeout(window, 0x0011, IntPtr.Zero, IntPtr.Zero, 0, 10_000, out var answer) != IntPtr.Zero;
+            var error = System.Runtime.InteropServices.Marshal.GetLastPInvokeError();
+            return (!came ? $"no answer (error {error})" : answer != IntPtr.Zero ? "yes" : "no", title.Length > 0 ? title : "a window that is gone");
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr window, [System.Runtime.InteropServices.Out] char[] name, int length);
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
@@ -175,12 +187,8 @@ public sealed partial class PagesTests
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
 
-        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, IntPtr l, uint flags, uint milliseconds, out IntPtr answer);
-
-        [System.Runtime.InteropServices.DllImport("user32.dll")]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        private static extern bool IsWindow(IntPtr window);
     }
 
     /// <summary>Close-out plan, "power loss": Cetox is ended hard while it moves files to the holding area. Every file is
