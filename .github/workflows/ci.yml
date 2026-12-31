@@ -159,7 +159,6 @@ jobs:
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
-          unzip -l "releases/Cetox-$ver-full.nupkg" | grep "THIRD-PARTY-NOTICES.txt" > /dev/null || { echo "::error::the package lacks THIRD-PARTY-NOTICES.txt"; exit 1; }
 
       # Review R-07: what a user does with it. Install the newest published version, update it with the package just
       # built, go back to the published one, uninstall. Checked each time: the version that is there, and that it starts.
@@ -185,6 +184,7 @@ jobs:
           }
           timeout 120 published/Cetox-win-Setup.exe --silent; sleep 5; check "$old" "installed"
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "try/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
+          [ -s "$home/current/THIRD-PARTY-NOTICES.txt" ] || { echo "::error::the libraries' licences are not in the installed program"; exit 1; } # review X-11
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
           stop
           timeout 120 "$home/Update.exe" --silent uninstall; sleep 5
