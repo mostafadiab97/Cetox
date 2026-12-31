@@ -3,7 +3,6 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { judge, neverDo } from '../../.claude/hooks/never-do.mjs'
-import { neverDo as next } from '../never-do-candidate.mjs'
 
 const refused = [
   'git push --force', 'git push -f origin main', 'git push -uf origin x', 'git push --force-with-lease', 'git push --forc origin x',
@@ -29,7 +28,7 @@ const allowed = [
 for (const c of refused) test('refused: ' + c.replaceAll('\n', '⏎'), () => assert.ok(neverDo(c)))
 for (const c of allowed) test('allowed: ' + c.replaceAll('\n', '⏎'), () => assert.equal(neverDo(c), null))
 
-// The improved guard (tools/never-do-candidate.mjs) must hold all of the above, and these the active one gets wrong.
+// What the first guard got wrong (helper review of 0.14.0, Q66).
 const alsoRefused = [
   "# don't lose work\ngit push --force origin main", 'gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/x', 'gh api -X DELETE repos/{owner}/{repo}/releases/12',
   'gh api -X PATCH repos/{owner}/{repo} -F private=true', 'gh api repos/{owner}/{repo} -F private=true', 'gh pr merge 5 -sd', 'gh pr close 5 -d', 'gh pr close 5 --delete-branch',
@@ -39,8 +38,8 @@ const alsoAllowed = [
   'git log --oneline # git branch -d', 'git branch --sort -committerdate', 'git tag --sort -creatordate', "gh api repos/o/r --jq '{private: .private}'",
   'gh api repos/o/r -q .visibility', 'gh pr merge 5 --squash', 'gh release -R o/r view v1', 'echo a#b', 'gh repo view --json visibility,isPrivate'
 ]
-for (const c of [...refused, ...alsoRefused]) test('candidate, refused: ' + c.replaceAll('\n', '⏎'), () => assert.ok(next(c)))
-for (const c of [...allowed, ...alsoAllowed]) test('candidate, allowed: ' + c.replaceAll('\n', '⏎'), () => assert.equal(next(c), null))
+for (const c of alsoRefused) test('refused: ' + c.replaceAll('\n', '⏎'), () => assert.ok(neverDo(c)))
+for (const c of alsoAllowed) test('allowed: ' + c.replaceAll('\n', '⏎'), () => assert.equal(neverDo(c), null))
 
 test('GitHub tools are judged by name, other tools pass', () => {
   assert.ok(judge({ tool_name: 'mcp__github__delete_branch', tool_input: {} }))

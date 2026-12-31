@@ -80,6 +80,8 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-071 | 2026-12-27 | "How Cetox works" lives on About (owner) | The card moves from Overview to About and stays there; no button to close it; each step on its own line; step 3 says plainly what is chosen (what happens to the files) | C |
 | D-072 | 2026-12-27 | Where the window opens (Q65 A) | Cetox opens where it was last closed. The first time, or when that screen is gone, on the main display. The sign-in check always opens on the main display | C |
 | D-073 | 2026-12-31 | Publish 0.14.0 (owner) | Owner's yes to publish 0.14.0. The improved never-do guard (Q66) is not part of it; it waits, inactive, in `tools/never-do-candidate.mjs` | C |
+| D-074 | 2026-12-31 | Improved never-do guard (Q66 A) | It replaces `.claude/hooks/never-do.mjs` on `main`; the candidate file is gone. The first guard's fingerprint stays approved, because the branch `v0.14` still holds it | C |
+| D-075 | 2026-12-31 | Front page says more (Q67) | The README gets a short table: what Cetox scans, what it can change, how to undo, what it never does, and that a portable version exists. In 0.15.0 | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |

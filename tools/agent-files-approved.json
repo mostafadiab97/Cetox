@@ -1,6 +1,7 @@
 {
   ".claude/hooks/never-do.mjs": {
     "sha256": [
+      "505d65d2def5cf6a98a74f92fb172432c9df8cc70c250b22ef7e0ea94a4b51a7",
       "4e94d40935d7aa8507ce87f5abb2718594e2d4ddab4b1c0fdb73af7a8ba4f5a2"
     ]
   },

@@ -2,7 +2,8 @@
 // branch, tag, release or repository, rewrite published history or change who can see the repository.
 // A pre-tool hook: reads the planned tool call as JSON on standard input; exit code 2 refuses it and tells the chat why.
 // It is a seat belt, not a wall: it reads the command's words, so a script file that does the same is not seen.
-// Not active by itself: the owner switches it on (docs/process/never-do-guard.md). Tests: tools/tests/never-do.test.mjs
+// Active for AI chats since 2026-12-27; this version since 2026-12-31 (Q66). How to change it: docs/process/never-do-guard.md.
+// Tests: tools/tests/never-do.test.mjs
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
@@ -35,7 +36,8 @@ export function commands(line) {
     } else if (c === "'" || c === '"') { quote = c; word ??= '' }
     else if (c === '\\' && line[i + 1] === '\n') i++
     else if (c === '\\' && i + 1 < line.length) word = (word ?? '') + line[++i]
-    else if (/[;&|\n(){}]/.test(c)) end()
+    else if (c === '#' && word === null) { while (i + 1 < line.length && line[i + 1] !== '\n') i++ } // a comment, whatever quotes it holds
+    else if (/[;&|\n()]/.test(c) || (/[{}]/.test(c) && word === null && /^(\s|$|;)/.test(line.slice(i + 1, i + 2)))) end() // {owner} in an address is a word
     else if (/\s/.test(c)) endWord()
     else word = (word ?? '') + c
   }
@@ -50,15 +52,15 @@ function git(words) {
   while (i < words.length && words[i].startsWith('-')) i += /^(-C|-c|--git-dir|--work-tree|--namespace|--exec-path|--config-env)$/.test(words[i]) ? 2 : 1
   if (words.slice(0, i).some((w) => /^alias\./i.test(w))) return 'a Git alias made on the spot'
   const [what, ...rest] = words.slice(i)
-  const short = (letter) => rest.some((w) => new RegExp(`^-[a-zA-Z]*${letter}`).test(w))
+  const short = (letter) => rest.some((w) => new RegExp(`^-(?!committer|creator|author|tagger|version|refname|object)[a-zA-Z]*${letter}`).test(w))
   const long = (re) => rest.some((w) => re.test(w))
   if (what === 'push') {
     if (short('f') || long(/^--for/) || rest.some((w) => /^\+./.test(w))) return 'a force-push'
     if (short('d') || long(/^--de/) || rest.some((w) => /^:./.test(w))) return 'deleting a branch or tag on GitHub'
     if (long(/^--(m|pru)/)) return 'a push that can delete branches and tags'
   }
-  if (what === 'branch' && (short('[dD]') || long(/^--de/))) return 'deleting a branch'
-  if (what === 'tag' && (short('d') || long(/^--de/))) return 'deleting a tag'
+  if (what === 'branch' && (short('[dD]') || long(/^--d/))) return 'deleting a branch'
+  if (what === 'tag' && (short('d') || long(/^--d/))) return 'deleting a tag'
   if (what === 'update-ref' && (short('d') || long(/^--stdin/))) return 'deleting a branch or tag'
   if (what === 'filter-branch' || what === 'filter-repo') return 'rewriting history'
   if (what === 'config' && rest.some((w) => /^(alias\.|remote\..*\.(push|mirror)$)/i.test(w)) && rest.some((w) => /force|mirror|delete|^true$|^\+/i.test(w)))
@@ -77,16 +79,18 @@ function web(words) {
   if (method === 'DELETE' && (/repos\/[^/\s]+\/[^/\s]+\/(git\/refs|releases|branches)/i.test(all) || new RegExp(repo.source + '/?(\\s|$)', 'i').test(all)))
     return 'deleting a branch, tag, release or repository'
   if (/\/git\/refs/i.test(all) && /\bforce["']?\s*[=:]\s*["']?true/i.test(all)) return 'a forced change of a branch'
-  if (/["']?\b(private|visibility)\b["']?\s*[=:]/i.test(all) && repo.test(all)) return 'changing who can see the repository'
+  const writes = (method && method !== 'GET') || /(^|\s)(-f|-F|--field|--raw-field|--input|-d|--data\S*|--json)(\s|=|\S)/.test(all.replace(/(^|\s)(--jq|-q|--template|-t)\s+\S.*$/, ''))
+  if (writes && /["']?\b(private|visibility)\b["']?\s*[=:]/i.test(all) && repo.test(all)) return 'changing who can see the repository'
   return null
 }
 
 function gh(words) {
-  const w = words.filter((x) => !x.startsWith('-'))
+  const w = words.filter((x, i) => !x.startsWith('-') && !/^(-R|--repo)$/.test(words[i - 1] ?? ''))
   if (w[0] === 'release' && /^delete/.test(w[1] ?? '')) return 'deleting a release'
   if (w[0] === 'repo' && w[1] === 'delete') return 'deleting the repository'
   if (w[0] === 'repo' && w[1] === 'edit' && words.some((x) => x.startsWith('--visibility'))) return 'changing who can see the repository'
-  if (w[0] === 'pr' && w[1] === 'merge' && words.some((x) => x === '-d' || x.startsWith('--delete-branch'))) return 'deleting a branch'
+  if (w[0] === 'pr' && /^(merge|close)$/.test(w[1] ?? '') && words.some((x) => /^-[a-zA-Z]*d/.test(x) || x.startsWith('--delete-branch'))) return 'deleting a branch'
+  if (w[0] === 'repo' && w[1] === 'sync' && words.some((x) => x.startsWith('--force'))) return 'a forced change of a branch'
   return null
 }
 
