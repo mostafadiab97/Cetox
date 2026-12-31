@@ -5,13 +5,13 @@ Updated: 2026-12-31
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | - |
-| Dev team | `dev` | 0.15.0 in work on `v0.15`, with the owner's 0.14.0 notes and the test gaps (inbox 101-118) | - |
+| Dev team | `dev` | 0.15.0 handed over on `v0.15` (`16ff060`), green | yes to publish 0.15.0 |
 | Brand & Marketing | `brand` | website for 0.13.0 live; nothing open | - |
 | Film studio | `film` | later | - |
 
 ## Open with the owner
 
-- No open questions (Q71-Q75 answered: D-080, D-081).
+- Publish 0.15.0? Two GitHub settings (private words as a secret, Dependabot).
 - After 0.15.0: blind test in a repository of its own (`docs/process/blind-test.md`).
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 

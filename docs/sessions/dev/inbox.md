@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 14:15 — 0.15.0 read; waiting for the owner's yes to publish
+
+- [ ] **119. Hand-over of 0.15.0 checked,** build and broken-rule runs too. Good work. Leave `v0.15` as it is until his answer.
+- [ ] **120. Q76 A (D-082), for 0.17.0:** Startup apps lists Store apps and scheduled tasks too (APP-03).
+- [ ] **121. D-16 is dropped** (restoring a held file without a fingerprint): HLD-02 stands. R-14 only while Cetox is open (NFR-09).
+- [ ] **122. Accessibility errors that need a second scan (`e6498aa`), for 0.16.0:** only for the Running apps list, every other page
+  counts an error the first time.
+
 ## 2026-12-31, 12:00 — item 113 answered; the way to 1.0
 
 - [ ] **116. Q71 A (D-080), closes item 113:** the box hides file names, the user's own folder names and server names; Windows and
