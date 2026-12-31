@@ -2,6 +2,16 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 10:00 — 0.14.0 is out; Q66 and Q67 answered
+
+- [ ] **98. 0.14.0 is published** (the owner approved it; his test follows). Items 95 and 96: go ahead with 0.15.0.
+- [ ] **99. Q66 A (D-074): the improved guard is active on `main`;** the candidate file is gone and its cases are in
+  `tools/tests/never-do.test.mjs` (164 tools tests pass). Both fingerprints are approved, because `v0.14` still holds the
+  first guard. Start `v0.15` from the newest `main`. Do the test of item 92 with this version.
+- [ ] **100. Q67 yes (D-075), into 0.15.0:** a short table on the front page (`README.md`): what Cetox scans, what it can
+  change, how to undo, what it never does (sends nothing, no registry cleaning), when Windows asks for administrator rights,
+  which Windows versions, and that `Cetox-win-Portable.zip` exists. Every line checked against the code, plain words.
+
 ## 2026-12-31 — 0.14.0 being published; 0.15.0 next
 
 - [ ] **95. The owner said yes to 0.14.0** (D-073). The Project Lead merged `v0.14` into `main` (`c0e02ec`); the release waits
