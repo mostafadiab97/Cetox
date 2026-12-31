@@ -242,6 +242,15 @@ public partial class MainWindow : Window
             // (a full layout pass would clip it to the smaller screen).
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
+            if (page == "cleanup") // the side panel follows the page's size, which this layout does not tell it either
+            {
+                Cleanup.FitSide(Cleanup.ActualWidth);
+                foreach (var part in Descendants(Cleanup).OfType<UIElement>()) { part.InvalidateMeasure(); part.InvalidateArrange(); }
+                for (DependencyObject? up = Cleanup; up is not null; up = up == root ? null : VisualTreeHelper.GetParent(up))
+                    if (up is UIElement e) { e.InvalidateMeasure(); e.InvalidateArrange(); }
+                root.Measure(new Size(width, height));
+                root.Arrange(new Rect(0, 0, width, height));
+            }
             // A bar sets its filled part when its track changes size, which a layout outside the window does not tell it
             // (inbox 68: 12 GB free of 237 GB was drawn half full). Each bar is told again, then laid out once more.
             // The fill is set the way the bar itself sets it (share of the track's width); its value is never touched.
@@ -287,6 +296,8 @@ public partial class MainWindow : Window
             root.Width = oldWidth;
             root.Height = oldHeight;
             root.InvalidateMeasure();
+            root.UpdateLayout();
+            Cleanup.FitSide(Cleanup.ActualWidth);
         }
     }
 
@@ -309,9 +320,18 @@ public partial class MainWindow : Window
         }
     }
 
-    public async Task CheckForUpdateAsync(bool quietWhenNone)
+    /// <param name="inBanner">After the first start's "Yes": the banner says that it is checking, and the answer.</param>
+    public async Task CheckForUpdateAsync(bool quietWhenNone, bool inBanner = false)
     {
+        if (inBanner)
+        {
+            ShowBanner(Texts.Current.Checking, "", Texts.Current.HelpClose, firstRun: false);
+            BannerYes.Visibility = Visibility.Collapsed;
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         var check = await App.State.Updater.CheckAsync();
+        Cetox.Core.Diagnostics.Diag.Info("update", $"the check took {watch.Elapsed.TotalSeconds:0.0} s");
+        if (inBanner && check.State != UpdateState.Available) BannerText.Text = Pages.AboutPage.Said(check); // closed meanwhile: stays closed
         Cetox.Core.Diagnostics.Diag.Info("update", $"check: {check.State}" + (check.Version is { } v ? " " + v : ""));
         if (!quietWhenNone || check.State == UpdateState.Available) About.ShowCheckResult(check);
         ShowOffer(check);
@@ -344,6 +364,7 @@ public partial class MainWindow : Window
         _bannerOffersOlder = older;
         BannerText.Text = text;
         BannerYes.Content = yes;
+        BannerYes.Visibility = Visibility.Visible;
         BannerNo.Content = no;
         BannerYes.Style = (Style)FindResource(older ? "SecondaryButton" : "PrimaryButton");
         BannerNotes.Text = notes ?? "";
@@ -368,8 +389,8 @@ public partial class MainWindow : Window
         UpdateBanner.Visibility = Visibility.Collapsed;
         if (_bannerAsksFirstRun)
         {
-            SaveChoice(true);
-            await CheckForUpdateAsync(quietWhenNone: true);
+            var saved = SaveChoice(true); // "could not be saved" stays in the banner
+            await CheckForUpdateAsync(quietWhenNone: true, inBanner: saved);
             return;
         }
         var t = Texts.Current;
@@ -419,13 +440,14 @@ public partial class MainWindow : Window
         if (_bannerAsksFirstRun) SaveChoice(false);
     }
 
-    private void SaveChoice(bool check)
+    private bool SaveChoice(bool check)
     {
         var store = App.State.Settings;
         var settings = store.Load();
         settings.CheckForUpdatesAtStart = check;
-        if (!store.Save(settings)) // never fail silently
-            ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true);
+        if (store.Save(settings)) return true;
+        ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true); // never fail silently
+        return false;
     }
 
     /// <summary>While Cetox works on files, the window stays open: the user presses Stop and waits for the result

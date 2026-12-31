@@ -57,7 +57,7 @@ public partial class RunningPage : UserControl
         Status.Text = t.Measuring;
         try
         {
-            var apps = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
+            var apps = await App.Pc.Running(TimeSpan.FromSeconds(1));
             App.State.Running = apps;
             var most = Math.Max(1, apps.Count > 0 ? apps[0].PrivateBytes : 1);
             // The 40 heaviest, and every app with a window (it can be closed, so it is shown wherever it ranks).

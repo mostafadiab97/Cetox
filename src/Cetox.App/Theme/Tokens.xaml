@@ -12,6 +12,8 @@
   <system:Double x:Key="BodySize">14</system:Double>
   <system:Double x:Key="SmallSize">12</system:Double>
   <system:Double x:Key="LabelSize">13</system:Double>
+  <system:Double x:Key="LeadSize">15</system:Double>
+  <system:Double x:Key="SectionSize">18</system:Double>
   <system:Double x:Key="FigureSize">20</system:Double>
   <system:Double x:Key="ControlHeight">40</system:Double>
   <system:Double x:Key="ButtonHeight">36</system:Double>
@@ -34,6 +36,68 @@
   <Thickness x:Key="SectionGap">0,0,0,20</Thickness>
   <Thickness x:Key="LabelGap">0,0,0,10</Thickness>
 
+  <!-- The spaces the pages use, named by side and size (review S-05). Prefer the scale above; Space… is left, top, right, bottom. -->
+  <Thickness x:Key="Above2">0,2,0,0</Thickness>
+  <Thickness x:Key="Above3">0,3,0,0</Thickness>
+  <Thickness x:Key="Above4">0,4,0,0</Thickness>
+  <Thickness x:Key="Above6">0,6,0,0</Thickness>
+  <Thickness x:Key="Above8">0,8,0,0</Thickness>
+  <Thickness x:Key="Above10">0,10,0,0</Thickness>
+  <Thickness x:Key="Above12">0,12,0,0</Thickness>
+  <Thickness x:Key="Above16">0,16,0,0</Thickness>
+  <Thickness x:Key="Above18">0,18,0,0</Thickness>
+  <Thickness x:Key="Above20">0,20,0,0</Thickness>
+  <Thickness x:Key="Below4">0,0,0,4</Thickness>
+  <Thickness x:Key="Below8">0,0,0,8</Thickness>
+  <Thickness x:Key="Below10">0,0,0,10</Thickness>
+  <Thickness x:Key="Below12">0,0,0,12</Thickness>
+  <Thickness x:Key="Below16">0,0,0,16</Thickness>
+  <Thickness x:Key="Below20">0,0,0,20</Thickness>
+  <Thickness x:Key="Below24">0,0,0,24</Thickness>
+  <Thickness x:Key="Left8">8,0,0,0</Thickness>
+  <Thickness x:Key="Left10">10,0,0,0</Thickness>
+  <Thickness x:Key="Left12">12,0,0,0</Thickness>
+  <Thickness x:Key="Left16">16,0,0,0</Thickness>
+  <Thickness x:Key="Right3">0,0,3,0</Thickness>
+  <Thickness x:Key="Right6">0,0,6,0</Thickness>
+  <Thickness x:Key="Right8">0,0,8,0</Thickness>
+  <Thickness x:Key="Right10">0,0,10,0</Thickness>
+  <Thickness x:Key="Right12">0,0,12,0</Thickness>
+  <Thickness x:Key="Right14">0,0,14,0</Thickness>
+  <Thickness x:Key="Right16">0,0,16,0</Thickness>
+  <Thickness x:Key="Sides5">5,0,5,0</Thickness>
+  <Thickness x:Key="Sides8">8,0,8,0</Thickness>
+  <Thickness x:Key="Sides12">12,0,12,0</Thickness>
+  <Thickness x:Key="Space0_32_40_32">0,32,40,32</Thickness>
+  <Thickness x:Key="Space40_12_40_20">40,12,40,20</Thickness>
+  <Thickness x:Key="Space40_32_20_32">40,32,20,32</Thickness>
+  <Thickness x:Key="Rows2">0,2,0,2</Thickness>
+  <Thickness x:Key="Rows4">0,4,0,4</Thickness>
+  <Thickness x:Key="Rows6">0,6,0,6</Thickness>
+  <Thickness x:Key="Rows10">0,10,0,10</Thickness>
+  <Thickness x:Key="Rows12">0,12,0,12</Thickness>
+  <Thickness x:Key="Around12x8">12,8,12,8</Thickness>
+  <Thickness x:Key="Around18x4">18,4,18,4</Thickness>
+  <Thickness x:Key="Around18x14">18,14,18,14</Thickness>
+  <Thickness x:Key="Around20x8">20,8,20,8</Thickness>
+  <Thickness x:Key="Around20x10">20,10,20,10</Thickness>
+  <Thickness x:Key="Space0_0_16_10">0,0,16,10</Thickness>
+  <Thickness x:Key="Space0_1_12_0">0,1,12,0</Thickness>
+  <Thickness x:Key="Space0_4_0_6">0,4,0,6</Thickness>
+  <Thickness x:Key="Space0_4_0_8">0,4,0,8</Thickness>
+  <Thickness x:Key="Space0_4_0_12">0,4,0,12</Thickness>
+  <Thickness x:Key="Space0_4_0_16">0,4,0,16</Thickness>
+  <Thickness x:Key="Space0_6_12_0">0,6,12,0</Thickness>
+  <Thickness x:Key="Space0_20_0_10">0,20,0,10</Thickness>
+  <Thickness x:Key="Space8_0_0_6">8,0,0,6</Thickness>
+  <Thickness x:Key="Space8_8_16_4">8,8,16,4</Thickness>
+  <Thickness x:Key="Space12_0_0_16">12,0,0,16</Thickness>
+  <Thickness x:Key="Space12_0_0_92">12,0,0,92</Thickness>
+  <Thickness x:Key="Space16_2_0_0">16,2,0,0</Thickness>
+  <Thickness x:Key="Space30_0_0_8">30,0,0,8</Thickness>
+  <Thickness x:Key="Space30_4_0_0">30,4,0,0</Thickness>
+  <Thickness x:Key="Space40_0_40_12">40,0,40,12</Thickness>
+
   <!-- Outline icons on a 24 x 24 grid, drawn with a 2 px stroke (D-031). Our own simple shapes. -->
   <Geometry x:Key="IconHome">M3,11 L12,4 L21,11 L21,20 L15,20 L15,14 L9,14 L9,20 L3,20 Z</Geometry>
   <Geometry x:Key="IconDisk">M4,6 A8,3 0 1 0 20,6 A8,3 0 1 0 4,6 M4,6 L4,18 A8,3 0 0 0 20,18 L20,6</Geometry>
@@ -49,5 +113,6 @@
   <Geometry x:Key="IconCross">M7,7 L17,17 M17,7 L7,17</Geometry>
   <Geometry x:Key="IconQuestion">M9,9 A3,3 0 1 1 13,11.8 C12.3,12.2 12,12.8 12,13.5 L12,14 M12,17.5 L12,18</Geometry>
   <Geometry x:Key="IconClean">M15,3 L21,9 M18,6 L10,14 M10,14 L13,17 L8,21 L3,21 L3,16 L7,11 Z</Geometry>
+  <Geometry x:Key="IconPin">M9,3 L15,3 L14,10 L18,14 L6,14 L10,10 Z M12,14 L12,21</Geometry>
   <Geometry x:Key="IconFolder">M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z</Geometry>
 </ResourceDictionary>

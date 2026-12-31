@@ -80,7 +80,7 @@ public partial class OverviewPage : UserControl
         try
         {
             var known = App.State.Startup;
-            var (w, memory, startup, drives) = await Task.Run(() => (WindowsProbe.ReadWindows(), WindowsProbe.ReadMemory(), known ?? StartupProbe.Read(), WindowsProbe.ReadDrives()));
+            var (w, memory, startup, drives) = await Task.Run(() => (App.Pc.Windows(), App.Pc.Memory(), known ?? App.Pc.Startup(), App.Pc.Drives()));
             App.State.Startup ??= startup;
             _drives = drives;
             _factsRead = true;
@@ -206,7 +206,7 @@ public partial class OverviewPage : UserControl
         HeaviestDetail.Text = "";
         try
         {
-            App.State.Running = await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1));
+            App.State.Running = await App.Pc.Running(TimeSpan.FromSeconds(1));
             var top = App.State.Running.FirstOrDefault();
             HeaviestName.Text = top?.Description ?? top?.Name ?? t.Unknown;
             HeaviestDetail.Text = top is null ? "" : t.HeaviestDetail(SizeFormat.Bytes(top.PrivateBytes),

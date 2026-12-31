@@ -19,6 +19,7 @@ public sealed class SafetyNotesTests
 
     /// <summary>Every combination: only your own files from a drive known to be encrypted, held on a drive known not to
     /// be, raise the warning and pre-select the Recycle Bin; anything unknown or a cache never does.</summary>
+    // Requirement: WAY-06
     [Theory]
     [MemberData(nameof(Cases))]
     public void Encrypted_files_bound_for_an_unencrypted_holding_drive_warn_and_preselect_the_Recycle_Bin(bool? c, bool? d, bool yours)

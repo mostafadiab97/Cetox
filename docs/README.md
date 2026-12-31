@@ -8,9 +8,9 @@
 - What did we learn from the earlier project? → docs/process/lessons-adopted.md
 - How is a finished version tested without the code? → docs/process/blind-test.md
 - What went wrong before? → docs/PITFALLS.md
-- How to take over? → docs/HANDOVER.md
+- How to take over? → docs/HANDOVER.md; first hour: docs/ONBOARDING.md; how a team chat works: docs/AGENT-WORKFLOW.md
 - Who works on what (Project Lead and team chats)? → docs/HANDOVER.md, `docs/sessions/` on the branch `sessions`
-- What does the code look like, how do I build? → CLAUDE.md "Layout and commands"
+- What does the code look like, how do I build? → docs/ARCHITECTURE.md, CLAUDE.md "Layout and commands"
 - What should the owner test now? → docs/TESTING.md
 - What changed per version? → CHANGELOG.md
 - How should the interface look, and why? → docs/design/ui-study.md

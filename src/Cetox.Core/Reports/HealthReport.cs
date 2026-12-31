@@ -21,7 +21,9 @@ public sealed record ReportInput(
     IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null,
     bool CleanupStopped = false,
     MemoryFacts? Memory = null,
-    string? PcName = null);
+    string? PcName = null,
+    IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null,
+    bool DuplicatesLeftOut = false);
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -76,6 +78,13 @@ public static class HealthReport
         }
         sb.AppendLine();
 
+        if (input.Advice is { Count: > 0 } advice)
+        {
+            sb.AppendLine(t.AdviceHeading);
+            foreach (var a in advice) sb.AppendLine(Texts.EnglishFormat, $"  [{t.AdviceWord(a.Kind)}] {Labelled(a.Title, a.Text)}");
+            sb.AppendLine();
+        }
+
         // A look stopped before the first place reported gives an empty list: the heading and the "stopped" line still
         // show, so the report never leaves the section out without a word (review 0.4, finding 5).
         if (input.Cleanup is { } cleanup)
@@ -83,6 +92,7 @@ public static class HealthReport
             // Sizes per place; for "your files" the biggest entries, with the user folder masked and names hidden on request.
             sb.AppendLine(t.CleanupReportHeading);
             if (input.CleanupStopped) sb.AppendLine(t.CleanupReportStopped);
+            if (input.DuplicatesLeftOut) sb.AppendLine(Texts.EnglishFormat, $"  {t.DuplicatesNotLookedAt}");
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
@@ -198,7 +208,10 @@ public static class HealthReport
     /// state (they name the company).</summary>
     public static string StatusLine(TextSet t, Cetox.Core.Status.StatusCheck c) =>
         c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}"
-        : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})");
+        : $"  [{StateWord(t, c.State)}] {Labelled(c.Title, c.Summary)}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})");
+
+    /// <summary>"label: text"; a label that ends with a drive ("on D:") has its colon already (inbox 124).</summary>
+    public static string Labelled(string label, string text) => label.EndsWith(':') ? $"{label} {text}" : $"{label}: {text}";
 
     public static string StateWord(TextSet t, Cetox.Core.Status.CheckState s) => s switch
     {

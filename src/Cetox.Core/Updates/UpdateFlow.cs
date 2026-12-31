@@ -9,7 +9,7 @@ public sealed record UpdateOffer(string Version, string? NotesMarkdown);
 public interface IUpdateFeed
 {
     /// <summary>Asks whether a version is offered. Never downloads the package.</summary>
-    Task<UpdateOffer?> FindAsync();
+    Task<UpdateOffer?> FindAsync(CancellationToken cancel = default);
 
     /// <summary>Downloads the offered package (checked by its published size and checksum), reporting 0-100 per cent.</summary>
     Task DownloadAsync(UpdateOffer offer, IProgress<int>? progress = null);
@@ -38,17 +38,49 @@ public enum InstallRefusal
 /// </summary>
 /// <param name="takeLock">The action lock that every cleaning, restore and removal holds (null: one is running). Held from
 /// the download until the restart, so no cleaning can start in between; let go if the download fails.</param>
-public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDisposable?>? takeLock = null)
+/// <param name="checkLimit">How long a check may take in all (null: <see cref="CheckLimit"/>).</param>
+public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDisposable?>? takeLock = null, TimeSpan? checkLimit = null)
 {
+    /// <summary>UPD-07: a check answers within this time, or says that it could not check.</summary>
+    public static readonly TimeSpan CheckLimit = TimeSpan.FromSeconds(20);
+
     public UpdateOffer? Offer { get; private set; }
 
     /// <summary>True when the offer is the running version or older: installing it needs a separate yes.</summary>
     public bool OfferIsNotNewer => Offer is not null && !UpdateRules.IsNewer(Offer.Version, runningVersion);
 
+    /// <summary>Asks once. Throws <see cref="TimeoutException"/> when there is no answer within the limit.</summary>
     public async Task<UpdateOffer?> CheckAsync()
     {
-        Offer = await feed.FindAsync().ConfigureAwait(true);
-        return Offer;
+        Offer = null;
+        var limit = checkLimit ?? CheckLimit;
+        using var told = new CancellationTokenSource();
+        // On a thread of its own: looking up a proxy or a name can hold the caller, and the window would stand still. Not a
+        // shared worker thread: while a look or scan keeps those busy, the question would wait and its time run out.
+        var asked = Task.Factory.StartNew(() => feed.FindAsync(told.Token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
+        try
+        {
+            // The answer of this question only: one that comes after the limit is dropped, never quietly made an offer.
+            return Offer = await asked.WaitAsync(limit).ConfigureAwait(true);
+        }
+        catch (TimeoutException) when (asked.IsCompletedSuccessfully)
+        {
+            return Offer = await asked.ConfigureAwait(true); // the answer came in the same moment
+        }
+        catch (TimeoutException) when (!asked.IsCompleted)
+        {
+            await told.CancelAsync().ConfigureAwait(true);
+            _ = asked.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default); // seen, not raised
+            throw;
+        }
+    }
+
+    /// <summary>Downloads the offer and checks it, without installing (CI's proof that the addresses are right).</summary>
+    public async Task<bool> DownloadOnlyAsync()
+    {
+        if (Offer is not { } offer) return false;
+        await feed.DownloadAsync(offer).ConfigureAwait(true);
+        return true;
     }
 
     /// <summary>Downloads and installs the offer. Null when it went ahead (Cetox restarts); otherwise why not.</summary>

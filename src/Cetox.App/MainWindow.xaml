@@ -19,7 +19,7 @@
     </Grid>
   <DockPanel>
     <!-- Cetox closed unexpectedly last time (inbox 19): said once, with the details one click away. -->
-    <Border x:Name="CrashBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed"
+    <Border x:Name="CrashBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x10}" Visibility="Collapsed"
             AutomationProperties.AutomationId="CrashBanner">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -27,12 +27,12 @@
           <Button x:Name="CrashReport" Style="{StaticResource SecondaryButton}" Click="OnCrashReport" AutomationProperties.AutomationId="CrashReport" />
           <Button x:Name="CrashDismiss" Style="{StaticResource SecondaryButton}" Click="OnCrashDismiss" AutomationProperties.AutomationId="CrashDismiss" />
         </StackPanel>
-        <TextBlock x:Name="CrashText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0" TextWrapping="Wrap"
+        <TextBlock x:Name="CrashText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="{StaticResource Right16}" TextWrapping="Wrap"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CrashText" />
       </DockPanel>
     </Border>
     <!-- Why Cetox opened at sign-in (Q61 A), with "Remind me in 7 days". -->
-    <Border x:Name="SignInBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,10" Visibility="Collapsed"
+    <Border x:Name="SignInBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x10}" Visibility="Collapsed"
             AutomationProperties.AutomationId="SignInBanner">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -40,13 +40,13 @@
           <Button x:Name="SignInLater" Style="{StaticResource SecondaryButton}" Click="OnSignInLater" AutomationProperties.AutomationId="SignInLater" />
           <Button x:Name="SignInClose" Style="{StaticResource SecondaryButton}" Margin="0" Click="OnSignInClose" AutomationProperties.AutomationId="SignInClose" />
         </StackPanel>
-        <TextBlock x:Name="SignInText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="0,0,16,0" TextWrapping="Wrap"
+        <TextBlock x:Name="SignInText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="{StaticResource Right16}" TextWrapping="Wrap"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="SignInText" />
       </DockPanel>
     </Border>
     <!-- The update message (inbox 46): one line with the version, What's new, Update and restart, Later. Buttons keep
          their normal size; the notes open in a small box with its own scroll bar, at most about 8 lines high. -->
-    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="20,8" Visibility="Collapsed"
+    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x8}" Visibility="Collapsed"
             AutomationProperties.AutomationId="UpdateBanner">
       <StackPanel>
         <DockPanel>
@@ -56,10 +56,10 @@
             <Button x:Name="BannerYes" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Click="OnBannerYes" AutomationProperties.AutomationId="BannerYes" />
             <Button x:Name="BannerNo" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="0" Click="OnBannerNo" AutomationProperties.AutomationId="BannerNo" />
           </StackPanel>
-          <TextBlock x:Name="BannerText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"
+          <TextBlock x:Name="BannerText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource Right16}"
                      AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="BannerText" />
         </DockPanel>
-        <Border x:Name="BannerNotesFrame" Style="{StaticResource CardStyle}" Padding="12,8" Margin="0,8,0,0" Visibility="Collapsed">
+        <Border x:Name="BannerNotesFrame" Style="{StaticResource CardStyle}" Padding="{StaticResource Around12x8}" Margin="{StaticResource Above8}" Visibility="Collapsed">
           <ScrollViewer x:Name="BannerNotesBox" MaxHeight="168" Focusable="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                         AutomationProperties.AutomationId="BannerNotesBox">
             <TextBlock x:Name="BannerNotes" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="BannerNotes" />
@@ -98,22 +98,22 @@
     </TabControl>
   </DockPanel>
   <!-- Website pictures only (the example-pc test switch): a small label, so nobody takes the invented Example PC for a real one. -->
-  <TextBlock x:Name="ExampleLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,10" Visibility="Collapsed"
+  <TextBlock x:Name="ExampleLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{StaticResource Space0_0_16_10}" Visibility="Collapsed"
              Style="{StaticResource SmallStyle}" AutomationProperties.AutomationId="ExampleLabel" />
   <!-- Colour mode switch (owner, inbox 9), over the bottom of the menu. It lives here, not inside the menu's template,
        so screen readers and keyboard users reach it (a template part of a tab control is hidden from them). -->
-  <app:ThemeSwitch x:Name="Look" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188" Margin="12,0,0,16" />
+  <app:ThemeSwitch x:Name="Look" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188" Margin="{StaticResource Space12_0_0_16}" />
   <!-- Review F-09: help for the page in view, above the colour mode switch; the text opens in a card beside it. -->
   <Button x:Name="HelpButton" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="188"
-          Margin="12,0,0,92" Click="OnHelp" AutomationProperties.AutomationId="HelpButton" />
+          Margin="{StaticResource Space12_0_0_92}" Click="OnHelp" AutomationProperties.AutomationId="HelpButton" />
   <Popup x:Name="HelpPopup" PlacementTarget="{Binding ElementName=HelpButton}" Placement="Right" HorizontalOffset="12" StaysOpen="False"
          AllowsTransparency="True" PopupAnimation="Fade">
-    <Border Style="{StaticResource CardStyle}" Background="{DynamicResource Card}" Width="420" Padding="18,14" PreviewKeyDown="OnHelpKey">
+    <Border Style="{StaticResource CardStyle}" Background="{DynamicResource Card}" Width="420" Padding="{StaticResource Around18x14}" PreviewKeyDown="OnHelpKey">
       <StackPanel>
         <TextBlock x:Name="HelpHeading" Style="{StaticResource SectionLabel}" />
         <TextBlock x:Name="HelpText" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="HelpText" />
-        <Button x:Name="HelpClose" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OnHelpClose"
+        <Button x:Name="HelpClose" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="{StaticResource Above12}" Click="OnHelpClose"
                 AutomationProperties.AutomationId="HelpClose" />
       </StackPanel>
     </Border>

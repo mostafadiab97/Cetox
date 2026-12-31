@@ -295,7 +295,7 @@ public sealed class HoldingStore
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
     /// whose drive letter changed is found on its new drive.</summary>
-    public IReadOnlyList<HoldingManifest> Batches() => ExamplePc.Active ? [] : // the Example PC shows no real batches
+    public IReadOnlyList<HoldingManifest> Batches() =>
         Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>().OrderBy(m => m.Made).ToList();
 
     /// <summary>A held batch Cetox cannot reach now. <see cref="DriveThere"/>: false when its drive is missing (locked,
@@ -304,7 +304,7 @@ public sealed class HoldingStore
 
     /// <summary>Held batches Cetox cannot reach now, so the page says so instead of "nothing is held" (review D-02), and
     /// says which of the two it is (review 0.12, 3).</summary>
-    public IReadOnlyList<AwayBatch> Unreachable() => ExamplePc.Active ? [] :
+    public IReadOnlyList<AwayBatch> Unreachable() =>
         Lists().Where(m => m.State == HoldingManifest.Held && Locate(m) is null).OrderBy(m => m.Made)
             .Select(m => new AwayBatch(m, DriveIsThere(m.Drive))).ToList();
 
@@ -348,7 +348,6 @@ public sealed class HoldingStore
     /// </summary>
     public IReadOnlyList<HoldingManifest> FindAgain()
     {
-        if (ExamplePc.Active) return [];
         // A batch with any list file here, even a damaged one, is known: the copy never replaces Cetox's own list.
         bool Known(string id) => File.Exists(IndexPath(id));
         var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -473,9 +472,9 @@ public sealed class HoldingStore
     {
         ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
-            return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
+            return Untouched(batch, Outcome.Failed, Reasons.BatchNotFound);
         if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
-            return Untouched(m, Outcome.Stopped, "log");
+            return Untouched(m, Outcome.Stopped, Reasons.Log);
         var times = PartTimes.Start();
         var before = (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase);
         var results = new List<FileResult>();
@@ -487,25 +486,25 @@ public sealed class HoldingStore
             var target = f.Original;
             if (File.Exists(target) || Directory.Exists(target))
             {
-                if (conflict == RestoreConflict.Skip) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.SkippedChanged, "a newer file has that name")); progress?.Report(results.Count); continue; }
+                if (conflict == RestoreConflict.Skip) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.SkippedChanged, Reasons.NewerFile)); progress?.Report(results.Count); continue; }
                 target = RestoreNames.Free(f.Original, p => File.Exists(p) || Directory.Exists(p));
             }
             if (f.Sha256 is null)
             {
                 stay.Add(f);
-                results.Add(new(f.Original, f.Size, Outcome.Failed, "Cetox has no fingerprint of this copy, so it does not put it back"));
+                results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.NoFingerprint));
                 progress?.Report(results.Count);
                 continue;
             }
             var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
             using var source = FileActions.Open(held, f.Size, null, read: true, out var fail, out var facts);
             var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256, stop);
-            if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : "restored as " + Path.GetFileName(target), target));
+            if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : Reasons.With(Reasons.RestoredAs, Path.GetFileName(target)), target));
             else
             {
                 stay.Add(f);
                 results.Add(new(f.Original, f.Size, r.Kind switch { ActKind.InUse => Outcome.SkippedInUse, ActKind.Stopped => Outcome.Stopped, _ => Outcome.Failed },
-                    r.Kind == ActKind.Gone ? r.Reason ?? "the held copy is missing" : r.Reason));
+                    r.Kind == ActKind.Gone ? r.Reason ?? Reasons.HeldMissing : r.Reason));
             }
             progress?.Report(results.Count);
         }
@@ -520,7 +519,7 @@ public sealed class HoldingStore
             }
         PutDatesBack(m, before, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
         using (PartTimes.Time("list")) Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
-        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
+        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteRestored));
         Diag.Info("restore", $"{m.BatchId}: {times.Finish()}");
         Summary("restore", m.BatchId, results);
         return results;
@@ -534,15 +533,15 @@ public sealed class HoldingStore
         var results = new List<FileResult>();
         foreach (var batch in batches)
         {
-            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, "Stop was pressed before this batch")); continue; }
+            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, Reasons.StopBeforeBatch)); continue; }
             if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             {
-                results.AddRange(Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area"));
+                results.AddRange(Untouched(batch, Outcome.Failed, Reasons.BatchNotFound));
                 continue;
             }
             if (!_log.Append(ActionLogFormat.Note("remove-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
             {
-                results.AddRange(Untouched(m, Outcome.Stopped, "log"));
+                results.AddRange(Untouched(m, Outcome.Stopped, Reasons.Log));
                 continue;
             }
             var stay = new List<HeldEntry>();
@@ -553,18 +552,18 @@ public sealed class HoldingStore
                 var path = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 using var held = FileActions.Open(path, f.Size, null, read: false, out var fail, out _);
                 var r = held is null ? fail : FileActions.DeleteOpened(held);
-                if (r.Kind == ActKind.Done) mine.Add(new(f.Original, f.Size, Outcome.Done, "removed from the holding area"));
-                else if (r.Kind == ActKind.Gone && r.Reason is null) mine.Add(new(f.Original, f.Size, Outcome.Done, "was already gone from the holding area"));
+                if (r.Kind == ActKind.Done) mine.Add(new(f.Original, f.Size, Outcome.Done, Reasons.RemovedFromHolding));
+                else if (r.Kind == ActKind.Gone && r.Reason is null) mine.Add(new(f.Original, f.Size, Outcome.Done, Reasons.GoneFromHolding));
                 else
                 {
                     stay.Add(f);
                     mine.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed,
-                        r.Kind == ActKind.Gone ? "the held copy changed since Cetox put it there; left alone" : r.Reason));
+                        r.Kind == ActKind.Gone ? Reasons.HeldChanged : r.Reason));
                 }
                 progress?.Report(results.Count + mine.Count);
             }
             Keep(m, stay);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), "removed from the holding area"));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), Reasons.RemovedFromHolding));
             Summary("holding remove", m.BatchId, mine);
             results.AddRange(mine);
         }
@@ -669,9 +668,9 @@ public sealed class HoldingStore
             }
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
-                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = "Cetox stopped while copying it; what was copied is kept as " + rest } : r).ToList();
+                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = Reasons.With(Reasons.CopyKeptAs, rest) } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: true);
-            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
+            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), Reasons.NoteBatch));
             found.Add((started.Batch, results));
         }
         // A batch that ended but whose list stayed "holding" (the list could not be saved at the end, review 0.5, 1).
@@ -685,10 +684,10 @@ public sealed class HoldingStore
                 SettleDuplicate(held, f.Original);
                 return File.Exists(held)
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
-                    : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
+                    : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? Reasons.NotMoved : Reasons.NotInHolding);
             }).ToList();
             Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: true);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "the holding list was set right at start"));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteListSetRight));
             found.Add((m.BatchId, results));
         }
         var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
@@ -713,13 +712,13 @@ public sealed class HoldingStore
                         stillHeld = File.Exists(held);
                     }
                     if (stillHeld) stay.Add(f);
-                    else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
-                    else results.Add(new(f.Original, f.Size, Outcome.Failed, "the held copy is missing")); // never dropped without a word
+                    else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? Reasons.RestoredBeforeStop : Reasons.RemovedBeforeStop));
+                    else results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.HeldMissing)); // never dropped without a word
                 }
                 Keep(m, stay);
             }
             _log.Append(ActionLogFormat.Reconciled(note.Batch, results, _clock(),
-                restoring ? "Cetox stopped during a restore; worked out from the disk" : "Cetox stopped during a removal; worked out from the disk"));
+                restoring ? Reasons.NoteRestore : Reasons.NoteRemoval));
             if (results.Count > 0) found.Add((note.Batch, results));
         }
         return found;
@@ -854,196 +853,6 @@ public sealed class HoldingStore
                 if (attempt >= tries) return false;
                 Thread.Sleep(150);
             }
-        }
-    }
-}
-
-/// <summary>The action log file, %LOCALAPPDATA%\Cetox\actions.log (per PC, Q37 A). Each line is flushed to the disk
-/// before Append returns true. Past 20 MB it starts a new file and keeps one older one.</summary>
-public sealed class ActionLogFile(string path) : IActionLog
-{
-    public const long Limit = 20L << 20;
-
-    public string Path { get; } = path;
-
-    public static ActionLogFile ForCurrentUser() =>
-        new(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "actions.log"))
-        {
-            HistoryPath = System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), HistoryFolderName, "actions.log"),
-        };
-
-    /// <summary>Beside the program's folder, not in it: uninstalling (and Setup over an existing Cetox) empties
-    /// %LOCALAPPDATA%\Cetox, and the action log went with it (inbox 71).</summary>
-    public const string HistoryFolderName = "Cetox history";
-
-    /// <summary>The second copy of the log that survives an uninstall (null: none, as in most tests). The log itself
-    /// stays where it is and stays the one that counts: the copy never decides whether an action may run.</summary>
-    public string? HistoryPath { get; init; }
-
-    private readonly object _writing = new(); // a line and the start-up check of the copy never mix
-
-    /// <summary>Where the reserve for a full disk lies (tests give their own; null: beside the real log).</summary>
-    public string? ReservePath { get; init; }
-
-    public bool Append(string line)
-    {
-        // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
-        if (ExamplePc.Active) return false;
-        Exception? last = null;
-        lock (_writing) return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
-    }
-
-    /// <summary>Brings the copy up to the log after each line: normally that line, after a missed write also the ones
-    /// before it. A copy that is no earlier state of this log is left for <see cref="KeepHistory"/>. Never fails the action.</summary>
-    private void AppendHistory()
-    {
-        if (HistoryPath is null) return;
-        try
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(HistoryPath)!);
-            using var log = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var copy = new FileStream(HistoryPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
-            if (copy.Length > log.Length) return;
-            var end = new byte[(int)Math.Min(copy.Length, 4096)]; // the same end at the same place: an earlier state of this log
-            var there = new byte[end.Length];
-            copy.Seek(-end.Length, SeekOrigin.End);
-            copy.ReadExactly(end);
-            log.Seek(copy.Length - there.Length, SeekOrigin.Begin);
-            log.ReadExactly(there);
-            if (!end.AsSpan().SequenceEqual(there)) return;
-            log.CopyTo(copy);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Diag.Problem("log", "the second copy of the action log was not written; set right at the next start", ex);
-        }
-    }
-
-    /// <summary>
-    /// At start, before anything is written: a log that is gone (Cetox was uninstalled and installed again) comes back
-    /// from the copy; a log that began anew without the copy (an older Cetox in between) gets its earlier lines back in
-    /// front; otherwise the copy is brought up to date. Returns true when earlier history came back.
-    /// </summary>
-    public bool KeepHistory()
-    {
-        if (HistoryPath is null || ExamplePc.Active) return false;
-        lock (_writing)
-        {
-            try
-            {
-                var log = File.Exists(Path) ? File.ReadAllBytes(Path) : [];
-                var copy = File.Exists(HistoryPath) ? File.ReadAllBytes(HistoryPath) : [];
-                if (log.AsSpan().StartsWith(copy)) // the usual case: the same, or the log is ahead
-                {
-                    if (log.Length > copy.Length) Replace(HistoryPath, log);
-                    return false;
-                }
-                // Only lines Cetox can read come back, each once, the earlier ones first.
-                var here = Lines(log);
-                var known = here.ToHashSet(StringComparer.Ordinal);
-                var earlier = Lines(copy).Where(l => !known.Contains(l) && ActionLogFormat.Parse([l]).Count == 1).ToList();
-                if (earlier.Count == 0) // nothing in it that is not here
-                {
-                    if (copy.Length > 0) File.Move(HistoryPath, HistoryPath + ".1", overwrite: true);
-                    if (log.Length > 0) Replace(HistoryPath, log);
-                    return false;
-                }
-                var joined = Encoding.UTF8.GetBytes(string.Concat(earlier.Concat(here).Select(l => l + "\n")));
-                Replace(Path, joined);
-                Replace(HistoryPath, joined);
-                Diag.Info("log", $"{earlier.Count} earlier lines of the action log came back from its second copy");
-                return true;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Diag.Problem("log", "the second copy of the action log was not checked", ex);
-                return false;
-            }
-        }
-
-        static string[] Lines(byte[] bytes) => Encoding.UTF8.GetString(bytes).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-    }
-
-    /// <summary>Written beside it and put in place in one step: a crash or a full disk leaves the old file whole.</summary>
-    private static void Replace(string path, byte[] bytes)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-        var temp = path + ".new";
-        try
-        {
-            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(bytes);
-                stream.Flush(flushToDisk: true);
-            }
-            File.Move(temp, path, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            try { File.Delete(temp); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-            throw;
-        }
-    }
-
-    private bool TryAppend(string line, out Exception? error)
-    {
-        error = null;
-        try
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-            if (File.Exists(Path) && new FileInfo(Path).Length > Limit && ActionLogFormat.Unfinished(ReadAll()).Count == 0)
-            {
-                File.Move(Path, Path + ".1", overwrite: true);
-                if (HistoryPath is not null && File.Exists(HistoryPath)) // the copy starts anew with it
-                    try { File.Move(HistoryPath, HistoryPath + ".1", overwrite: true); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("log", "second copy not put aside", ex); }
-            }
-            // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
-            var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            using (var stream = new FileStream(Path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, bufferSize: 1))
-            {
-                var start = stream.Length;
-                // A line cut off by a power loss has no end: without this the next line would be glued to it and lost too.
-                if (start > 0)
-                {
-                    stream.Seek(-1, SeekOrigin.End);
-                    if (stream.ReadByte() != '\n') bytes = [(byte)'\n', .. bytes];
-                }
-                stream.Seek(0, SeekOrigin.End);
-                try
-                {
-                    stream.Write(bytes);
-                    stream.Flush(flushToDisk: true);
-                }
-                catch (IOException)
-                {
-                    try { stream.SetLength(start); } catch (IOException) { } // never leave half a line before the next one
-                    throw;
-                }
-            }
-            AppendHistory();
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            error = ex;
-            return false;
-        }
-    }
-
-    public IReadOnlyList<string> ReadAll()
-    {
-        if (ExamplePc.Active) return []; // the Example PC shows no real log
-        try
-        {
-            if (!File.Exists(Path)) return [];
-            using var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return [];
         }
     }
 }

@@ -105,6 +105,7 @@ public sealed class ActionTests : IDisposable
 
     /// <summary>Inbox 105: after a restore the next look finds the files again. Taking files out of a sub-folder, or making it
     /// again, gave it today's date, so Cetox took it for a folder in use. A folder a program used meanwhile stays "in use".</summary>
+    // Requirement: LOK-08
     [Fact]
     public void After_a_restore_the_next_look_finds_the_files_in_sub_folders_again()
     {
@@ -122,6 +123,9 @@ public sealed class ActionTests : IDisposable
         Assert.True(store.Begin(plan));
         Assert.True(store.Finish(Run(plan), HoldDrive, plan.Made));
         Directory.Delete(In("gone"));
+        // Windows' file clock ticks up to every 16 ms; the program must come in a later tick than the end of the batch to be
+        // told apart. No user is that quick; it showed only once the log no longer took longer than a tick (ACT-10).
+        Thread.Sleep(50);
         File.WriteAllText(In(@"used\new.txt"), "a program is here");
         File.Delete(In(@"used\new.txt"));
 
@@ -226,6 +230,7 @@ public sealed class ActionTests : IDisposable
     }
 
     /// <summary>Review D-02: a batch whose drive cannot be reached is reported, not hidden.</summary>
+    // Requirement: HLD-08
     [Fact]
     public void A_batch_on_a_drive_that_cannot_be_reached_is_reported()
     {
@@ -259,6 +264,7 @@ public sealed class ActionTests : IDisposable
         Assert.Contains(_log.ReadAll(), l => l.Contains("\"forgotten\"", StringComparison.Ordinal) && l.Contains(plan2.Id, StringComparison.Ordinal));
     }
 
+    // Requirement: HLD-03
     [Fact]
     public void Restoring_over_a_new_file_keeps_both_or_skips()
     {
@@ -296,6 +302,7 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
     }
 
+    // Requirement: ACT-02
     [Theory]
     [InlineData(FileShare.None)]                          // locked
     [InlineData(FileShare.ReadWrite | FileShare.Delete)] // open the way browsers keep their cache files open
@@ -321,6 +328,7 @@ public sealed class ActionTests : IDisposable
         Assert.True(File.Exists(a));
     }
 
+    // Requirement: ACT-07
     [Fact]
     public void Links_are_never_followed()
     {
@@ -352,10 +360,11 @@ public sealed class ActionTests : IDisposable
         Assert.True(CreateHardLinkW(other, a, IntPtr.Zero));
         var r = Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files);
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("hard link", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("hard link", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(a) && File.Exists(other));
     }
 
+    // Requirement: REV-02
     [Fact]
     public void Delete_permanently_removes_exactly_the_listed_file()
     {
@@ -467,6 +476,7 @@ public sealed class ActionTests : IDisposable
         Assert.False(new ActionLogFile(Path.Join(blocker, "actions.log")).Append("x")); // its folder cannot exist
     }
 
+    // Requirement: NEV-09
     [Fact]
     public void After_a_stop_in_the_middle_the_batch_is_worked_out_from_the_disk()
     {
@@ -588,7 +598,7 @@ public sealed class ActionTests : IDisposable
         File.WriteAllBytes(held, new byte[64]); // same size, other bytes
         var r = Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth));
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("not the file Cetox put there", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("not the file Cetox put there", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.False(File.Exists(a));
         Assert.True(File.Exists(held));
         Assert.Empty(Directory.GetFiles(_place, "*.cetox-partial"));
@@ -644,7 +654,7 @@ public sealed class ActionTests : IDisposable
         File.SetLastWriteTimeUtc(a, planned.ChangedUtc.AddHours(hours));
         var actions = new FileActions(new ShellRecycleBin());
         foreach (var act in new Func<PlannedFile, ActResult>[] { actions.Delete, actions.Recycle })
-            Assert.Equal((ActKind.Gone, "changed since the review"), (act(planned).Kind, act(planned).Reason));
+            Assert.Equal((ActKind.Gone, "changed since the review"), (act(planned).Kind, Cetox.Core.Texts.English.ReasonWords(act(planned).Reason!)));
         Assert.True(File.Exists(a));
     }
 
@@ -691,7 +701,7 @@ public sealed class ActionTests : IDisposable
         var store = Store();
         var r = Assert.Single(store.Restore(store.Batches().Single(b => b.BatchId == plan.Id), RestoreConflict.KeepBoth));
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("no fingerprint", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("no fingerprint", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.False(File.Exists(a));
         Assert.True(File.Exists(result.Files[0].HeldAt));
     }
@@ -897,7 +907,7 @@ public sealed class ActionTests : IDisposable
         File.Delete(result.Files[0].HeldAt!);
         File.AppendAllText(result.Files[1].HeldAt!, "more");
         var removed = store.Remove([store.Batches().Single(m => m.BatchId == plan.Id)]);
-        Assert.Equal((Outcome.Done, "was already gone from the holding area"), (removed[0].Outcome, removed[0].Reason));
+        Assert.Equal((Outcome.Done, "was already gone from the holding area"), (removed[0].Outcome, Cetox.Core.Texts.English.ReasonWords(removed[0].Reason!)));
         Assert.Equal(Outcome.Failed, removed[1].Outcome);
         Assert.True(File.Exists(result.Files[1].HeldAt!));
         Assert.Equal(b, Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files).Original);
@@ -934,10 +944,11 @@ public sealed class ActionTests : IDisposable
         using (var direct = FileActions.Open(file, 10, null, read: false, out _, out _)) Assert.NotNull(direct);
         using var linked = FileActions.Open(Path.Join(via, "f.bin"), 10, null, read: false, out var fail, out _);
         Assert.Null(linked);
-        Assert.Contains("real place", fail.Reason, StringComparison.Ordinal);
+        Assert.Contains("real place", Cetox.Core.Texts.English.ReasonWords(fail.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(file));
     }
 
+    // Requirement: WAY-07
     [Fact]
     public void The_Recycle_Bin_is_not_offered_when_a_policy_switches_it_off()
     {
@@ -1098,7 +1109,7 @@ public sealed class ActionTests : IDisposable
         File.Delete(b);
         var results = Store().Reconcile().Single(r => r.Batch == plan.Id).Results;
         Assert.Equal([Outcome.Done, Outcome.Failed], results.Select(r => r.Outcome).ToArray());
-        Assert.Contains(".cetox-incomplete", results[1].Reason, StringComparison.Ordinal);
+        Assert.Contains(".cetox-incomplete", Cetox.Core.Texts.English.ReasonWords(results[1].Reason!), StringComparison.Ordinal);
         var later = Store(); // Cetox started again
         Assert.Empty(later.Reconcile());
         Assert.All(later.Restore(later.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
@@ -1171,6 +1182,7 @@ public sealed class ActionTests : IDisposable
         Assert.Empty(ActionLogFormat.Unfinished(_log.ReadAll()));
     }
 
+    // Requirement: ACT-04
     [Fact]
     public void Stop_works_inside_a_big_file_and_leaves_the_original()
     {
@@ -1187,6 +1199,7 @@ public sealed class ActionTests : IDisposable
         Assert.False(File.Exists(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a) + ".cetox-partial"));
     }
 
+    // Requirement: ACT-08
     [Theory] // second review R-12: names in other scripts, and one with an emoji and a combining mark
     [InlineData("Документы")]
     [InlineData("المستندات")]
@@ -1240,6 +1253,7 @@ public sealed class ActionTests : IDisposable
 
     /// <summary>Review D-09 (L-04): a holding drive that really is full, a small virtual disk made for this test (CI only: it
     /// needs an administrator). The file that does not fit stays, no half copy is left, and the rest is not touched.</summary>
+    // Requirement: ACT-05
     [Fact]
     public void A_drive_that_is_really_full_leaves_every_file_where_it_was()
     {
@@ -1303,7 +1317,7 @@ public sealed class ActionTests : IDisposable
         Assert.True(a.Length >= 260);
         var r = new FileActions(new ShellRecycleBin()).Recycle(Planned(a));
         Assert.Equal(ActKind.Failed, r.Kind);
-        Assert.Contains("too long", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("too long", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(a));
     }
 
@@ -1345,6 +1359,7 @@ public sealed class ActionTests : IDisposable
 
     // ----- 0.5.1 -----
 
+    // Requirement: ACT-06
     [Fact]
     public void A_crash_is_recorded_and_told_once_at_the_next_start()
     {
@@ -1395,6 +1410,7 @@ public sealed class ActionTests : IDisposable
     /// <summary>Paths of 260 characters and more (L-05): Windows answers "cannot find the path specified" to a direct
     /// call without the long-path form, although the file is there. A held copy's path is about 90 characters longer than
     /// the original, so deep cache files failed (owner's 0.5.1 log, "Windows refused 74").</summary>
+    // Requirement: ACT-08
     [Fact]
     public void Files_with_paths_over_260_characters_are_held_restored_and_deleted()
     {

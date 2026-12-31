@@ -7,6 +7,7 @@ public sealed class StartupApprovalTests
 {
     private static readonly DateTime Now = new(2026, 12, 13, 12, 0, 0, DateTimeKind.Utc);
 
+    // Requirement: APP-01
     [Fact]
     public void Off_writes_what_Task_Manager_writes_and_on_turns_it_back()
     {

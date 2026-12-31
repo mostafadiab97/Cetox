@@ -114,6 +114,7 @@ public sealed record TextSet
     public required string LinkNotFollowed { get; init; }
     public required string NotComplete { get; init; }
     public required string OpenFolder { get; init; }
+    public required Func<string, string> OpenFolderNamed { get; init; }
 
     // Startup
     public required string StartupHeading { get; init; }
@@ -180,6 +181,48 @@ public sealed record TextSet
     public required string CrashDismiss { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> LogLeft { get; init; }
     public required string LogNoReason { get; init; }
+    /// <summary>The words of a <see cref="Cetox.Core.Actions.Reasons"/> key; anything else is given back as it is.</summary>
+    public required Func<string, string> ReasonWords { get; init; }
+
+    // Error codes (COD) and hardware advice (HWA)
+    public required string ErrorCodeHeading { get; init; }
+    public required string ErrorCodeIntro { get; init; }
+    public required string ErrorCodeLabel { get; init; }
+    public required string ErrorCodeButton { get; init; }
+    public required Func<Cetox.Core.Errors.ErrorAnswer, string> ErrorCodeSaid { get; init; }
+    public required string AdviceHeading { get; init; }
+    public required string AdviceIntro { get; init; }
+    public required string AdviceMemoryTitle { get; init; }
+    public required string AdviceMemoryNotRead { get; init; }
+    public required Func<int, int, string> AdviceNotEnoughMeasured { get; init; }
+    public required string AdviceMoreMemoryTitle { get; init; }
+    public required Func<int, int, string, string> AdviceMoreMemory { get; init; }
+    public required string AdviceMemoryEnoughTitle { get; init; }
+    public required Func<int, int, string, string> AdviceMemoryEnough { get; init; }
+    public required Func<string, string> AdviceDriveTitle { get; init; }
+    public required string AdviceDrivesTitle { get; init; }
+    public required string AdviceDrivesNotRead { get; init; }
+    public required Func<string, string> AdviceReplaceTitle { get; init; }
+    public required string AdviceReplace { get; init; }
+    public required Func<string, string> AdviceFasterTitle { get; init; }
+    public required string AdviceFaster { get; init; }
+    public required Func<string, string> AdviceFullTitle { get; init; }
+    public required Func<double, string> AdviceFull { get; init; }
+    public required Func<string, string> AdviceDriveFineTitle { get; init; }
+    public required Func<string, double, string> AdviceDriveFine { get; init; }
+    public required string AdviceHealthWord { get; init; }
+    public required string AdviceFreeWord { get; init; }
+    public required string AdviceTypeWord { get; init; }
+    public required Func<string, string> AdviceDriveNotRead { get; init; }
+    public required Func<Cetox.Core.Hardware.AdviceKind, string> AdviceWord { get; init; }
+    /// <summary>The codes Cetox knows, in Windows' long form; only ones whose meaning is certain (COD-03).</summary>
+    public required IReadOnlyDictionary<uint, ErrorCodeText> ErrorCodeWords { get; init; }
+
+    public required string LogReading { get; init; }
+
+    /// <summary>A place's name, or its id when it has none.</summary>
+    public string PlaceName(string id) => CleanupPlaces.TryGetValue(id, out var words) ? words.Name : id;
+
     public required string CopyLog { get; init; }
     public required string LogCopied { get; init; }
     public required string Passed { get; init; }
@@ -218,7 +261,6 @@ public sealed record TextSet
     public required string StartHereTitle { get; init; }
     public required string StartHereDetail { get; init; }
     public required string StartHereAction { get; init; }
-    public required string HoldingExplain { get; init; }
     public required Func<string, string> LookFailed { get; init; }
     public required Func<string, string> ReviewFailed { get; init; }
     public required Func<string, string> OpenWayFailed { get; init; }
@@ -337,11 +379,31 @@ public sealed record TextSet
     // What could be cleaned (0.3)
     public required string NavCleanup { get; init; }
     public required string CleanupHeading { get; init; }
-    public required string CleanupIntro { get; init; }
+    public required string CategoriesName { get; init; }
+    public required Func<int, bool, string> CategoryTicked { get; init; }
+    public required Func<Cetox.Core.Cleanup.CleanupRisk, string, string, string> CategoryName { get; init; }
+    public required string CategoryNothing { get; init; }
+    public required string CategoryNotLookedShort { get; init; }
+    public required string CategoryNotLooked { get; init; }
+    public required string CategoryLooking { get; init; }
+    public required string CategoryLookingShort { get; init; }
+    public required Func<string, string> RestoreHint { get; init; }
+    public required string CategoryEmpty { get; init; }
+    public required string PlaceDetails { get; init; }
+    public required Func<string, bool, string> PlaceDetailsName { get; init; }
+    public required string TickedHeading { get; init; }
+    public required string ReviewFirst { get; init; }
+    public required string PlacesBack { get; init; }
+    public required string LogHeading { get; init; }
+    public required string HeldFilesButton { get; init; }
+    public required Func<int, string> HeldMore { get; init; }
+    public required Func<int, string> DaysLeft { get; init; }
+    public required string KeepThisCopyHint { get; init; }
     public required string CleanupLook { get; init; }
     public required Func<string, string> CleanupLooking { get; init; }
     public required string CleanupStopped { get; init; }
     public required string CleanupReportStopped { get; init; }
+    public required string DuplicatesNotLookedAt { get; init; }
     public required Func<DateTimeOffset, string> CleanupDone { get; init; }
     public required string CleanupNothingFound { get; init; }
     public required Func<Cetox.Core.Cleanup.CleanupRisk, string> RiskWord { get; init; }
@@ -357,7 +419,6 @@ public sealed record TextSet
     public required string CleanupReportHeading { get; init; }
 
     // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
-    public required string CleanupActNote { get; init; }
     /// <summary>Why a place has no tick box (review F-01), by <see cref="Cleanup.CleanupWays.WhyNot"/>.</summary>
     public required Func<string, string> NoTickWhy { get; init; }
     public required string ShowFiles { get; init; }
@@ -410,9 +471,6 @@ public sealed record TextSet
     public required string ReportOfWord { get; init; }
     public required string SavePdf { get; init; }
     public required Func<string, string> PdfSaved { get; init; }
-    public required string ShowSelected { get; init; }
-    public required string HideSelected { get; init; }
-    public required string Untick { get; init; }
     public required Func<string, string> UntickName { get; init; }
     public required string ReviewHeading { get; init; }
     public required string ReviewListing { get; init; }
@@ -437,6 +495,16 @@ public sealed record TextSet
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
+
+    // DUP-10: from which size (in MB) single duplicates are listed.
+    public required string DuplicateSizeLabel { get; init; }
+    public required Func<int, string> DuplicateSizeChoice { get; init; }
+
+    /// <summary>What the Duplicate files place looks for, with the chosen size.</summary>
+    public required Func<int, string> DuplicatesAbout { get; init; }
+    public required Func<int, string> NoDuplicatesFrom { get; init; }
+    public required Func<int, string> DuplicatesOtherSize { get; init; }
+    public required Func<IReadOnlyList<string>, string> JoinLetters { get; init; }
     public required Func<int, int, string, string> CopiedFolderLine { get; init; }
     public required string DiagnosticsHeading { get; init; }
     public required string DiagnosticsNote { get; init; }
@@ -607,6 +675,104 @@ public static class Texts
 
     private static string E(FormattableString text) => text.ToString(EnglishFormat);
 
+    /// <summary>The words of a reason key; anything else (a message of Windows, a sentence of an older log) as it is.</summary>
+    private static string EnglishReason(string reason)
+    {
+        var (key, value) = Cetox.Core.Actions.Reasons.Split(reason);
+        return key switch
+        {
+            Cetox.Core.Actions.Reasons.Log => "Cetox could not write its action log first",
+            Cetox.Core.Actions.Reasons.NotPlainPath => "not a full, plain Windows path",
+            Cetox.Core.Actions.Reasons.PlaceNotPlain => "place folder is not a full, plain Windows path",
+            Cetox.Core.Actions.Reasons.PlaceIsDrive => "place folder is a drive root",
+            Cetox.Core.Actions.Reasons.PlaceTooGeneral => "place folder is too general",
+            Cetox.Core.Actions.Reasons.OutsidePlace => "file is not inside its place",
+            Cetox.Core.Actions.Reasons.ProtectedFolder => "file is in a protected folder",
+            Cetox.Core.Actions.Reasons.PlaceHoldsProtected => "place contains a protected folder",
+            Cetox.Core.Actions.Reasons.PersonalFolder => "file is in your personal folders and was not chosen by you",
+            Cetox.Core.Actions.Reasons.PlaceHoldsPersonal => "place contains your personal folders",
+            Cetox.Core.Actions.Reasons.MainFolder => "folder is or holds one of your main folders",
+            Cetox.Core.Actions.Reasons.NotAdminPlace => "not a place of the administrator list",
+            Cetox.Core.Actions.Reasons.NotWindowsPlace => "not a Windows place's file",
+            Cetox.Core.Actions.Reasons.OutsideAdminPlace => "not inside a place of the administrator list",
+            Cetox.Core.Actions.Reasons.TooRecent => "changed too recently for this place",
+            Cetox.Core.Actions.Reasons.PlanUnread => "the plan could not be read",
+            Cetox.Core.Actions.Reasons.PlanNotConfirmed => "the plan was not confirmed",
+            Cetox.Core.Actions.Reasons.PlanEmpty => "the plan is empty",
+            Cetox.Core.Actions.Reasons.PlanNotListed => "a file is not on the list made for this review",
+            Cetox.Core.Actions.Reasons.PlanTwice => "a file is in the plan twice",
+            Cetox.Core.Actions.Reasons.PlanWrongFields => "a file with fields that do not belong in this plan",
+            Cetox.Core.Actions.Reasons.LeftoversOnlyBin => "program leftovers only go to the Recycle Bin",
+            Cetox.Core.Actions.Reasons.NotLeftover => "not inside a leftover folder found on this PC",
+            Cetox.Core.Actions.Reasons.FolderNowInUse => "a program started using one of these folders since the list was made; press Review again",
+            Cetox.Core.Actions.Reasons.PlanChanged => "the plan was changed after your approval",
+            Cetox.Core.Actions.Reasons.LeftoversOtherBin => "program leftovers go to the Recycle Bin of the account that moves them; an administrator can clean them while signed in",
+            Cetox.Core.Actions.Reasons.BinTooSmall => "the Recycle Bin is too small for these files",
+            Cetox.Core.Actions.Reasons.NotStartupEntry => "an entry is not on this PC's list of startup apps for everyone",
+            Cetox.Core.Actions.Reasons.HelperNotStarted => "the administrator helper did not start",
+            Cetox.Core.Actions.Reasons.HelperNotStartedByWindows => "Windows did not start the administrator helper",
+            Cetox.Core.Actions.Reasons.HelperStopped => "the administrator helper stopped",
+            Cetox.Core.Actions.Reasons.HelperSilent => "the administrator helper did not answer",
+            Cetox.Core.Actions.Reasons.HelperIdle => "the administrator helper did nothing",
+            Cetox.Core.Actions.Reasons.HelperStranger => "another program answered instead of the administrator helper",
+            Cetox.Core.Actions.Reasons.HelperNoRights => "the helper did not get administrator rights",
+            Cetox.Core.Actions.Reasons.HelperBadCommand => "the helper's command line was refused",
+            Cetox.Core.Actions.Reasons.HelperStoppedUnknown => "the administrator helper stopped; not known whether removed",
+            Cetox.Core.Actions.Reasons.NoAnswerFor => "the administrator helper did not say what happened to it",
+            Cetox.Core.Actions.Reasons.ListUnread => "the list could not be read",
+            Cetox.Core.Actions.Reasons.ResultUnread => "the result could not be read",
+            Cetox.Core.Actions.Reasons.NoProgramFile => "Cetox's own program file was not found",
+            Cetox.Core.Actions.Reasons.RunsFromTemp => "Cetox runs from the temporary folder; it never asks for administrator rights from there",
+            Cetox.Core.Actions.Reasons.NotDriverName => "not a driver package name",
+            Cetox.Core.Actions.Reasons.BatchBroken => "Cetox stopped the batch after an unexpected error",
+            Cetox.Core.Actions.Reasons.NoCopyNamed => "no copy that stays is named",
+            Cetox.Core.Actions.Reasons.HoldingFull => "the holding drive is full",
+            Cetox.Core.Actions.Reasons.KeeperGone => "the copy that stays is not there any more",
+            Cetox.Core.Actions.Reasons.KeeperChanged => "the copy that stays has changed since the review",
+            Cetox.Core.Actions.Reasons.KeeperUnread => "the copy that stays could not be read to compare it",
+            Cetox.Core.Actions.Reasons.KeeperDiffers => "the copy that stays no longer holds the same as this one",
+            Cetox.Core.Actions.Reasons.HeldNameTaken => "held; a file with the same name is there again",
+            Cetox.Core.Actions.Reasons.StoppedBeforeFile => "Cetox stopped before this file",
+            Cetox.Core.Actions.Reasons.RemovedBeforeStop => "removed before Cetox stopped",
+            Cetox.Core.Actions.Reasons.StoppedNotSeen => "Cetox stopped, and Windows does not let it see whether this file is still there",
+            Cetox.Core.Actions.Reasons.PathTooLong => "its path is too long for the Recycle Bin (260 characters or more)",
+            Cetox.Core.Actions.Reasons.TargetElsewhere => "the target folder is not where it should be, so nothing was copied there",
+            Cetox.Core.Actions.Reasons.CopyLength => "the copy has a different length",
+            Cetox.Core.Actions.Reasons.HeldNotOurs => "the held copy is not the file Cetox put there, so it was not put back",
+            Cetox.Core.Actions.Reasons.CopyDiffers => "the copy differs from the original",
+            Cetox.Core.Actions.Reasons.StopWhileCopying => "Stop was pressed while this file was being copied",
+            Cetox.Core.Actions.Reasons.Changed => "changed since the review",
+            Cetox.Core.Actions.Reasons.HardLinks => "it has other names on the disk (hard links), so removing it would free nothing",
+            Cetox.Core.Actions.Reasons.Elsewhere => "its real place is not the listed one (a link, a network folder or a substituted drive)",
+            Cetox.Core.Actions.Reasons.BinLost => "it is gone from its folder, but Cetox did not find it in the Recycle Bin: Windows may have deleted it permanently",
+            Cetox.Core.Actions.Reasons.BinWouldDelete => "not moved: Windows would have deleted it permanently",
+            Cetox.Core.Actions.Reasons.BatchNotFound => "Cetox could not find this batch in its holding area",
+            Cetox.Core.Actions.Reasons.NewerFile => "a newer file has that name",
+            Cetox.Core.Actions.Reasons.NoFingerprint => "Cetox has no fingerprint of this copy, so it does not put it back",
+            Cetox.Core.Actions.Reasons.HeldMissing => "the held copy is missing",
+            Cetox.Core.Actions.Reasons.StopBeforeBatch => "Stop was pressed before this batch",
+            Cetox.Core.Actions.Reasons.RemovedFromHolding => "removed from the holding area",
+            Cetox.Core.Actions.Reasons.GoneFromHolding => "was already gone from the holding area",
+            Cetox.Core.Actions.Reasons.HeldChanged => "the held copy changed since Cetox put it there; left alone",
+            Cetox.Core.Actions.Reasons.NotMoved => "not moved",
+            Cetox.Core.Actions.Reasons.NotInHolding => "not in the holding area",
+            Cetox.Core.Actions.Reasons.RestoredBeforeStop => "restored before Cetox stopped",
+            Cetox.Core.Actions.Reasons.NoteBatch => "Cetox stopped during this batch; worked out from the disk",
+            Cetox.Core.Actions.Reasons.NoteListSetRight => "the holding list was set right at start",
+            Cetox.Core.Actions.Reasons.NoteRestore => "Cetox stopped during a restore; worked out from the disk",
+            Cetox.Core.Actions.Reasons.NoteRemoval => "Cetox stopped during a removal; worked out from the disk",
+            Cetox.Core.Actions.Reasons.RestoredAs => $"restored as {value}",
+            Cetox.Core.Actions.Reasons.CopyKeptAs => $"Cetox stopped while copying it; what was copied is kept as {value}",
+            Cetox.Core.Actions.Reasons.DriveFull => $"{value} is full",
+            Cetox.Core.Actions.Reasons.BinCode => $"Windows could not move it to the Recycle Bin (code {value})",
+            Cetox.Core.Actions.Reasons.NotOldDriver => $"{value} is not an old driver on this PC",
+            Cetox.Core.Actions.Reasons.DevicesUnread => $"Windows' list of devices could not be read (code {value}), so no driver is called unused.",
+            Cetox.Core.Actions.Reasons.NoteRestored => "restored",
+            Cetox.Core.Actions.Reasons.NoteHelperStopped => "the administrator step stopped; not known what was removed",
+            _ => reason,
+        };
+    }
+
     public static readonly TextSet English = new()
     {
         AppTitle = "Cetox PC",
@@ -708,7 +874,7 @@ public static class Texts
         {
             "Overview" => "A short look at this PC: memory, the heaviest app, startup apps, Windows and your drives. Cards under \"Worth a look\" say what may need you and open the page about it. Looking changes nothing.",
             "Space" => "Pick a drive or folder and press Scan: Cetox adds up folder sizes, biggest first, and lists the biggest files. It opens no file and removes nothing. To free space, Open Clean up.",
-            "Cleanup" => "Look measures the places that usually fill a PC. Tick places and press Review: you see every file before anything happens, and you decide what happens to those files: keep them in the holding area for some days (you can bring them back), send them to the Recycle Bin, or delete them for good. A place without a tick box says why, and where Windows can do it.",
+            "Cleanup" => "Look measures the places that usually fill a PC. The four cards are categories: open one to see its places. The lists in Your files may overlap. Tick places and press Review: you see every file before anything happens, and you decide what happens to those files: keep them in the holding area (on one of your drives, for some days, so you can bring them back; after that Cetox asks before they go for good), send them to the Recycle Bin, or delete them for good. A place without a tick box says why, and where Windows can do it.",
             "Startup" => "Programs that start when you sign in. Tick some and turn them off or on at startup with Windows' own switch; nothing is deleted. Undo puts the last change back. It takes effect the next time you sign in.",
             "Running" => "Programs using the most memory and processor right now. A program with a window can be asked to close, as if you closed it yourself; Cetox never ends a program by force.",
             "Windows" => "Windows settings that make a PC feel heavy, each with what it does. Changes use Windows' own documented switches, and each can be set back the same way.",
@@ -733,6 +899,12 @@ public static class Texts
         LinkNotFollowed = "link to another place, not followed",
         NotComplete = "not complete",
         OpenFolder = "Open folder",
+        OpenFolderNamed = path =>
+        {
+            var name = path.TrimEnd('\\', '/').Split('\\', '/')[^1];
+            if (name.Length == 0 || name.EndsWith(':')) name = path; // a drive: "D:\"
+            return "Open " + (name.Length <= 36 ? name : name[..(char.IsHighSurrogate(name[34]) ? 34 : 35)].TrimEnd() + "…"); // no sign is cut in half
+        },
 
         StartupHeading = "Programs that start when you sign in",
         StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. It takes effect the next time you sign in; nothing is deleted.",
@@ -752,7 +924,7 @@ public static class Texts
             "declined" => E($"{name}: not changed, because you said no at Windows' prompt."),
             "unusual" => E($"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup."),
             "log" => E($"{name}: not changed, because Cetox could not write its action log first. Is the disk full?"),
-            _ => E($"{name}: not changed ({why})."),
+            _ => E($"{name}: not changed ({EnglishReason(why)})."),
         },
         StartupUndo = "Undo",
         AppClose = "Close",
@@ -808,6 +980,130 @@ public static class Texts
         CopyResults = "Copy results",
         CrashNotice = when => E($"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. If it was cleaning, see Clean up for what was done."),
         LogNoReason = "no reason given",
+        ReasonWords = EnglishReason,
+        ErrorCodeHeading = "Explain an error code",
+        ErrorCodeIntro = "Type or paste an error code from a Windows message. Cetox looks it up in its own list; nothing goes online.",
+        ErrorCodeLabel = "Error code",
+        ErrorCodeButton = "Explain",
+        ErrorCodeSaid = a => a.Kind switch
+        {
+            Cetox.Core.Errors.ErrorAnswerKind.Known => $"{a.Code}: {a.Meaning}{Environment.NewLine}What to do: {a.NextStep}",
+            Cetox.Core.Errors.ErrorAnswerKind.Unknown => $"{a.Code}: Cetox does not know this code, and it does not guess. Search for the code together with the name of the program that showed it.",
+            Cetox.Core.Errors.ErrorAnswerKind.DeviceManager => $"Code {a.Code}: this looks like a code of Device Manager. Those are not in Cetox's list, and the same number means something else as a Windows error. The sentence in front of the code says what is wrong with the device.",
+            Cetox.Core.Errors.ErrorAnswerKind.NotACode => "There is no error code in this that Cetox can read. It looks like 0x80070005, 80070005, -2147024891 or 5.",
+            _ => "Type or paste a code first, for example 0x80070005.",
+        },
+        JoinLetters = letters => letters.Count < 2 ? string.Concat(letters) : string.Join(", ", letters.Take(letters.Count - 1)) + " and " + letters[^1],
+        AdviceHeading = "Advice about memory and drives",
+        AdviceIntro = "Only from what Cetox measured or read on this PC. Memory is measured while Cetox is open and by the check at sign-in, if you switched it on.",
+        AdviceMemoryTitle = "Memory",
+        AdviceMemoryNotRead = "Windows did not say how much memory there is: it could not be read, so there is no advice.",
+        AdviceNotEnoughMeasured = (n, need) => E($"Not enough measured yet: {Many(n, "day")} of at least {need:N0}. No advice until then."),
+        AdviceMoreMemoryTitle = "More memory would help this PC",
+        AdviceMoreMemory = (tight, days, size) => E($"The memory was nearly full (85 % or more in use on average) on {tight:N0} of {Many(days, "measured day")}. Installed: {size}. Closing programs helps too."),
+        AdviceMemoryEnoughTitle = "The memory is enough on most days",
+        AdviceMemoryEnough = (tight, days, size) => E($"It was nearly full (85 % or more in use on average) on {tight:N0} of {Many(days, "measured day")}. Installed: {size}. ")
+            + (tight == 0 ? "More memory would change little." : "More memory would help only on days like those."),
+        AdviceDriveTitle = on => $"Drive {on}",
+        AdviceDrivesTitle = "Drives",
+        AdviceDrivesNotRead = "Windows did not list the drives: they could not be read, so there is no advice.",
+        AdviceReplaceTitle = on => $"Drive {on} should be replaced",
+        AdviceReplace = "Windows reports that it is failing or worn. First copy your files to another drive, then have it replaced.",
+        AdviceFasterTitle = on => $"An SSD would make this PC faster ({on})",
+        AdviceFaster = "Windows runs from a hard disk (HDD), which is much slower than an SSD. Moving Windows to an SSD speeds up starting and opening programs.",
+        AdviceFullTitle = on => $"Drive {on} is nearly full",
+        AdviceFull = free => E($"Only {Math.Floor(free * 10) / 10:0.#} % is free, and that leaves little room to work. Free some space first, for example with Clean up; that needs no new drive."),
+        AdviceDriveFineTitle = on => $"Drive {on} is fine",
+        AdviceDriveFine = (type, free) => E($"{(type.Length > 0 ? type + ", " : "")}healthy by Windows' own check, {free:0} % free."),
+        AdviceHealthWord = "its health",
+        AdviceFreeWord = "its free space",
+        AdviceTypeWord = "whether it is an SSD or a hard disk",
+        AdviceDriveNotRead = what => $"This could not be read: {what}. So Cetox does not call the drive fine.",
+        AdviceWord = k => k switch
+        {
+            Cetox.Core.Hardware.AdviceKind.MemoryEnough or Cetox.Core.Hardware.AdviceKind.DriveFine => "Fine",
+            Cetox.Core.Hardware.AdviceKind.ReplaceDrive => "Problem",
+            Cetox.Core.Hardware.AdviceKind.CouldNotRead => "Could not read",
+            Cetox.Core.Hardware.AdviceKind.NotEnoughMeasured => "Not yet",
+            _ => "Worth a look",
+        },
+        ErrorCodeWords = new Dictionary<uint, ErrorCodeText>
+        {
+            [0x80004005] = new("An unnamed error: Windows only says that something failed.", "The code alone does not tell the cause. Restart the PC and try again; if it comes back, look for the message together with the program's name."),
+            [0x8000FFFF] = new("Something happened that Windows did not expect.", "Restart the PC and try again."),
+            [0x80040154] = new("A part of a program is not registered with Windows, often because it was not installed completely.", "Install the app again from its maker's own page. If it comes back, tell the maker the code."),
+            [0x80070002] = new("Windows did not find a file it needed.", "Check that the file is still where it was. If an app or an update says this, start it again; if it comes back, install it again."),
+            [0x80070003] = new("Windows did not find a folder on the way to the file.", "Check that the folder still exists and that the drive is connected."),
+            [0x80070004] = new("Too many files are open at once.", "Close some programs or restart the PC, then try again."),
+            [0x80070005] = new("Access denied: Windows did not allow this, because your account has no permission or a security program stopped it.", "Try again as an administrator. On a company PC, ask your IT department."),
+            [0x80070008] = new("There was not enough free memory for this.", "Close programs you do not need or restart the PC, then try again."),
+            [0x8007000D] = new("The data is not in a form Windows can use; a file may be damaged.", "Download or copy the file again. If Windows Update says this, restart the PC and check for updates again."),
+            [0x8007000E] = new("There was not enough free memory for this.", "Close programs you do not need or restart the PC, then try again."),
+            [0x8007000F] = new("Windows did not find the drive.", "Check that the drive is connected and shows in File Explorer."),
+            [0x80070013] = new("The drive or card is write-protected.", "Look for a small lock switch on the card or stick, or use another drive."),
+            [0x80070015] = new("The device is not ready.", "Check that it is connected and, for a card or disc, that one is inserted. Then try again."),
+            [0x80070017] = new("Windows read damaged data from the drive.", "Save your files to another drive first. Then look at the drive's health on this page."),
+            [0x80070020] = new("Another program is using the file.", "Close the program that uses it, or restart the PC, then try again."),
+            [0x80070021] = new("Another program has locked a part of the file.", "Close the program that uses it, or restart the PC, then try again."),
+            [0x80070027] = new("The drive is full.", "Free some space, for example with Clean up, then try again."),
+            [0x80070035] = new("Windows did not find the other computer or shared folder on the network.", "Check the name and that the other computer is on. Away from the office, you may need the VPN first."),
+            [0x80070043] = new("Windows did not find a shared folder with this name.", "Check the name after the computer's name, or ask the person who shares it."),
+            [0x80070057] = new("A program gave Windows a value it cannot use.", "Restart the program and try again. If it comes back, look for an update of the program."),
+            [0x80070070] = new("There is not enough free space on the drive.", "Free some space, for example with Clean up, then try again."),
+            [0x8007007B] = new("The file or folder name is not allowed.", "Leave out the signs \\ / : * ? \" < > | in the name."),
+            [0x8007007E] = new("A part (a DLL file) that the program needs is missing.", "Install the app again from its maker's own page. If it comes back, tell the maker the code."),
+            [0x8007007F] = new("A part (a DLL file) of the program does not fit the rest of it.", "Install the app again from its maker's own page. If it comes back, tell the maker the code."),
+            [0x800700C1] = new("The file is not a program this Windows can run: it is damaged or made for another kind of PC.", "Download it again from its maker's own page, in the version for your Windows."),
+            [0x800700CE] = new("The file name with its folders is too long.", "Move the file to a folder with a shorter path, or shorten the name."),
+            [0x800700E1] = new("The antivirus stopped it, because it takes the file for a virus or unwanted software.", "Leave the file alone. Look in Windows Security → Protection history for what was found."),
+            [0x8007010B] = new("The folder name is not valid.", "Check the folder in the message or in the shortcut."),
+            [0x800702E4] = new("This needs administrator rights.", "Right-click the program and choose Run as administrator. On a company PC, ask your IT department."),
+            [0x8007041D] = new("A Windows service did not answer in time.", "Restart the PC and try again."),
+            [0x80070422] = new("A Windows service this needs is turned off.", "If Windows Update says this, its service was turned off by a program or by your IT department; ask who did it before you change it."),
+            [0x80070424] = new("A Windows service this needs is not installed.", "Install the program it belongs to again."),
+            [0x8007045D] = new("The drive or device did not answer correctly.", "Save your files to another drive first. Then check the cable, and look at the drive's health on this page."),
+            [0x800704C7] = new("The action was cancelled, by you or by a program.", "Nothing to repair. Start it again if you want it."),
+            [0x800704EC] = new("A rule on this PC blocks the program.", "The rule is usually set by a company. Ask your IT department."),
+            [0x8007052E] = new("The user name or password is not right.", "Type both again, and check Caps Lock and the keyboard language."),
+            [0x80070570] = new("The file or folder is damaged and cannot be read.", "Save your other files first. Then right-click the drive → Properties → Tools → Check."),
+            [0x800705B4] = new("It took too long, and Windows gave up waiting.", "Try again. If it comes back, restart the PC."),
+            [0x80070643] = new("An installation did not finish.", "Restart the PC and install it again. If Windows Update says this, check for updates again."),
+            [0x80070652] = new("Another installation is still running.", "Wait until it has finished, or restart the PC, then try again."),
+            [0x80070666] = new("Another version of this program is already installed.", "Often there is nothing to do: a version is there already. Only if the program itself does not work, uninstall it in Settings → Apps and install it again. Leave shared parts such as Visual C++ alone."),
+            [0x800706BA] = new("A Windows service or another computer did not answer.", "Restart the PC. If a printer or another computer is meant, check that it is on."),
+            [0x80070BC2] = new("It is installed, and Windows needs a restart to finish.", "Restart the PC."),
+            [0x80072EE2] = new("The server did not answer in time.", "Check that other websites open. If they do, pause your VPN if you use one and try again. On a company PC, ask your IT department. Keep the firewall on."),
+            [0x80072EE7] = new("The address of the server was not found; often there is no internet connection.", "Check that other websites open. If they do, pause your VPN if you use one and try again. On a company PC, ask your IT department. Keep the firewall on."),
+            [0x80072EFD] = new("No connection to the server could be made.", "Check that other websites open. If they do, pause your VPN if you use one and try again. On a company PC, ask your IT department. Keep the firewall on."),
+            [0x80072EFE] = new("The connection to the server was cut off.", "Check that other websites open. If they do, pause your VPN if you use one and try again. On a company PC, ask your IT department. Keep the firewall on."),
+            [0x80072F8F] = new("No secure connection to the server could be made; often the PC's date or time is wrong.", "Check the date and time in Settings → Time & language, then try again."),
+            [0x80073712] = new("Files that Windows needs for updates are damaged.", "Check for updates again. If it comes back: on Windows 11 Settings → System → Recovery → Fix problems using Windows Update, on Windows 10 Settings → Update & Security → Troubleshoot. On a company PC, ask your IT department."),
+            [0x80073CF0] = new("The app package could not be opened.", "Download the app again, best from the Microsoft Store."),
+            [0x80073CF3] = new("The app needs another part that is missing or too old.", "Open the Microsoft Store → Library, get all updates, then install the app again."),
+            [0x80073CF9] = new("A Microsoft Store app could not be installed.", "Restart the PC and install it again from the Microsoft Store."),
+            [0x80073CFB] = new("The app is already installed.", "Uninstall it in Settings → Apps first if you want to install it again."),
+            [0x80073D02] = new("The app could not be updated, because it or a part of it is open.", "Close the app, or restart the PC, then update again."),
+            [0x800F081F] = new("Windows did not find the files to repair or add a part of itself.", "Check for updates again. If it comes back: on Windows 11 Settings → System → Recovery → Fix problems using Windows Update, on Windows 10 Settings → Update & Security → Troubleshoot. On a company PC, ask your IT department."),
+            [0x800F0831] = new("An earlier update that this one builds on is missing or damaged.", "Check for updates again. If it comes back: on Windows 11 Settings → System → Recovery → Fix problems using Windows Update, on Windows 10 Settings → Update & Security → Troubleshoot. On a company PC, ask your IT department."),
+            [0x800F0922] = new("An update could not be put in place.", "Restart the PC, turn off a VPN and try again. If it comes back, ask your IT department."),
+            [0x80240016] = new("An update cannot start, because another installation is running or a restart is waiting.", "Restart the PC, then check for updates again."),
+            [0x80240017] = new("The update is not meant for this PC.", "Nothing to repair. Check for updates again to get the ones that are."),
+            [0x8024001E] = new("Windows Update stopped, because its service or the PC was shutting down.", "Check for updates again after a restart."),
+            [0x80240034] = new("An update could not be downloaded.", "Check the internet connection and the free space, then check for updates again."),
+            [0x80244022] = new("The update server is busy.", "Try again in some hours. On a company PC, tell your IT department."),
+            [0x8024402C] = new("Windows Update did not find the update server; a proxy or the network settings may be wrong.", "Check that other websites open. If they do, pause your VPN if you use one and try again. On a company PC, ask your IT department. Keep the firewall on."),
+            [0xC0000005] = new("A program used memory in a way that is not possible, so Windows closed it.", "Update the program. If many programs do this, check the memory: search for Windows Memory Diagnostic."),
+            [0xC000007B] = new("A part of the program is made for another kind of Windows (32 or 64 bit) or is damaged.", "Install the app again from its maker's own page. If it comes back, tell the maker the code."),
+            [0xC0000135] = new("A part (a DLL file) that the program needs is missing.", "Install the app again from its maker's own page. If it comes back, tell the maker the code."),
+            [0xC0000142] = new("A part of the program could not start.", "Restart the PC. If it comes back, install the program again."),
+            [0xC0000409] = new("A program noticed a fault in itself, and Windows closed it.", "Update the program or install it again."),
+            [0xC1900101] = new("An upgrade of Windows was undone, usually because of a driver.", "Update the drivers from the PC maker's page, unplug extra devices and try again."),
+            [0xC1900107] = new("An earlier upgrade of Windows is still being tidied up.", "Restart the PC, then try again."),
+            [0xC1900200] = new("This PC does not have what the new Windows needs.", "Compare the PC with the requirements on Microsoft's page. Your present Windows keeps working."),
+            [0xC1900208] = new("An installed app does not fit the new Windows and holds the upgrade back.", "Update or uninstall the app that the upgrade names, then try again."),
+            [0xC190020E] = new("There is not enough free space for the new Windows.", "Free some space, for example with Clean up, then try again."),
+        },
+        LogReading = "Reading the log…",
         CopyLog = "Copy log",
         LogCopied = "Copied: the log as shown, newest first. Your user folder, user name and PC name are replaced by placeholders.",
         CrashCopy = "Copy details",
@@ -860,9 +1156,8 @@ public static class Texts
         StartHereTitle = "Start here: see what could be cleaned",
         StartHereDetail = "Look only measures. You see every file before anything is removed.",
         StartHereAction = "Look now",
-        HoldingExplain = "Files you chose to hold wait here, in the holding area on one of your drives, for a few days, so you can bring them back. After that Cetox asks before they go for good.",
-        LookFailed = reason => E($"Cetox could not finish looking: {reason}. Press Look to try again; nothing was changed."),
-        ReviewFailed = reason => E($"Cetox could not list the files to review: {reason}. Press Back, then Review to try again; nothing was changed."),
+        LookFailed = reason => E($"Cetox could not finish looking: {EnglishReason(reason)}. Press Look to try again; nothing was changed."),
+        ReviewFailed = reason => E($"Cetox could not list the files to review: {EnglishReason(reason)}. Press Back, then Review to try again; nothing was changed."),
         OpenWayFailed = reason => E($"Windows could not open it: {reason}."),
         ListSaveFailed = reason => E($"The list could not be saved: {reason}. Choose another folder and try again."),
         CleaningFailed = reason => E($"The cleaning stopped: {reason}. Clean up → Show log lists everything done before it stopped."),
@@ -1033,11 +1328,37 @@ public static class Texts
         },
         ReportNothingFlagged = "Nothing flagged by the checks that ran.",
         NavCleanup = "Clean up",
-        CleanupHeading = "What could be cleaned",
-        CleanupIntro = "Cetox looks at the places that usually fill a PC and says how much each holds and what removing it would cost.",
+        CleanupHeading = "Clean up",
+        CategoriesName = "Categories of places",
+        CategoryTicked = (ticked, canTick) => canTick ? E($"{ticked:N0} ticked") : "look only",
+        CategoryName = (risk, size, ticked) => (risk switch
+        {
+            Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
+            Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files",
+            _ => "Needs admin",
+        }) + (size.Length == 0 ? "" : ", " + size) + ", " + ticked,
+        CategoryNothing = "nothing found",
+        CategoryNotLookedShort = "not looked yet",
+        CategoryNotLooked = "Press Look to see what fills this PC. Looking changes nothing.",
+        CategoryLooking = "Cetox is still looking.",
+        CategoryLookingShort = "looking…",
+        RestoreHint = choice => E($"If a file with the same name is there again: {choice}"),
+        CategoryEmpty = "Nothing found in this category.",
+        PlaceDetails = "Largest first",
+        PlaceDetailsName = (name, open) => $"{(open ? "Hide" : "Show")} what {name} holds, largest first",
+        TickedHeading = "Ticked",
+        ReviewFirst = "Nothing is removed before you have seen the list.",
+        PlacesBack = "Back to the places",
+        LogHeading = "What Cetox did",
+        HeldFilesButton = "Files",
+        HeldMore = more => E($"{more:N0} more"),
+        DaysLeft = days => days <= 0 ? "Its days are over: Cetox asks before it goes for good." : E($"{Many(days, "day")} left"),
+        KeepThisCopyHint = "Keep this one; the other copies can then be ticked",
         CleanupLook = "Look",
         CleanupLooking = name => E($"Looking at: {name}…"),
         CleanupStopped = "Stopped. The list shows the places looked at so far.",
+        DuplicatesNotLookedAt = "Duplicate files are left out: their size was changed after the last look.",
         CleanupReportStopped = "  (The look was stopped early: places after the last one listed were not measured.)",
         CleanupDone = when => E($"Looked at {when:HH:mm}. Nothing was changed."),
         CleanupNothingFound = "Nothing found here.",
@@ -1052,8 +1373,8 @@ public static class Texts
         {
             Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
             Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
-            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files (lists may overlap)",
-            _ => "Needs IT (admin rights)",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files",
+            _ => "Needs admin",
         },
         CleanupGroupName = g => g switch
         {
@@ -1093,7 +1414,7 @@ public static class Texts
             ["recycle-bin"] = new("Recycle Bin", "Files you deleted; they take space until the bin is emptied.", "Emptying it is permanent: check nothing in it is needed."),
             ["old-downloads"] = new("Old downloads", "Files in Downloads not changed for 90 days.", "Your files: look at the list and decide."),
             ["big-old-files"] = new("Big files not changed for six months", "Files of 500 MB or more in Desktop, Documents, Downloads, Pictures, Videos and Music.", "Your files: decide one by one; perhaps move them to another drive."),
-            ["duplicates"] = new("Duplicate files", "Files of 10 MB or more that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
+            ["duplicates"] = new("Duplicate files", "Files, and whole folders of 1 MB or more, that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
             ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "Check first: a program may still use it."),
         },
         SizeNotReadable = "Size not readable without administrator rights.",
@@ -1120,7 +1441,7 @@ public static class Texts
         ForgetBatches = "Forget these batches",
         BatchesForgotten = (done, all) => done == all ? E($"Forgotten: {done:N0} {(done == 1 ? "batch" : "batches")} (written to the log; nothing on the drive was touched).") : E($"Forgotten: {done:N0} of {all:N0} batches; the others could not be (see Show log)."),
         HoldingFoundAgain = batches => E($"Cetox found {(batches == 1 ? "1 held batch" : E($"{batches} held batches"))} from an earlier installation. {(batches == 1 ? "It is" : "They are")} listed below: restore or remove as before."),
-        RecoveryFailedNote = reason => E($"At start, Cetox could not finish checking an earlier cleaning ({reason}). Nothing was changed by that; it tries again at the next start, and Show log has the details."),
+        RecoveryFailedNote = reason => E($"At start, Cetox could not finish checking an earlier cleaning ({EnglishReason(reason)}). Nothing was changed by that; it tries again at the next start, and Show log has the details."),
         ListNotSaved = " Cetox could not save the holding list, so a batch may still list files that are already done; each one is checked again before anything happens to it.",
         ExpiredListHeading = "These batches:",
         NoteLogLine = (time, type, details) => E($"{time.ToLocalTime():d MMM yyyy, HH:mm} · ") + type switch
@@ -1155,7 +1476,6 @@ public static class Texts
             Cleanup.WindowsWay.Downloads => "Open your Downloads folder in Windows",
             _ => E($"Open Windows' Storage settings for {place}"),
         },
-        CleanupActNote = "Places with a tick box can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how. A place without a tick box says why, and where Windows can do it.",
         TickPlace = name => E($"Clean {name}"),
         ReviewButton = "Review…",
         TickAllSafe = "Tick all Safe places",
@@ -1186,16 +1506,13 @@ public static class Texts
         ReportOfWord = "of",
         SavePdf = "Save as PDF",
         PdfSaved = path => E($"Saved: {path}"),
-        ShowSelected = "Show selected",
-        HideSelected = "Hide selected",
-        Untick = "Untick",
         UntickName = name => E($"Untick {name}"),
         ReviewHeading = "Review before anything is removed",
         ReviewListing = "Listing the files…",
         ReviewSummary = (files, size, places) => E($"{Files(files)}, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone."),
         ReviewNothing = "These places hold no files that can be removed now.",
         ReviewChoose = what => E($"Choose {what}"),
-        KeepThisCopy = "Keep this one",
+        KeepThisCopy = "Keep",
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
         DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
@@ -1212,13 +1529,17 @@ public static class Texts
         {
             "leftovers" => "No leftovers found. Cetox looks for folders of at least 100 MB, unchanged for half a year, whose name no installed program or publisher uses.",
             "program-leftovers" => "No leftovers found. Cetox looks for Program Files folders of at least 100 MB, unchanged for half a year, that nothing installed uses and only administrators can change.",
-            "duplicates" => "No duplicates found (copied folders of 1 MB or more, and files of 10 MB or more, in your folders).",
             "big-old-files" => "No big old files found.",
             "old-drivers" => "No old drivers found.",
             _ => "Nothing found here.",
         },
         CopyProtected = "never removed: in OneDrive or a Windows or program folder",
-        CopyNotRemovable = why => E($"never removed: {why}"),
+        CopyNotRemovable = why => E($"never removed: {EnglishReason(why)}"),
+        DuplicateSizeLabel = "Duplicate files: list from",
+        DuplicateSizeChoice = mb => E($"{mb} MB"),
+        DuplicatesAbout = mb => E($"Files of {mb} MB or more that are exact copies of each other, and copied folders. To find them Cetox reads the files; it changes nothing."),
+        DuplicatesOtherSize = mb => E($"The last look used another size. Press \"Look\" again to list files from {mb} MB."),
+        NoDuplicatesFrom = mb => E($"No duplicates found: no copied folders, and no files of {mb} MB or more, in your folders."),
         DuplicateGroupLine = (copies, size) => E($"{copies} identical copies, {size} each:"),
         CopiedFolderLine = (copies, files, size) => E($"Copied folder: {copies} identical copies, {Files(files)} and {size} each. One tick takes the whole copy; its folders go too once they are empty:"),
         DiagnosticsHeading = "When something goes wrong",
@@ -1249,7 +1570,7 @@ public static class Texts
         AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and nothing goes until you press the button below it. Windows asks only this once.",
         AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
-        AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
+        AdminFailed = why => E($"The administrator step did not finish: {EnglishReason(why)}. Nothing else was changed."),
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
         ActAdmin = size => E($"Delete {size} for good"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
@@ -1264,7 +1585,7 @@ public static class Texts
         ReportCopied = "The report is copied. Paste it into a message to IT.",
         OpenStorageSettings = "Open Windows' storage settings",
         OpenStorageName = "Open Windows' storage settings: choose Temporary files, then Previous Windows installation(s)",
-        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or choose \"Keep this one\" on another copy.",
+        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or press \"Keep\" on another copy.",
         KeptCopyTickedShort = "One copy of each duplicate must stay",
         SaveList = "Save list as text…",
         ListSaved = file => E($"List saved: {file}"),
@@ -1369,7 +1690,7 @@ public static class Texts
         RemindLater = "Remind me in 7 days",
         RemindLaterDone = until => E($"Cetox will not open at sign-in before {until:d MMMM yyyy}. The check itself stays on; you can turn it off on About."),
         CheckAtSignInNote = "Cetox then starts briefly at sign-in, notes the free space and opens only when the Windows drive is below your level and has less than 30 GB free, or less than 5 GB at any size. It appears in your startup apps, and unticking removes it.",
-        WatchStartupName = "Cetox PC space check",
+        WatchStartupName = "Cetox PC",
         IfRemoved = "If removed: ",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",
@@ -1401,3 +1722,6 @@ public static class Texts
 
     public static TextSet Current { get; set; } = English;
 }
+
+/// <summary>What an error code means and what to do next.</summary>
+public sealed record ErrorCodeText(string Meaning, string NextStep);

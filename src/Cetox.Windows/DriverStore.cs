@@ -84,7 +84,7 @@ public static class DriverStore
     private const int ErrorNotFound = 1168; // a device without a driver has no such property
     private const int ErrorNoSuchDevInst = unchecked((int)0xE000020B); // unplugged while the list was read
 
-    private static IOException NotRead(int code) => new($"Windows' list of devices could not be read (code {code}), so no driver is called unused.");
+    private static IOException NotRead(int code) => new(Reasons.With(Reasons.DevicesUnread, $"{code}"));
 
     /// <summary>Old drivers on this PC now (see <see cref="OldDrivers.Candidates"/>).</summary>
     public static IReadOnlyList<DriverPackage> Old() => OldDrivers.Candidates(Packages(), InUse());
@@ -93,7 +93,7 @@ public static class DriverStore
     public static string? Remove(string inf, out bool needsRestart)
     {
         needsRestart = false;
-        if (!OldDrivers.IsPublishedName(inf)) return "not a driver package name";
+        if (!OldDrivers.IsPublishedName(inf)) return Reasons.NotDriverName;
         if (DiUninstallDriverW(IntPtr.Zero, Path.Join(InfFolder, inf), 0, out needsRestart)) return null;
         return new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message;
     }

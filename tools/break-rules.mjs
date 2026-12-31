@@ -1,6 +1,7 @@
 // Tests for the tests (inbox 112, D-079): breaks one safety rule at a time in the source, runs the tests, and puts the
 // file back. A fault no test notices is a gap: "NOT NOTICED". Run it in a clean copy only; it refuses changed files.
 //   node tools/break-rules.mjs core|windows [--only <text>] [-- <test command>]
+//   node tools/break-rules.mjs check      only looks whether every rule is still in the code as written here (quick)
 // On GitHub: run the workflow "ci" by hand on a branch with "faults" ticked (Windows; about 25 minutes).
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -15,6 +16,11 @@ const FAULTS = [
   ['core', 'STA-01', 'antivirus state unknown shown as a problem', STATUS, 's.Antivirus.Any(a => a.Enabled is null)', 's.Antivirus.Any(a => a.Name.Length == 0)'],
   ['core', 'STA-02', 'firewall off shown as fine', STATUS, 't.CheckFirewall, CheckState.Attention', 't.CheckFirewall, CheckState.Fine'],
   ['core', 'STA-01', 'disk health unknown shown as healthy', STATUS, '_ => new(CheckArea.Hardware, t.CheckDisk(name), CheckState.Unknown, t.CouldNotRead)', '_ => new(CheckArea.Hardware, t.CheckDisk(name), CheckState.Fine, t.DiskHealthy)'],
+  ['core', 'UPD-07', 'a check for updates waits for ever', core + 'Updates/UpdateFlow.cs', 'asked.WaitAsync(limit)', 'asked.WaitAsync(TimeSpan.FromMinutes(limit.TotalMinutes + 1))'],
+  ['core', 'COD-03', 'an unknown error code is called no code', core + 'Errors/ErrorCodes.cs', ': new(ErrorAnswerKind.Unknown, shown)', ': new(ErrorAnswerKind.NotACode)'],
+  ['core', 'HWA-02', 'one measured day is enough for advice about memory', core + 'Hardware/HardwareAdvisor.cs', 'DaysNeeded = 5', 'DaysNeeded = 1'],
+  ['core', 'HWA-04', 'a drive whose health could not be read is called fine', core + 'Hardware/HardwareAdvisor.cs', 'drive.Health == DiskHealth.Unknown', 'drive.Health == DiskHealth.Unknown && free is null'],
+  ['core', 'LOK-13', 'an empty category is open after a look', core + 'Cleanup/CleanupTabs.cs', '&& !i.IsEmpty)', '&& i.Files >= 0)'],
   ['core', 'WAY-04', 'what is already in the bin is ignored', PLAN, 'Used + batchBytes <= Capacity', 'batchBytes <= Capacity'],
   ['core', 'DUP-06', 'the guard is asked only about the first file of a copied folder', PLAN, '?? files.Select(f => refuse(', '?? files.Take(1).Select(f => refuse('],
   ['core', 'NEV-05', 'files that did not arrive in the bin are not noticed', PLAN, 'Math.Max(0, handed - gained)', 'Math.Max(0, gained - gained)'],
@@ -35,6 +41,9 @@ const FAULTS = [
   ['windows', 'ACT-02', 'a file in use is called an error', FILES, 'ErrorSharingViolation or ErrorLockViolation => new ActResult(ActKind.InUse)', 'ErrorSharingViolation or ErrorLockViolation => new ActResult(ActKind.Failed)'],
   ['windows', 'HLD-02', 'the file comes back with today\'s date', FILES, 'File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);', '_ = facts.WrittenUtc;'],
   ['windows', 'ACT-05', 'a full drive is called an error of the file', FILES, 'when (IsDiskFull(ex))', 'when (IsDiskFull(ex) && target.Length == 0)'],
+  ['windows', 'ACT-10', 'a log with an unfinished batch is put aside', win + 'ActionLogFile.cs', 'if (ActionLogFormat.AnyUnfinished(Read(Path)))', 'if (ActionLogFormat.AnyUnfinished([]))'],
+  ['windows', 'ACT-09', 'files put aside do not come back after an uninstall', win + 'ActionLogFile.cs', 'foreach (var n in numbers) Replace(', 'foreach (var n in numbers.Take(0)) Replace('],
+  ['windows', 'DUP-10', 'the review lists duplicates from another size than the chosen one', win + 'YourFilesPlanner.cs', 'DuplicateCache.Find(roots, duplicatesFrom,', 'DuplicateCache.Find(roots, CleanupProbe.DuplicateMin,'],
   ['windows', 'REV-02', 'an empty folder that was not part of the copy goes', FILES, 'if (!PartOfCopy(d))', 'if (!PartOfCopy(d) && d.Length == 0)'],
   ['windows', 'ACT-08', 'a path too long for the bin is handed to it', FILES, 'file.Path.Length >= 260', 'file.Path.Length >= 26000'],
   ['windows', 'NEV-05', 'the Recycle Bin deletes for good', BIN, 'fFlags = FofAllowUndo | ', 'fFlags = '],
@@ -44,7 +53,7 @@ const FAULTS = [
   ['windows', 'WAY-04', 'a bin the user switched off counts as there', BIN, 'if (off || capacity <= 0', 'if (capacity <= 0'],
   ['windows', 'HLD-03', '"leave it held" restores anyway', HOLD, 'if (conflict == RestoreConflict.Skip)', 'if (conflict == RestoreConflict.Skip && f.Size < 0)'],
   ['windows', 'HLD-02', 'a held file without a fingerprint is put back', HOLD, 'if (f.Sha256 is null)', 'if (f.Sha256 is null && f.Size < 0)'],
-  ['windows', 'ACT-01', 'a restore runs without its log line', HOLD, 'return Untouched(m, Outcome.Stopped, "log");', '_ = m.Files;'],
+  ['windows', 'ACT-01', 'a restore runs without its log line', HOLD, 'return Untouched(m, Outcome.Stopped, Reasons.Log);', '_ = m.Files;'],
   ['windows', 'HLD-09', 'a batch starts although its list was not written', HOLD, 'return !ListNotWritten;', 'return true;'],
   ['windows', 'HLD-07', 'a batch whose list could not be read back starts', HOLD, 'if (m.TooLarge(', 'if (m.Files.Count < 0 && m.TooLarge('],
   ['windows', 'HLD-10', 'a holding folder open to other accounts is used', HOLD, 'return "the account\'s holding folder is open to other accounts";', '_ = rule.InheritanceFlags;'],
@@ -57,6 +66,12 @@ const FAULTS = [
 const args = process.argv.slice(2)
 const split = args.indexOf('--')
 const own = split >= 0 ? args.slice(split + 1) : null
+if (args[0] === 'check') {
+  const gone = FAULTS.filter(([, , , file, from]) => readFileSync(file, 'utf8').split(from).length !== 2)
+  for (const [, id, what, file] of gone) console.error(`✗ ${id} ${what}: not found once in ${file}`)
+  console.log(`${FAULTS.length - gone.length} of ${FAULTS.length} rules are in the code as written here.`)
+  process.exit(gone.length ? 1 : 0)
+}
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].toLowerCase() : ''
 const group = args[0]
 const faults = FAULTS.filter((f) => f[0] === group && (f[1] + ' ' + f[2]).toLowerCase().includes(only))

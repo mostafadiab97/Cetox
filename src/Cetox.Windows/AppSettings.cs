@@ -9,6 +9,7 @@ public sealed class AppSettings
     public bool? CheckForUpdatesAtStart { get; set; }
 
     /// <summary>Warn when a drive has less free space than this percentage (FR-02); null = the default (10 %).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(NumberOrNothing))]
     public int? WarnBelowPercent { get; set; }
 
     /// <summary>Colour mode chosen in the menu: "system" (follow Windows), "light" or "dark"; null = "system".</summary>
@@ -19,7 +20,12 @@ public sealed class AppSettings
     public string? RemoveWay { get; set; }
 
     /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(NumberOrNothing))]
     public int? HoldingDays { get; set; }
+
+    /// <summary>From how many MB single duplicates are listed (DUP-10): 1, 5, 10 or 50; null = 10.</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(NumberOrNothing))]
+    public int? DuplicatesFromMb { get; set; }
 
     /// <summary>Where the window was last closed (Q65 A), one line of <see cref="Cetox.Core.Watch.WindowPlace"/>. Kept as it is
     /// found: a damaged value must never cost the user the other choices in this file.</summary>
@@ -38,6 +44,24 @@ public sealed class AppSettings
     /// <summary>Keys written by a newer Cetox, kept as they are.</summary>
     [System.Text.Json.Serialization.JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
+/// <summary>A whole number, or nothing when the file holds anything else there: a damaged value costs the user that one choice,
+/// never all the others.</summary>
+internal sealed class NumberOrNothing : System.Text.Json.Serialization.JsonConverter<int?>
+{
+    public override int? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var number)) return number;
+        reader.Skip(); // a list or an object as a whole
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, int? value, JsonSerializerOptions options)
+    {
+        if (value is { } number) writer.WriteNumberValue(number);
+        else writer.WriteNullValue();
+    }
 }
 
 /// <summary>

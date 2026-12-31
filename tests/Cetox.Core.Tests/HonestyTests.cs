@@ -15,6 +15,7 @@ public sealed class HonestyTests
     }
 
     /// <summary>Every place either can be removed through a review, or says why not on its row.</summary>
+    // Requirement: LOK-06
     [Fact]
     public void Every_place_is_removable_or_says_why_not()
     {
@@ -29,6 +30,7 @@ public sealed class HonestyTests
         }
     }
 
+    // Requirement: LOK-06
     [Theory]
     [InlineData(CleanupCatalog.RecycleBin, WindowsWay.RecycleBin)]
     [InlineData(CleanupCatalog.OldDownloads, WindowsWay.Downloads)]

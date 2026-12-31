@@ -123,6 +123,7 @@ public class HealthReportTests
 
     /// <summary>Review F-10: the text and the PDF hold the same facts (every line and figure of the PDF's outline is in
     /// the text), memory included, and the text carries the action log too.</summary>
+    // Requirement: REP-01
     [Fact]
     public void Text_and_PDF_hold_the_same_facts_with_memory_and_the_log()
     {
@@ -146,6 +147,7 @@ public class HealthReportTests
     }
 
     /// <summary>Helper review 0.13, 1: the log in the reports hides what the diagnostic copy hides.</summary>
+    // Requirement: NEV-07, REP-02
     [Fact]
     public void The_log_in_the_reports_hides_names_accounts_and_the_company()
     {
@@ -161,6 +163,7 @@ public class HealthReportTests
     }
 
     /// <summary>Q60 A: the PC name is in the text and the PDF only when the user ticked it.</summary>
+    // Requirement: REP-02
     [Fact]
     public void The_PC_name_is_in_the_reports_only_when_asked_for()
     {
@@ -196,6 +199,7 @@ public class HealthReportTests
         Assert.Contains("No space scan yet.", text);
     }
 
+    // Requirement: NEV-07, REP-02
     [Fact]
     public void Report_contains_no_pc_or_user_name()
     {
@@ -273,6 +277,7 @@ public sealed class WayJudgementTests
 {
     private static Cetox.Core.Actions.PlannedFile File(string path, long size) => new(path, size, DateTime.UtcNow, "big-old", path[..3], UserChose: true);
 
+    // Requirement: WAY-05
     [Fact]
     public void Ticking_a_small_file_keeps_holding_and_the_Recycle_Bin_when_a_huge_one_stays_unticked()
     {

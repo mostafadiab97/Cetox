@@ -75,7 +75,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             tab!.Select();
             WaitForPage(window, id);
             Capture.Element(window).ToFile(Path.Join(shots, $"{name}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
-            problems.AddRange(Scan(_app.ProcessId, $"{name} {id}"));
+            problems.AddRange(Scan(_app.ProcessId, $"{name} {id}", refreshesItself: id == "TabRunning"));
             if (theme == "light" && !solid) // review F-09: every page has its help
             {
                 Find(window, "HelpButton").AsButton().Invoke();
@@ -127,6 +127,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the title-bar icon changes alone: the window's small icon is Cetox's own, the big one (taskbar, Alt+Tab)
     /// stays the exe's tile.
     /// </summary>
+    // Requirement: WND-03
     [ScreenFact]
     public void Look_switch_repaints_at_once_and_is_remembered()
     {
@@ -306,6 +307,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.All(tempFiles, f => Assert.True(File.Exists(f), f));
 
             HoldTemp(fromResult: false);
+            Find(window, "HeldFiles").AsButton().Invoke(); // "Remove for good" stands with the batch's files (HLD-11)
             Find(window, "HeldRemove").AsButton().Invoke();
             WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRemoveYes")) is { IsOffscreen: false }, 10);
             Find(window, "HeldRemoveYes").AsButton().Invoke();
@@ -344,6 +346,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupBack").AsButton().Invoke();
             Looked(window);
             Find(window, "ShowLog").AsButton().Invoke();
+            LogShown(window);
             var log = TextOf(Find(window, "LogText"));
             output.WriteLine("log:\n" + log);
             Assert.Contains("Holding area", log, StringComparison.Ordinal);
@@ -443,6 +446,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupBack").AsButton().Invoke();
             Looked(window);
             Find(window, "ShowLog").AsButton().Invoke();
+            LogShown(window);
             Assert.Contains("Deleted permanently", TextOf(Find(window, "LogText")), StringComparison.Ordinal);
             foreach (var p in problems) output.WriteLine(p);
             Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
@@ -457,6 +461,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Windows settings (FR-17, Q48 A): the four cards show; "Tips and suggestions" is turned off with a click and
     /// put back with Undo (Windows' own value for this user is read back each time).</summary>
+    // Requirement: WIN-01
     [ScreenFact]
     public void A_Windows_setting_is_changed_with_a_click_and_put_back_with_Undo()
     {
@@ -494,7 +499,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Inbox 37: a whole folder copied from Downloads into Documents (Explorer copy: new creation time), groups
-    /// of 2 and 3 copies, and one copy in OneDrive. "Keep this one" is pressed on each copy in turn; every time exactly
+    /// of 2 and 3 copies, and one copy in OneDrive. "Keep" is pressed on each copy in turn; every time exactly
     /// one copy stays, every other copy gets a tick box, the OneDrive copy says why it has none, nothing is ticked.</summary>
     [ScreenFact]
     public void Keep_this_one_works_on_every_copy_of_a_copied_folder()
@@ -575,7 +580,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(Listed, 10);
             Keyboard.Type(VirtualKeyShort.LEFT);
             WaitUntil(() => !Listed(), 10);
-            // Closed, the tick box and "Keep this one" work as before:
+            // Closed, the tick box and "Keep" work as before:
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -596,7 +601,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
             Box(groups[0][0])!.IsChecked = false;
             WaitUntil(() => !Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
-            // The copy in OneDrive stays at first; after "Keep this one" on the Downloads copy it says why it has no box.
+            // The copy in OneDrive stays at first; after "Keep" on the Downloads copy it says why it has no box.
             // (The list shows only the rows in view: scroll to its end, where this last group is.)
             if (list.Patterns.Scroll.IsSupported && list.Patterns.Scroll.Pattern.VerticallyScrollable.Value)
                 list.Patterns.Scroll.Pattern.SetScrollPercent(-1, 100);
@@ -618,6 +623,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Review R-08: a second start of Cetox hands over to the window that is open and ends; one window.</summary>
+    // Requirement: WND-02
     [ScreenFact]
     public void A_second_start_brings_the_open_window_forward_and_ends()
     {
@@ -645,6 +651,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
     /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
     /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
+    // Requirement: UPD-05
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -711,6 +718,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.
     /// Inbox 48: the bar floats over the list; at the end of the list the last card lies fully above it. Light and Dark
     /// are photographed.</summary>
+    // Requirement: LOK-12
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -737,46 +745,39 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             window.SetForeground();
             window.FindFirstDescendant(cf => cf.ByAutomationId("TabCleanup")).AsTabItem().Select();
             Look(window);
-            Assert.False(Find(window, "TickedText").IsOffscreen, "the bar is visible");
+            Assert.False(Find(window, "TickedText").IsOffscreen, "the side panel is visible");
             Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
             var main = Find(window, "CleanupMain");
             var scroll = main.Patterns.Scroll.Pattern;
             Tick(window, "Tick-user-temp");
-            BarLinesUp(window, "default width");
+            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(shots);
+            NothingCovered(window, "default width");
             var size = window.BoundingRectangle;
             window.Patterns.Transform.Pattern.Resize(840, size.Height);
             Thread.Sleep(500);
-            BarLinesUp(window, "narrow window");
+            NothingCovered(window, "narrow window");
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-16-SidePanel-narrow.png"));
+            var narrow = Scan(_app.ProcessId, "side panel, narrow").ToList();
             window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
             Thread.Sleep(500);
-            BarLinesUp(window, "whole screen");
+            NothingCovered(window, "whole screen");
             window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Normal);
             window.Patterns.Transform.Pattern.Resize(size.Width, size.Height);
             Thread.Sleep(500);
-            scroll.SetScrollPercent(-1, 100); // to the end of the list
+            if (scroll.VerticallyScrollable.Value) scroll.SetScrollPercent(-1, 100); // to the end of the list
             WaitUntil(() => scroll.VerticalScrollPercent.Value > 90 || !scroll.VerticallyScrollable.Value, 5);
             var before = scroll.VerticalScrollPercent.Value;
             Assert.StartsWith("1 selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
-            // At the end of the list nothing of it lies under the floating bar (inbox 48).
-            var barTop = new[] { "TickedText", "SelectedToggle", "CleanupReview" }.Min(id => Find(window, id).BoundingRectangle.Top) - 12;
-            var lowest = main.FindAllDescendants(cf => cf.ByControlType(ControlType.Text).Or(cf.ByControlType(ControlType.CheckBox)))
-                .Where(e => !e.IsOffscreen).Max(e => e.BoundingRectangle.Bottom);
-            Assert.True(lowest <= barTop, $"the last card ends at {lowest}, the bar starts at {barTop}");
-            var shots0 = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
-            Directory.CreateDirectory(shots0);
-            Capture.Element(window).ToFile(Path.Join(shots0, $"{theme}-16-SelectionBar-end.png"));
-            Find(window, "CleanupReview").AsButton().Invoke(); // in the bar: no scrolling up needed
+            Find(window, "CleanupReview").AsButton().Invoke(); // beside the list: no scrolling up needed
             WaitUntil(() => Find(window, "CleanupBack") is { IsOffscreen: false }, 60);
             Find(window, "CleanupBack").AsButton().Invoke();
             WaitUntil(() => !main.IsOffscreen, 10);
             WaitUntil(() => Math.Abs(scroll.VerticalScrollPercent.Value - before) < 1, 5);
             Assert.True(Find(window, "Tick-user-temp").AsCheckBox().IsChecked == true, "the same ticks after Back");
-            var shots = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
-            Directory.CreateDirectory(shots);
-            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-15-SelectionBar.png"));
-            Find(window, "SelectedToggle").AsButton().Invoke();
+            Capture.Element(window).ToFile(Path.Join(shots, $"{theme}-15-SidePanel.png"));
             var untick = Find(window, "Untick-user-temp", 5).AsButton();
-            var problems = Scan(_app.ProcessId, "selection bar").ToList();
+            var problems = Scan(_app.ProcessId, "side panel").Concat(narrow).ToList();
             untick.Invoke();
             WaitUntil(() => Find(window, "Tick-user-temp").AsCheckBox().IsChecked != true, 5);
             Assert.StartsWith("Nothing selected", TextOf(Find(window, "TickedText")), StringComparison.Ordinal);
@@ -791,24 +792,21 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
-    /// <summary>Inbox 70: the floating bar and the cards share both edges. The first thing in a card (a tick box) and in
-    /// the bar (its text) stand the same distance from the edge, and so do the last (a size and the Review button).</summary>
-    private static void BarLinesUp(Window window, string when)
+    /// <summary>LOK-12: the side panel is on the screen and lies over no part of the list, whatever the window's width.</summary>
+    private static void NothingCovered(Window window, string when)
     {
-        var tick = Find(window, "Tick-user-temp").BoundingRectangle;
-        var sizes = Find(window, "CleanupGroups").FindAllDescendants(cf => cf.ByControlType(ControlType.Text))
-            .Where(e => System.Text.RegularExpressions.Regex.IsMatch(e.Name ?? "", @"^[\d.,]+ (B|KB|MB|GB)$")).Select(e => e.BoundingRectangle).Where(r => r.Width > 0).ToList();
-        Assert.NotEmpty(sizes);
-        var text = Find(window, "TickedText").BoundingRectangle;
+        var main = Find(window, "CleanupMain").BoundingRectangle;
+        var side = Find(window, "CleanupSide").BoundingRectangle;
+        Assert.True(main.Width > 0 && side.Width > 0, $"{when}: {main}, {side}");
+        Assert.True(main.Right <= side.Left + 1 || main.Bottom <= side.Top + 1, $"{when}: the panel {side} lies over the list {main}");
         var review = Find(window, "CleanupReview").BoundingRectangle;
-        var right = sizes.Max(r => r.Right);
-        Assert.True(Math.Abs(tick.Left - text.Left) <= 2, $"{when}: left edges {tick.Left} (card) and {text.Left} (bar)");
-        Assert.True(Math.Abs(right - review.Right) <= 2, $"{when}: right edges {right} (card) and {review.Right} (bar)");
+        Assert.True(review.Bottom <= window.BoundingRectangle.Bottom && review.Right <= window.BoundingRectangle.Right, $"{when}: Review {review} is outside the window");
     }
 
     /// <summary>D-068 (Q63 A): temporary files from an encrypted drive bound for an unencrypted one: the warning stands in
     /// its own card, the holding area stays selected, and the card goes away with another way. The runner's drives have
     /// no BitLocker, so their state is pretended (test switch); nothing is removed.</summary>
+    // Requirement: WAY-06, WND-06
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -869,6 +867,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Q61 A (D-066): opened by the sign-in check, Cetox says why and offers "Remind me in 7 days".</summary>
+    // Requirement: SPC-05
     [ScreenFact]
     public void The_sign_in_notice_says_why_and_can_wait_7_days()
     {
@@ -994,8 +993,9 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
-    /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
+    /// "Keep" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>
+    // Requirement: REV-04
     [ScreenFact]
     public void Your_own_files_are_chosen_one_by_one_and_one_copy_always_stays()
     {
@@ -1047,7 +1047,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.Null(Choice(inDocuments)); // the copy in Documents stays (Q45 A): no tick box
             var problems = Scan(_app.ProcessId, "your files review").ToList();
 
-            // "Keep this one" on the copy in Downloads: now the copy in Documents can be ticked, and is.
+            // "Keep" on the copy in Downloads: now the copy in Documents can be ticked, and is.
             list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
                 .First(b => (b.Name ?? "").EndsWith(inDownloads, StringComparison.OrdinalIgnoreCase)).AsButton().Invoke();
             WaitUntil(() => Choice(inDocuments) is not null && Choice(inDownloads) is null, 10);
@@ -1114,6 +1114,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
     /// back on with Undo; the entry itself stays.</summary>
+    // Requirement: APP-01
     [ScreenFact]
     public void A_startup_app_is_turned_off_and_back_on_with_Undo()
     {
@@ -1158,6 +1159,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
     /// again with "Start again".</summary>
+    // Requirement: APP-02
     [ScreenFact]
     public void An_app_is_closed_the_normal_way_and_started_again()
     {
@@ -1197,7 +1199,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.True(notepad.WaitForExit(5000));
             Find(window, "StartAgain").AsButton().Invoke();
             WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
-            var problems = Scan(_app.ProcessId, "running").ToList();
+            var problems = Scan(_app.ProcessId, "running", refreshesItself: true).ToList();
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
         finally
@@ -1213,6 +1215,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the pointer is found the way WPF finds it. The runner has no visible pointer, so Windows cannot be asked from
     /// outside (the 0.5.1 black-box test could not tell; 0.9 CI showed it).
     /// </summary>
+    // Requirement: WND-04
     [ScreenFact]
     public void The_hand_shows_over_clickable_controls_and_nowhere_else()
     {
@@ -1237,6 +1240,10 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         try { File.Delete(file); } catch (IOException) { }
     }
 
+    /// <summary>The log is read in the background since 0.16.0 (review S-04); until then the page says that it is being read.</summary>
+    private static void LogShown(Window window) =>
+        WaitUntil(() => TextOf(Find(window, "LogText")) is { Length: > 0 } said && said != Cetox.Core.Texts.English.LogReading, 30);
+
     /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
     private static void Looked(Window window)
     {
@@ -1246,8 +1253,23 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
     }
 
+    /// <summary>The tab of a place on Clean up (LOK-13): only the open category's places are on the page.</summary>
+    private static void OpenCategoryOf(Window window, string id)
+    {
+        var place = Cetox.Core.Cleanup.CleanupCatalog.All.First(l => "Tick-" + l.Id == id);
+        var tab = Find(window, place.Risk switch
+        {
+            Cetox.Core.Cleanup.CleanupRisk.Safe => "CategorySafe",
+            Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "CategoryCheck",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "CategoryYours",
+            _ => "CategoryAdmin",
+        }).AsTabItem();
+        if (!tab.IsSelected) tab.Select();
+    }
+
     private static void Tick(Window window, string id)
     {
+        OpenCategoryOf(window, id);
         var box = Find(window, id).AsCheckBox();
         if (box.IsChecked != true) box.Toggle();
         WaitUntil(() => box.IsChecked == true, 5);
@@ -1386,6 +1408,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// registry value, then the settings-change broadcast) and the window's own pixels are read. The runner's setting is
     /// put back afterwards. Lives in this class so it never runs beside the page test.
     /// </summary>
+    // Requirement: WND-03
     [ScreenFact]
     public void Follows_Windows_light_and_dark_while_open()
     {
@@ -1493,15 +1516,16 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
-    /// <summary>Axe errors on the window. A list that refreshes itself (Running apps) can be caught half rebuilt, which
-    /// Axe reports as an element in a passing state; so when errors are found the scan runs again after a moment and
-    /// only errors found both times count. A real error is there both times.</summary>
-    private static IEnumerable<string> Scan(int processId, string page)
+    /// <summary>Axe errors on the window: an error counts the first time (inbox 122). Only the list on Running apps, which
+    /// rebuilds itself while it is read, can be caught half finished; there (<paramref name="refreshesItself"/>) the scan
+    /// runs again after a moment and only errors found both times count.</summary>
+    private IEnumerable<string> Scan(int processId, string page, bool refreshesItself = false)
     {
         var first = ScanOnce(processId, page);
-        if (first.Count == 0) return first;
+        if (first.Count == 0 || !refreshesItself) return first;
         Thread.Sleep(1500);
         var second = ScanOnce(processId, page).ToHashSet(StringComparer.Ordinal);
+        foreach (var once in first.Where(e => !second.Contains(e))) output.WriteLine("Axe, seen once only: " + once);
         return first.Where(second.Contains).ToList();
     }
 

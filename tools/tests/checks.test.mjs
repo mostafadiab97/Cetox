@@ -1,12 +1,13 @@
 // The privacy check, the antivirus rules and the notices, each run on a small made-up repository.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
+import { untested } from '../list-untested.mjs'
 
 const tools = join(dirname(fileURLToPath(import.meta.url)), '..')
 const at = '@' // so that this file holds no address itself
@@ -65,6 +66,13 @@ for (const [what, files, words, message] of [
   const r = privacy(files, words, message)
   assert.equal(r.code, 1, r.text)
   if (what !== 'a private word in a file name') assert.doesNotMatch(r.text, /zorkblat|жоркблат|zorkmail/i)
+  assert.doesNotMatch(r.text, /\d+ letters|\d+ characters/i, 'the length of a private word helps to guess it') // inbox 123
+})
+
+test('the privacy check holds no private word in any form, and says when it ran without the list (inbox 123)', () => {
+  assert.doesNotMatch(readFileSync(join(tools, 'check-privacy.mjs'), 'utf8'), /['"`][0-9a-f]{16,64}['"`]/)
+  assert.match(privacy({ 'a.md': 'x' }).text, /without the private word list/)
+  assert.doesNotMatch(privacy({ 'a.md': 'x' }, 'zorkblat').text, /without the private word list/)
 })
 
 function rules(path, text) {
@@ -104,4 +112,14 @@ test('notices: an allowed licence passes, others and missing texts fail', () => 
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': `The MIT License (MIT)\r\n\r\nCopyright (c) Ann\r\n\r\nAll rights reserved.\r\n\r\n${grant}` }).code, 0)
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': `Proprietary. All rights reserved.\nParts of it: ${grant}` }).code, 1)
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': 'Proprietary. All rights reserved.', 'THIRD-PARTY-NOTICES.txt': 'Permission is hereby granted, free of charge, to' }).code, 1)
+})
+
+test('every safety rule that is broken on purpose is still in the code as written there', () => {
+  const r = spawnSync(process.execPath, [join(tools, 'break-rules.mjs'), 'check'], { encoding: 'utf8', cwd: join(tools, '..') })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+})
+
+test('the list of entries without a test knows names, comments, goals and dropped entries', () => {
+  const table = '| NEV-01 | a |\n| NEV-02 | b |\r\n| ACT-03 | c |\n| ACT-04 | dropped: d |\n| NFR-01 | goal |\ntext NEV-09'
+  assert.deepEqual(untested(table, ['void NEV_01_x()', '// Requirement: ACT-03']).map(e => e.id), ['NEV-02'])
 })

@@ -161,6 +161,19 @@ public static class CleanupCatalog
             return [];
         }
     }
+
+    /// <summary>The programs that keep files of a place open while they run, by Windows' process name and the name the user
+    /// knows; the review says which of them are open.</summary>
+    public static IReadOnlyList<(string Process, string Shown)> AppsOf(string placeId) => placeId switch
+    {
+        "chrome-cache" => [("chrome", "Chrome")],
+        "edge-cache" or "internet-cache" => [("msedge", "Edge")],
+        "firefox-cache" => [("firefox", "Firefox")],
+        "vscode-cache" => [("Code", "VS Code")],
+        "teams-web-cache" => [("ms-teams", "Teams")],
+        "chat-media-cache" => [("Discord", "Discord"), ("slack", "Slack")],
+        _ => [],
+    };
 }
 
 /// <summary>Totals per risk level, for the tiles and the Overview card.</summary>

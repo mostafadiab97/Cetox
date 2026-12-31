@@ -34,15 +34,15 @@ public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
     }
 
     /// <summary>The reason when a file is gone and nobody knows where to: never "done", never "was already gone" (NEV-05).</summary>
-    public const string Lost = "it is gone from its folder, but Cetox did not find it in the Recycle Bin: Windows may have deleted it permanently";
+    public const string Lost = Reasons.BinLost;
 
     /// <summary>What Windows' answer means. A file that is gone although Windows reported an error or a cancelled step counts as
     /// moved only when it is found in the bin; until 0.14.0 it was called done without looking.</summary>
     public static ActResult Judge(int code, bool aborted, bool stillThere, Func<bool> inBin)
     {
         if (!stillThere) return (code == 0 && !aborted) || inBin() ? new ActResult(ActKind.Done) : new ActResult(ActKind.Failed, Lost);
-        if (aborted) return new ActResult(ActKind.Failed, "not moved: Windows would have deleted it permanently");
-        return code is 0x20 or 0x21 ? new ActResult(ActKind.InUse) : new ActResult(ActKind.Failed, $"Windows could not move it to the Recycle Bin (code 0x{code:X})");
+        if (aborted) return new ActResult(ActKind.Failed, Reasons.BinWouldDelete);
+        return code is 0x20 or 0x21 ? new ActResult(ActKind.InUse) : new ActResult(ActKind.Failed, Reasons.With(Reasons.BinCode, $"0x{code:X}"));
     }
 
     /// <summary>Whether this account's Recycle Bin holds a file that came from <paramref name="path"/>.</summary>

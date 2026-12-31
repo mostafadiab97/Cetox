@@ -75,6 +75,7 @@ public sealed class PerformanceTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Review P-02: the search says so when it stops at its reading limit.</summary>
+    // Requirement: DUP-07
     [Fact]
     public void A_search_cut_off_at_the_reading_limit_says_so()
     {

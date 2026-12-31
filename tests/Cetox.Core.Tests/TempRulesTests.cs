@@ -35,6 +35,7 @@ public sealed class TempRulesTests : IDisposable
         }
     }
 
+    // Requirement: LOK-07
     [Fact]
     public void A_quiet_old_subfolder_is_listed_and_a_busy_one_is_left_alone_as_a_whole()
     {
@@ -71,6 +72,7 @@ public sealed class TempRulesTests : IDisposable
         Assert.Contains(busyOld, planned);
     }
 
+    // Requirement: LOK-07
     [Theory]
     [InlineData("claude-abc", true)]
     [InlineData("Claude", true)]

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cetox.Core.Hardware;
 using Cetox.Core.Status;
 using Cetox.Core.Startup;
 
@@ -60,6 +61,8 @@ public static class ReportOutline
 
         sections.Add(new ReportSection("drives", t.DrivesHeading, input.Drives.Select(d => new ReportCard(d.Name,
             [new ReportLine(HealthReport.DriveLine(t, d), HealthReport.IsLow(d) ? CheckState.Attention : d.Error is null ? CheckState.Fine : CheckState.Unknown)])).ToList()));
+        if (input.Advice is { Count: > 0 } advice)
+            sections.Add(new ReportSection("advice", t.AdviceHeading, [new ReportCard(null, advice.Select(a => new ReportLine(HealthReport.Labelled(a.Title, a.Text), HardwareAdvisor.State(a.Kind))).ToList())]));
 
         if (input.Scan is { } scan)
         {
@@ -83,6 +86,7 @@ public static class ReportOutline
         {
             var cards = new List<ReportCard>();
             if (input.CleanupStopped) cards.Add(new ReportCard(null, [new ReportLine(t.CleanupReportStopped, CheckState.Attention)]));
+            if (input.DuplicatesLeftOut) cards.Add(new ReportCard(null, [new ReportLine(t.DuplicatesNotLookedAt)]));
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
@@ -128,5 +132,5 @@ public static class ReportOutline
     }
 
     private static ReportLine StatusLine(TextSet t, StatusCheck c) =>
-        new(c.Private ? c.Title : $"{c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})"), c.State, HealthReport.StateWord(t, c.State));
+        new(c.Private ? c.Title : HealthReport.Labelled(c.Title, c.Summary) + (c.ReportNote is null ? "" : $" ({c.ReportNote})"), c.State, HealthReport.StateWord(t, c.State));
 }

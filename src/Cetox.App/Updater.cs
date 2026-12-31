@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading;
 using Cetox.Core.Updates;
 using Velopack;
 using Velopack.Sources;
@@ -24,7 +25,12 @@ public sealed class Updater
         typeof(Updater).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "UpdateRepository")?.Value is { Length: > 0 } repo ? repo : null;
 
-    public async Task<UpdateCheck> CheckAsync()
+    private Task<UpdateCheck>? _checking;
+
+    /// <summary>One check at a time: a click while the check at start still runs waits for that one's answer.</summary>
+    public Task<UpdateCheck> CheckAsync() => _checking is { IsCompleted: false } running ? running : _checking = CheckOnceAsync();
+
+    private async Task<UpdateCheck> CheckOnceAsync()
     {
         if (Repository is not { } repo) return new(UpdateState.NoSource);
         try
@@ -32,10 +38,10 @@ public sealed class Updater
             var feed = new VelopackFeed(repo);
             if (!feed.Manager.IsInstalled) return new(UpdateState.NotInstalled);
             var running = feed.Manager.CurrentVersion?.ToString() ?? AppState.AppVersion;
-            _flow = new UpdateFlow(feed, running, () => Cetox.Windows.ActionLock.TryTake()); // never during a cleaning (review R-03)
-            return await _flow.CheckAsync().ConfigureAwait(true) is { } offer
-                ? new(UpdateState.Available, offer.Version, Notes: UpdateRules.NotesForBanner(offer.NotesMarkdown), NotNewer: _flow.OfferIsNotNewer)
-                : new(UpdateState.UpToDate);
+            var flow = new UpdateFlow(feed, running, () => Cetox.Windows.ActionLock.TryTake()); // never during a cleaning (review R-03)
+            if (await flow.CheckAsync().ConfigureAwait(true) is not { } offer) return new(UpdateState.UpToDate);
+            _flow = flow; // only an answered check with an offer takes the place of an earlier one
+            return new(UpdateState.Available, offer.Version, Notes: UpdateRules.NotesForBanner(offer.NotesMarkdown), NotNewer: flow.OfferIsNotNewer);
         }
         catch (Exception ex)
         {
@@ -44,6 +50,16 @@ public sealed class Updater
             Cetox.Core.Diagnostics.Diag.Problem("update", "check failed", ex);
             return new(UpdateState.Failed, Error: UpdateErrors.Reason(Cetox.Core.Texts.Current, ex));
         }
+    }
+
+    /// <summary>"--check-updates" (CI): the check and the download with its checksum, without a window and without installing.</summary>
+    public async Task<string> CheckAndDownloadOnlyAsync()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var check = await CheckAsync().ConfigureAwait(true);
+        var said = string.Create(Cetox.Core.Texts.EnglishFormat, $"state={check.State} version={check.Version} notes={check.Notes?.Length ?? 0} seconds={watch.Elapsed.TotalSeconds:0.0}");
+        if (_flow is not null) said += " downloaded=" + await _flow.DownloadOnlyAsync().ConfigureAwait(true);
+        return said;
     }
 
     /// <summary>Only from the user's "Update now" (and, for an older version, its own yes). Null: Cetox restarts.</summary>
@@ -72,11 +88,17 @@ public sealed class Updater
     {
         private UpdateInfo? _info;
 
-        public UpdateManager Manager { get; } = new(new GithubSource("https://github.com/" + repo, accessToken: null, prerelease: false));
+        private readonly LatestReleaseSource _source = new(repo);
+        private UpdateManager? _manager;
 
-        public async Task<UpdateOffer?> FindAsync()
+        public UpdateManager Manager => _manager ??= new(_source);
+
+        public async Task<UpdateOffer?> FindAsync(CancellationToken cancel = default)
         {
-            _info = await Manager.CheckForUpdatesAsync().ConfigureAwait(true);
+            _source.Cancel = cancel;
+            var info = await Manager.CheckForUpdatesAsync().ConfigureAwait(true);
+            cancel.ThrowIfCancellationRequested(); // too late: not an offer any more
+            _info = info;
             return _info is null ? null : new UpdateOffer(_info.TargetFullRelease.Version.ToString(), _info.TargetFullRelease.NotesMarkdown);
         }
 

@@ -119,4 +119,41 @@ public static class ExamplePc
         }
         return files;
     }
+
+    /// <summary>The stand-in readers: everything from this file, nothing read from or written to the PC.</summary>
+    public static PcReaders Readers { get; } = new()
+    {
+        Windows = () => Windows,
+        Memory = () => Memory,
+        Drives = () => Drives,
+        Startup = () => Startup,
+        Running = _ => Task.FromResult(Running),
+        Cleanup = (progress, cancel, _) => Task.Run(() => // like the real look: the page takes reports only while its look runs
+        {
+            var items = Cleanup();
+            foreach (var item in items) progress?.Report(item);
+            return items;
+        }, cancel),
+        AwayUserFolders = () => [],
+        Status = null,
+        DrivesForAdvice = () => Task.FromResult<IReadOnlyList<Cetox.Core.Hardware.DriveForAdvice>?>(
+        [
+            new("C:", "SSD", Cetox.Core.Status.DiskHealth.Healthy, Drives[0].PercentFree, HoldsWindows: true),
+            new("D:", "HDD", Cetox.Core.Status.DiskHealth.Healthy, Drives[1].PercentFree, HoldsWindows: false),
+        ]),
+        ActionLog = () => new ClosedLog(),
+        Holding = log => new HoldingStore(log, NoFolder, holdDrives: () => []),
+    };
+
+    /// <summary>A folder that cannot exist (the name holds a sign Windows does not allow).</summary>
+    private const string NoFolder = @"C:\Cetox example <none>";
+
+    /// <summary>A log that takes no line and holds none: without a line, no action on files runs (L-04).</summary>
+    private sealed class ClosedLog() : ActionLogFile(NoFolder + @"\actions.log")
+    {
+        public override bool Append(string line) => false;
+
+        public override IReadOnlyList<string> ReadAll() => [];
+        public override IReadOnlyList<string> ReadWithOlder() => [];
+    }
 }

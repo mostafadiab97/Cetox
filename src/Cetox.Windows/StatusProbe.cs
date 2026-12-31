@@ -189,6 +189,30 @@ public static class StatusProbe
         return list;
     }
 
+    /// <summary>The built-in drives for the hardware advice (HWA-03): letters, type, health and free space. Null when Windows
+    /// did not answer in time.</summary>
+    public static async Task<IReadOnlyList<Cetox.Core.Hardware.DriveForAdvice>?> ReadDrivesForAdviceAsync() =>
+        await Limited<IReadOnlyList<Cetox.Core.Hardware.DriveForAdvice>?>(() =>
+        {
+            var windows = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
+            var letters = WindowsProbe.ReadDrives().Where(d => LocalDisk.Holds(d.Name + "\\")).ToList(); // no network or substituted letter
+            return Cetox.Core.Hardware.HardwareAdvisor.Drives(Cetox.Core.Texts.Current, letters, Disks(), DiskOfLetter(), windows);
+        }, null).ConfigureAwait(false);
+
+    /// <summary>Drive letter to disk number, read from Windows' own list of which letter lies on which partition.</summary>
+    private static Dictionary<string, int> DiskOfLetter()
+    {
+        var disks = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var o in Query(@"root\cimv2", "SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
+        {
+            // ...Win32_DiskPartition.DeviceID="Disk #0, Partition #1"  and  ...Win32_LogicalDisk.DeviceID="C:"
+            var disk = System.Text.RegularExpressions.Regex.Match(o["Antecedent"] as string ?? "", @"#(\d{1,4}),");
+            var letter = System.Text.RegularExpressions.Regex.Match(o["Dependent"] as string ?? "", "\"([A-Za-z]:)\"");
+            if (disk.Success && letter.Success) disks.TryAdd(letter.Groups[1].Value.ToUpperInvariant(), int.Parse(disk.Groups[1].ValueSpan, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return disks;
+    }
+
     /// <summary>Devices Device Manager marks with a problem. Code 22 (turned off on purpose) and 45 (not plugged in
     /// now) are normal and left out.</summary>
     private static IReadOnlyList<DeviceProblem>? Devices()

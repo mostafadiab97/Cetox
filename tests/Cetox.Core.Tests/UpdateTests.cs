@@ -10,7 +10,7 @@ public sealed class UpdateTests
     {
         public List<string> Calls { get; } = [];
 
-        public Task<UpdateOffer?> FindAsync()
+        public Task<UpdateOffer?> FindAsync(CancellationToken cancel = default)
         {
             Calls.Add("find");
             return Task.FromResult(offer);
@@ -35,6 +35,7 @@ public sealed class UpdateTests
         }
     }
 
+    // Requirement: UPD-01, UPD-02
     [Fact]
     public async Task Checking_never_downloads_and_only_Update_now_installs()
     {
@@ -48,6 +49,7 @@ public sealed class UpdateTests
         Assert.Equal(["find", "find", "download 0.9.0", "apply 0.9.0"], feed.Calls);
     }
 
+    // Requirement: UPD-03
     [Theory]
     [InlineData("0.5.0")]
     [InlineData("0.5.1")]
@@ -66,6 +68,7 @@ public sealed class UpdateTests
 
     /// <summary>Review D-01, R-03, F-11: never while a cleaning, restore or removal runs; the lock is held through the
     /// download and let go when it fails; progress reaches the window.</summary>
+    // Requirement: UPD-04
     [Fact]
     public async Task No_update_while_files_are_being_worked_on_and_progress_is_reported()
     {
@@ -146,6 +149,7 @@ public sealed class UpdateTests
     }
 
     /// <summary>Nothing installs on quit: the Velopack calls that apply an update when Cetox exits are never used.</summary>
+    // Requirement: UPD-02
     [Fact]
     public void Nothing_in_the_source_installs_an_update_on_quit()
     {

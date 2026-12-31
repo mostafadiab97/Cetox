@@ -5,12 +5,10 @@
 // place, author), and the messages of the newest commits. Not checked: what a picture or a PDF shows.
 //
 // The names (review X-07): in the secret CETOX_PRIVATE_WORDS on the Git host (words separated by spaces, commas or new
-// lines), so the public repository does not hold them in any form. Until that secret exists, the old list of short
-// hashes below is used as well; hashes of short names can be guessed, so the list goes when the secret is there. A run
-// without the secret (a fork, this folder on a PC) says so.
+// lines), so no current file of the public repository holds them in any form. A run without the secret (a fork, this
+// folder on a PC) says so. A finding names the place, never the word or its length.
 //   node tools/check-privacy.mjs [repo folder]      (default: this folder)
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inflateRawSync, inflateSync } from 'node:zlib'
@@ -22,18 +20,6 @@ const ALLOWED_EMAILS = [
   /@example\.(com|org|net|invalid)$/i, // test data
   /\.(test|invalid|example|localhost)$/i // reserved names that can never be real addresses
 ]
-// The old list, until the secret exists (see above). Nothing new goes in here.
-const FORBIDDEN = new Set([
-  '22cf646f672fabfd',
-  '8e3ff8e75ef5cfc9',
-  '18f57e45e0d378a0',
-  '623e586304e47903',
-  '96a26fc3089e1e70',
-  'aa4b1e5171bb8d1b',
-  '0adae15547c17aad',
-  '21065bb9d6812930'
-])
-const hash = (w) => createHash('sha256').update(w).digest('hex').slice(0, 16)
 const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
 // not read as text: a chance run of bytes can look like an e-mail address
 const BINARY = /\.(png|jpg|jpeg|gif|ico|xlsx|zip|exe|woff2?|ttf|mp4|webm|wav|flac|mp3|m4a|otf|docx|pdf)$/i
@@ -55,9 +41,9 @@ function checkText(text, where) {
   // Any script's letters, and also the pieces between digits and hyphens ("name97", "first-last").
   const words = new Set((lower.match(/[\p{L}\p{M}\p{N}-]+/gu) ?? []).flatMap((w) => [w, ...w.split('-'), ...w.split(/[\d-]+/)]))
   for (const w of words)
-    if (w && (WORDS.has(w) || FORBIDDEN.has(hash(w)))) problems.push(`${where}: a personal or account name (${w.length} letters long)`)
+    if (WORDS.has(w)) problems.push(`${where}: a personal or account name`)
   // A listed word with a dot or an underscore in it ("first.last") is looked for as it stands.
-  for (const w of WORDS) if (/[^\p{L}\p{M}\p{N}-]/u.test(w) && lower.includes(w)) problems.push(`${where}: a personal or account name (${w.length} letters long)`)
+  for (const w of WORDS) if (/[^\p{L}\p{M}\p{N}-]/u.test(w) && lower.includes(w)) problems.push(`${where}: a personal or account name`)
   for (const m of lower.matchAll(/\b[a-z]:[\\/]+users[\\/]+([\p{L}\p{N}][\p{L}\p{N}._-]*)/gu))
     if (!MADE_UP.has(m[1].replace(/[._-]+$/, ''))) problems.push(`${where}: the user folder of a PC (use C:\\Users\\Alex in examples)`)
 }
@@ -135,4 +121,4 @@ if (problems.length) {
   console.error(`\n${new Set(problems).size} privacy problem(s): remove personal names, account names, user folders and e-mail addresses.`)
   process.exit(1)
 }
-console.log(`Privacy check passed (${files.length} files, ${messages} commit messages${WORDS.size ? `, ${WORDS.size} private words` : '; without the private word list, only the old one'}).`)
+console.log(`Privacy check passed (${files.length} files, ${messages} commit messages${WORDS.size ? `, ${WORDS.size} private words` : '; without the private word list: names were not checked'}).`)

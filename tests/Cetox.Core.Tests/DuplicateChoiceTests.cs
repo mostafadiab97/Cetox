@@ -54,6 +54,7 @@ public sealed class DuplicateChoiceTests
         return new DuplicateGroup(id, 5_000_000, files.Select(f => f.Path).ToList(), files.First(f => f.Path == keeper), files);
     }
 
+    // Requirement: DUP-04
     [Theory]
     [MemberData(nameof(Cases))]
     public void Exactly_one_copy_stays_and_every_other_one_can_be_ticked_unless_Cetox_may_never_touch_it(string[] places, bool folderCopy)

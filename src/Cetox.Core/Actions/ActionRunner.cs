@@ -120,7 +120,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 Diagnostics.Diag.Problem("batch", $"{plan.Id}: unexpected error at {Diagnostics.Diag.P(f.Path)}", ex);
                 // Something Cetox did not expect: this file is reported, and the rest of the batch is left alone, so an
                 // unknown fault can never run on through the list (never fail silently).
-                broken = "Cetox stopped the batch after an unexpected error";
+                broken = Reasons.BatchBroken;
                 return new(f.Path, f.Size, Outcome.Failed, ex.Message);
             }
         }
@@ -141,7 +141,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 // The copy that stays, from a file's twin; a copied folder without one is never emptied.
                 if (copy.FirstOrDefault(f => f.KeepCopy is not null && f.Path.Length > copy.Key.Length && f.KeepCopy.Length > f.Path.Length - copy.Key.Length) is not { } sample)
                 {
-                    folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, "no copy that stays is named"));
+                    folders.Add(new(copy.Key, 0, Outcome.SkippedGuard, Reasons.NoCopyNamed));
                     continue;
                 }
                 var kept = sample.KeepCopy![..^(sample.Path.Length - copy.Key.Length)];
@@ -171,19 +171,19 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
     private FileResult One(CleanupPlan plan, PlannedFile f, CancellationToken stop, ref bool full)
     {
         if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
-        if (full) return new(f.Path, f.Size, Outcome.SkippedNoRoom, "the holding drive is full");
+        if (full) return new(f.Path, f.Size, Outcome.SkippedNoRoom, Reasons.HoldingFull);
         if (guard.Refuse(f) is { } why) return new(f.Path, f.Size, Outcome.SkippedGuard, why);
         if (f.KeepCopy is { } keep && !files.Exists(keep)) // checked again just before acting: one copy always stays
-            return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays is not there any more");
+            return new(f.Path, f.Size, Outcome.SkippedGuard, Reasons.KeeperGone);
         if (f.KeepCopy is { } kept && files.SizeOf(kept) is { } keptSize && keptSize != f.Size) // edited since the review (review 0.9, 10)
-            return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays has changed since the review");
+            return new(f.Path, f.Size, Outcome.SkippedGuard, Reasons.KeeperChanged);
         if (f.KeepCopy is { } same) // same size, other bytes: no longer a duplicate (D-05)
         {
             bool? equal;
             using (Diagnostics.PartTimes.Time("compare with the copy that stays")) equal = files.SameContent(same, f.Path, stop);
             if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
-            if (equal is null) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays could not be read to compare it");
-            if (equal == false) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays no longer holds the same as this one");
+            if (equal is null) return new(f.Path, f.Size, Outcome.SkippedGuard, Reasons.KeeperUnread);
+            if (equal == false) return new(f.Path, f.Size, Outcome.SkippedGuard, Reasons.KeeperDiffers);
         }
         ActResult r;
         try
@@ -209,7 +209,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             case ActKind.Gone: return new(f.Path, f.Size, r.Reason is null ? Outcome.SkippedGone : Outcome.SkippedChanged, r.Reason);
             case ActKind.DiskFull:
                 full = true;
-                return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? "the holding drive is full");
+                return new(f.Path, f.Size, Outcome.SkippedNoRoom, r.Reason ?? Reasons.HoldingFull);
             case ActKind.Failed: return new(f.Path, f.Size, Outcome.Failed, r.Reason);
             case ActKind.Stopped: return new(f.Path, f.Size, Outcome.Stopped, r.Reason);
             default: return new(f.Path, f.Size, Outcome.SkippedInUse, r.Reason);

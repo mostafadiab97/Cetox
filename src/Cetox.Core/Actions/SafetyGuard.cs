@@ -30,21 +30,21 @@ public sealed class SafetyGuard
     /// <summary>Null when the file may be acted on; otherwise the reason it is refused.</summary>
     public string? Refuse(PlannedFile file)
     {
-        if (Normal(file.Path) is not { } path) return "not a full, plain Windows path";
-        if (Normal(file.Root) is not { } root) return "place folder is not a full, plain Windows path";
-        if (IsDriveRoot(root)) return "place folder is a drive root";
-        if (_neverARoot.Any(n => Same(root, n))) return "place folder is too general";
-        if (!Inside(path, root)) return "file is not inside its place";
+        if (Normal(file.Path) is not { } path) return Reasons.NotPlainPath;
+        if (Normal(file.Root) is not { } root) return Reasons.PlaceNotPlain;
+        if (IsDriveRoot(root)) return Reasons.PlaceIsDrive;
+        if (_neverARoot.Any(n => Same(root, n))) return Reasons.PlaceTooGeneral;
+        if (!Inside(path, root)) return Reasons.OutsidePlace;
         foreach (var p in _protectedTrees)
         {
-            if (Same(path, p) || Inside(path, p)) return "file is in a protected folder";
-            if (Same(root, p) || Inside(p, root)) return "place contains a protected folder";
+            if (Same(path, p) || Inside(path, p)) return Reasons.ProtectedFolder;
+            if (Same(root, p) || Inside(p, root)) return Reasons.PlaceHoldsProtected;
         }
         if (!file.UserChose)
             foreach (var p in _personal)
             {
-                if (Same(path, p) || Inside(path, p)) return "file is in your personal folders and was not chosen by you";
-                if (Same(root, p) || Inside(p, root)) return "place contains your personal folders";
+                if (Same(path, p) || Inside(path, p)) return Reasons.PersonalFolder;
+                if (Same(root, p) || Inside(p, root)) return Reasons.PlaceHoldsPersonal;
             }
         return null;
     }
@@ -56,7 +56,7 @@ public sealed class SafetyGuard
         if (Refuse(folder with { UserChose = true }) is { } why) return why;
         var path = Normal(folder.Path)!;
         foreach (var p in _personal.Concat(_protectedTrees).Concat(_neverARoot))
-            if (Same(path, p) || Inside(p, path)) return "folder is or holds one of your main folders";
+            if (Same(path, p) || Inside(p, path)) return Reasons.MainFolder;
         return null;
     }
 

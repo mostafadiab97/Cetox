@@ -89,9 +89,11 @@ release published → short report to the owner. Public releases only after the 
 - `Cetox.exe --report <file> [--scan <folder>]` writes the report without a window; `--selftest <file>` runs the
   self-test (exit code 1 on a failure); `--scan <folder>` alone opens the window and scans; `--theme light|dark`
   forces a colour mode (tests).
+- `--check-updates <file>` (CI) asks for an update and downloads it, installs nothing.
+- `node tools/list-untested.mjs` lists requirements no test names; `node tools/break-rules.mjs core|windows` breaks rules on purpose.
 - `node tools/check-privacy.mjs` and `node tools/check-no-scripts.mjs` run in CI before the build.
-- `dotnet build Cetox.sln -c Release`, `dotnet test --filter "Category!=Performance"`. WPF and NuGet packages build
-  only on the Windows runner (the cloud container cannot reach NuGet); `dotnet build src/Cetox.Core` works locally.
+- `dotnet build Cetox.sln -c Release`, `dotnet test --filter "Category!=Performance"`. The cloud container compiles
+  everything with `-p:EnableWindowsTargeting=true` and runs the Core tests; Windows and screen tests run only on the Windows runner.
 - CI (`.github/workflows/ci.yml`, windows-latest): checks, build, tests, performance test alone, publish, e2e report
   and self-test, UI test (screenshots printed as base64 `SHOT` lines in the log), Velopack pack. On `main`, a version
   without a `-` suffix is released with `vpk upload github` (Setup.exe, full package, portable zip). The update

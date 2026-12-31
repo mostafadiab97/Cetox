@@ -64,7 +64,7 @@ public partial class StartupPage : UserControl
     private void Reload()
     {
         var t = Texts.Current;
-        var items = StartupProbe.Read();
+        var items = App.Pc.Startup();
         App.State.Startup = items;
         Summary.Text = t.StartupSummary(items.Count(i => i.Enabled), items.Count);
         _rows = items

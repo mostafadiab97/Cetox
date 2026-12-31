@@ -27,6 +27,7 @@ public sealed class CleanupTests : IDisposable
 
     private IReadOnlyDictionary<string, string> Tokens => new Dictionary<string, string> { ["LocalAppData"] = _root };
 
+    // Requirement: LOK-02
     [Fact]
     public void Every_place_has_its_words_and_a_unique_id()
     {
@@ -61,6 +62,7 @@ public sealed class CleanupTests : IDisposable
         Assert.Empty(CleanupCatalog.Expand(@"{Unknown}\x", Tokens));
     }
 
+    // Requirement: LOK-03
     [Fact]
     public void The_new_Teams_place_holds_only_its_web_cache_not_sign_in_or_chats()
     {
@@ -87,6 +89,7 @@ public sealed class CleanupTests : IDisposable
         Assert.Equal(300, thumbs.Bytes);
     }
 
+    // Requirement: DUP-01
     [Fact]
     public void Duplicates_need_the_same_content_not_just_the_same_size()
     {
@@ -147,6 +150,7 @@ public sealed class CleanupTests : IDisposable
 
     /// <summary>Inbox 62: Windows' web cache is only INetCache\IE (and Low\IE), older than a day; Outlook's opened
     /// attachments and Office's document copies beside it are never offered.</summary>
+    // Requirement: LOK-04
     [Fact]
     public void The_internet_cache_leaves_Outlook_and_Office_copies_alone()
     {
@@ -162,6 +166,7 @@ public sealed class CleanupTests : IDisposable
 
     /// <summary>Review D-08: a Store app's folder is known by its package name, and a folder holding the user's own
     /// data (a saved game, a password safe) is never called a leftover.</summary>
+    // Requirement: DUP-08
     [Fact]
     public void Store_apps_and_folders_with_user_data_are_not_leftovers()
     {

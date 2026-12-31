@@ -44,6 +44,7 @@ public sealed partial class PagesTests
 
     private static string Place() => JsonNode.Parse(File.ReadAllText(SettingsFile()))!["WindowPlace"]?.ToString() ?? "";
 
+    // Requirement: WND-01
     [ScreenFact]
     public void The_window_opens_where_it_was_closed()
     {

@@ -80,7 +80,11 @@ public sealed class HistoryStore(string folder)
 /// </summary>
 public static class SignInCheck
 {
-    public const string ValueName = "Cetox PC space check";
+    /// <summary>The same name as Task Manager shows (the program's description, SPC-06).</summary>
+    public const string ValueName = "Cetox PC";
+
+    /// <summary>The name until 0.15.0; <see cref="Repair"/> moves it, with Windows' own switch as it is.</summary>
+    public const string OldName = "Cetox PC space check";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     /// <summary>On as Windows sees it: the entry is there and was not turned off in Task Manager, in Windows' Settings
@@ -104,7 +108,30 @@ public static class SignInCheck
     /// One that is still there keeps it: a copy opened once from a USB stick must not take it over (second review).</summary>
     public static void Repair(string exePath)
     {
+        MoveOldName();
         if (Current() is { } command && NeedsRepair(command, exePath, File.Exists)) Write(exePath);
+    }
+
+    private static void MoveOldName()
+    {
+        try
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (run?.GetValue(OldName) is not string command) return;
+            using var approved = Registry.CurrentUser.OpenSubKey(StartupProbe.ApprovedRun, writable: true);
+            if (run.GetValue(ValueName) is null)
+            {
+                // The switch first: turned off by the user, the check must never run in between.
+                if (approved?.GetValue(OldName) is byte[] choice) approved.SetValue(ValueName, choice, RegistryValueKind.Binary);
+                run.SetValue(ValueName, command, RegistryValueKind.String);
+            }
+            run.DeleteValue(OldName, throwOnMissingValue: false);
+            approved?.DeleteValue(OldName, throwOnMissingValue: false);
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("startup", "the sign-in check keeps its old name", ex);
+        }
     }
 
     public static bool NeedsRepair(string command, string exePath, Func<string, bool> exists) =>
@@ -135,6 +162,7 @@ public static class SignInCheck
             {
                 using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
                 key.DeleteValue(ValueName, throwOnMissingValue: false);
+                key.DeleteValue(OldName, throwOnMissingValue: false);
             }
             // Windows' own switch: turned off earlier in Task Manager, the entry would never run although it is there.
             if (Approved() is null) return true;

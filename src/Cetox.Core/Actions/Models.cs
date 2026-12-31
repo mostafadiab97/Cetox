@@ -71,9 +71,12 @@ public sealed record FileResult(string Path, long Size, Outcome Outcome, string?
     /// <summary>The reason given when the file Windows opened is not at the listed place (a link, a network folder or a
     /// substituted drive). Kept as "changed since the review" in the log, so an older Cetox still reads it; shown with
     /// its own words (review R-05).</summary>
-    public const string ElsewhereReason = "its real place is not the listed one (a link, a network folder or a substituted drive)";
+    public const string ElsewhereReason = Reasons.Elsewhere;
 
-    public bool Elsewhere => Outcome == Outcome.SkippedChanged && Reason == ElsewhereReason;
+    /// <summary>The same reason as Cetox 0.15 and older wrote it to the log: a sentence, not a key.</summary>
+    private const string OldElsewhereReason = "its real place is not the listed one (a link, a network folder or a substituted drive)";
+
+    public bool Elsewhere => Outcome == Outcome.SkippedChanged && Reason is ElsewhereReason or OldElsewhereReason;
 }
 
 /// <summary>The result of a batch. <see cref="LogComplete"/> is false when the closing log line could not be written
@@ -103,5 +106,5 @@ public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<Fi
 
     /// <summary>Nothing was done because the opening log line could not be written (for example a full disk).</summary>
     public static BatchResult NotStarted(CleanupPlan plan) =>
-        new(plan.Id, plan.Way, plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Stopped, "log")).ToList(), Started: false, LogComplete: false);
+        new(plan.Id, plan.Way, plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Stopped, Reasons.Log)).ToList(), Started: false, LogComplete: false);
 }

@@ -64,6 +64,7 @@ public sealed class ContrastTests
         return data;
     }
 
+    // Requirement: WND-05
     [Theory]
     [MemberData(nameof(Pairs))]
     public void Text_reaches_4_5_to_1(string mode, string text, string stack)
@@ -105,6 +106,34 @@ public sealed class ContrastTests
                 result[key] = el.Elements().Select(s => Parse((string)s.Attribute("Color")!)).ToList();
         }
         return result;
+    }
+
+    /// <summary>Review S-05: font sizes and spaces have their names in Theme/Tokens.xaml; a page types none.</summary>
+    [Fact]
+    public void Pages_type_no_font_size_and_no_space()
+    {
+        var app = Path.GetDirectoryName(ThemeFolder())!;
+        var typed = new System.Text.RegularExpressions.Regex("""(FontSize="[0-9]|(Margin|Padding)="(?!0")-?[0-9]|Property="(FontSize|Margin|Padding)" Value="(?!0")-?[0-9]|FontSize = [0-9])""");
+        var found = Directory.EnumerateFiles(app, "*.xaml", SearchOption.TopDirectoryOnly).Concat(Directory.EnumerateFiles(Path.Join(app, "Pages")))
+            .Concat(Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly))
+            .SelectMany(f => File.ReadLines(f).Where(l => typed.IsMatch(l)).Select(l => Path.GetFileName(f) + ": " + l.Trim())).ToList();
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+    }
+
+    /// <summary>A name a page asks for and the theme does not have would close Cetox when the page opens.</summary>
+    [Fact]
+    public void Every_name_a_page_asks_for_is_in_the_theme_or_the_page()
+    {
+        var theme = ThemeFolder();
+        var app = Path.GetDirectoryName(theme)!;
+        static IEnumerable<string> Keys(string file) => XDocument.Load(file).Descendants().Select(e => (string?)e.Attribute(X + "Key")).OfType<string>();
+        var known = new[] { "Tokens", "Styles", "Light" }.SelectMany(n => Keys(Path.Join(theme, n + ".xaml"))).ToHashSet(StringComparer.Ordinal);
+        foreach (var f in Directory.EnumerateFiles(app, "*.xaml", SearchOption.TopDirectoryOnly).Concat(Directory.EnumerateFiles(Path.Join(app, "Pages"), "*.xaml")))
+        {
+            var own = Keys(f).ToHashSet(StringComparer.Ordinal);
+            var asked = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "Resource ([A-Za-z0-9_]+)\\}").Select(m => m.Groups[1].Value);
+            Assert.Empty(asked.Where(k => !known.Contains(k) && !own.Contains(k)).Select(k => Path.GetFileName(f) + ": " + k));
+        }
     }
 
     private static string ThemeFolder()

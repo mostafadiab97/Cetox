@@ -3,6 +3,41 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.16.0 (at most 10 steps)
+
+Every step works on a standard account. No step asks for an administrator.
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.16.0". This check is still the old, slow one. Then
+   **Check for updates** again. *Expected:* "Checking…" at once, then "Cetox is up to date." within a few seconds.
+2. Switch the internet off (flight mode), **Check for updates**. *Expected:* within 20 seconds it says that it could not check. Switch it on again.
+3. **Windows status** → paste into the box at the top and press Enter:
+
+   ```
+   Something went wrong (error 0x80070005)
+   ```
+
+   *Expected:* "0x80070005: Access denied…" and what to do. Below, **Advice about memory and drives**: memory says "Not enough measured yet: 1 day
+   of at least 5"; each built-in drive has a line that fits what you know about it.
+4. Make the window as large as the screen. **Clean up** → **Look**. *Expected:* four cards at the top, the places of one category below, "Ticked" and "Holding area" at the right. Click each
+   card once. *Expected:* only that category's places show; no sentence is cut off.
+5. Card **Your files**: set **Duplicate files: list from** to **1 MB**, then **Look**; **Your files** stays open. Tick **Duplicate files**, **Review**. *Expected:* the review has the
+   whole screen. In its rows, the small triangle opens and closes a folder, and the pin **Keep** makes that copy the one that stays. **Back**.
+6. Press the ✕ beside "Duplicate files" at the right. Tick **Temporary files** (card **Safe to clean**) → **Review** → **holding area** → move them → **Back**.
+   *Expected:* **Holding area** at the right shows this batch with its size and the days left. Press **Files** and **Show log** there: each opens at the left, and **Back to the places** returns.
+7. Press **Restore**. *Expected:* a line at the right says how many files came back. Then
+   **About** → **Copy diagnostic log** and paste it to the Project Lead: it says how long the log lines of steps 6 and 7 took.
+8. Make the window as narrow as it goes. *Expected:* the two cards of the right side stand below the list; nothing is covered.
+9. **Space** → scan **Documents**, select a folder. *Expected:* the button under the folder list says "Open" and that folder's name, and opens it.
+10. **About** → under the heading **Space warnings**, tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC" off, then click
+    on the Cetox window. *Expected:* the box on About is no longer ticked. Leave it as you like it.
+
+In five days of use, look at the memory line of step 3 again: it then gives advice, with numbers.
+
+Tested automatically only: a check that never answers, damaged settings, codes in many forms, advice for failing, full and unreadable drives.
+
+Not tested at all: a really failing drive, a drive on hardware RAID or Storage Spaces (its line may say "could not be read"), Narrator,
+Windows 10 on a real PC.
+
 ## Manual test checklist — v0.15.0 (at most 10 steps)
 
 Every step works on a standard account. Windows asks for an administrator once, in step 7: press **No** there.
@@ -26,7 +61,7 @@ Every step works on a standard account. Windows asks for an administrator once, 
    button says "Stopping…" at once, then a line says how many came back. **Restore** again, then **Look**. *Expected:* Temporary
    files shows about as many files as before. Then **About** → **Copy diagnostic log** and paste it to the Project Lead: it now says
    where the time of a cleaning goes.
-10. **About** → tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC space check" off. Restart
+10. **About** → tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox.exe" off. Restart
    Cetox. *Expected:* the box on About is no longer ticked. Tick it: Task Manager shows it as on again (close and open Task
    Manager). Leave it as you like it.
 

@@ -29,6 +29,9 @@ says how releases are made, what the update checks, what it does not check yet, 
 - Cetox goes online in two cases only, both your choice: it looks for a new version on GitHub when you ask (or at
   start, if you chose that), and "Check network" on Windows status opens Microsoft's test page. Nothing about you or
   your PC is sent in either case.
+- The update check is one question to GitHub about the newest release; Cetox gives up after 20 seconds and says so.
+- Explaining an error code and the hardware advice send nothing. For the advice, Cetox keeps how full the memory was per day
+  in a file on this PC, only while Cetox is open.
 - **Nothing is downloaded before you press "Update and restart", and nothing is installed when Cetox closes.**
 - Before you press it, Cetox shows what is new in that version (the notes published with it).
 - Cetox never installs an older version without asking a separate question first.
@@ -38,7 +41,7 @@ says how releases are made, what the update checks, what it does not check yet, 
 ## What stays on your PC after uninstalling
 
 - The settings (`%APPDATA%\Cetox`), files still held (`<drive>:\Cetox Holding`) and a copy of the action log
-  (`%LOCALAPPDATA%\Cetox history`), so a new installation can still show and restore what Cetox did. The log holds the
+  (`%LOCALAPPDATA%\Cetox history`, with older files `actions.log.1`, `.2`, …), so a new installation can still show and restore what Cetox did. The log holds the
   full paths of the files Cetox removed, on this PC only. Delete these folders to remove them; restore held files first.
 
 ## Files that tools run by themselves
