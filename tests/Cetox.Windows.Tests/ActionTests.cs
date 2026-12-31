@@ -611,6 +611,174 @@ public sealed class ActionTests : IDisposable
         Assert.True(File.Exists(a));
     }
 
+    // ----- Rules no test noticed when they were broken on purpose (inbox 112, tools/break-rules.mjs) -----
+
+    /// <summary>NEV-03: a file that appears under the target's name while the copy is being made is never overwritten.</summary>
+    [Fact]
+    public void A_move_never_overwrites_a_file_that_appeared_meanwhile()
+    {
+        var a = Make("mine.bin", 5000, 7);
+        var hash = Hash(a);
+        var target = Path.Join(_root, "elsewhere", "mine.bin");
+        FileActions.CopyWritten = _ => File.WriteAllText(target, "someone else's");
+        try
+        {
+            using var source = FileActions.Open(a, 5000, null, read: true, out _, out var facts);
+            Assert.Equal(ActKind.Failed, FileActions.MoveChecked(source!, facts, target, "C:").Kind);
+        }
+        finally { FileActions.CopyWritten = null; }
+        Assert.Equal("someone else's", File.ReadAllText(target));
+        Assert.Equal(hash, Hash(a));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(target)!)); // and no half copy is left beside it
+    }
+
+    /// <summary>REV-03: the same size but another time is another file, also at the last look through the open handle.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void A_file_written_again_with_the_same_size_is_left_alone(int hours)
+    {
+        var a = Make("again.bin", 300, 8);
+        var planned = Planned(a);
+        File.SetCreationTimeUtc(a, planned.ChangedUtc.AddHours(hours));
+        File.SetLastWriteTimeUtc(a, planned.ChangedUtc.AddHours(hours));
+        var actions = new FileActions(new ShellRecycleBin());
+        foreach (var act in new Func<PlannedFile, ActResult>[] { actions.Delete, actions.Recycle })
+            Assert.Equal((ActKind.Gone, "changed since the review"), (act(planned).Kind, act(planned).Reason));
+        Assert.True(File.Exists(a));
+    }
+
+    /// <summary>WAY-04: "Don't move files to the Recycle Bin" in the bin's own settings. The setting of the second drive is used
+    /// and put back, so no other test's bin is touched.</summary>
+    [Fact]
+    public void A_bin_the_user_switched_off_is_never_offered()
+    {
+        if (HoldDrive is null) return;
+        var name = new char[64];
+        Assert.True(GetVolumeNameForVolumeMountPointW(HoldDrive + "\\", name, name.Length));
+        var volume = new string(name).TrimEnd('\0');
+        var path = @"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\" + volume[volume.IndexOf('{')..(volume.IndexOf('}') + 1)];
+        using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(path);
+        var before = key.GetValue("NukeOnDelete");
+        try
+        {
+            key.SetValue("NukeOnDelete", 0, Microsoft.Win32.RegistryValueKind.DWord);
+            Assert.True(ShellRecycleBin.Fits(HoldDrive, 1000, 1000));
+            key.SetValue("NukeOnDelete", 1, Microsoft.Win32.RegistryValueKind.DWord);
+            Assert.False(ShellRecycleBin.Fits(HoldDrive, 1000, 1000));
+        }
+        finally
+        {
+            if (before is null) key.DeleteValue("NukeOnDelete", throwOnMissingValue: false);
+            else key.SetValue("NukeOnDelete", before);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetVolumeNameForVolumeMountPointW(string mountPoint, [System.Runtime.InteropServices.Out] char[] volumeName, int length);
+
+    /// <summary>HLD-02: without a fingerprint Cetox cannot know that it is the file it held, so it says so and leaves it held.</summary>
+    [Fact]
+    public void A_held_file_without_a_fingerprint_is_not_put_back()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("nameless.bin", 400, 9);
+        var (plan, result, _) = HoldNow(a);
+        var list = Path.Join(_root, "holding", plan.Id + ".json");
+        var m = HoldingManifest.FromJson(File.ReadAllText(list))!;
+        File.WriteAllText(list, (m with { Files = m.Files.Select(f => f with { Sha256 = null }).ToList() }).ToJson());
+        var store = Store();
+        var r = Assert.Single(store.Restore(store.Batches().Single(b => b.BatchId == plan.Id), RestoreConflict.KeepBoth));
+        Assert.Equal(Outcome.Failed, r.Outcome);
+        Assert.Contains("no fingerprint", r.Reason, StringComparison.Ordinal);
+        Assert.False(File.Exists(a));
+        Assert.True(File.Exists(result.Files[0].HeldAt));
+    }
+
+    /// <summary>HLD-09: no list, no batch: files Cetox could not find again are never moved.</summary>
+    [Fact]
+    public void A_holding_batch_does_not_start_when_its_list_cannot_be_written()
+    {
+        if (HoldDrive is null) return;
+        var plan = Plan(RemoveWay.HoldingArea, Make("listless.bin", 100));
+        var blocker = Path.Join(_root, "a-file");
+        File.WriteAllText(blocker, "");
+        var store = new HoldingStore(_log, Path.Join(blocker, "holding"), holdDrives: () => [HoldDrive]);
+        Assert.False(store.Begin(plan));
+        Assert.True(store.ListNotWritten);
+        Assert.Null(store.Start(plan));
+    }
+
+    /// <summary>HLD-07: a list too large to be read back is refused before anything moves.</summary>
+    [Fact]
+    public void A_batch_whose_list_could_not_be_read_back_does_not_start()
+    {
+        if (HoldDrive is null) return;
+        var folder = Path.Join(_place, new string('x', 120));
+        var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), RemoveWay.HoldingArea, HoldDrive,
+            Enumerable.Range(0, 120_000).Select(i => new PlannedFile(Path.Join(folder, $"{i}.tmp"), 1, DateTime.UnixEpoch, "test", _place)).ToList(), DateTimeOffset.Now, Confirmed: true);
+        _batches.Add(plan.Id);
+        var store = Store();
+        Assert.False(store.Begin(plan));
+        Assert.True(store.TooManyFiles);
+        Assert.False(File.Exists(Path.Join(_root, "holding", plan.Id + ".json")));
+    }
+
+    /// <summary>HLD-10: a holding folder other accounts can read, or that takes its permissions from the drive, is not used. An
+    /// invented account's folder, so no real one is touched.</summary>
+    [Fact]
+    public void A_holding_folder_that_is_not_private_is_not_used()
+    {
+        if (HoldDrive is null) return;
+        const string stranger = "S-1-5-21-1-2-3-4998", everyone = "S-1-1-0", administrators = "S-1-5-32-544";
+        var folder = HoldingStore.UserRoot(HoldDrive, stranger);
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var dir = new DirectoryInfo(folder);
+            void Allow(bool own, params string[] who)
+            {
+                var acl = new System.Security.AccessControl.DirectorySecurity();
+                acl.SetOwner(new System.Security.Principal.SecurityIdentifier(administrators));
+                acl.SetAccessRuleProtection(isProtected: own, preserveInheritance: false);
+                foreach (var w in who)
+                    acl.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(new System.Security.Principal.SecurityIdentifier(w),
+                        System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                dir.SetAccessControl(acl);
+            }
+            Allow(own: true, administrators, stranger);
+            Assert.Null(HoldingStore.Check(HoldDrive, stranger, create: false)); // private: fine
+            Allow(own: true, administrators, stranger, everyone);
+            Assert.Contains("open to other accounts", HoldingStore.Check(HoldDrive, stranger, create: false), StringComparison.Ordinal);
+            Allow(own: false, administrators, stranger);
+            Assert.Contains("takes its permissions from the drive", HoldingStore.Check(HoldDrive, stranger, create: false), StringComparison.Ordinal);
+        }
+        finally { Directory.Delete(folder); }
+    }
+
+    /// <summary>HLD-09, NEV-04: Cetox was cut off after the copy, and a program wrote a new file of the same name and size. The
+    /// held copy is the only one of the old content: both stay.</summary>
+    [Fact]
+    public void After_a_crash_the_held_copy_stays_when_the_file_in_its_place_is_another_one()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("report.bin", 700, 10);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        Assert.Equal(ActKind.Done, new FileActions(new ShellRecycleBin()).Hold(plan.Files[0], plan.Id, HoldDrive).Kind); // then "power cut"
+        Make("report.bin", 700, 11);
+        var other = Hash(a);
+        Assert.NotEqual(hash, other);
+        Store().Reconcile();
+        Assert.Equal(other, Hash(a));
+        Assert.Equal(hash, Hash(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a)));
+        Assert.Contains(Store().Batches(), m => m.BatchId == plan.Id);
+    }
+
     [Fact]
     public void An_account_folder_that_is_a_link_is_refused()
     {
