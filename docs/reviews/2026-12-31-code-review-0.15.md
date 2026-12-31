@@ -17,5 +17,18 @@ for a file to go that was not on screen. All points were handled before hand-ove
 | L7 | Build | The check for the licence file in the package could fail by chance | Fixed |
 | L8 | Words | Two inexact sentences in SECURITY.md | Corrected |
 
-Missing tests named by the review: the half-hour limit now has one (with a shorter wait). Still without a test: the helper dying
+## Second pass, after the owner's 0.14.0 test (`0c7ad55`)
+
+| # | Kind | Point | Fix |
+| --- | --- | --- | --- |
+| 1 | Safety | A closed leftover folder whose files were ticked one by one looked unticked, and all its files were in the plan | The folder's box follows its files; screen test |
+| 2 | Bug | After one failed read of the history file nothing was saved until the next start | Read again next time |
+| 3 | Safety | After a crash, a date a program gave a folder could be taken for Cetox's own | Such a date is never put back |
+| 4 | Privacy | "Hide names": copied and leftover folders with a dot, and the account number of work accounts | Hidden; tests |
+| 5 | Words | "Left alone: n folders" was missing when nothing else was found | Shown |
+| 6 | Build | A proprietary licence quoting MIT further down passed | Only a real MIT text counts; tests |
+| 7 | Known | Two batches from one folder: restoring the first leaves the folder "in use" for a day | Safe side, left as it is |
+| 8 | Silent | Files left off the administrator's list were not mentioned | Said with their number |
+
+Missing tests named by the first pass: the half-hour limit now has one (with a shorter wait). Still without a test: the helper dying
 in the middle of a batch, and a real Windows prompt (the build machine shows none).

@@ -38,7 +38,19 @@ is compared with the built commit; the installer waits 7 days for the approval.
   longer on the test PC than on CI; no cause measured yet).
 - Report: the choices wrap in a small window instead of being cut off.
 
-**Helper review:** 11 points, all handled (`docs/reviews/2026-12-31-code-review-0.15.md`).
+**Test gaps closed before the hand-over (inbox 109-112, 115, 116):**
+- An antivirus whose state cannot be read is "could not be read", no longer "No antivirus is on" (STA-01); the same when one is off
+  and another unreadable, and when nobody says whether it is up to date.
+- Recycle Bin (NEV-05): tests now find each file in the bin with its content. A file that is gone although Windows reported an error
+  counts as moved only when it is found there; before, it was called done without looking. The "fewer items arrived" note is
+  tested, and also shown for program leftovers.
+- A copy damaged on its way to the holding area never replaces the original (HLD-01, tested with one changed bit).
+- `tools/break-rules.mjs` breaks one safety rule at a time and asks whether a test notices. First Windows run: 18 of 27 caught; tests
+  for the other nine added. The code itself was right in all nine.
+- A step that set folder dates back in a screen test hid the fault of inbox 105; it is gone.
+- The report's box is called "Hide file and folder names" (D-080, replaces D-035).
+
+**Helper review:** two passes, 19 points, all handled but one that is on the safe side (`docs/reviews/2026-12-31-code-review-0.15.md`).
 
 ## 0.14.0 — Data safety, speed and tests (review group 5)
 

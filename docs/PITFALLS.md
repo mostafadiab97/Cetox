@@ -20,6 +20,9 @@ owner's earlier project: `docs/process/lessons-adopted.md`.
 - **A search that filters out a folder name also hides its files** (0.15.0): `grep … | grep -v Cetox.Windows` hid the one use of
   that bridge, because the filter matched the path. The build found it.
 
+- **A test that passes says nothing about the rule it should guard** (0.15.0): after a new safety rule, add its fault to
+  `tools/break-rules.mjs` and see a test fail. Core faults run in the cloud session, Windows ones with the workflow "ci", "faults" ticked.
+
 ## Windows facts
 
 - **Windows 11 reports "Windows 10 …" as ProductName** in the registry. Build 22000 or later is Windows 11
