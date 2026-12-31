@@ -570,6 +570,9 @@ public partial class CleanupPage : UserControl
         Grid.SetColumn(LogButton, narrow ? 1 : 0);
         Grid.SetColumnSpan(LogButton, narrow ? 1 : 2);
         LogButton.Margin = narrow ? (Thickness)FindResource("Left12Below8") : default;
+        LogButton.VerticalAlignment = narrow ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+        if (narrow) LogButton.Padding = (Thickness)FindResource("Sides8"); // the heading keeps its line
+        else LogButton.ClearValue(PaddingProperty);
     }
 
     /// <summary>Review beside the text in a narrow window, below it otherwise and when the text is a whole sentence.</summary>

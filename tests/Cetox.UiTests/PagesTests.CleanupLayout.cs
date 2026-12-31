@@ -227,7 +227,8 @@ public sealed partial class PagesTests
                 }
             }
             AlwaysThere();
-            Assert.True(CardsAreEven(window) <= 110, "with one place ticked and nothing held the cards are low (inbox 150)");
+            var high = CardsAreEven(window);
+            Assert.True(high <= 110, $"with one place ticked and nothing held the cards are low (inbox 150), not {high}");
             Shoot(window, theme + "-31-CleanUp-narrow");
             NoSentenceIsCut(window, "CleanupMain", "TickedCard");
             var problems = Scan(_app!.ProcessId, $"clean up, narrow {theme}").ToList();
@@ -382,7 +383,7 @@ public sealed partial class PagesTests
             Shoot(window, "light-40-CleanUp-narrow-held");
             problems.AddRange(Scan(_app!.ProcessId, "clean up, narrow, two batches held"));
             window.Patterns.Transform.Pattern.Resize(size.Width, size.Height);
-            WaitUntil(() => Find(window, "HoldingCard").BoundingRectangle.Top > Find(window, "TickedCard").BoundingRectangle.Top, 5);
+            WaitUntil(() => Math.Abs(window.BoundingRectangle.Width - size.Width) <= 2, 5); // on a small screen this is still the narrow layout
 
             // In the main part, beside the card; the panel keeps showing what is ticked (LOK-12); PlacesBack returns.
             void Beside(string button, string opens, string name, Action look)
