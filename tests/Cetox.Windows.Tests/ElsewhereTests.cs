@@ -1,4 +1,5 @@
 using Cetox.Core.Actions;
+using Cetox.Core.Cleanup;
 using Cetox.Windows;
 using Microsoft.Win32;
 using Xunit;
@@ -29,6 +30,23 @@ public sealed class ElsewhereTests : IDisposable
         Assert.True(FileActions.IsElsewhere(Path.Join(_root, "link")));
         Assert.False(FileActions.IsElsewhere(Path.Join(_root, "nothing here")));
         Assert.False(FileActions.IsElsewhere(Path.GetTempPath().TrimEnd('\\'))); // also when Windows gives it with short names
+    }
+
+    /// <summary>The folder above the place is the link (a moved AppData), so the place itself looks like a plain folder.</summary>
+    // Requirement: ACT-07, NEV-06
+    [Fact]
+    public void A_place_below_a_link_is_not_counted_and_not_planned()
+    {
+        Directory.CreateDirectory(Path.Join(_root, "real", "sub"));
+        File.WriteAllBytes(Path.Join(_root, "real", "sub", "a.tmp"), new byte[100]);
+        Directory.CreateSymbolicLink(Path.Join(_root, "link"), Path.Join(_root, "real"));
+        var tokens = new Dictionary<string, string> { ["Root"] = _root };
+        var linked = new CleanupLocation("t", CleanupGroup.Temporary, CleanupRisk.Safe, [@"{Root}\link\sub"]);
+        var plain = linked with { Paths = [@"{Root}\real\sub"] };
+        Assert.Empty(PlanBuilder.Files([linked], tokens, DateTimeOffset.Now, elsewhere: FileActions.IsElsewhere));
+        Assert.Single(PlanBuilder.Files([plain], tokens, DateTimeOffset.Now, elsewhere: FileActions.IsElsewhere));
+        var item = CleanupMeasurer.Measure(linked, tokens, DateTimeOffset.Now, elsewhere: FileActions.IsElsewhere);
+        Assert.Equal((0L, 1), (item.Bytes, item.Linked));
     }
 
     // Requirement: ACT-03
