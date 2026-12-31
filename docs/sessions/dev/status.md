@@ -1,11 +1,11 @@
 # dev — status
 Updated: 2026-12-31, hand-over of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.16.0 is ready and handed over on `v0.16` (`e31943e`). Not published.** Items 114, 117 (0.16.0 part), 118, 122-124 and 127-140 are done and
-the build is green. Stopped here because it is handed over and the owner's yes is needed (rule 2a, 2b).
+**The owner said yes to 0.16.0 in this chat (2026-12-31).** `v0.16` is merged into `main` (`d23119a`); run 52997103226 builds it. **Not out yet:** it
+waits for the green build and then for the owner's approval click.
 ## Needs the owner
-1. **Publish 0.16.0? (recommended: yes)** Then: merge `v0.16` into `main`, wait for the green run, his approval click. Ten steps in
-   `docs/TESTING.md`.
+1. **The approval click** on https://github.com/mostafadiab97/cetox/actions/runs/52997103226 once the build is green ("Review deployments" → "release" →
+   "Approve and deploy"). Then the ten steps in `docs/TESTING.md`.
 ## What is in 0.16.0
 - **Clean up in its new layout** (130, 131, 140): four cards as tabs, "Ticked" and "Holding area" at the right, files and log in the main part.
 - **The log no longer costs seconds** (132): a small log (1 MB), older ones put aside and still readable, the second copy written beside the work.
@@ -42,7 +42,7 @@ the build is green. Stopped here because it is handed over and the owner's yes i
 ## Item 118
 - D-16 (0.17.0) is against HLD-02: recommended to drop it. R-14 only while Cetox is open (NFR-09). No other conflict found.
 ## Changes on GitHub
-- `v0.16` made and pushed (`main` merged in); "ci" started by hand on it (faults); `sessions`: this status. No releases, tags, settings,
+- `v0.16` made and pushed (`main` merged in); "ci" started by hand on it (faults); `sessions`: this status. `v0.16` merged into `main` with the owner's yes. No tags, settings,
   visibility changes, deletions or force-pushes.
 ## Inbox items handled
 - [x] 2026-12-31 114, 118, 122-124, 127-140. (136 and 137 only noted.) 117: the 0.16.0 part; the rest is 0.17.0.
