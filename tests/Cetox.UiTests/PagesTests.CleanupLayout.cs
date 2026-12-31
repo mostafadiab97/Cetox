@@ -357,7 +357,7 @@ public sealed partial class PagesTests
             var card = SeenWhole(window, "HoldingCard");
             Assert.True(TextOf(SeenWhole(window, "HeldNewest")).Length > 0);
             Assert.Null(Seen(window, "HoldingEmpty"));
-            Assert.Matches(@"[1-9]\d* more", TextOf(SeenWhole(window, "HeldMore")));
+            Assert.Matches(@"^(1 more batch|([2-9]|[1-9]\d+) more batches)$", TextOf(SeenWhole(window, "HeldMore")));
             var problems = Scan(_app!.ProcessId, "clean up, two batches held").ToList();
 
             // In the main part, beside the card; the panel keeps showing what is ticked (LOK-12); PlacesBack returns.
