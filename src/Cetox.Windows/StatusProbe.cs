@@ -172,7 +172,7 @@ public static class StatusProbe
     public static HardwareFacts ReadHardware()
     {
         var devices = Devices();
-        return new(Disks(), Battery(), devices ?? [], DevicesRead: devices is not null);
+        return new(Disks(), BatteryReader.Read(), devices ?? [], DevicesRead: devices is not null);
     }
 
     private static IReadOnlyList<DiskFacts> Disks()
@@ -187,20 +187,6 @@ public static class StatusProbe
             list.Add(new(o["FriendlyName"] as string ?? "?", media, health, number, removable));
         }
         return list;
-    }
-
-    private static BatteryFacts? Battery()
-    {
-        try
-        {
-            var report = global::Windows.Devices.Power.Battery.AggregateBattery.GetReport();
-            return report.DesignCapacityInMilliwattHours is int design && report.FullChargeCapacityInMilliwattHours is int full && design > 0
-                ? new BatteryFacts(design, full) : null;
-        }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or TypeLoadException)
-        {
-            return null;
-        }
     }
 
     /// <summary>Devices Device Manager marks with a problem. Code 22 (turned off on purpose) and 45 (not plugged in

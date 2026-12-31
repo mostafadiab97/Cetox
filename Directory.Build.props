@@ -10,8 +10,8 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <!-- Not shipped: Microsoft's bridge to the Windows Runtime. Cetox uses none of it, and its licence (Windows SDK) is not
-         one of the allowed ones (D-010; found by tools/third-party-notices.mjs). -->
+    <!-- Not shipped: Microsoft's bridge to the Windows Runtime. its licence (Windows SDK) is not one of the allowed
+         ones (D-010; found by tools/third-party-notices.mjs). Use Windows' documented classic calls instead. -->
     <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
     <!-- A library with a known vulnerability, also one that another library brings along, stops the build. -->
     <NuGetAudit>true</NuGetAudit>
