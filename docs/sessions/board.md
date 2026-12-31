@@ -11,7 +11,7 @@ Updated: 2026-12-31
 
 ## Open with the owner
 
-- Q68: GitHub's branch rule for all branches, not only `main`?
+- No open questions.
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 
 ## Current versions
