@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading;
 using Cetox.Core.Updates;
 using Velopack;
 using Velopack.Sources;
@@ -74,7 +75,7 @@ public sealed class Updater
 
         public UpdateManager Manager { get; } = new(new GithubSource("https://github.com/" + repo, accessToken: null, prerelease: false));
 
-        public async Task<UpdateOffer?> FindAsync()
+        public async Task<UpdateOffer?> FindAsync(CancellationToken cancel = default)
         {
             _info = await Manager.CheckForUpdatesAsync().ConfigureAwait(true);
             return _info is null ? null : new UpdateOffer(_info.TargetFullRelease.Version.ToString(), _info.TargetFullRelease.NotesMarkdown);

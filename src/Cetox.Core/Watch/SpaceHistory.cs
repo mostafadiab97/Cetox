@@ -40,6 +40,12 @@ public sealed class SpaceHistory
     public List<DrivePoint> Points { get; set; } = [];
     public List<ScanSnapshot> Scans { get; set; } = [];
 
+    /// <summary>Memory in use, one entry per day (HWA-01).</summary>
+    public List<Cetox.Core.Hardware.MemoryDay> Memory { get; set; } = [];
+
+    /// <summary>Adds one measurement to today's average; nothing when memory could not be read.</summary>
+    public void RecordMemory(MemoryFacts? memory, DateTimeOffset now) => throw new NotImplementedException();
+
     /// <summary>Records today's free space of each drive (replaces an earlier reading of the same day).</summary>
     public void Record(IEnumerable<DriveFacts> drives, DateTimeOffset now)
     {

@@ -437,6 +437,14 @@ public sealed record TextSet
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
+
+    // DUP-10: from which size (in MB) single duplicates are listed.
+    public required string DuplicateSizeLabel { get; init; }
+    public required Func<int, string> DuplicateSizeChoice { get; init; }
+
+    /// <summary>What the Duplicate files place looks for, with the chosen size.</summary>
+    public required Func<int, string> DuplicatesAbout { get; init; }
+    public required Func<int, string> NoDuplicatesFrom { get; init; }
     public required Func<int, int, string, string> CopiedFolderLine { get; init; }
     public required string DiagnosticsHeading { get; init; }
     public required string DiagnosticsNote { get; init; }
@@ -1219,6 +1227,10 @@ public static class Texts
         },
         CopyProtected = "never removed: in OneDrive or a Windows or program folder",
         CopyNotRemovable = why => E($"never removed: {why}"),
+        DuplicateSizeLabel = "",
+        DuplicateSizeChoice = _ => throw new NotImplementedException(),
+        DuplicatesAbout = _ => throw new NotImplementedException(),
+        NoDuplicatesFrom = _ => throw new NotImplementedException(),
         DuplicateGroupLine = (copies, size) => E($"{copies} identical copies, {size} each:"),
         CopiedFolderLine = (copies, files, size) => E($"Copied folder: {copies} identical copies, {Files(files)} and {size} each. One tick takes the whole copy; its folders go too once they are empty:"),
         DiagnosticsHeading = "When something goes wrong",

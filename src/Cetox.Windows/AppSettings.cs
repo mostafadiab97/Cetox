@@ -21,6 +21,9 @@ public sealed class AppSettings
     /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
     public int? HoldingDays { get; set; }
 
+    /// <summary>From how many MB single duplicates are listed (DUP-10): 1, 5, 10 or 50; null = 10.</summary>
+    public int? DuplicatesFromMb { get; set; }
+
     /// <summary>Where the window was last closed (Q65 A), one line of <see cref="Cetox.Core.Watch.WindowPlace"/>. Kept as it is
     /// found: a damaged value must never cost the user the other choices in this file.</summary>
     public JsonElement? WindowPlace { get; set; }

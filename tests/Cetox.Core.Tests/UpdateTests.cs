@@ -10,7 +10,7 @@ public sealed class UpdateTests
     {
         public List<string> Calls { get; } = [];
 
-        public Task<UpdateOffer?> FindAsync()
+        public Task<UpdateOffer?> FindAsync(CancellationToken cancel = default)
         {
             Calls.Add("find");
             return Task.FromResult(offer);

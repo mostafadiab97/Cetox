@@ -9,7 +9,7 @@ public sealed record UpdateOffer(string Version, string? NotesMarkdown);
 public interface IUpdateFeed
 {
     /// <summary>Asks whether a version is offered. Never downloads the package.</summary>
-    Task<UpdateOffer?> FindAsync();
+    Task<UpdateOffer?> FindAsync(CancellationToken cancel = default);
 
     /// <summary>Downloads the offered package (checked by its published size and checksum), reporting 0-100 per cent.</summary>
     Task DownloadAsync(UpdateOffer offer, IProgress<int>? progress = null);
@@ -38,15 +38,21 @@ public enum InstallRefusal
 /// </summary>
 /// <param name="takeLock">The action lock that every cleaning, restore and removal holds (null: one is running). Held from
 /// the download until the restart, so no cleaning can start in between; let go if the download fails.</param>
-public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDisposable?>? takeLock = null)
+/// <param name="checkLimit">How long a check may take in all (null: <see cref="CheckLimit"/>).</param>
+public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDisposable?>? takeLock = null, TimeSpan? checkLimit = null)
 {
+    /// <summary>UPD-07: a check answers within this time, or says that it could not check.</summary>
+    public static readonly TimeSpan CheckLimit = TimeSpan.FromSeconds(20);
+
     public UpdateOffer? Offer { get; private set; }
 
     /// <summary>True when the offer is the running version or older: installing it needs a separate yes.</summary>
     public bool OfferIsNotNewer => Offer is not null && !UpdateRules.IsNewer(Offer.Version, runningVersion);
 
+    /// <summary>Asks once. Throws <see cref="TimeoutException"/> when there is no answer within the limit.</summary>
     public async Task<UpdateOffer?> CheckAsync()
     {
+        _ = checkLimit;
         Offer = await feed.FindAsync().ConfigureAwait(true);
         return Offer;
     }
