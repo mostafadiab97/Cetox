@@ -2,6 +2,17 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31 — 0.14.0 being published; 0.15.0 next
+
+- [ ] **95. The owner said yes to 0.14.0** (D-073). The Project Lead merged `v0.14` into `main` (`c0e02ec`); the release waits
+  for the owner's approval click. Do not push to `v0.14` any more. **Q66 is open:** leave the active guard and the candidate
+  as they are until his answer is written here.
+- [ ] **96. Start 0.15.0 (security hardening) in a fresh chat,** on `v0.15` from `main`, by the close-out plan, with the two
+  points moved from 0.14.0 (one walk in the look, one admin prompt). First do the guard test of item 92.
+- [ ] **97. `docs/SECURITY.md` must say what really happens:** the owner tests a version after it is published, not before
+  the merge ("How a release is made", 2 and 3); "once per batch you approved" is true only when the single admin prompt is
+  built, so say "twice" until then. An outside review also confirmed the missing lock files (X-04, T-03): already planned.
+
 ## 2026-12-27, 09:15 — Q65 answered
 
 - [ ] **94. Q65 A (D-072), completes item 89:** Cetox opens where it was last closed: screen, position, size and
