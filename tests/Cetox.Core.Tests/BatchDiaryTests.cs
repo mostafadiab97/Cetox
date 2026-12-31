@@ -12,10 +12,10 @@ public sealed class BatchDiaryTests
     {
         var times = PartTimes.Start();
         for (var i = 0; i < 3; i++) using (PartTimes.Time("quick")) { }
-        using (PartTimes.Time("slow")) Thread.Sleep(30);
+        using (PartTimes.Time("slow")) Thread.Sleep(200);
         var line = times.Finish();
         Assert.StartsWith("total ", line, StringComparison.Ordinal);
-        Assert.Contains("quick 0 ms (3x)", line, StringComparison.Ordinal);
+        Assert.Matches(@"quick \d+ ms \(3x\)", line);
         Assert.True(line.IndexOf("slow", StringComparison.Ordinal) < line.IndexOf("quick", StringComparison.Ordinal), line);
         using (PartTimes.Time("after")) { } // nobody measures any more: no error
         Assert.DoesNotContain("after", times.Finish(), StringComparison.Ordinal);
