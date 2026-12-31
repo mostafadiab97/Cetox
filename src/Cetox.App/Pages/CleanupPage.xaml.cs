@@ -884,7 +884,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>Right opens a folder's row and Left closes it, as in Explorer; on a file inside, Left goes to its folder.</summary>
-    private void OnReviewKey(object sender, System.Windows.Input.KeyEventArgs e)
+    private void OnFoldKey(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (e.Key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right) || (e.OriginalSource as FrameworkElement)?.DataContext is not ReviewRow row) return;
         var open = e.Key == System.Windows.Input.Key.Right;

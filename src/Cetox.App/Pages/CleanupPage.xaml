@@ -268,7 +268,7 @@
       <!-- Safe places' files: listed, all included. The user's own files (FR-15): a tick box each, none ticked; duplicates
            show the copy that stays and "Keep this one" on the others; a leftover folder's tick box ticks all its files. -->
       <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               PreviewKeyDown="OnReviewKey" AutomationProperties.AutomationId="ReviewList">
+               PreviewKeyDown="OnFoldKey" AutomationProperties.AutomationId="ReviewList">
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel>
