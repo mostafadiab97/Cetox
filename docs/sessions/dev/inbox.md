@@ -2,6 +2,29 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 10:40 — owner's 0.14.0 test: all steps passed; four points into 0.15.0
+
+- [ ] **101. Item 93 is answered (step 9):** the check started 97 s after the desktop appeared; Cetox itself needed 1.4 s until
+  its window was shown. The wait is before Cetox starts. Nothing to fix.
+- [ ] **102. Stop gives no sign (step 6).** After Stop in a restore, the button stays active for about 2 seconds, then the
+  result comes. `OnWorkStop` and `OnStop` only cancel. At once on the click: button off, its text "Stopping…", and the line
+  says Cetox finishes the current file. The same for every Stop (look, clean, restore, remove). Find where the 2 s go
+  (current file, saving the list, the log lines of item 104) and shorten it if it is ours. Screen test.
+- [ ] **103. D-076: a copied folder folds up in the review (step 8).** One row with number of files and size, closed at first,
+  one click or key shows every file. The tick box and "Keep this one" work while closed. Leftover folders have the same long
+  list: treat them the same way. Screen readers hear open or closed; "Copy" of the list still holds every file.
+- [ ] **104. Diagnostic log:** two Stops wrote 200 lines of the same kind, half of the log. Files left because of Stop: one line
+  with their number; single lines only for files with a reason of their own.
+- [ ] **105. After a restore, sub-folders are missing from the next look.** 515 files came back, but the next batch and look
+  counted 289 (plus one in use): the other 226 lie in sub-folders that the restore made anew, so `TempRules.InUse` sees
+  them as used today. Safe, but it reads as if files were lost. Give folders made by a restore their old dates back (keep
+  them in the list), and say on the page how many folders were left alone because they are in use. Test with a restore
+  followed by a look.
+- [ ] **106. Measure speed on small files:** 290 files (10 MB) to the Recycle Bin took 30 s on the test PC, 226 files back from
+  the holding area 28 s; CI is far faster. Write the time per part into the log; no change without a measured cause.
+- [ ] **107. Step 8 text:** Documents can be in OneDrive. The checklist should use Videos, and say what OneDrive copies show.
+- [ ] **108. Guard result read, thank you.** The document on `main` now says when the guard does not load. Merge `main`.
+
 ## 2026-12-31, 10:00 — 0.14.0 is out; Q66 and Q67 answered
 
 - [ ] **98. 0.14.0 is published** (the owner approved it; his test follows). Items 95 and 96: go ahead with 0.15.0.
