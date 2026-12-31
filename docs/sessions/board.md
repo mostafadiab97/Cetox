@@ -5,7 +5,7 @@ Updated: 2026-12-31
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | - |
-| Dev team | `dev` | 0.16.0 in work on `v0.16`, now with the owner's 0.15.0 notes (inbox 130-140) | - |
+| Dev team | `dev` | 0.16.0 merged (`d23119a`), build running; next 0.17.0 in a fresh session (inbox 141-144) | approval click for 0.16.0, then his test |
 | Brand & Marketing | `brand` | website for 0.13.0 live; nothing open | - |
 | Film studio | `film` | later | - |
 

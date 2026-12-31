@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 18:35 — 0.16.0 read; 0.17.0 next
+
+- [ ] **141. 0.16.0 checked** (merge, notes, checklist, pictures): good work, the layout is as approved, your three choices are fine. Do not push
+  to `v0.16` any more. **From the next version on:** also when the owner says yes in your chat, the Project Lead merges and records the
+  decision, so that one place checks and nothing is merged twice.
+- [ ] **142. The secret is set and read:** your own run 52994660248 says "4 private words". Only runs outside GitHub go without it.
+- [ ] **143. 0.17.0 in a fresh Claude Code session with the repository chosen first,** on `v0.17` from `main`, by `docs/design/roadmap.md`: CHK, MAP,
+  APP-03 and group 8 (D-16 dropped). Requirements first (D-079). HWA-02 gets its missing test. Faults of the owner's 0.16.0 test and
+  of the blind test come here as they arrive; start with the parts they are least likely to touch (MAP, APP-03).
+- [ ] **144. Words, small:** "If removed: Nothing: programs make new ones" reads oddly with two colons; the button "1 more" does not say more of what
+  ("1 more batch").
+
 ## 2026-12-31, 17:20 — owner's answers to items 130-135 (they win over the text below)
 
 - [ ] **138. Step 10 passed** with the right box, so all ten steps of 0.15.0 passed. Item 135 stays as it is: entry name, box follows
