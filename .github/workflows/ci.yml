@@ -10,13 +10,18 @@ on:
     branches: [main, 'v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      faults:
+        description: "Only break the safety rules one by one and see which test notices (tools/break-rules.mjs)"
+        type: boolean
+        default: false
 
 # Read-only by default; only the release job (main only) may write (review 0.1, finding 4).
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ inputs.faults && '-faults' || '' }}
   # Never cancel a run on main: it may be in the middle of publishing a release.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
@@ -31,7 +36,20 @@ env:
   RestoreLockedMode: 'true'
 
 jobs:
+  # By hand only (inbox 112): do the tests notice a broken safety rule? Nothing is kept or published.
+  faults:
+    if: inputs.faults
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - run: node tools/break-rules.mjs windows
+
   build:
+    if: ${{ !inputs.faults }}
     runs-on: windows-latest
     timeout-minutes: 45
     outputs:
@@ -201,6 +219,7 @@ jobs:
 
   # Second review R-12: the same tests on the older Windows Server (the base of Windows 10 21H2), beside the newest.
   older-windows:
+    if: ${{ !inputs.faults }}
     runs-on: windows-2022
     timeout-minutes: 25
     defaults:
