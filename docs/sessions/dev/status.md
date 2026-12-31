@@ -39,7 +39,7 @@ Cetox asks names 0.16.0. Stopped here: the release is out and the owner tests (r
 ## Not verified
 - The battery against an earlier value (137). A failing drive, hardware RAID or Storage Spaces, Narrator, Windows 10 on a real PC.
 - HWA-02 "only while Cetox is open" has no test of its own.
-- The privacy check runs without the private word list until the owner sets the secret `CETOX_PRIVATE_WORDS`; the old hashes stay in the history.
+- Corrected (142): on GitHub the privacy check does read the private word list; only runs outside GitHub go without it.
 ## Item 118
 - D-16 (0.17.0) is against HLD-02: recommended to drop it. R-14 only while Cetox is open (NFR-09). No other conflict found.
 ## Changes on GitHub
@@ -47,6 +47,8 @@ Cetox asks names 0.16.0. Stopped here: the release is out and the owner tests (r
   visibility changes, deletions or force-pushes.
 ## Inbox items handled
 - [x] 2026-12-31 114, 118, 122-124, 127-140. (136 and 137 only noted.) 117: the 0.16.0 part; the rest is 0.17.0.
+- [x] 141, 142: read; nothing more goes to `v0.16`, and the Project Lead merges from the next version on.
+- [ ] 143, 144: for the fresh session on `v0.17`; not started here.
 - [x] 2026-12-27 92: the guard was seen refusing a force-push (dry run).
 ## Next
 - A fresh chat for 0.17.0 or the blind test, as the Project Lead decides.
