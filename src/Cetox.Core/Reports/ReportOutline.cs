@@ -22,6 +22,13 @@ public sealed record ReportDocument(string Title, string Version, string Time, R
         new[] { Title, Version, Time }.Concat(Summary.Lines.SelectMany(l => new[] { l.Text, l.Figure }))
             .Concat(Sections.SelectMany(s => s.Cards.SelectMany(c => c.Lines.SelectMany(l => new[] { l.Text, l.Figure }).Prepend(c.Title)).Prepend(s.Title)))
             .OfType<string>();
+
+    /// <summary>Whether a name in the report has signs the PDF's font lacks or cannot join (Chinese, Thai, Arabic, emoji, …):
+    /// they come out as empty boxes or in the wrong order, so the PDF says so (review R-15). The text report holds them all.</summary>
+    public bool HasSignsThePdfCannotShow() => AllText().SelectMany(s => s.EnumerateRunes()).Any(r => !InPdf(r.Value));
+
+    /// <summary>Latin, Greek and Cyrillic, the signs of ordinary text, and ✓, which the PDF writes as "+".</summary>
+    private static bool InPdf(int sign) => sign is < 0x0530 or (>= 0x1E00 and < 0x2400) or 0x2713;
 }
 
 /// <summary>

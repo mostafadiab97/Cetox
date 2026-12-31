@@ -1,6 +1,7 @@
 using Cetox.Core;
 using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
+using Cetox.Core.Reports;
 using Cetox.Core.Startup;
 using Cetox.Core.Status;
 using Xunit;
@@ -120,20 +121,32 @@ public sealed class ReaderTests
             Assert.Matches(help is StartupHelp.StartsWhenOpened ? "turn off" : "leave it on", Texts.English.StartupHelp(help));
     }
 
-    /// <summary>Review F-16: an app that starts with Windows is no warning in the report.</summary>
+    private static ReportDocument ReportWith(params StartupItem[] startup) => ReportOutline.Build(Texts.English,
+        new ReportInput("0.17.0", DateTimeOffset.Now, new WindowsFacts("Windows 11 Pro", "25H2", "26200", 1), [], null, startup, null, null));
+
+    /// <summary>Review F-16: an app that starts with Windows is no warning in the report; one Cetox could not read is marked.</summary>
+    // Requirement: NEV-06
     [Fact]
     public void A_startup_app_that_is_on_is_no_warning_in_the_report()
     {
-        var source = File.ReadAllText(Path.Join(Root(), "src", "Cetox.Core", "Reports", "ReportOutline.cs"));
-        Assert.DoesNotContain("s.Enabled ? CheckState.Attention", source, StringComparison.Ordinal);
+        var on = new StartupItem("Helper", "h.exe", null, StartupScope.ThisUser, StartupSource.RegistryRun, true, "Maker", null, true);
+        var lines = ReportWith(on, on with { Name = "Off", Enabled = false }, on with { Name = "Odd", StateKnown = false })
+            .Sections.Single(s => s.Id == "startup").Cards.SelectMany(c => c.Lines).ToList();
+        CheckState? State(string name) => lines.Single(l => l.Text.StartsWith(name, StringComparison.Ordinal)).State;
+        Assert.Null(State("Helper"));
+        Assert.Null(State("Off"));
+        Assert.Equal(CheckState.Unknown, State("Odd"));
+        Assert.Equal(Texts.English.StateOn, lines.Single(l => l.Text.StartsWith("Helper", StringComparison.Ordinal)).Figure);
     }
 
-    private static string Root()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "Cetox.sln"))) dir = dir.Parent;
-        return dir!.FullName;
-    }
+    /// <summary>Review R-15: the PDF says when it cannot show a name; a plain report never does.</summary>
+    [Theory]
+    [InlineData("Helper – Größe, Привет, Ελλάδα ✓ → 5 °C", false)]
+    [InlineData("微信", true)]
+    [InlineData("برنامج", true)]
+    [InlineData("Party 🎉", true)]
+    public void The_PDF_knows_which_names_it_cannot_show(string name, bool says) =>
+        Assert.Equal(says, ReportWith(new StartupItem(name, "h.exe", null, StartupScope.ThisUser, StartupSource.RegistryRun, true, "Maker", null, true)).HasSignsThePdfCannotShow());
 
     /// <summary>Review D-17: a place whose folder is really somewhere else is not counted and not planned, and the page says so.</summary>
     // Requirement: ACT-07, NEV-06

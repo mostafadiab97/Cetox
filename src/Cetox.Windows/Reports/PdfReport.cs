@@ -55,6 +55,7 @@ public static class PdfReport
         var sub = section.AddParagraph($"{report.Version}   ·   {report.Time}", "Small");
         sub.Format.SpaceAfter = Unit.FromPoint(14);
         Card(section, report.Summary);
+        if (report.HasSignsThePdfCannotShow()) section.AddParagraph(t.PdfMissingSigns, "Small");
 
         section.AddParagraph(t.ReportContents, "Heading2");
         foreach (var s in report.Sections)

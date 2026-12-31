@@ -496,6 +496,9 @@ public sealed record TextSet
     public required string ReportContents { get; init; }
     public required string ReportPageWord { get; init; }
     public required string ReportOfWord { get; init; }
+
+    /// <summary>Review R-15: said on the PDF's cover when it holds such a name.</summary>
+    public required string PdfMissingSigns { get; init; }
     public required string SavePdf { get; init; }
     public required Func<string, string> PdfSaved { get; init; }
     public required Func<string, string> UntickName { get; init; }
@@ -1570,6 +1573,7 @@ public static class Texts
         ReportContents = "Contents",
         ReportPageWord = "Page",
         ReportOfWord = "of",
+        PdfMissingSigns = "Some names in this report use a script or signs that this PDF cannot show correctly. \"Copy report\" in Cetox gives the same report as text, with every name complete.",
         SavePdf = "Save as PDF",
         PdfSaved = path => E($"Saved: {path}"),
         UntickName = name => E($"Untick {name}"),
