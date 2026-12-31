@@ -2,6 +2,15 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 17:20 — owner's answers to items 130-135 (they win over the text below)
+
+- [ ] **138. Step 10 passed** with the right box, so all ten steps of 0.15.0 passed. Item 135 stays as it is: entry name, box follows
+  Task Manager, the two boxes easier to tell apart.
+- [ ] **139. Space (SPC-07), completes item 134:** the button carries the folder's name ("Open Videos"), shortened with "…" when long, the full
+  path as a hint; off while nothing is selected, then with the text "Open folder".
+- [ ] **140. The layout of item 130 is approved. The review keeps a screen of its own (REV-09),** as today, with Back. The picture shows its
+  rows below Clean up only to save a second picture; they are not part of that page.
+
 ## 2026-12-31, 17:30 — owner's 0.15.0 test: nine steps passed, step 10 to be repeated; into 0.16.0 before the hand-over
 
 Merge `main` first (D-084 and new requirements). Tests from the requirements first, as before.
