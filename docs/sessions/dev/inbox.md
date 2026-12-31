@@ -2,6 +2,13 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 14:20 — the two GitHub settings are done
+
+- [ ] **123. The owner added the secret `CETOX_PRIVATE_WORDS`** and switched on Dependabot alerts and security updates. For 0.16.0, on its
+  branch: take the old short hashes out of `tools/check-privacy.mjs`, once a log shows that the check read the secret. Never print a
+  word or its length, and keep the note for runs without the secret. The hashes stay in the history: no rewriting.
+- [ ] **124. For 0.16.0:** the report writes "C::" and "D::" (two colons) in the drive encryption lines.
+
 ## 2026-12-31, 14:15 — 0.15.0 read; waiting for the owner's yes to publish
 
 - [ ] **119. Hand-over of 0.15.0 checked,** build and broken-rule runs too. Good work. Leave `v0.15` as it is until his answer.

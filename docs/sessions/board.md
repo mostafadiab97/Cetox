@@ -11,7 +11,7 @@ Updated: 2026-12-31
 
 ## Open with the owner
 
-- Publish 0.15.0? Two GitHub settings (private words as a secret, Dependabot).
+- Publish 0.15.0?
 - After 0.15.0: blind test in a repository of its own (`docs/process/blind-test.md`).
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 
