@@ -83,6 +83,7 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-074 | 2026-12-31 | Improved never-do guard (Q66 A) | It replaces `.claude/hooks/never-do.mjs` on `main`; the candidate file is gone. The first guard's fingerprint stays approved, because the branch `v0.14` still holds it | C |
 | D-075 | 2026-12-31 | Front page says more (Q67) | The README gets a short table: what Cetox scans, what it can change, how to undo, what it never does, and that a portable version exists. In 0.15.0 | C |
 | D-076 | 2026-12-31 | Copied folders fold up in the review (owner's 0.14.0 test) | A copied folder is one row with its number of files and size, closed at first; one click shows every file. So every file can still be seen before anything goes (replaces "all files always open" of inbox 64). In 0.15.0 | C |
+| D-077 | 2026-12-31 | GitHub's branch rule stays on `main` only (Q68 B) | Force-push and deletion are refused by GitHub on `main`. On other branches the written rules hold, and the never-do guard in chats that start in the repository | C |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |
