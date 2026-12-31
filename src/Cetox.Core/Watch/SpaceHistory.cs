@@ -23,6 +23,7 @@ public sealed record Growth(string Path, long Before, long After)
 public sealed class SpaceHistory
 {
     public const int FormatVersion = 1;
+    /// <summary>Days with a reading that are kept of each drive.</summary>
     public const int DaysKept = 400;
     public const int ScansKeptPerRoot = 10;
     public const long SnapshotMin = 50L << 20;
@@ -57,7 +58,8 @@ public sealed class SpaceHistory
             var n = d.Measurements + 1;
             Memory[at] = d with { Total = m.Total, Measurements = n, AverageUsed = d.AverageUsed + (m.Used - d.AverageUsed) / n };
         }
-        Memory.RemoveAll(d => d is null || d.Day < today.AddDays(-2 * Cetox.Core.Hardware.HardwareAdvisor.DaysLookedAt));
+        Memory.RemoveAll(d => d is null || d.Day > today); // later than today: the clock was wrong
+        Memory = Memory.OrderBy(d => d.Day).TakeLast(2 * Cetox.Core.Hardware.HardwareAdvisor.DaysLookedAt).ToList();
     }
 
     /// <summary>Records today's free space of each drive (replaces an earlier reading of the same day).</summary>
@@ -70,7 +72,10 @@ public sealed class SpaceHistory
             Points.RemoveAll(p => p.Day == today && p.Drive.Equals(d.Name, StringComparison.OrdinalIgnoreCase));
             Points.Add(new DrivePoint(today, d.Name, free, total));
         }
-        Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept) || p.Day > today); // later than today: the clock was wrong (review R-14)
+        Points.RemoveAll(p => p.Day > today); // later than today: the clock was wrong (review R-14)
+        // The newest days by number, not by age: a clock years ahead for one day must not make all the others look old.
+        Points = Points.GroupBy(p => p.Drive, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(d => d.OrderBy(p => p.Day).TakeLast(DaysKept)).OrderBy(p => p.Day).ToList();
     }
 
     /// <summary>Folders whose scans are kept; the oldest folder's scans go first.</summary>

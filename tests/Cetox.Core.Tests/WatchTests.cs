@@ -74,7 +74,7 @@ public sealed class WatchTests : IDisposable
 
     // Requirement: SPC-03
     [Fact]
-    public void One_reading_per_drive_per_day_and_old_days_dropped()
+    public void One_reading_per_drive_per_day_and_old_days_stay_until_newer_ones_need_the_room()
     {
         var h = new SpaceHistory();
         h.Record([new DriveFacts("C:", 100 * Gb, 30 * Gb)], Day(1));
@@ -83,7 +83,7 @@ public sealed class WatchTests : IDisposable
         Assert.Equal(2, h.Points.Count);
         Assert.Equal(29 * Gb, h.Points[0].Free);
         h.Record([new DriveFacts("C:", 100 * Gb, 28 * Gb)], Day(2).AddDays(SpaceHistory.DaysKept + 2));
-        Assert.Single(h.Points);
+        Assert.Equal(3, h.Points.Count); // by number, not by age: a clock years ahead must not cost the history
     }
 
     [Fact]
