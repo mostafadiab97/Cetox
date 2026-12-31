@@ -119,4 +119,39 @@ public sealed class ActionLogHistoryTests : IDisposable
         Assert.False(blocked.KeepHistory());
         Assert.Equal(["a"], Batches(blocked));
     }
+
+    private static string Large(string batch) => ActionLogFormat.Note("found-again", batch, DateTimeOffset.UnixEpoch, [new string('x', (int)ActionLogFile.Limit + 1000)]);
+
+    /// <summary>ACT-09, second review of 0.16.0: older files come back too when a line was written before the check at the start.</summary>
+    [Fact]
+    public void ACT_09_older_files_come_back_when_a_line_was_written_before_the_check()
+    {
+        var log = Log();
+        Assert.True(log.Append(Large("old")));
+        Log().PutAsideIfLarge();
+        Assert.True(File.Exists(log.Path + ".1"));
+        Assert.True(Log().Append(Note("a")));
+        Directory.Delete(Installed, recursive: true);
+        Assert.True(Log().Append(Note("b")));
+        Log().KeepHistory();
+        Assert.Equal(["old", "a", "b"], ActionLogFormat.Parse(Log().ReadWithOlder()).Select(l => l.Batch));
+    }
+
+    /// <summary>ACT-10, second review of 0.16.0: after the last line of a large batch the log is put aside beside the work.</summary>
+    [Fact]
+    public void ACT_10_a_large_batch_is_put_aside_beside_the_work_once_it_ended()
+    {
+        var log = new ActionLogFile(Path.Join(Installed, "actions.log"))
+        {
+            HistoryPath = Path.Join(_root, "Cetox history", "actions.log"), ReservePath = Path.Join(_root, "reserve.bin"), CopyInBackground = true,
+        };
+        Assert.True(log.Append(ActionLogFormat.Note("restore-started", "r", DateTimeOffset.UnixEpoch, [new string('x', (int)ActionLogFile.Limit + 1000)])));
+        Assert.True(log.WaitForCopy(TimeSpan.FromSeconds(30)));
+        Assert.False(File.Exists(log.Path + ".1")); // not ended: the next start needs it
+        Assert.True(log.Append(ActionLogFormat.Note("reconciled", "r", DateTimeOffset.UnixEpoch, [])));
+        Assert.True(log.WaitForCopy(TimeSpan.FromSeconds(30)));
+        Assert.True(File.Exists(log.Path + ".1"));
+        Assert.True(File.Exists(log.HistoryPath + ".1"));
+        Assert.Equal(2, ActionLogFormat.Parse(log.ReadWithOlder()).Count);
+    }
 }
