@@ -46,7 +46,7 @@ for (const { id, version } of shipped) {
   const ownText = files.filter((n) => /licen[cs]e/i.test(n) || n === own?.[2].trim().replace(/\\/g, '/')).map(read)
   // The licence: what the package says, otherwise what its licence file is (its first words are fixed).
   const licence = own?.[1].toLowerCase() === 'expression' ? own[2].trim()
-    : ownText.some((x) => /^(?:(?!proprietary|all rights reserved)[\s\S])*Permission is hereby granted, free of charge/.test(x)) ? 'MIT' : tag('licenseUrl') || 'not stated'
+    : ownText.some((x) => /^(?:\s|(?:The )?MIT License[^\n]*\n|(?:Copyright|\(c\)|©)[^\n]*\n|All rights reserved\.?\n)*Permission is hereby granted, free of charge/.test(x)) ? 'MIT' : tag('licenseUrl') || 'not stated'
   if (!ALLOWED.has(licence)) problems.push(`${id} ${version}: the licence "${licence}" is not one of ${[...ALLOWED].join(', ')} (D-010)`)
   const copyright = tag('copyright') || `Copyright (c) ${tag('authors') || id}`
   if (!texts.length) {

@@ -169,7 +169,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
 
     /// <summary>A failure whose file is not there any more is "already gone", not an error (inbox 26).</summary>
     private static ActResult GoneMeanwhile(ActResult r, string path) =>
-        r.Kind == ActKind.Failed && !File.Exists(path) && !Directory.Exists(path) ? new ActResult(ActKind.Gone) : r;
+        r.Kind == ActKind.Failed && r.Reason != ShellRecycleBin.Lost && !File.Exists(path) && !Directory.Exists(path) ? new ActResult(ActKind.Gone) : r;
 
     /// <summary>
     /// The form Windows needs for a path of 260 characters or more in a direct call ("\\?\C:\…"). Without it Windows
@@ -185,6 +185,10 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         if (source is null) return fail;
         return GoneMeanwhile(MoveChecked(source, facts, HeldPath(drive, _sid, batchId, file.Path), drive, stop: stop), file.Path);
     }
+
+    /// <summary>Tests only: called on the copying thread between writing a copy and checking it (HLD-01).</summary>
+    [ThreadStatic]
+    internal static Action<string>? CopyWritten;
 
     /// <summary>
     /// The one way Cetox moves a file between drives (holding and restoring): copy to "target.cetox-partial" while
@@ -235,6 +239,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
             var hex = Convert.ToHexString(hash);
             if (expectedSha256 is not null && !string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("the held copy is not the file Cetox put there, so it was not put back");
+            CopyWritten?.Invoke(partial);
             part = PartTimes.Time("read back");
             var same = HashOf(partial, stop).AsSpan().SequenceEqual(hash);
             part.Dispose();

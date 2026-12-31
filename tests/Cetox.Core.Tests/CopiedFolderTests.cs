@@ -190,6 +190,20 @@ public sealed class FolderChoiceTests
         }
     }
 
+    /// <summary>DUP-06, NEV-01 (inbox 111): one file the guard refuses, wherever it lies in the copy, keeps the whole copy.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Every_file_of_a_copy_is_asked_about_not_only_the_first(int refused)
+    {
+        var copy = Downloads + @"\Trip";
+        var choice = new FolderChoice(Group(Videos + @"\Trip", copy), f => f.Path == copy + @"\" + Rel[refused] ? "refused here" : null, _ => null);
+        Assert.Equal("refused here", choice.WhyNot(copy));
+        Assert.Empty(choice.Offer(copy));
+    }
+
     [Fact]
     public void A_copy_in_OneDrive_says_why_and_can_only_stay()
     {

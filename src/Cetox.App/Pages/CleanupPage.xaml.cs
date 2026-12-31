@@ -356,7 +356,7 @@ public partial class CleanupPage : UserControl
         AdminFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.AdminOnly]);
         Tiles.Visibility = Visibility.Visible;
         _rows = [];
-        Groups.ItemsSource = items.Where(i => !i.IsEmpty)
+        Groups.ItemsSource = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0)
             .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
             .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList(),
                 g.Any(i => AdminCatalog.Has(i.Location.Id))))
@@ -701,6 +701,7 @@ public partial class CleanupPage : UserControl
         WayRecycle.IsChecked = _adminLeftovers && binFits;
         WayPermanent.IsChecked = !_adminLeftovers; // the only way there is, said in WhyText
         WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
+        if (session.LeftOut > 0) WhyText.Text += " " + t.AdminNamesLeftOut(session.LeftOut);
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
@@ -1002,6 +1003,7 @@ public partial class CleanupPage : UserControl
         foreach (var folder in _choices.Where(r => r.Parent is not null).GroupBy(r => r.Parent!))
         {
             var (some, all) = (folder.Count(r => r.Ticked), folder.Count());
+            folder.Key.Ticked = some == all; // the closed row always tells the truth about what is inside (review 0.15)
             folder.Key.TickedInside = some == 0 || some == all ? "" : t.TickedInside(some, all);
         }
         var ticked = _choices.Where(r => r.Ticked).SelectMany(r => r.Planned).ToList();
@@ -1327,7 +1329,7 @@ public partial class CleanupPage : UserControl
                     var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
-                    if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
+                    if (binBefore is not null && BinCount.Shortfall(binBefore, ShellRecycleBin.Items, r.Count(Outcome.Done)) is > 0 and var missing)
                     {
                         extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
                         App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
@@ -1366,6 +1368,7 @@ public partial class CleanupPage : UserControl
         if (ChosenWay != way || _planned.Count == 0) return;
         var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, null, _planned, DateTimeOffset.Now, Confirmed: true);
         var freeBefore = FreeSpace(plan);
+        var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null; // the same account's bin: the helper refuses another's
         ShowReview(state: "work");
         WorkStop.Visibility = Visibility.Collapsed; // the helper's batch is short and cannot be stopped from here
         WorkBar.IsIndeterminate = true;
@@ -1406,6 +1409,11 @@ public partial class CleanupPage : UserControl
         var notStarted = run.Result is not null ? null : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
         if (restart) extra.Add(t.DriversRestart);
+        if (binBefore is not null && run.Result is { } moved && BinCount.Shortfall(binBefore, ShellRecycleBin.Items, moved.Count(Outcome.Done)) is > 0 and var missing)
+        {
+            extra.Add(t.RecycleMaybePermanent(missing));
+            App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
+        }
         _lastResult = run.Result;
         ShowResult(t, plan, run.Result, notStarted, freeBefore, extra);
         App.State.NotifyHolding();
@@ -1419,16 +1427,6 @@ public partial class CleanupPage : UserControl
             if (ShellRecycleBin.Items(d) is { } n) items[d] = n;
             else return null;
         return items;
-    }
-
-    /// <summary>How many fewer items the bins gained than files were handed to them (0 when all arrived).</summary>
-    private static int BinShortfall(Dictionary<string, long> before, int handed)
-    {
-        long gained = 0;
-        foreach (var (d, n) in before)
-            if (ShellRecycleBin.Items(d) is { } now) gained += now - n;
-            else return 0;
-        return (int)Math.Max(0, handed - gained);
     }
 
     /// <summary>

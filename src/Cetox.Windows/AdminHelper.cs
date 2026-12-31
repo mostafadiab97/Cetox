@@ -76,8 +76,10 @@ public static class AdminHelper
             var answered = 0;
             if (args[0] == CleanArg)
             {
-                listed = AdminProtocol.Sendable(AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
-                    .Concat(ProgramLeftovers.Files(now)).ToList());
+                var all = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
+                    .Concat(ProgramLeftovers.Files(now)).ToList();
+                listed = AdminProtocol.Sendable(all);
+                if (listed.Count < all.Count) Send("left-out", (all.Count - listed.Count).ToString(System.Globalization.CultureInfo.InvariantCulture));
                 Send("list", AdminProtocol.FilesJson(listed));
                 // Never left waiting with administrator rights: the process itself ends, whatever the read below does.
                 limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) Environment.Exit(ExitExpired); }, null, Wait(), Timeout.InfiniteTimeSpan);
@@ -246,14 +248,16 @@ public static class AdminBridge
     {
         var (link, problem) = await Connect([AdminHelper.CleanArg, "{pipe}"], cancel);
         if (link is null) return new ListResult(null, problem ?? "the administrator helper did not start");
+        var leftOut = 0;
         try
         {
             while (await link.Reader.ReadLineAsync(cancel) is { } line)
             {
                 var m = AdminProtocol.Read(line);
                 if (m?.T == "refused") { problem = m.Data; break; }
+                if (m?.T == "left-out" && int.TryParse(m.Data, out var n)) leftOut = n;
                 if (m?.T != "list") continue;
-                if (AdminProtocol.FilesFrom(m.Data) is { } files) return new ListResult(new AdminSession(link, files), null);
+                if (AdminProtocol.FilesFrom(m.Data) is { } files) return new ListResult(new AdminSession(link, files, leftOut), null);
                 problem = "the list could not be read";
                 break;
             }
@@ -513,9 +517,12 @@ public sealed class AdminSession : IDisposable
 {
     private readonly AdminLink _link;
 
-    internal AdminSession(AdminLink link, IReadOnlyList<PlannedFile> files) => (_link, Files) = (link, files);
+    internal AdminSession(AdminLink link, IReadOnlyList<PlannedFile> files, int leftOut) => (_link, Files, LeftOut) = (link, files, leftOut);
 
     public IReadOnlyList<PlannedFile> Files { get; }
+
+    /// <summary>Files the helper found but could not put on the list.</summary>
+    public int LeftOut { get; }
 
     /// <summary>Runs the approved plan. Each log line of the helper is written to <paramref name="log"/> here before the
     /// helper goes on; the result is read from the closing line. If the helper stops in the middle, a closing line says

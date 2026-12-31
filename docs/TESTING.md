@@ -14,7 +14,7 @@ Every step works on a standard account. Windows asks for an administrator once, 
 4. **Clean up** → **Look**. *Expected:* it finishes, and **Duplicate files**, **Big old files** and **Old downloads** show about the same
    sizes as in 0.14.0. It should not be slower. Under **Temporary files** a line may say how many folders were left alone.
 5. **Space** → scan your **Documents** folder, select a folder, **Open folder**. *Expected:* Explorer opens that folder.
-6. **Report** → tick **Hide file, folder and server names**. *Expected:* no name of one of your own folders or files is left in the
+6. **Report** → tick **Hide file and folder names**. *Expected:* no name of one of your own folders or files is left in the
    text; "Documents" and "Downloads" may stay. Read it once from top to bottom: anything you would not post is a bug.
 7. **Clean up** → tick only **Windows' temporary files** → **Review**. *Expected:* the text says Windows asks only this once. At
    Windows' prompt press **No**. *Expected:* "You said no at Windows' prompt. Nothing was changed." and a note for IT.

@@ -79,13 +79,14 @@ public sealed partial class PagesTests
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
             Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
+            var contents = files.ToDictionary(f => f, File.ReadAllBytes);
             Find(window, "CleanupAct").Focus();
             Keyboard.Type(VirtualKeyShort.SPACE);
             WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin:", StringComparison.Ordinal), 300);
             Assert.Contains("comes free when the Recycle Bin is emptied", TextOf(Find(window, "ResultText")), StringComparison.Ordinal);
             WaitUntil(() => Focused() == "ShowWhich", 10);
             Assert.True(Find(window, "OpenRecycleBin").IsEnabled);
-            Assert.All(files, f => Assert.False(File.Exists(f), f));
+            Assert.All(contents, c => Cetox.Tests.Shared.RealBin.Holds(c.Key, c.Value)); // NEV-05
             var problems = Scan(_app!.ProcessId, "result after the Recycle Bin").ToList();
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }

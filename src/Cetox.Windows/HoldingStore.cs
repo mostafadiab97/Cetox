@@ -274,8 +274,9 @@ public sealed class HoldingStore
     public bool TooManyFiles { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
-    /// held nothing is removed. False: the list could not be saved (the user is told; the next start sets it right).</summary>
-    public bool Finish(BatchResult result, string drive, DateTimeOffset made)
+    /// held nothing is removed. After a crash (<paramref name="afterCrash"/>) nobody knows who changed a folder since, so its
+    /// date is not taken for Cetox's own work (review 0.15). False: the list could not be saved (the user is told; the next start sets it right).</summary>
+    public bool Finish(BatchResult result, string drive, DateTimeOffset made, bool afterCrash = false)
     {
         var held = result.Files.Where(f => f.Outcome == Outcome.Done && f.HeldAt is not null)
             .Select(f => new HeldEntry(f.Path, f.HeldAt!, f.Size, f.Sha256 ?? Fingerprint(f.HeldAt!))).ToList();
@@ -287,7 +288,7 @@ public sealed class HoldingStore
         var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
         // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
         var begun = Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json"));
-        var dates = begun?.Dates?.Select(d => d with { AfterUtc = ChangedNow(d.Path) }).ToList();
+        var dates = begun?.Dates?.Select(d => d with { AfterUtc = afterCrash ? null : ChangedNow(d.Path) }).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
             begun?.KeepDays, folders.Count > 0 ? folders : null, dates is { Count: > 0 } ? dates : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
@@ -669,7 +670,7 @@ public sealed class HoldingStore
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
                     : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = "Cetox stopped while copying it; what was copied is kept as " + rest } : r).ToList();
-            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time);
+            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: true);
             _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
             found.Add((started.Batch, results));
         }
@@ -686,7 +687,7 @@ public sealed class HoldingStore
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
             }).ToList();
-            Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made);
+            Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: true);
             _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "the holding list was set right at start"));
             found.Add((m.BatchId, results));
         }

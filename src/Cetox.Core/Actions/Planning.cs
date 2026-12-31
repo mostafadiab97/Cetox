@@ -66,6 +66,25 @@ public sealed record BinRoom(long Capacity, long Used)
     public bool Fits(long batchBytes, long largestFile) => Capacity > 0 && largestFile <= Capacity && Used + batchBytes <= Capacity;
 }
 
+/// <summary>Whether everything handed to the Recycle Bin arrived there (NEV-05).</summary>
+public static class BinCount
+{
+    /// <summary>How many fewer items the bins gained than files were handed to them; 0 when all arrived, or when a bin
+    /// cannot be counted any more.</summary>
+    /// <param name="before">Items in each drive's bin before the batch.</param>
+    /// <param name="now">Items in a drive's bin now; null when Windows does not say.</param>
+    public static int Shortfall(IReadOnlyDictionary<string, long> before, Func<string, long?> now, int handed)
+    {
+        long gained = 0;
+        foreach (var (drive, count) in before)
+        {
+            if (now(drive) is not { } items) return 0;
+            gained += items - count;
+        }
+        return (int)Math.Max(0, handed - gained);
+    }
+}
+
 /// <summary>Which ways can take the files that are ticked now, and which one would be pre-selected.</summary>
 public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool RecycleFits, Preselection Preselect);
 

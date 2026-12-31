@@ -92,7 +92,7 @@ public static class HealthReport
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
                 {
                     var amount = e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value);
-                    sb.AppendLine(Texts.EnglishFormat, $"      {amount,12}  {PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames)}");
+                    sb.AppendLine(Texts.EnglishFormat, $"      {amount,12}  {PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames, folder: PathPrivacy.ListsFolders(item.Location))}");
                 }
             }
             sb.AppendLine();

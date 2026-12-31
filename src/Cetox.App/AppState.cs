@@ -123,7 +123,7 @@ public sealed class AppState
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
         ReloadHistory();
         History.Record(drives, DateTimeOffset.Now);
-        _historyUnsaved = !_historyStore.Save(History);
+        _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
     }
 
     /// <summary>The file again before adding to it: the sign-in check or another Cetox may have added a day since it was
@@ -141,7 +141,7 @@ public sealed class AppState
         ReloadHistory();
         History.Record(scan);
         History.Record(WindowsProbe.ReadDrives(), DateTimeOffset.Now);
-        _historyUnsaved = !_historyStore.Save(History);
+        _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
     }
     public Updater Updater { get; } = new();
 

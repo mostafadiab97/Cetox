@@ -222,6 +222,7 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             output.WriteLine("recycle: " + string.Join(" | ", done.Logged));
             Assert.Equal(0, done.ExitCode);
             Assert.False(File.Exists(big));
+            Assert.Equal(AdminCatalog.ProgramLeftoverMin + 1, new FileInfo(Assert.Single(Cetox.Tests.Shared.RealBin.From(big))).Length); // NEV-05
             Assert.Equal(Outcome.Done, ActionLogFormat.Parse(done.Logged).Single(l => l.Type == "finished").Results!.Single().Outcome);
         }
         finally

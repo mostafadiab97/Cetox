@@ -370,8 +370,81 @@ public sealed class ActionTests : IDisposable
     public void Recycle_Bin_takes_the_file()
     {
         var a = Make("recycled.bin", 100);
+        var content = File.ReadAllBytes(a);
+        Assert.False(ShellRecycleBin.InBin(a));
         Assert.Equal(Outcome.Done, Assert.Single(Run(Plan(RemoveWay.RecycleBin, a)).Files).Outcome);
-        Assert.False(File.Exists(a));
+        Cetox.Tests.Shared.RealBin.Holds(a, content); // NEV-05: not only gone from its folder
+        Assert.True(ShellRecycleBin.InBin(a));
+        var b = Make("deleted.bin", 100);
+        Assert.Equal(Outcome.Done, Assert.Single(Run(Plan(RemoveWay.Permanent, b)).Files).Outcome);
+        Assert.Empty(Cetox.Tests.Shared.RealBin.From(b)); // the proof can tell the two apart
+        Assert.False(ShellRecycleBin.InBin(b));
+    }
+
+    /// <summary>NEV-05, NEV-06 (inbox 110): a file that is gone although Windows reported an error counts as moved only when it
+    /// is found in the bin.</summary>
+    [Theory]
+    [InlineData(0, false, false, false, ActKind.Done)]
+    [InlineData(0x7C, false, false, true, ActKind.Done)]    // an odd answer, but the file is in the bin
+    [InlineData(0x7C, false, false, false, ActKind.Failed)] // an odd answer and the file is nowhere
+    [InlineData(0, true, false, false, ActKind.Failed)]
+    [InlineData(0, true, true, false, ActKind.Failed)]
+    [InlineData(0x20, false, true, false, ActKind.InUse)]
+    [InlineData(0, false, true, false, ActKind.Failed)]     // "all well", but the file is still there
+    public void Windows_answer_is_never_taken_for_more_than_it_says(int code, bool aborted, bool stillThere, bool inBin, ActKind expected)
+    {
+        var r = ShellRecycleBin.Judge(code, aborted, stillThere, () => inBin);
+        Assert.Equal(expected, r.Kind);
+        Assert.Equal(!stillThere && expected == ActKind.Failed, r.Reason == ShellRecycleBin.Lost);
+    }
+
+    /// <summary>A bin that loses the file: the result says so, not "was already gone".</summary>
+    private sealed class LosingBin : IRecycleBin
+    {
+        public ActResult Recycle(string path)
+        {
+            File.Delete(path);
+            return ShellRecycleBin.Judge(0x7C, aborted: false, stillThere: false, () => false);
+        }
+    }
+
+    [Fact]
+    public void A_file_the_bin_lost_is_said()
+    {
+        var a = Make("lost.bin", 100);
+        var r = Assert.Single(new ActionRunner(new FileActions(new LosingBin()), _log, OpenGuard).Run(Plan(RemoveWay.RecycleBin, a)).Files);
+        Assert.Equal((Outcome.Failed, ShellRecycleBin.Lost), (r.Outcome, r.Reason));
+    }
+
+    /// <summary>HLD-01, NEV-04 (inbox 112): the copy is damaged after it was written; the original stays, the bad copy goes.</summary>
+    [Fact]
+    public void A_copy_that_was_damaged_on_the_way_never_replaces_the_original()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("precious.bin", 200_000, 5);
+        var hash = Hash(a);
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        Assert.True(store.Begin(plan));
+        string? copy = null;
+        FileActions.CopyWritten = path =>
+        {
+            copy = path;
+            using var f = new FileStream(path, FileMode.Open, FileAccess.ReadWrite);
+            f.Position = 100_000;
+            var b = f.ReadByte();
+            f.Position = 100_000;
+            f.WriteByte((byte)(b ^ 1)); // one bit, the size stays the same
+        };
+        BatchResult result;
+        try { result = Run(plan); }
+        finally { FileActions.CopyWritten = null; }
+        Assert.NotNull(copy);
+        Assert.Equal(Outcome.Failed, Assert.Single(result.Files).Outcome);
+        Assert.Equal(hash, Hash(a));
+        Assert.False(File.Exists(copy) || File.Exists(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a)));
+        Assert.True(store.Finish(result, HoldDrive, plan.Made));
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
     }
 
     [Fact]

@@ -94,7 +94,7 @@ public static class ReportOutline
                 };
                 if (item.Location.Group == Cleanup.CleanupGroup.YourFiles)
                     lines.AddRange(item.Entries.Where(e => e.Size is not null).Take(5).Select(e => new ReportLine(
-                        File(Path.GetDirectoryName(e.Path) ?? "", Path.GetFileName(e.Path)),
+                        PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames, folder: PathPrivacy.ListsFolders(item.Location)),
                         Figure: e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value))));
                 cards.Add(new ReportCard(name, lines));
             }

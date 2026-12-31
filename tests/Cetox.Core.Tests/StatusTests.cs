@@ -56,6 +56,41 @@ public sealed class StatusTests
         Assert.Equal(CheckState.Problem, StatusEvaluator.Security(T, facts).Single(c => c.Title == T.CheckAntivirus).State);
     }
 
+    /// <summary>STA-01, STA-02, NEV-06 (inbox 109, 111): what Windows does not say is "not known": neither fine nor a problem.
+    /// Off and out of date are never fine.</summary>
+    [Theory]
+    [InlineData(null, null, null, null, CheckState.Unknown)]   // listed, but its state cannot be read
+    [InlineData(false, true, null, null, CheckState.Unknown)]  // one off, the other not readable: nobody knows
+    [InlineData(true, null, null, null, CheckState.Unknown)]   // on, but whether it is up to date is not known
+    [InlineData(true, false, null, null, CheckState.Attention)] // out of date
+    [InlineData(false, true, false, true, CheckState.Problem)] // really all off
+    [InlineData(null, null, true, true, CheckState.Fine)]      // one is known to be on and up to date: that is enough
+    public void Antivirus_is_judged_only_by_what_is_known(bool? on1, bool? fresh1, bool? on2, bool? fresh2, CheckState expected)
+    {
+        var products = new List<AntivirusFacts> { new("First AV", on1, fresh1) };
+        if (on2 is not null || fresh2 is not null || (on1 == false && expected == CheckState.Unknown)) products.Add(new("Second AV", on2, fresh2));
+        var check = StatusEvaluator.Security(T, new SecurityFacts(true, "2.0", true, OnOff.On, products, true)).Single(c => c.Title == T.CheckAntivirus);
+        Assert.Equal(expected, check.State);
+        if (expected == CheckState.Unknown) Assert.Equal(T.CouldNotRead, check.Summary);
+    }
+
+    /// <summary>STA-02 (inbox 111).</summary>
+    [Theory]
+    [InlineData(true, CheckState.Fine)]
+    [InlineData(false, CheckState.Attention)]
+    [InlineData(null, CheckState.Unknown)]
+    public void A_firewall_that_is_off_is_never_fine(bool? on, CheckState expected) =>
+        Assert.Equal(expected, StatusEvaluator.Security(T, new SecurityFacts(true, "2.0", true, OnOff.On, [], on)).Single(c => c.Title == T.CheckFirewall).State);
+
+    /// <summary>STA-01, STA-03 (inbox 111).</summary>
+    [Theory]
+    [InlineData(DiskHealth.Healthy, CheckState.Fine)]
+    [InlineData(DiskHealth.Warning, CheckState.Attention)]
+    [InlineData(DiskHealth.Unhealthy, CheckState.Problem)]
+    [InlineData(DiskHealth.Unknown, CheckState.Unknown)]
+    public void A_disk_whose_health_is_not_known_is_never_called_healthy(DiskHealth health, CheckState expected) =>
+        Assert.Equal(expected, StatusEvaluator.Hardware(T, new HardwareFacts([new DiskFacts("Disk 0", "SSD", health)], null, [])).First().State);
+
     [Fact]
     public void Long_uptime_old_updates_and_a_waiting_restart_are_worth_a_look()
     {

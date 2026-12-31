@@ -468,6 +468,7 @@ public sealed record TextSet
     public required string AdminWaiting { get; init; }
     public required string AdminWorking { get; init; }
     public required string AdminListExpired { get; init; }
+    public required Func<int, string> AdminNamesLeftOut { get; init; }
     /// <summary>Startup apps for everyone: the prompt changes a switch, it deletes nothing (inbox 67).</summary>
     public required string AdminWaitingSwitch { get; init; }
     public required string AdminReportIntro { get; init; }
@@ -799,7 +800,7 @@ public static class Texts
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
-        HideFileNames = "Hide file, folder and server names",
+        HideFileNames = "Hide file and folder names",
         Licences = "Licences",
         LicencesMissing = "The licence file is not beside this Cetox. It is part of every download on the Releases page.",
         HiddenFileName = ext => E($"({ext} file)"),
@@ -1253,6 +1254,7 @@ public static class Texts
         ActAdmin = size => E($"Delete {size} for good"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
         AdminWorking = "Removing the files on the list.",
+        AdminNamesLeftOut = n => E($"Not on the list and not touched: {Files(n)} whose name holds characters that cannot be passed on."),
         AdminListExpired = "the list is older than half an hour, so the administrator rights were given back; press Back, then Review again",
         AdminWaitingSwitch = "Waiting for Windows' prompt, then switching. Nothing is deleted, and Cetox never sees a password.",
         AdminReportIntro = "If nobody can give an administrator's name and password, copy this report and send it to your IT department.",

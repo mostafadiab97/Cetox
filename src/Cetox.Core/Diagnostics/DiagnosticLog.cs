@@ -149,7 +149,7 @@ public static class DiagnosticMask
     // "(proxy.company.example:8080)": Windows' network errors name the server they could not reach, also a company's proxy (review X-09).
     private static readonly Regex Host = new(@"(?<=\()(?=[^():\s]*\p{L})[\p{L}\p{N}][\p{L}\p{N}._-]*:\d{1,5}(?=\))", RegexOptions.CultureInvariant);
 
-    private static readonly Regex Sid = new(@"S-1-5-21(-\d+)+", RegexOptions.CultureInvariant);
+    private static readonly Regex Sid = new(@"S-1-(5-21|12-1)(-\d+)+", RegexOptions.CultureInvariant);
 
     /// <summary>Folders whose names describe Windows or programs, not the user: kept.</summary>
     private static readonly string[] SystemTops = ["Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "Cetox Holding"];
@@ -178,6 +178,7 @@ public static class DiagnosticMask
     {
         path = Sid.Replace(path, "(account)"); // the Recycle Bin and the holding area name their folders after the account
         userProfile = userProfile?.Replace('/', '\\');
+        folder |= path.EndsWith('\\') || path.EndsWith('/');
         path = path.Replace('/', '\\');
         var trailing = path.EndsWith('\\') ? "\\" : "";
         var core = path.TrimEnd('\\');

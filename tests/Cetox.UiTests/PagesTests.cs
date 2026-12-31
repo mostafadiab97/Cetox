@@ -270,11 +270,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             // because their progress lines were updated from a worker thread). Cetox must still be running after each.
             void HoldTemp(bool fromResult)
             {
-                foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct()) // restoring touched them (Q49 A)
-                {
-                    Directory.SetCreationTimeUtc(folder!, old);
-                    Directory.SetLastWriteTimeUtc(folder!, old);
-                }
+                // No dates are set back here any more (inbox 105, 115): this step hid that Cetox did not find restored files again.
                 if (fromResult)
                 {
                     Find(window, "CleanupBack").AsButton().Invoke(); // from a result screen: Back looks again by itself
@@ -337,8 +333,10 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
             Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
+            var contents = cacheFiles.Where(f => f != locked).ToDictionary(f => f, File.ReadAllBytes);
             Find(window, "CleanupAct").AsButton().Invoke();
             WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin", StringComparison.Ordinal), 300);
+            Assert.All(contents, c => Cetox.Tests.Shared.RealBin.Holds(c.Key, c.Value)); // NEV-05
             Assert.True(File.Exists(locked));
             Assert.Equal(locked, Assert.Single(cacheFiles, File.Exists));
 
@@ -1067,6 +1065,17 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Choice(leftoverSmall)!.Toggle();
             WaitUntil(() => list.FindAllDescendants().Any(e => (e.Name ?? "").Contains("1 of 2 ticked", StringComparison.Ordinal)), 10);
             Choice(leftoverSmall)!.Toggle();
+            // The folder's own box follows its files, so a closed row never looks unticked while its files would go (NEV-01).
+            var folderPath = Path.GetDirectoryName(leftover)! + "\\";
+            CheckBox FolderBox() => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox)).First(c => (c.Name ?? "").Contains(folderPath + "  (", StringComparison.OrdinalIgnoreCase)).AsCheckBox();
+            WaitUntil(() => FolderBox().IsChecked == true, 10);
+            Choice(leftoverSmall)!.Toggle();
+            Choice(leftover)!.Toggle();
+            WaitUntil(() => FolderBox().IsChecked == false, 10);
+            Choice(leftoverSmall)!.Toggle();
+            Choice(leftover)!.Toggle(); // ticked one by one, never the folder itself
+            WaitUntil(() => FolderBox().IsChecked == true, 10);
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
             Assert.False(Find(window, "WayPermanent").IsEnabled, "leftovers: holding area or Recycle Bin only");
             Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true || Find(window, "WayRecycle").AsRadioButton().IsChecked == true);
             Assert.False(Find(window, "LeftoversNote").IsOffscreen);

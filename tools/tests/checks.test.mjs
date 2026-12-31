@@ -100,5 +100,8 @@ test('notices: an allowed licence passes, others and missing texts fail', () => 
   assert.equal(notices('<license type="expression">GPL-3.0-only</license>').code, 1)
   assert.equal(notices('<license type="expression">Apache-2.0</license>').code, 1) // its text must be there
   assert.equal(notices('').code, 1)
+  const grant = 'Permission is hereby granted, free of charge, to'
+  assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': `The MIT License (MIT)\r\n\r\nCopyright (c) Ann\r\n\r\nAll rights reserved.\r\n\r\n${grant}` }).code, 0)
+  assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': `Proprietary. All rights reserved.\nParts of it: ${grant}` }).code, 1)
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': 'Proprietary. All rights reserved.', 'THIRD-PARTY-NOTICES.txt': 'Permission is hereby granted, free of charge, to' }).code, 1)
 })

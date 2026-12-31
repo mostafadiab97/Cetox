@@ -77,8 +77,11 @@ public static class StatusEvaluator
             };
         var active = s.Antivirus.Where(a => a.Enabled == true).ToList();
         if (s.Antivirus.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
+        // Not known is neither fine nor a problem (STA-01): a product whose state cannot be read may be the one that is on.
+        else if (active.Count == 0 && s.Antivirus.Any(a => a.Enabled is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);
         else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(active.First(a => a.UpToDate == false).Name));
+        else if (active.All(a => a.UpToDate is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(a => a.Name))));
         yield return s.FirewallAllProfilesOn switch
         {

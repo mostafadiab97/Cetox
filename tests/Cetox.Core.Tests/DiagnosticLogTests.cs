@@ -82,6 +82,9 @@ public sealed class DiagnosticLogTests : IDisposable
         Assert.Equal(@"%USERPROFILE%\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\Users\Alex\John.Doe", Profile, hideNames: true, folder: true));
         Assert.Equal(@"D:\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"D:\Client.Smith", Profile, hideNames: true, folder: true));
         Assert.DoesNotContain("1001", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\$Recycle.Bin\S-1-5-21-1-2-3-1001\$RAB12.mp4", Profile, hideNames: true), StringComparison.Ordinal);
+        // Second pass: a copied folder's entry ends with a backslash; a work account's number has another form.
+        Assert.Equal(@"%USERPROFILE%\Documents\…\", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\Users\Alex\Documents\John.Doe\", Profile, hideNames: true));
+        Assert.DoesNotContain("4444", Mask("info admin: S-1-12-1-1111-2222-3333-4444 asked"), StringComparison.Ordinal);
         Assert.Contains("(12:30)", Mask("info watch: started (12:30)"), StringComparison.Ordinal); // a time is not a server
     }
 

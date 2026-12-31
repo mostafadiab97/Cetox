@@ -14,6 +14,10 @@
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
   </ItemGroup>
   <ItemGroup>
+    <!-- A test damages the held copy between writing and checking (HLD-01). -->
+    <InternalsVisibleTo Include="Cetox.Windows.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Cetox.Core\Cetox.Core.csproj" />
   </ItemGroup>
 </Project>
