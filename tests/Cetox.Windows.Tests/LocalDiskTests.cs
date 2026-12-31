@@ -7,6 +7,7 @@ namespace Cetox.Windows.Tests;
 /// <summary>Review R-05: folders on a network or substituted drive are not this PC's disk, so they are not walked.</summary>
 public sealed class LocalDiskTests
 {
+    // Requirement: LOK-09
     [Fact]
     public void A_folder_on_the_system_disk_is_local_and_a_share_is_not()
     {
@@ -118,6 +119,7 @@ public sealed class OneDriveFoldersTests : IDisposable
 
 public sealed class BlockedPromptTests
 {
+    // Requirement: ADM-03
     [Fact]
     public void A_blocked_prompt_counts_as_nothing_changed_and_a_later_problem_does_not()
     {

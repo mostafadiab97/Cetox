@@ -22,7 +22,8 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Running apps** (`Windows/ProcessProbe.cs`): two samples one second apart, grouped by program; memory is private memory.
 - **Settings** (`Windows/AppSettings.cs`): `%APPDATA%\Cetox\settings.json`, written atomically (temp file, then rename),
   unknown keys kept, a broken file set aside instead of lost.
-- **Updates** (`App/Updater.cs`): Velopack, from the GitHub releases of the repository CI names at build time. Asks
+- **Updates** (`App/Updater.cs`): Velopack, from the newest GitHub release of the repository CI names at build time. One question to a
+  fixed address (`App/LatestReleaseSource.cs`), at most 20 seconds in all (`Core/Updates/UpdateFlow.cs`). Asks
   once at first start whether to check at start; never updates without a click. Velopack keeps its own log and
   packages under `%LOCALAPPDATA%\Cetox`; they stay on the PC and are never part of the report. Updates are not
   code-signed yet, so their integrity rests on the GitHub account.
@@ -124,7 +125,31 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Title-bar icon** (`App/TitleIcon.cs`): only the window's small icon (`WM_SETICON`, `ICON_SMALL`) is the coconut of
   the mode, made at the window's DPI; the big icon (taskbar, Alt+Tab) stays the exe's tile.
 
+- **Reasons** (`Core/Actions/Reasons.cs`): why a file stayed is a key in the code and the log ("hard-links"); its words stand in `Texts.cs`
+  (`ReasonWords`). Sentences in logs of 0.15 and older are shown as they are.
+- **What the Clean up page says and decides** (`Core/Actions/ResultLines.cs`, `WayJudgement`, `Core/Throttled.cs`): rules in Core with tests; the
+  page is three files (`CleanupPage.xaml.cs` look and review, `.Admin.cs`, `.Holding.cs`).
+- **Error codes** (`Core/Errors/ErrorCodes.cs`, words in `Texts.ErrorCodeWords`): reads the code out of what was typed; a list inside Cetox,
+  nothing goes online; a code that is not in the list is called unknown.
+- **Hardware advice** (`Core/Hardware/HardwareAdvisor.cs`): pure rules. Memory from days measured while Cetox is open or by the sign-in check
+  (`SpaceHistory.Memory`), drives from `StatusProbe.ReadDrivesForAdviceAsync`. Shown on Windows status and in both reports.
+- **Size of duplicates** (`Core/Cleanup/DuplicateSizes.cs`): chosen on Clean up. A result found by another size is taken off the page until the next look.
+- **This PC or the Example PC** (`Windows/PcReaders.cs`): the pages read through one set of readers chosen once at start. The invented
+  Example PC (`ExamplePc.cs`, website pictures) has a log that takes no line, so no action can run there.
+- **Diagnostic log** (`Core/Diagnostics/`): one file per day, seven days, on this PC; copied only by a click and hidden then.
+- **Crash record** (`Windows/CrashLog.cs`), **one window per account** (`Windows/SingleInstance.cs`), **where the window opens**
+  (`Core/Watch/WindowPlace.cs`, `App/WindowPlacing.cs`).
+- **Room for the log on a full drive** (`Windows/LogReserve.cs`): a small file given up when the log cannot be written.
+- **Closing apps** (`Windows/AppCloser.cs`), **startup switch** (`Windows/StartupSwitch.cs`), **Windows' animations and tips**
+  (`Windows/WindowsSwitches.cs`): Windows' own switches, each with a log line first and Undo.
+- **Old drivers** (`Core/Actions/OldDrivers.cs`, `Windows/DriverStore.cs`), **leftovers of removed programs** (`Windows/ProgramLeftovers.cs`).
+- **Drives the page may act on** (`Windows/LocalDisk.cs`): network and substituted drives are named, not looked at.
+- **PDF report** (`Windows/Reports/`, built from `Core/Reports/ReportOutline.cs`, the same sections as the text).
+
 ## Tests
+
+A test names the requirement it proves (`NEV-05`); `node tools/list-untested.mjs` lists entries no test names.
+`tools/break-rules.mjs` breaks one safety rule at a time and expects a test to fail.
 
 | Kind | Where | Runs |
 | --- | --- | --- |

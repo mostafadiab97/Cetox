@@ -21,6 +21,7 @@ public sealed class WindowPlaceTests
         Assert.Equal((new PixelRect(370, 116, 1180, 800), false), Choose(null, Second, Main));
     }
 
+    // Requirement: WND-01
     [Fact]
     public void Where_it_was_closed_with_size_and_full_screen_state()
     {

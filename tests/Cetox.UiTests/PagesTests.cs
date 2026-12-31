@@ -127,6 +127,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the title-bar icon changes alone: the window's small icon is Cetox's own, the big one (taskbar, Alt+Tab)
     /// stays the exe's tile.
     /// </summary>
+    // Requirement: WND-03
     [ScreenFact]
     public void Look_switch_repaints_at_once_and_is_remembered()
     {
@@ -459,6 +460,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Windows settings (FR-17, Q48 A): the four cards show; "Tips and suggestions" is turned off with a click and
     /// put back with Undo (Windows' own value for this user is read back each time).</summary>
+    // Requirement: WIN-01
     [ScreenFact]
     public void A_Windows_setting_is_changed_with_a_click_and_put_back_with_Undo()
     {
@@ -620,6 +622,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Review R-08: a second start of Cetox hands over to the window that is open and ends; one window.</summary>
+    // Requirement: WND-02
     [ScreenFact]
     public void A_second_start_brings_the_open_window_forward_and_ends()
     {
@@ -647,6 +650,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>Inbox 46: the update message is one line; its buttons keep their normal size (36 px, never the banner's
     /// height); "What's new" opens the notes in a small box (at most about 8 lines) with its own scroll bar. A made-up
     /// offer (screen tests only) with 12 lines of notes; Light and Dark are photographed.</summary>
+    // Requirement: UPD-05
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -713,6 +717,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// Review returns to the same place in the list with the same ticks; "Show selected" unticks without scrolling.
     /// Inbox 48: the bar floats over the list; at the end of the list the last card lies fully above it. Light and Dark
     /// are photographed.</summary>
+    // Requirement: LOK-12
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -811,6 +816,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>D-068 (Q63 A): temporary files from an encrypted drive bound for an unencrypted one: the warning stands in
     /// its own card, the holding area stays selected, and the card goes away with another way. The runner's drives have
     /// no BitLocker, so their state is pretended (test switch); nothing is removed.</summary>
+    // Requirement: WAY-06, WND-06
     [ScreenTheory]
     [InlineData("light")]
     [InlineData("dark")]
@@ -871,6 +877,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>Q61 A (D-066): opened by the sign-in check, Cetox says why and offers "Remind me in 7 days".</summary>
+    // Requirement: SPC-05
     [ScreenFact]
     public void The_sign_in_notice_says_why_and_can_wait_7_days()
     {
@@ -998,6 +1005,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// <summary>The user's own files (FR-15) in a sandbox: nothing is ticked; for duplicates one copy always stays and
     /// "Keep this one" changes which; a leftover folder's tick box ticks its files, and leftovers never go straight to
     /// permanent deletion (Q45 A, Q46 A).</summary>
+    // Requirement: REV-04
     [ScreenFact]
     public void Your_own_files_are_chosen_one_by_one_and_one_copy_always_stays()
     {
@@ -1116,6 +1124,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Startup apps (FR-14): a test entry of this user is ticked, turned off with Windows' own switch and turned
     /// back on with Undo; the entry itself stays.</summary>
+    // Requirement: APP-01
     [ScreenFact]
     public void A_startup_app_is_turned_off_and_back_on_with_Undo()
     {
@@ -1160,6 +1169,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>Closing a heavy app (FR-14, Q44 A): a real Notepad is asked to close from Running apps, closes, and starts
     /// again with "Start again".</summary>
+    // Requirement: APP-02
     [ScreenFact]
     public void An_app_is_closed_the_normal_way_and_started_again()
     {
@@ -1215,6 +1225,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// and the pointer is found the way WPF finds it. The runner has no visible pointer, so Windows cannot be asked from
     /// outside (the 0.5.1 black-box test could not tell; 0.9 CI showed it).
     /// </summary>
+    // Requirement: WND-04
     [ScreenFact]
     public void The_hand_shows_over_clickable_controls_and_nowhere_else()
     {
@@ -1392,6 +1403,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
     /// registry value, then the settings-change broadcast) and the window's own pixels are read. The runner's setting is
     /// put back afterwards. Lives in this class so it never runs beside the page test.
     /// </summary>
+    // Requirement: WND-03
     [ScreenFact]
     public void Follows_Windows_light_and_dark_while_open()
     {

@@ -174,6 +174,7 @@ public sealed class FolderChoiceTests
         Assert.False(DuplicateRules.RemovesAKeptCopy(offer));
     }
 
+    // Requirement: DUP-04
     [Fact]
     public void Keep_this_one_works_on_every_copy_and_one_copy_always_stays()
     {

@@ -97,6 +97,7 @@ public sealed class WayChooserTests
 {
     private const long Gb = 1L << 30;
 
+    // Requirement: WAY-01
     [Fact]
     public void Holding_area_on_the_fixed_drive_with_most_room()
     {
@@ -105,6 +106,7 @@ public sealed class WayChooserTests
         Assert.Equal("E:", p.HoldingDrive);
     }
 
+    // Requirement: WAY-02
     [Fact]
     public void Only_the_Windows_drive_means_the_Recycle_Bin_and_why() =>
         Assert.Equal(new Preselection(RemoveWay.RecycleBin, null, PreselectWhy.NoOtherDrive),
@@ -135,6 +137,7 @@ public sealed class WayChooserTests
         Assert.Equal("D:", WayChooser.HoldingDrive([new("D:", true, true, 3 * Gb, true)], "C:", 2 * Gb));
     }
 
+    // Requirement: WAY-03
     [Fact]
     public void Nothing_fits_means_nothing_pre_selected_never_permanent()
     {
@@ -148,6 +151,7 @@ public sealed class HoldingExpiryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 12, 10, 0, 0, TimeSpan.Zero);
 
+    // Requirement: HLD-04, HLD-05
     [Fact]
     public void Batches_are_listed_after_seven_days_oldest_first()
     {
@@ -327,6 +331,7 @@ public sealed class RunnerTests
         return (new ActionRunner(files, log, Guard, () => Now, sleeps.Add), files, log, sleeps);
     }
 
+    // Requirement: DUP-05
     [Fact]
     public void A_duplicate_is_removed_only_while_the_copy_that_stays_is_still_there()
     {
@@ -342,6 +347,7 @@ public sealed class RunnerTests
         Assert.Empty(files.Touched);
     }
 
+    // Requirement: DUP-05
     [Fact]
     public void A_duplicate_stays_when_the_copy_that_stays_was_edited_meanwhile()
     {
@@ -377,6 +383,7 @@ public sealed class RunnerTests
         Assert.Empty(files.Touched);
     }
 
+    // Requirement: DUP-09
     [Fact]
     public void Leftovers_of_removed_programs_are_never_deleted_permanently()
     {
@@ -388,6 +395,7 @@ public sealed class RunnerTests
         Assert.Empty(log.Lines);
     }
 
+    // Requirement: NEV-02
     [Fact]
     public void A_plan_that_would_remove_the_copy_that_stays_touches_nothing()
     {
@@ -408,6 +416,7 @@ public sealed class RunnerTests
         Assert.Empty(log.Lines);
     }
 
+    // Requirement: ACT-01
     [Fact]
     public void The_whole_list_is_logged_before_the_first_file()
     {
@@ -420,6 +429,7 @@ public sealed class RunnerTests
         Assert.Equal(3, result.Count(Outcome.Done));
     }
 
+    // Requirement: ACT-01
     [Fact]
     public void No_log_no_action_for_example_on_a_full_disk()
     {
@@ -471,6 +481,7 @@ public sealed class RunnerTests
         Assert.DoesNotContain(plan.Files[1].Path, files.Touched);
     }
 
+    // Requirement: ACT-02
     [Fact]
     public void A_file_in_use_is_retried_twice_then_left_alone()
     {
@@ -506,6 +517,7 @@ public sealed class RunnerTests
         Assert.StartsWith(@"D:\Cetox Holding\b\", result.Files[0].HeldAt, StringComparison.Ordinal);
     }
 
+    // Requirement: ACT-04
     [Fact]
     public void Stop_leaves_the_rest_alone()
     {
@@ -551,6 +563,7 @@ public sealed class RunnerTests
 
     /// <summary>Property test: with random answers, every planned file ends with exactly one outcome, and nothing that
     /// was not listed is ever touched.</summary>
+    // Requirement: REV-02
     [Fact]
     public void Every_file_has_one_outcome_and_nothing_unlisted_is_touched()
     {

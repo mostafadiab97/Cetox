@@ -49,6 +49,7 @@ public sealed class FindingsTests
         Assert.Equal(2, shown.Count(f => f.SecondAction is not null));
     }
 
+    // Requirement: STA-07
     [Fact]
     public void Never_more_than_three_cards()
     {
@@ -175,6 +176,7 @@ public sealed class SignInCheckRuleTests
     private const long GB = 1L << 30;
     private static readonly DateTimeOffset Now = new(2026, 12, 26, 9, 0, 0, TimeSpan.Zero);
 
+    // Requirement: SPC-05
     [Theory]
     [InlineData(2000, 150, 10, false)] // 7.5 % of a large drive: plenty
     [InlineData(2000, 29, 10, true)]
@@ -185,6 +187,7 @@ public sealed class SignInCheckRuleTests
     public void Opens_below_the_level_and_30_GB_or_below_5_GB(long total, long free, int percent, bool opens) =>
         Assert.Equal(opens, Cetox.Core.Watch.SpaceWarning.OpensAtSignIn(new DriveFacts("C:", total * GB, free * GB), percent, null, Now));
 
+    // Requirement: SPC-05
     [Theory]
     [InlineData(6, false)]
     [InlineData(-1, true)]

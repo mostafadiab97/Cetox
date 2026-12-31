@@ -50,6 +50,7 @@ public sealed partial class PagesTests
 
     /// <summary>Second review U-08, F-13, U-09, F-04: the focus follows the page (review, back, result), Esc is Back,
     /// "Tick all Safe places" ticks only those, tick boxes say size and risk, and after the Recycle Bin its button is there.</summary>
+    // Requirement: WND-07
     [ScreenFact]
     public void Cleaning_works_from_the_keyboard()
     {
@@ -99,6 +100,7 @@ public sealed partial class PagesTests
 
     /// <summary>Close-out plan, "power loss": Cetox is ended hard while it moves files to the holding area. Every file is
     /// then either in its place or held, the next start says what happened, and Restore brings all of them back.</summary>
+    // Requirement: NEV-09
     [ScreenFact]
     public void A_hard_stop_in_the_middle_of_a_batch_loses_nothing()
     {

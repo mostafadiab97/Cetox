@@ -30,6 +30,7 @@ public sealed class WindowsSwitchesTests : IDisposable
         try { File.Delete(_logFile); } catch (IOException) { }
     }
 
+    // Requirement: WIN-01
     [Fact]
     public void Tips_round_trip_and_the_log_line_comes_first()
     {
@@ -42,6 +43,7 @@ public sealed class WindowsSwitchesTests : IDisposable
         Assert.Contains(log, l => l.Contains("\"setting-off\"", StringComparison.Ordinal) && l.Contains("Tips", StringComparison.Ordinal));
     }
 
+    // Requirement: WIN-03
     [Fact]
     public void A_setting_of_the_organization_is_shown_and_never_changed()
     {
@@ -93,6 +95,7 @@ public sealed class WindowsSwitchesTests : IDisposable
         }
     }
 
+    // Requirement: WIN-02
     [Fact]
     public void The_power_mode_is_read_and_never_changed()
     {

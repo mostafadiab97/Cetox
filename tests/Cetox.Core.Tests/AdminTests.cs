@@ -24,6 +24,7 @@ public sealed class AdminTests
         Assert.Null(AdminCatalog.Refuse(F(@"C:\Windows\MEMORY.DMP", "memory-dumps", @"C:\Windows"), Tokens, Now));
     }
 
+    // Requirement: ADM-04
     [Theory]
     [InlineData(@"C:\Windows\System32\kernel32.dll", "windows-temp", @"C:\Windows\Temp")]          // outside its place
     [InlineData(@"C:\Windows\Temp\..\System32\kernel32.dll", "windows-temp", @"C:\Windows\Temp")]  // ".." refused
@@ -99,6 +100,7 @@ public sealed class AdminTests
         Assert.Null(AdminProtocol.ReadLimited(new StringReader(""), 5));
     }
 
+    // Requirement: ADM-04
     [Fact]
     public void One_file_outside_the_list_refuses_the_whole_plan()
     {
@@ -190,6 +192,7 @@ public sealed class OldDriverTests
     private static DriverPackage P(string inf, string original, int year, string version = "1.0", string provider = "Acme", string cls = "Display") =>
         new(inf, original, provider, cls, new DateTime(year, 1, 1), Version.Parse(version), 1000);
 
+    // Requirement: ADM-05
     [Fact]
     public void Replaced_unused_packages_are_offered_and_the_newest_or_used_ones_never()
     {

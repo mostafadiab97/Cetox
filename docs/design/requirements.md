@@ -35,7 +35,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | FR-04 | Heavy running apps right now | D-004 |
 | FR-05 | Disk health | D-004 |
 | FR-06 | Uptime, pending restart, crash history, battery, antivirus | D-007 |
-| FR-07 | Honest hardware advice (HWA). Planned for 0.3, not built then; now before 1.0 | D-007, D-081 |
+| FR-07 | Honest hardware advice (HWA), since 0.16.0 | D-007, D-081 |
 | FR-08 | Find what could be cleaned | D-004 |
 | FR-09 | Explain each item in plain words with a risk level; no single score | T-001 |
 | FR-10 | Look, review, approval, action, in this order | D-008 |
@@ -49,7 +49,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | FR-18 | Copyable report and self-test | v0.1.0 |
 | FR-19 | Problems Windows recorded, in plain words | D-014 |
 | FR-20 | Status of security, updates, sign-in, network, devices | D-014, D-015 |
-| FR-21 | "Explain this error code" box (COD). Planned for 0.3, not built then; now before 1.0 | D-014, D-081 |
+| FR-21 | "Explain this error code" box (COD). since 0.16.0 | D-014, D-081 |
 | FR-22 | Report ready for an IT ticket | D-014 |
 | NFR-01 | Windows 10 and 11, installed per user, useful without administrator rights; a portable version | D-006 |
 | NFR-02 | Never lose user data | NEV-01 to 05 |
@@ -207,7 +207,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | UPD-04 | not update while a cleaning, restore or removal runs, in any window | v0.12.0 | T |
 | UPD-05 | show the new version in one line; "What's new" holds short notes for users, nothing internal | owner's 0.10.0 test | O |
 | UPD-06 | keep settings, held files and the log through an update | v0.14.0 | T |
-| UPD-07 | answer a check for updates within 20 seconds, or say that it could not check; show from the click on that it is checking (not built yet, 0.16.0) | owner's message, 2026-12-31 | O |
+| UPD-07 | answer a check for updates within 20 seconds, or say that it could not check; show from the click on that it is checking | owner's message, 2026-12-31 | O |
 | WND-01 | open where it was last closed, same size and full-screen state, always reachable; the first time and from the sign-in check on the main display | D-072 | O |
 | WND-02 | have one window per account; a second start brings the first one forward | v0.12.0 | T |
 | WND-03 | follow Windows' light and dark while open, or the mode chosen in the menu, and remember it | owner's 0.4.0 test | O |
@@ -232,8 +232,8 @@ parts of the code before; the blind tester is asked to report every entry that s
 | COD-03 | say plainly that it does not know a code, never guess | NEV-06 | T |
 | HWA-01 | advise more memory only from what it measured on several different days, and show the numbers | D-007, D-081 | O |
 | HWA-02 | say "not enough measured yet" until then; measure only while Cetox is open or by the sign-in check the user switched on | NFR-09 | T |
-| HWA-03 | advise about a slow or worn drive from its type, its health and how full it is, with the reason | D-007 | O |
-| HWA-04 | name no brand or shop, and give no advice when a value could not be read | D-003, STA-01 | T |
+| HWA-03 | advise about a slow or worn drive from its type, its health and how full it is, with the reason; several pieces of advice may stand for one drive | D-007 | O |
+| HWA-04 | name no brand or shop; give no advice whose own value could not be read, and say what could not be read | D-003, STA-01 | T |
 | MAP-01 | show a scanned drive or folder as a map: the bigger the area, the bigger the folder; the numbers are the same as in the list | D-030, D-081 | O |
 | MAP-02 | open a folder in the map with a click and with the keyboard; the list stays as the other view and gives a screen reader the same facts | NFR-06 | T |
 

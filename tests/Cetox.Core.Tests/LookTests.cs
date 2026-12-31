@@ -64,6 +64,7 @@ public sealed class ContrastTests
         return data;
     }
 
+    // Requirement: WND-05
     [Theory]
     [MemberData(nameof(Pairs))]
     public void Text_reaches_4_5_to_1(string mode, string text, string stack)

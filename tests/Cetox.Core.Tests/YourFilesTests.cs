@@ -9,6 +9,7 @@ public sealed class YourFilesTests
     private static readonly DateTime Old = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly string[] Main = [@"C:\Users\u\Documents", @"C:\Users\u\Pictures"];
 
+    // Requirement: DUP-03
     [Fact]
     public void The_copy_in_a_main_folder_stays_otherwise_the_oldest()
     {
@@ -23,6 +24,7 @@ public sealed class YourFilesTests
         Assert.Equal(@"C:\Users\u\Downloads\a.iso", DuplicateRules.Keeper(outside, p => times[p], Main)); // the oldest
     }
 
+    // Requirement: NEV-02
     [Fact]
     public void A_plan_may_never_remove_a_copy_that_stays()
     {
@@ -43,6 +45,7 @@ public sealed class YourFilesTests
         Assert.NotNull(guard.Refuse(inOneDrive));
     }
 
+    // Requirement: HLD-04
     [Fact]
     public void A_batch_with_its_own_keep_time_is_due_only_after_it()
     {

@@ -231,6 +231,7 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
         }
     }
 
+    // Requirement: NEV-10, ADM-04
     [ScreenFact]
     public void The_helper_lists_deletes_exactly_the_approved_files_and_refuses_anything_else()
     {

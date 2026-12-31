@@ -17,6 +17,7 @@ public sealed class DiagnosticLogTests : IDisposable
 
     private static string Mask(string text) => DiagnosticMask.Mask(T, text, Profile, "Alex", "ALEX-LAPTOP");
 
+    // Requirement: REP-04
     [Theory]
     [InlineData(@"C:\Users\Alex\Downloads\Trip\Day 1\IMG_0001.jpg", @"%USERPROFILE%\Downloads\…\(.jpg file)")]
     [InlineData(@"C:\Users\Alex\Videos\Wedding of Sam and Kim\", @"%USERPROFILE%\Videos\…\")]
@@ -60,6 +61,7 @@ public sealed class DiagnosticLogTests : IDisposable
     }
 
     /// <summary>Review 0.11, 5: each way a personal name got through.</summary>
+    // Requirement: REP-04
     [Theory]
     [InlineData(@"Access to the path 'C:\Users\Alex\Documents\Mum's party\cake.jpg' is denied.", "party", "cake")]
     [InlineData(@"Could not find a part of the path C:\Users\Alex\Documents\Tax return 2025\Smith family.pdf", "Smith", "return")]

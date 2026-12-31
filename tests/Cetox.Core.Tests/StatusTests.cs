@@ -281,6 +281,7 @@ public sealed class StatusTests
         Assert.Contains("Stale AV", StatusEvaluator.Security(T, facts).Single(c => c.Title == T.CheckAntivirus).Summary, StringComparison.Ordinal);
     }
 
+    // Requirement: STA-04
     [Fact]
     public void Disk_errors_name_the_disk_and_a_removable_one_is_only_worth_a_look()
     {
@@ -304,6 +305,7 @@ public sealed class StatusTests
         Assert.Equal(ProblemKind.DiskWarning, g.Kind);
     }
 
+    // Requirement: STA-04
     [Fact]
     public void A_store_app_update_that_failed_is_minor_and_named_without_its_store_id()
     {
@@ -313,6 +315,7 @@ public sealed class StatusTests
         Assert.Equal("A Store app update failed once: Microsoft.YourPhone", check.Title);
     }
 
+    // Requirement: STA-05
     [Fact]
     public void Restart_advice_only_when_the_uptime_is_long()
     {

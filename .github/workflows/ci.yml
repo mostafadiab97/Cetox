@@ -71,6 +71,7 @@ jobs:
           node tools/check-agent-files.mjs
           node --test tools/tests/*.test.mjs
           node tools/check-release-notes.mjs
+          node tools/list-untested.mjs # information only, never a failure (inbox 114)
 
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
@@ -202,6 +203,14 @@ jobs:
           }
           timeout 120 published/Cetox-win-Setup.exe --silent; sleep 5; check "$old" "installed"
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "try/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
+          # UPD-07: the new build asks the real update address. As version 0.0.1 it must be offered the published version
+          # with its notes, and its package must pass Velopack's size and checksum check. Nothing is installed.
+          cp "$home/current/sq.version" sq.version.kept
+          sed -i 's:<version>.*</version>:<version>0.0.1</version>:' "$home/current/sq.version"
+          timeout 180 "$home/current/Cetox.exe" --check-updates asked.txt || { echo "::error::asking for an update fails"; exit 1; }
+          echo "UPDATE $(cat asked.txt)"
+          grep -Eq "^state=Available version=$old notes=[1-9][0-9]* seconds=1?[0-9]\.[0-9] downloaded=True" asked.txt || { echo "::error::asking for an update: $(cat asked.txt)"; exit 1; }
+          cp sq.version.kept "$home/current/sq.version"
           [ -s "$home/current/THIRD-PARTY-NOTICES.txt" ] || { echo "::error::the libraries' licences are not in the installed program"; exit 1; } # review X-11
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
           stop

@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync } from 'node:zlib'
+import { untested } from '../list-untested.mjs'
 
 const tools = join(dirname(fileURLToPath(import.meta.url)), '..')
 const at = '@' // so that this file holds no address itself
@@ -116,4 +117,9 @@ test('notices: an allowed licence passes, others and missing texts fail', () => 
 test('every safety rule that is broken on purpose is still in the code as written there', () => {
   const r = spawnSync(process.execPath, [join(tools, 'break-rules.mjs'), 'check'], { encoding: 'utf8', cwd: join(tools, '..') })
   assert.equal(r.status, 0, r.stdout + r.stderr)
+})
+
+test('the list of entries without a test knows names, comments, goals and dropped entries', () => {
+  const table = '| NEV-01 | a |\n| NEV-02 | b |\r\n| ACT-03 | c |\n| ACT-04 | dropped: d |\n| NFR-01 | goal |\ntext NEV-09'
+  assert.deepEqual(untested(table, ['void NEV_01_x()', '// Requirement: ACT-03']).map(e => e.id), ['NEV-02'])
 })

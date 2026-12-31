@@ -51,6 +51,19 @@ public sealed class YourFilesPlannerTests : IDisposable
         Assert.Equal(FileActions.Changed(File.GetLastWriteTimeUtc(kept), File.GetCreationTimeUtc(kept)), group.KeeperFile.ChangedUtc); // its own time, not the other copy's
     }
 
+    // Requirement: DUP-10
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(10, 0)]
+    public void DUP_10_the_review_lists_from_the_chosen_size(int mb, int groups)
+    {
+        Make(@"Documents\clip.mp4", 2L << 20, daysOld: 3);
+        Make(@"Downloads\clip.mp4", 2L << 20, daysOld: 2);
+        var r = YourFilesPlanner.Plan([Place("duplicates")], Tokens, Now, new SafetyGuard([], []), userFolders: [_root], installed: [], mainFolders: [],
+            duplicatesFrom: DuplicateSizes.Bytes(mb));
+        Assert.Equal(groups, r.Groups.Count);
+    }
+
     [Fact]
     public void Files_in_a_protected_place_are_never_offered()
     {

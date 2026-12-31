@@ -22,6 +22,7 @@ public sealed class ActionLogHistoryTests : IDisposable
 
     private static List<string> Batches(ActionLogFile log) => ActionLogFormat.Parse(log.ReadAll()).Select(l => l.Batch).ToList();
 
+    // Requirement: ACT-09
     [Fact]
     public void The_log_comes_back_after_an_uninstall_and_goes_on()
     {

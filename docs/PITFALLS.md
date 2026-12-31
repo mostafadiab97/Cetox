@@ -8,8 +8,9 @@ owner's earlier project: `docs/process/lessons-adopted.md`.
 - **NETSDK1135 "SupportedOSPlatformVersion … cannot be higher than TargetPlatformVersion 7.0"** (0.0.1): with
   `net10.0-windows` the target platform version defaults to 7.0, so a `SupportedOSPlatformVersion` of Windows 10 fails.
   Fix: put the Windows version in the target framework, `net10.0-windows10.0.17763.0`.
-- **The cloud container cannot reach NuGet**: WPF and test projects build only on the Windows runner. Check core logic
-  locally with `dotnet build src/Cetox.Core`, and a throwaway console project if needed.
+- **Building in the cloud container** (since 0.16.0 NuGet can be reached there): the whole solution compiles on Linux with
+  `-p:EnableWindowsTargeting=true`; WPF, Windows and screen tests still run only on the Windows runner. A restore on Linux rewrites
+  `src/Cetox.App/packages.lock.json`: undo it with `git checkout`, never commit it.
 
 - **Changing a library's version** (0.15.0): the build restores exactly what `packages.lock.json` says. Change the version
   in the project file and push; the build fails with NU1004 and prints new lock files as `LOCK <file> <base64>` lines in the
@@ -56,9 +57,11 @@ A file larger than the bin, a bin that is full or switched off makes Windows del
 first (the bin's size from its settings, else a cautious 5 % of the drive) and always passes `FOF_WANTNUKEWARNING`, so
 Windows asks before any permanent delete instead of doing it silently.
 
-## Compiling in the cloud session (0.5)
-The cloud session cannot reach NuGet or dot.net, but Ubuntu's own archive offers `dotnet-sdk-10.0`. Cetox.Core has no
-packages, so it builds there, and its tests run against a small local stand-in for xUnit kept outside the repository.
-WPF and the Windows probes (NuGet packages) still build only on the Windows runner. The stand-in does not run the
-xUnit analyzers: CI still catches rules like "use Assert.Single".
+## Slow because of ten questions (0.15)
+Velopack's GitHub source asks for the list of each of the last ten releases, one after the other. "Check for updates" could take a minute
+on a slow connection and nothing on the page said so. Any question to the internet has one time limit for all of it, and the page says at
+once that it is asking.
 
+## Two checks at once share one answer (0.16)
+A click on "Check for updates" while the check at start still ran replaced its offer, and "Update now" then said that nothing was offered.
+There is one check at a time; the second one waits for the first one's answer.

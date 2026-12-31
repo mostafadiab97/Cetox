@@ -52,6 +52,7 @@ public sealed class SpaceScannerTests : IDisposable
         Assert.Equal(21, r.BiggestFiles[^1].Size);
     }
 
+    // Requirement: SPC-02
     [Fact]
     public void Does_not_follow_links_so_nothing_is_counted_twice()
     {
@@ -86,6 +87,7 @@ public sealed class SpaceScannerTests : IDisposable
         Assert.True(SpaceScanner.IsLink(Path.Join(_root, "filelink"), isDirectory: false));
     }
 
+    // Requirement: SPC-01
     [Fact]
     public void A_cancelled_scan_says_so_and_marks_the_tree_incomplete()
     {
@@ -97,6 +99,7 @@ public sealed class SpaceScannerTests : IDisposable
         Assert.True(r.Root.Incomplete);
     }
 
+    // Requirement: REP-03
     [Fact]
     public void The_PDF_outline_masks_the_user_folder_and_hides_file_names_on_request()
     {

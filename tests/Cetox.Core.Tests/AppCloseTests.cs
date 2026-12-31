@@ -18,6 +18,7 @@ public sealed class AppCloseTests
         Assert.False(new AppUsage(name, null, 1, 1, 0, false, HasWindow: true).Closable);
     }
 
+    // Requirement: APP-02
     [Fact]
     public void Only_an_app_with_a_window_is_offered_and_its_program_is_kept_for_Start_again()
     {

@@ -17,6 +17,7 @@ public sealed class PageRuleTests
 
     private static BatchResult Result(RemoveWay way, params FileResult[] files) => new("b", way, files, Started: true, LogComplete: true);
 
+    // Requirement: ACT-03
     [Fact]
     public void The_result_says_what_went_what_stayed_and_the_space_measured()
     {
@@ -120,6 +121,7 @@ public sealed class PageRuleTests
         Assert.Equal(["busy", Reasons.NoAnswerFor], result.Files.Skip(1).Select(f => f.Reason!));
     }
 
+    // Requirement: ADM-03
     [Fact]
     public void The_note_for_IT_names_each_place_its_size_and_where_it_is()
     {

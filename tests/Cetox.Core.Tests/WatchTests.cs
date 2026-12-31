@@ -16,6 +16,7 @@ public sealed class WatchTests : IDisposable
 
     private static DateTimeOffset Day(int d) => new(2026, 12, d, 10, 0, 0, TimeSpan.FromHours(2));
 
+    // Requirement: SPC-03
     [Fact]
     public void One_reading_per_drive_per_day_and_old_days_dropped()
     {
@@ -61,6 +62,7 @@ public sealed class WatchTests : IDisposable
         f.SetLength(bytes); // sparse is fine: sizes are what count
     }
 
+    // Requirement: SPC-03
     [Fact]
     public void What_grew_points_at_the_folder_that_really_grew()
     {
