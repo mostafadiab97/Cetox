@@ -564,6 +564,24 @@ public partial class CleanupPage : UserControl
         HoldingScroll.MaxHeight = narrow ? Math.Clamp(ActualHeight * 0.33, 130, 230) : double.PositiveInfinity;
         TickedHeading.Visibility = ReviewFirst.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         SelectedScroll.MaxHeight = narrow ? 56 : 200;
+        // Side by side the cards are equally high, and low: their main buttons stand beside the text (inbox 150).
+        FitTicked();
+        Grid.SetRow(LogButton, narrow ? 0 : 2);
+        Grid.SetColumn(LogButton, narrow ? 1 : 0);
+        Grid.SetColumnSpan(LogButton, narrow ? 1 : 2);
+        LogButton.Margin = narrow ? (Thickness)FindResource("Left12Below8") : default;
+    }
+
+    /// <summary>Review beside the text in a narrow window, below it otherwise and when the text is a whole sentence.</summary>
+    private void FitTicked()
+    {
+        var beside = _narrow && TickedText.Text.Length <= 40;
+        Grid.SetColumnSpan(TickedText, beside ? 1 : 2);
+        Grid.SetRow(ReviewButton, beside ? 0 : 1);
+        Grid.SetColumn(ReviewButton, beside ? 1 : 0);
+        Grid.SetColumnSpan(ReviewButton, beside ? 1 : 2);
+        TickedText.Margin = beside ? default : (Thickness)FindResource("Below8");
+        ReviewButton.Margin = beside ? (Thickness)FindResource("Left12") : default;
     }
 
     private bool _narrow;
@@ -642,6 +660,7 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
+        FitTicked();
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
         if (SelectedList.ItemsSource is not List<Row> listed || !listed.SequenceEqual(ticked))
         {
@@ -686,6 +705,7 @@ public partial class CleanupPage : UserControl
         if (kinds > 1)
         {
             TickedText.Text = t.AdminSeparate; // one prompt per batch: Windows' places are a batch of their own
+            FitTicked();
             return;
         }
         if (admin.Count > 0 && ExamplePc.Active) return; // never the real prompt or the real PC in the Example PC (review 0.10, 1)

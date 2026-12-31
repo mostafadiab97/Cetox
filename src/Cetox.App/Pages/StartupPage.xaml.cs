@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Cetox.Core;
 using Cetox.Core.Startup;
 using Cetox.Windows;
@@ -11,6 +13,8 @@ namespace Cetox.App.Pages;
 public partial class StartupPage : UserControl
 {
     private bool _loaded, _reading;
+    private int _turn; // the newest reading counts, however long an older one takes
+    private Window? _window;
     private List<Row> _rows = [];
     private (IReadOnlyList<StartupItem> Items, bool On)? _last;
 
@@ -57,6 +61,14 @@ public partial class StartupPage : UserControl
         Undo.Content = t.StartupUndo;
         AutomationProperties.SetName(List, t.StartupHeading);
         ShowButtons();
+        // Read again when the page opens and when the window comes to the front (APP-05), as on About.
+        IsVisibleChanged += (_, _) => { if (IsVisible) Follow(); };
+        Loaded += (_, _) =>
+        {
+            if (_window is not null || Window.GetWindow(this) is not { } window) return;
+            _window = window;
+            window.Activated += (_, _) => { if (IsVisible) Follow(); };
+        };
     }
 
     public void LoadOnce()
@@ -66,11 +78,80 @@ public partial class StartupPage : UserControl
         _ = ReloadAsync();
     }
 
+    /// <summary>Reads the list again without a word and shows it only if Windows has something else now: apps are also switched in
+    /// Task Manager while Cetox is open (APP-05). The buttons stay usable meanwhile, so nothing loses the keyboard.</summary>
+    private async void Follow()
+    {
+        if (!_loaded || _reading || !IsEnabled) return; // the first reading, or a change with its own reading, is under way
+        var turn = ++_turn;
+        StartupReading read;
+        try { read = await Task.Run(App.Pc.Startup); }
+        catch (Exception ex)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("startup", "list not read again", ex); // the list shown stays
+            return;
+        }
+        if (turn != _turn || !IsEnabled) return;
+        if (App.State.StartupRead is { } shown && shown.Items.SequenceEqual(read.Items) && shown.Unread.SequenceEqual(read.Unread)
+            && _rows.Count == read.Items.Count && _rows.All(r => read.Items.Contains(r.Item))) return;
+        ShowKeeping(read);
+    }
+
+    /// <summary>The new list with the same ticks, selected rows, place in the list and keyboard focus.</summary>
+    private void ShowKeeping(StartupReading read)
+    {
+        static (string?, StartupSource, StartupScope, bool, string) Id(Row r) =>
+            (r.Item.Key, r.Item.Source, r.Item.Scope, r.Item.Wow32, r.Item.Key is null ? r.Name : "");
+        var ticked = _rows.Where(r => r.Ticked).Select(Id).ToHashSet();
+        var selected = List.SelectedItems.OfType<Row>().Select(Id).ToHashSet();
+        // The window's own focus, so it also holds while another window is in front.
+        var focus = _window is null ? null : FocusManager.GetFocusedElement(_window) as DependencyObject;
+        var from = focus is null ? null : ItemsControl.ContainerFromElement(List, focus) as ListViewItem;
+        var onBox = focus is CheckBox;
+        var at = from?.Content is Row row ? Id(row) : default((string?, StartupSource, StartupScope, bool, string)?);
+
+        var scroll = Scroller(List);
+        var offset = scroll?.VerticalOffset ?? 0;
+        Show(read);
+        foreach (var r in _rows.Where(r => r.Tickable && ticked.Contains(Id(r)))) r.Ticked = true; // before the rows are drawn
+        foreach (var r in _rows.Where(r => selected.Contains(Id(r)))) List.SelectedItems.Add(r);
+        ShowButtons();
+        if (offset > 0)
+        {
+            List.UpdateLayout();
+            scroll!.ScrollToVerticalOffset(offset);
+        }
+        if (at is null) return;
+        if (_rows.FirstOrDefault(r => Id(r) == at) is not { } again)
+        {
+            List.Focus(); // the app is gone: stay in the list
+            return;
+        }
+        List.ScrollIntoView(again);
+        List.UpdateLayout();
+        if (List.ItemContainerGenerator.ContainerFromItem(again) is not ListViewItem to) return;
+        if (onBox && RowTick.Box(to) is { } box) box.Focus();
+        else to.Focus();
+    }
+
+    private static ScrollViewer? Scroller(DependencyObject under)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
+        {
+            var child = VisualTreeHelper.GetChild(under, i);
+            // The outer one moves the rows; the column heads have their own inside it.
+            if (child is ScrollViewer found) return found;
+            if (Scroller(child) is { } inside) return inside;
+        }
+        return null;
+    }
+
     /// <summary>Read off the window's thread: the scheduled tasks can take a moment.</summary>
     private async Task ReloadAsync()
     {
         var t = Texts.Current;
         StartupReading read;
+        _turn++;
         _reading = true; // no second change on a list that is about to be replaced
         ShowButtons();
         try { read = await Task.Run(App.Pc.Startup); }
@@ -82,6 +163,13 @@ public partial class StartupPage : UserControl
             return;
         }
         finally { _reading = false; }
+        Show(read);
+        ShowButtons();
+    }
+
+    private void Show(StartupReading read)
+    {
+        var t = Texts.Current;
         App.State.StartupRead = read;
         var items = read.Items;
         Note.Text = read.Unread.Count == 0 ? t.StartupListNote : t.StartupUnread(read.Unread) + " " + t.StartupListNote;
@@ -96,7 +184,6 @@ public partial class StartupPage : UserControl
                 ProgramText(t, i)))
             .ToList();
         List.ItemsSource = _rows;
-        ShowButtons();
     }
 
     private static string ProgramText(TextSet t, StartupItem i)

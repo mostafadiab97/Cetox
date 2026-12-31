@@ -22,7 +22,11 @@ alone (D-15); a place that is linked elsewhere is neither counted nor cleaned, a
 not again at every look (R-11); a shutdown during a batch stops it cleanly (R-12); BitLocker names the drive Windows is on, only real Windows
 updates count as the last update, and the PDF says when it cannot show a name (R-15). One word for one thing (`docs/design/words.md`, F-13),
 plainer status texts (F-15), startup apps that are on are no warning in the report (F-16), one line about known startup apps (APP-04).
-Free space is noted each day also when Cetox stays open over midnight, and a day noted while the PC's clock was wrong is dropped (R-14).
+Free space is noted each day also when Cetox stays open over midnight, and a day noted while the PC's clock was wrong is dropped (R-14); a clock that ran years ahead no longer costs the days before (SPC-03).
+
+**The owner's 0.16.0 test: all ten steps passed.** From it: the list on Startup apps follows a change in Task Manager when the page or the window
+comes to the front, and keeps ticks, the selected row and the keyboard (APP-05); in a narrow window the cards "Ticked" and "Holding area" are
+equally high and lower, with Review and "Show log" beside the text (LOK-12). The clean stop at a shutdown now has a test (ACT-11).
 
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 

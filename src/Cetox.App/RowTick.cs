@@ -32,7 +32,8 @@ public static class RowTick
         if (!e.IsRepeat) ((IToggleProvider)new CheckBoxAutomationPeer(box)).Toggle();
     }
 
-    private static CheckBox? Box(DependencyObject under)
+    /// <summary>The tick box in a row, when it shows one.</summary>
+    internal static CheckBox? Box(DependencyObject under)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
         {
