@@ -238,7 +238,7 @@ public sealed partial class PagesTests
             // Every tab and every button comes into view when the keyboard reaches it.
             foreach (var id in CategoryIds.Concat(["CleanupLook", "TickAllSafe", "ShowLog", "Untick-user-temp"]))
             {
-                Find(window, id).Focus();
+                if (Find(window, id) is { IsEnabled: true } reached) reached.Focus(); // the only Safe place is ticked: its button is off
                 WaitUntil(() => Seen(window, id) is { } e && window.BoundingRectangle.Contains(e.BoundingRectangle), 5);
                 AlwaysThere();
             }

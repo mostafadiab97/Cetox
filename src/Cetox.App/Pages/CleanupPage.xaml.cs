@@ -265,6 +265,7 @@ public partial class CleanupPage : UserControl
         OpenCategory(CleanupRisk.Safe); // by Cetox: Windows would choose the first tab later and it would count as the user's choice
         ShowCategory();
         UpdateTicked();
+        MainPart.IsVisibleChanged += (_, _) => TellReaders();
         Loaded += async (_, _) => await ShowHoldingAsync();
     }
 
@@ -472,6 +473,29 @@ public partial class CleanupPage : UserControl
         CategoryEmpty.Visibility = rows.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         DuplicateCard.Visibility = Category == CleanupRisk.YourFiles ? Visibility.Visible : Visibility.Collapsed;
         NoteForIt.Visibility = Category == CleanupRisk.AdminOnly && rows.Any(r => AdminCatalog.Has(r.Item.Location.Id)) ? Visibility.Visible : Visibility.Collapsed;
+        TellReaders();
+    }
+
+    private bool _telling;
+
+    /// <summary>Windows keeps a picture of the page for screen readers and does not renew it for a part that was hidden while
+    /// it changed: after a second look, or behind the review, a reader found the old list or none. So it is renewed after
+    /// every change, once the page is laid out. Costs nothing when no reader runs.</summary>
+    private void TellReaders()
+    {
+        if (_telling) return;
+        _telling = true;
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            _telling = false;
+            if (MainPart.IsVisible && System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(this) is { } page) Renew(page);
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+        static void Renew(System.Windows.Automation.Peers.AutomationPeer peer)
+        {
+            peer.ResetChildrenCache();
+            foreach (var child in peer.GetChildren() ?? []) Renew(child);
+        }
     }
 
     /// <summary>Home and End go to the ends of the list, as before; without this the tabs would take them and change the category.</summary>
@@ -621,9 +645,7 @@ public partial class CleanupPage : UserControl
         if (SelectedList.ItemsSource is not List<Row> listed || !listed.SequenceEqual(ticked))
         {
             SelectedList.ItemsSource = ticked;
-            // Screen readers keep an old picture of this list when it changed while the review was open: told again.
-            _ = Dispatcher.InvokeAsync(() => System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(SelectedScroll)?.InvalidatePeer(),
-                System.Windows.Threading.DispatcherPriority.Loaded);
+            TellReaders();
         }
         SelectedList.Visibility = ticked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TickAllSafe.IsEnabled = _rows.Any(r => IsSafeTick(r) && !r.Ticked) || TickAllSafe.IsKeyboardFocused;

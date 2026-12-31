@@ -38,3 +38,6 @@ check found. Twelve points, all fixed:
 10. Home and End inside the list changed the category.
 11. The second copy could take a line whose write then failed: it takes only what is surely on the disk.
 12. The card's Restore did not say what happens when a file with the same name is there again: its hint says it.
+
+Found by the screen tests on Windows, not by the helper: after a second look, or while the review was open, screen readers kept an old picture
+of the places and of "Ticked" (fixed in the page, `TellReaders`). The website picture left the side panel in its narrow form (fixed).
