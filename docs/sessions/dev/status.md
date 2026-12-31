@@ -1,21 +1,28 @@
 # dev — status
-Updated: 2026-12-31, evening, 0.17.0 in work · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, late evening, 0.17.0 in work · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.17.0 on `v0.17` (`1cef9c8`): everything except the "Check first" places (CHK) is built and green.** Map on Space, Store apps and scheduled tasks
-in Startup apps, group 8, items 144 and 145. Not merged, not published. Stopped here (rule 2c): the roadmap puts the new kinds of
-removal on "the tidied and blind-tested base", and the blind test has not run (Q77).
-**Resume:** CHK-01 to CHK-04 from `docs/design/requirements.md`: tests by a fresh helper first, then code; then helper review part 2, checklist, version freeze.
+**0.17.0 on `v0.17` (`1524128`): items 146 and 150 are built and green; everything except the "Check first" places (CHK) is in.** Not merged, not
+published. Stopped here: the owner said again that CHK waits for the blind test (D-086), and no open review point of 0.17.0 is left but CHK.
+**Resume:** faults of the blind test from the inbox; then CHK-01 to CHK-04 (tests by a fresh helper first, then code), helper review part 2, checklist,
+version freeze.
 ## Needs the owner
-1. **Start CHK now, or after the blind test?** Recommended: after it, as planned. Starting now saves waiting; faults found by the blind test in
-   Clean up would then be fixed in code that is already changing.
+Nothing.
 ## For the Project Lead
-- Please confirm: tasks of Windows itself (`\Microsoft\Windows`) are not listed and never switched.
-- New entries by the Dev team: WND-11 (F5 looks again), WND-12 (space bar ticks a row), APP-04 (one line about known startup apps, none about others).
-- Group 8 touched wording (F-13, F-15): the list of words is `docs/design/words.md`.
-- Kept on purpose: the titles "This PC" and "Where did the space go?".
-- Brand: `website/index.html` says that Store apps and scheduled tasks are not in Cetox; true until 0.17.0 is out. In the website
-  picture of Startup apps the columns are cut off too early; only the picture tool does that, a real window does not.
+- **Please start the blind test of 0.16.0;** the Dev team waits for its faults.
+- New entries by the Dev team: **APP-05** (item 146) and **ACT-11** (clean stop when Windows shuts down).
+- **SPC-03 changed a little:** free space is kept for the newest 400 days *with a reading* of each drive, no longer "400 days back".
+- Item 150: with nothing held, the cards are about 108 pixels high (before: 126 and 129). With a held batch they are still about 210,
+  because Restore, Files and "1 more batch" need the room; the left card is then half empty, as "same height" asks.
+- Still open from before: Brand's `website/index.html` says that Store apps and scheduled tasks are not in Cetox (true until 0.17.0 is out); in the
+  website picture of Startup apps the columns are cut off too early (only in the picture tool).
 ## Done since last update
+- **146 (APP-05):** Startup apps reads Windows again when the page or the window comes to the front; ticks, the selected row and the keyboard stay. If nothing
+  changed, the list is not touched. If the new reading fails, the list on screen stays and the diagnostic log has a line.
+- **150 (LOK-12):** in a narrow window both cards are equally high and lower; Review and "Show log" stand beside the text.
+- **A PC clock years ahead** no longer wipes the free-space and memory history (it was "found, not fixed" in the last status).
+- **Shutdown during a cleaning (R-12)** now has a screen test: every window of Cetox agreed, Cetox ended after 0.5 s with 445 of 4,000 files moved, the next
+  start found nothing unfinished, and Restore brought all files back.
+## Done earlier in 0.17.0
 - **Map** (MAP-01, MAP-02), **APP-03**, words (144), **no text cursor in copy-only text, focus ring instead** (145; `DetailText` too, `ReportBox` had none).
 - **HWA-02** has its test. **Group 8:** all points of the plan (D-16 dropped as decided).
 - **Helper review, part 1:** six points, all fixed (`docs/reviews/2026-12-31-code-review-0.17-part-1.md`). The heavy one: names of scheduled tasks
@@ -23,22 +30,27 @@ removal on "the tidied and blind-tested base", and the blind test has not run (Q
 - **Administrator helper:** in one build it did not end by itself when nobody answered. The likely cause (Windows' own closing code waiting for ever)
   is **not proven**; it now ends in a way that does not depend on that code.
 ## Tests changed after a failure (D-079)
-- **Real fault, fixed in the program:** an empty publisher cell of Store apps (accessibility check).
-- **Fault of the test, test changed:** the map test opened every folder, so the list no longer held "Videos"; the F5 test waited for a line that is
-  shown only after the first look; `TextFormatTests` takes "no word" for ordinary startup programs.
-- Written by the Dev team itself, not by a fresh helper: the tests of 145, WND-11, WND-12, APP-04 and group 8.
+- **Changed because the rule was the fault:** `One_reading_per_drive_per_day…` expected old days to go by age; that rule wiped the history.
+- **Fault of the test, test changed:** the shutdown test also asked Windows' own text input windows, which say "no" while they are being closed; it now
+  asks Cetox's own. The held-batches test expected the wide layout, but the build machine's screen (1024 wide) always has the narrow one.
+- **Real fault, fixed in the program:** the cards were still too high in the first try (heading on two lines).
+- Seen failing before the code: APP-05, both card tests, both history tests. Written by the Dev team, not by a fresh helper.
+- From the last status: the empty publisher cell (real fault); the map, F5 and `TextFormatTests` tests (fault of the test).
 ## Evidence
-- Run 53013726376 (`1cef9c8`): green. 1,510 Core, 195 Windows, 60 screen tests, no accessibility errors, both Windows versions.
-- Rules broken on purpose on Windows: 35 of 35 caught (run 53013724122). Core faults: three new ones caught here; the older ones were not run again.
+- Run 53030620050 (`1524128`): green. 1,512 Core, 195 Windows, 62 screen tests, no accessibility errors, both Windows versions.
+- Rules broken on purpose: 35 of 35 on Windows, at `1cef9c8` (run 53013724122); not run again since.
 ## Not verified
-- Store apps and tasks on a real PC. The on/off state of Store apps comes from registry values Windows does not document; Cetox only reads them.
-- Shutdown or sign-out during a batch (R-12): no automatic test, read by the helper only.
-- Whether Google Drive registers its folder with Windows; only programs that do are recognised as cloud folders.
-- A PC clock that runs years ahead still wipes older free-space history (found on the way, not fixed).
+- Item 146 with Task Manager itself: the test changes the same registry value Task Manager does.
+- The wide Clean up page has no screen test (small screen of the build machine); only its website picture was looked at, before the last small change.
+- A real Windows shutdown: the test asks Cetox the question Windows asks, it does not end the session.
+- Store apps and tasks on a real PC. Whether Google Drive registers its folder with Windows.
+- Why the administrator helper once did not end by itself: likely cause fixed, not proven.
+- Today's changes were not read by a helper; they go into review part 2.
 ## Changes on GitHub
-- `v0.17` made and pushed; "ci" started by hand on it twice (faults); `sessions`: this status. Nothing on `main`, no settings, deletions or force-pushes.
+- `v0.17` pushed (`main` merged into it), "ci" started by hand twice; `sessions`: this status. Nothing on `main`, no settings, deletions or force-pushes.
 ## Inbox items handled
-- [x] 2026-12-31 141, 142, 144, 145.
+- [x] 2026-12-31 141, 142, 144, 145, 146, 147 (read), 149 (the line is on the page), 150.
+- [ ] 148: 146 and the review points are done; waiting for the blind test.
 - [ ] 143: all but CHK, the checklist and the hand-over.
 
 The status of 0.16.0, as written before.
