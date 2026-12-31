@@ -15,8 +15,8 @@ public static class CleanupProbe
     /// <summary>... and not changed for this long.</summary>
     public static readonly TimeSpan BigFileUntouched = TimeSpan.FromDays(180);
 
-    /// <summary>Copies smaller than this are not worth the time it takes to compare them.</summary>
-    public const long DuplicateMin = 10L << 20;
+    /// <summary>Single copies from this size on when the user chose nothing (DUP-10, <see cref="DuplicateSizes"/>).</summary>
+    public const long DuplicateMin = (long)DuplicateSizes.DefaultMb << 20;
 
     /// <summary>A copied folder is offered from this size (one copy), whatever the size of its files (inbox 49).</summary>
     public const long CopiedFolderMin = 1L << 20;
@@ -27,14 +27,8 @@ public static class CleanupProbe
     public static readonly TimeSpan LeftoverUntouched = TimeSpan.FromDays(180);
 
     /// <summary>Measures every place, reporting each finished item (for a live list) and honouring Stop.</summary>
-    public static Task<IReadOnlyList<CleanupItem>> MeasureAllAsync(IProgress<CleanupItem>? progress, CancellationToken cancel) => Task.Run(() =>
+    public static Task<IReadOnlyList<CleanupItem>> MeasureAllAsync(IProgress<CleanupItem>? progress, CancellationToken cancel, long duplicatesFrom = DuplicateMin) => Task.Run(() =>
     {
-        if (ExamplePc.Active) // website pictures (inbox 35): nothing on this PC is read
-        {
-            var example = ExamplePc.Cleanup();
-            foreach (var item in example) progress?.Report(item);
-            return example;
-        }
         var now = DateTimeOffset.Now;
         var tokens = Tokens();
         var list = new List<CleanupItem>();
@@ -54,7 +48,7 @@ public static class CleanupProbe
                     CleanupCatalog.OneDrive => OneDrive(loc, walk.Value, cancel),
                     CleanupCatalog.OldDownloads => OldDownloads(loc, tokens, now, walk.Value, cancel),
                     CleanupCatalog.BigOldFiles => BigOld(loc, now, walk.Value, cancel),
-                    CleanupCatalog.Duplicates => Duplicates(loc, walk.Value, cancel),
+                    CleanupCatalog.Duplicates => Duplicates(loc, walk.Value, duplicatesFrom, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
                     AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
                     OldDrivers.PlaceId => OldDriverItem(loc),
@@ -181,9 +175,9 @@ public static class CleanupProbe
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList());
     }
 
-    private static CleanupItem Duplicates(CleanupLocation loc, SharedWalk walk, CancellationToken cancel)
+    private static CleanupItem Duplicates(CleanupLocation loc, SharedWalk walk, long from, CancellationToken cancel)
     {
-        var found = DuplicateCache.Find(UserFolders(), DuplicateMin, CopiedFolderMin, fresh: true, cancel, walk);
+        var found = DuplicateCache.Find(UserFolders(), from, CopiedFolderMin, fresh: true, cancel, walk);
         var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();

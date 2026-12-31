@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace Cetox.Core.Errors;
 
 public enum ErrorAnswerKind
@@ -20,8 +23,54 @@ public enum ErrorAnswerKind
 public sealed record ErrorAnswer(ErrorAnswerKind Kind, string? Code = null, string? Meaning = null, string? NextStep = null);
 
 /// <summary>"Explain this error code" (FR-21, COD): from a list inside Cetox; nothing goes online.</summary>
-public static class ErrorCodes
+public static partial class ErrorCodes
 {
     /// <summary>Explains a typed or pasted code: 0x80070005, 80070005, -2147024891 or 5, alone or inside a pasted message.</summary>
-    public static ErrorAnswer Explain(TextSet t, string? typed) => throw new NotImplementedException();
+    public static ErrorAnswer Explain(TextSet t, string? typed)
+    {
+        if (string.IsNullOrWhiteSpace(typed)) return new(ErrorAnswerKind.Empty);
+        if (Read(typed.Replace('\u2212', '-').Replace('\u2013', '-')) is not { } code) return new(ErrorAnswerKind.NotACode);
+        var shown = "0x" + code.ToString("X8", CultureInfo.InvariantCulture);
+        return t.ErrorCodeWords.TryGetValue(code, out var words) ? new(ErrorAnswerKind.Known, shown, words.Meaning, words.NextStep) : new(ErrorAnswerKind.Unknown, shown);
+    }
+
+    /// <summary>Windows keeps its own short error numbers in the long form 0x8007nnnn (HRESULT_FROM_WIN32).</summary>
+    private const uint ShortCodes = 0x80070000;
+
+    /// <summary>The code in the text, the surest form first; null when there is none. A real code wins from other numbers;
+    /// of several, the first one that is an error (the high bit set), as Windows Setup writes them.</summary>
+    private static uint? Read(string text)
+    {
+        uint? other = null;
+        foreach (Match m in WithPrefix().Matches(text))
+        {
+            var value = uint.Parse(m.Groups[1].ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+            if (value >= 0x80000000) return value;
+            other ??= value; // shown as it is, never as a short code: 0x0000007B is a stop code, 123 a file name problem
+        }
+        if (WithoutPrefix().Match(text) is { Success: true } hex) return uint.Parse(hex.ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+        if (Negative().Match(text) is { Success: true } minus && int.TryParse(minus.ValueSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var signed)) return unchecked((uint)signed);
+        if (other is not null) return other;
+        // A plain number counts only alone or right after "error" or "code": "5 GB" and a date are no codes.
+        var alone = Alone().Match(text);
+        var number = alone.Success ? alone.Groups[1] : AfterError().Match(text) is { Success: true } after ? after.Groups[1] : null;
+        if (number is null || !uint.TryParse(number.ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
+        return n is > 0 and <= 0xFFFF ? ShortCodes + n : n >= 0x80000000 ? n : null;
+    }
+
+    [GeneratedRegex("(?<![0-9A-Za-z])0[xX]([0-9A-Fa-f]{1,8})(?![0-9A-Za-z])", RegexOptions.CultureInvariant)]
+    private static partial Regex WithPrefix();
+
+    /// <summary>Eight signs without "0x": the first is 8 to F (an error), so a date like 20261231 is none.</summary>
+    [GeneratedRegex("(?<![0-9A-Za-z-])(?=[A-Fa-f]*[0-9])[89A-Fa-f][0-9A-Fa-f]{7}(?![0-9A-Za-z])", RegexOptions.CultureInvariant)]
+    private static partial Regex WithoutPrefix();
+
+    [GeneratedRegex("(?<![0-9A-Za-z.])-[0-9]{9,10}(?![0-9A-Za-z])", RegexOptions.CultureInvariant)]
+    private static partial Regex Negative();
+
+    [GeneratedRegex("^[\\s\"'(\\[]{0,8}([0-9]{1,10})[\\s\"')\\].,;:]{0,8}$", RegexOptions.CultureInvariant)]
+    private static partial Regex Alone();
+
+    [GeneratedRegex("(?<![A-Za-z])(?:error|code)(?:\\s{1,4}(?:code|number))?\\s{0,4}[:=#(]{0,2}\\s{0,4}([0-9]{1,10})(?![0-9A-Za-z%]|[.,:/-][0-9]|\\s{1,2}(?:[KMGT]?B|%))", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex AfterError();
 }

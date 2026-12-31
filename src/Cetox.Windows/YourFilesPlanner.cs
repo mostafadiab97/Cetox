@@ -39,7 +39,7 @@ public static class YourFilesPlanner
 
     public static Result Plan(IEnumerable<CleanupLocation> places, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
         CancellationToken cancel = default, IReadOnlyList<string>? userFolders = null, IReadOnlyCollection<string>? installed = null,
-        IReadOnlyList<string>? mainFolders = null)
+        IReadOnlyList<string>? mainFolders = null, long duplicatesFrom = CleanupProbe.DuplicateMin)
     {
         var roots = userFolders ?? CleanupProbe.UserFolders();
         var files = new List<PlannedFile>();
@@ -61,7 +61,7 @@ public static class YourFilesPlanner
                     break;
                 case CleanupCatalog.Duplicates:
                     var main = mainFolders ?? MainFolders();
-                    var found = DuplicateCache.Find(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, fresh: false, cancel);
+                    var found = DuplicateCache.Find(roots, duplicatesFrom, CleanupProbe.CopiedFolderMin, fresh: false, cancel);
                     limit = found.LimitReached;
                     foreach (var set in found.Files)
                     {

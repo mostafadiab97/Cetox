@@ -30,9 +30,10 @@ public sealed class AppState
     public void NotifyWarnLevel() => WarnLevelChanged?.Invoke();
 
     /// <summary>The action log of this PC (Q37 A) and the holding area on its drives (0.5).</summary>
-    public ActionLogFile ActionLog { get; } = ActionLogFile.ForCurrentUser();
+    public ActionLogFile ActionLog => _actionLog ??= App.Pc.ActionLog();
+    private ActionLogFile? _actionLog;
 
-    public HoldingStore Holding => HoldingStore.ForCurrentUser(ActionLog);
+    public HoldingStore Holding => App.Pc.Holding(ActionLog);
 
     /// <summary>Operations on files running now (a batch, a restore, a removal): the window does not close meanwhile.</summary>
     public int Busy { get; set; }
@@ -49,7 +50,6 @@ public sealed class AppState
     /// <summary>Held batches older than the kept days, read on demand (a few small files).</summary>
     public IReadOnlyList<Cetox.Core.Actions.HoldingManifest> ExpiredHeld(IReadOnlyList<Cetox.Core.Actions.HoldingManifest>? all = null)
     {
-        if (ExamplePc.Active) return [];
         all ??= Holding.Batches();
         var due = Cetox.Core.Actions.HoldingExpiry.Expired(all.Select(m => m.Batch), DateTimeOffset.Now, HoldingDays).Select(b => b.Id).ToHashSet();
         return all.Where(m => due.Contains(m.BatchId)).ToList();
@@ -92,14 +92,14 @@ public sealed class AppState
 
     private async Task<IReadOnlyList<Cetox.Core.Status.StatusCheck>> ReadStatusAsync()
     {
-        if (ExamplePc.Active) // the invented Example PC has no Windows status of its own
+        if (App.Pc.Status is not { } read) // the invented Example PC has no Windows status of its own
         {
             Status = [];
             StatusChanged?.Invoke();
             return Status;
         }
-        var facts = await StatusProbe.ReadAllAsync();
-        Status = Cetox.Core.Status.StatusPageModel.Build(Texts.Current, facts, WindowsProbe.ReadWindows());
+        var facts = await read();
+        Status = Cetox.Core.Status.StatusPageModel.Build(Texts.Current, facts, App.Pc.Windows());
         StatusChanged?.Invoke();
         return Status;
     }
@@ -117,14 +117,48 @@ public sealed class AppState
     /// <summary>The user's warning level (FR-02).</summary>
     public int WarnPercent => Settings.Load().WarnBelowPercent is { } p && Cetox.Core.Watch.SpaceWarning.Choices.Contains(p) ? p : Cetox.Core.Watch.SpaceWarning.DefaultPercent;
 
-    /// <summary>Notes today's free space of every drive.</summary>
-    public void RecordDrives(IReadOnlyList<Cetox.Core.DriveFacts> drives)
+    /// <summary>Notes today's free space of every drive and how much memory is in use now (HWA-01).</summary>
+    public void RecordNow(IReadOnlyList<Cetox.Core.DriveFacts> drives)
     {
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
         ReloadHistory();
         History.Record(drives, DateTimeOffset.Now);
+        History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
         _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
     }
+
+    public static MemoryFacts? MemoryNow() => App.Pc.Memory() is { } m ? new MemoryFacts(m.Total, m.Available) : null;
+
+    private System.Windows.Threading.DispatcherTimer? _memoryTimer;
+
+    /// <summary>HWA-02: memory is measured every ten minutes while the window is open, never after it closed.</summary>
+    public void KeepMeasuringMemory()
+    {
+        if (ExamplePc.Active || _memoryTimer is not null) return;
+        _memoryTimer = new() { Interval = TimeSpan.FromMinutes(10) };
+        _memoryTimer.Tick += (_, _) =>
+        {
+            ReloadHistory();
+            History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
+            _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed;
+        };
+        _memoryTimer.Start();
+    }
+
+    /// <summary>The hardware advice of the last reading, for the page and the report; null before the first one.</summary>
+    public IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice { get; private set; }
+
+    /// <summary>Reads the drives and works out the advice (HWA). Never throws: what cannot be read is said in the advice.</summary>
+    public async Task<IReadOnlyList<Cetox.Core.Hardware.Advice>> LoadAdviceAsync()
+    {
+        IReadOnlyList<Cetox.Core.Hardware.DriveForAdvice>? drives = null;
+        try { drives = await App.Pc.DrivesForAdvice(); }
+        catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("advice", "drives not read", ex); }
+        return Advice = Cetox.Core.Hardware.HardwareAdvisor.All(Texts.Current, History.Memory ?? [], MemoryNow(), DateOnly.FromDateTime(DateTime.Now), drives);
+    }
+
+    /// <summary>From how many MB single duplicates are listed (DUP-10).</summary>
+    public int DuplicatesFromMb => Cetox.Core.Cleanup.DuplicateSizes.Chosen(Settings.Load().DuplicatesFromMb);
 
     /// <summary>The file again before adding to it: the sign-in check or another Cetox may have added a day since it was
     /// loaded, and saving the whole older history would drop that (second review O R-16).</summary>
@@ -140,7 +174,7 @@ public sealed class AppState
     {
         ReloadHistory();
         History.Record(scan);
-        History.Record(WindowsProbe.ReadDrives(), DateTimeOffset.Now);
+        History.Record(App.Pc.Drives(), DateTimeOffset.Now);
         _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
     }
     public Updater Updater { get; } = new();
@@ -181,22 +215,23 @@ public sealed class AppState
     /// </summary>
     public async Task CollectForReportAsync()
     {
-        try { Startup ??= await Task.Run(StartupProbe.Read); }
+        try { Startup ??= await Task.Run(App.Pc.Startup); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "startup list not read", ex); }
-        try { Running ??= await ProcessProbe.MeasureAsync(TimeSpan.FromSeconds(1)); }
+        try { Running ??= await App.Pc.Running(TimeSpan.FromSeconds(1)); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
         try { if (Status is null) await LoadStatusAsync(again: false); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "Windows status not read", ex); }
+        if (Advice is null) await LoadAdviceAsync();
         try { _reportLog = await Task.Run(ReadReportLog); } // fresh, after any cleaning since the last report
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "action log not read", ex); }
     }
 
     private ReportInput ReportInputNow(bool hideFileNames, bool includePcName = false) => new(
-        AppVersion, DateTimeOffset.Now, WindowsProbe.ReadWindows(), WindowsProbe.ReadDrives(),
+        AppVersion, DateTimeOffset.Now, App.Pc.Windows(), App.Pc.Drives(),
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
-        WindowsProbe.ReadMemory() is { } m ? new MemoryFacts(m.Total, m.Available) : null,
-        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null); // Q60 A: only when ticked
+        MemoryNow(),
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>

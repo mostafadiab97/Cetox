@@ -21,7 +21,8 @@ public sealed record ReportInput(
     IReadOnlyList<Cetox.Core.Cleanup.CleanupItem>? Cleanup = null,
     bool CleanupStopped = false,
     MemoryFacts? Memory = null,
-    string? PcName = null);
+    string? PcName = null,
+    IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null);
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -75,6 +76,13 @@ public static class HealthReport
             sb.AppendLine();
         }
         sb.AppendLine();
+
+        if (input.Advice is { Count: > 0 } advice)
+        {
+            sb.AppendLine(t.AdviceHeading);
+            foreach (var a in advice) sb.AppendLine(Texts.EnglishFormat, $"  [{t.AdviceWord(a.Kind)}] {a.Title}: {a.Text}");
+            sb.AppendLine();
+        }
 
         // A look stopped before the first place reported gives an empty list: the heading and the "stopped" line still
         // show, so the report never leaves the section out without a word (review 0.4, finding 5).

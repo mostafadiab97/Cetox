@@ -44,7 +44,21 @@ public sealed class SpaceHistory
     public List<Cetox.Core.Hardware.MemoryDay> Memory { get; set; } = [];
 
     /// <summary>Adds one measurement to today's average; nothing when memory could not be read.</summary>
-    public void RecordMemory(MemoryFacts? memory, DateTimeOffset now) => throw new NotImplementedException();
+    public void RecordMemory(MemoryFacts? memory, DateTimeOffset now)
+    {
+        if (memory is not { Total: > 0 } m || m.Available < 0 || m.Available > m.Total) return;
+        var today = DateOnly.FromDateTime(now.DateTime); // the user's own clock
+        Memory ??= [];
+        var at = Memory.FindIndex(d => d is not null && d.Day == today && Cetox.Core.Hardware.HardwareAdvisor.SameMemory(d.Total, m.Total) && d.Measurements > 0);
+        if (at < 0) Memory.Add(new(today, m.Total, 1, m.Used));
+        else
+        {
+            var d = Memory[at];
+            var n = d.Measurements + 1;
+            Memory[at] = d with { Total = m.Total, Measurements = n, AverageUsed = d.AverageUsed + (m.Used - d.AverageUsed) / n };
+        }
+        Memory.RemoveAll(d => d is null || d.Day < today.AddDays(-2 * Cetox.Core.Hardware.HardwareAdvisor.DaysLookedAt));
+    }
 
     /// <summary>Records today's free space of each drive (replaces an earlier reading of the same day).</summary>
     public void Record(IEnumerable<DriveFacts> drives, DateTimeOffset now)

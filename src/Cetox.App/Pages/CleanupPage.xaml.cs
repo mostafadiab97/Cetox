@@ -202,6 +202,12 @@ public partial class CleanupPage : UserControl
         YoursLabel.Text = t.RiskTile(CleanupRisk.YourFiles);
         AdminLabel.Text = t.RiskTile(CleanupRisk.AdminOnly);
         AutomationProperties.SetName(Groups, t.CleanupHeading);
+        DuplicateSizeLabel.Text = t.DuplicateSizeLabel;
+        AutomationProperties.SetName(DuplicateSize, t.DuplicateSizeLabel);
+        foreach (var mb in DuplicateSizes.Choices) DuplicateSize.Items.Add(new ComboBoxItem { Content = t.DuplicateSizeChoice(mb), Tag = mb });
+        _duplicatesFrom = _lookedFrom = App.State.DuplicatesFromMb;
+        DuplicateSize.SelectedIndex = Array.IndexOf(DuplicateSizes.Choices, _duplicatesFrom);
+        DuplicateAbout.Text = t.DuplicatesAbout(_duplicatesFrom);
         HoldingHeading.Text = t.HoldingHeading;
         HoldingExplain.Text = t.HoldingExplain; // review F-09: what the holding area is, before anything else
         HoldingEmpty.Text = t.HoldingEmpty;
@@ -240,6 +246,41 @@ public partial class CleanupPage : UserControl
         Loaded += async (_, _) => await ShowHoldingAsync();
     }
 
+    // ----- The smallest size of single duplicates (DUP-10) --------------------------------------------------------------
+
+    private int _duplicatesFrom, _lookedFrom;
+
+    /// <summary>Everything the last look found, also duplicates of another size than chosen now.</summary>
+    private IReadOnlyList<CleanupItem> _found = [];
+
+    private void OnDuplicateSize(object sender, SelectionChangedEventArgs e)
+    {
+        if (DuplicateSize.SelectedItem is not ComboBoxItem { Tag: int mb } || mb == _duplicatesFrom) return;
+        var t = Texts.Current;
+        _duplicatesFrom = mb;
+        DuplicateAbout.Text = t.DuplicatesAbout(mb);
+        var store = App.State.Settings;
+        var settings = store.Load();
+        settings.DuplicatesFromMb = mb;
+        var saved = store.Save(settings);
+        // What was found by another size is never shown or ticked as if it were by this one (NEV-06). Choosing the size
+        // of the last look again brings its result back.
+        if (_found.Count > 0)
+        {
+            var fits = Fitting(_found);
+            Show(fits);
+            App.State.SetCleanup(fits, App.State.CleanupStopped);
+        }
+        var note = !saved ? t.SettingsNotSaved : OtherSize ? t.DuplicatesOtherSize(mb) : ""; // never fail silently
+        DuplicateNote.Text = note;
+        DuplicateNote.Visibility = note.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private bool OtherSize => _lookedFrom != _duplicatesFrom && _found.Any(i => i.Location.Scanner == CleanupCatalog.Duplicates);
+
+    private IReadOnlyList<CleanupItem> Fitting(IReadOnlyList<CleanupItem> items) =>
+        _lookedFrom == _duplicatesFrom ? items : items.Where(i => i.Location.Scanner != CleanupCatalog.Duplicates).ToList();
+
     // ----- Look -----------------------------------------------------------------------------------------------------
 
     private async void OnLook(object sender, RoutedEventArgs e) => await LookAsync();
@@ -269,7 +310,7 @@ public partial class CleanupPage : UserControl
     private async Task ShowAwayAsync(TextSet t, CancellationTokenSource look)
     {
         IReadOnlyList<string> away = [];
-        try { away = ExamplePc.Active ? [] : await Task.Run(CleanupProbe.AwayUserFolders); }
+        try { away = await Task.Run(App.Pc.AwayUserFolders); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("cleanup", "network folders not checked", ex); }
         if (_cancel != look && _cancel is not null) return; // a newer look owns the line
         AwayNote.Text = away.Count == 0 ? "" : t.NotLookedAtAway(string.Join(", ", away));
@@ -286,6 +327,10 @@ public partial class CleanupPage : UserControl
         ReadyToStop(StopButton);
         ReviewButton.IsEnabled = false;
         var found = new List<CleanupItem>();
+        _found = found;
+        _lookedFrom = _duplicatesFrom;
+        DuplicateSize.IsEnabled = false; // one look, one size
+        DuplicateNote.Visibility = Visibility.Collapsed;
         var next = 0;
         Status.Text = t.CleanupLooking(PlaceName(t, CleanupCatalog.All[0].Id));
         AwayNote.Visibility = Visibility.Collapsed;
@@ -300,7 +345,7 @@ public partial class CleanupPage : UserControl
         });
         try
         {
-            await CleanupProbe.MeasureAllAsync(progress, mine.Token);
+            await App.Pc.Cleanup(progress, mine.Token, DuplicateSizes.Bytes(_lookedFrom));
             if (_cancel == mine) Status.Text = t.CleanupDone(DateTimeOffset.Now);
         }
         catch (OperationCanceledException)
@@ -317,6 +362,7 @@ public partial class CleanupPage : UserControl
             if (_cancel == mine)
             {
                 LookButton.IsEnabled = true;
+                DuplicateSize.IsEnabled = true;
                 // A button that is turned off loses the focus: after Stop it goes to Look, unless the user moved on.
                 if (StopButton.IsKeyboardFocused || (mine.IsCancellationRequested && System.Windows.Input.Keyboard.FocusedElement is null or Window)) LookButton.Focus();
                 StopButton.IsEnabled = false;
@@ -372,7 +418,7 @@ public partial class CleanupPage : UserControl
             _ => e.Path,
         }));
         if (detail.Length == 0) // never an empty block (inbox 38)
-            detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
+            detail = i.NotReadable ? t.PlaceNotReadable : !i.IsEmpty ? "" : i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id);
         if (i.LimitReached) detail = t.DuplicateLimit + (detail.Length > 0 ? Environment.NewLine + detail : "");
         if (i.FoldersInUse > 0) detail = t.FoldersInUse(i.FoldersInUse) + (detail.Length > 0 ? Environment.NewLine + detail : "");
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
@@ -474,13 +520,14 @@ public partial class CleanupPage : UserControl
         {
             var tokens = CleanupProbe.Tokens();
             var now = DateTimeOffset.Now;
+            var from = DuplicateSizes.Bytes(_duplicatesFrom);
             var safePlaces = places.Where(PlanBuilder.CanPlan).ToList();
             var yourPlaces = places.Where(YourFilesPlanner.Handles).ToList();
             var (safe, found) = ExamplePc.Active // website pictures: invented files, nothing on this PC is read
                 ? (ExamplePc.Planned(safePlaces), new YourFilesPlanner.Result([], []))
                 : await Task.Run(() => (
                     PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
-                    YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard())));
+                    YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard(), duplicatesFrom: from)));
             if (mine != _review) return; // the user went back meanwhile
             _safe = safe;
             yours = found;

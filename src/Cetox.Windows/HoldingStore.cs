@@ -295,7 +295,7 @@ public sealed class HoldingStore
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
     /// whose drive letter changed is found on its new drive.</summary>
-    public IReadOnlyList<HoldingManifest> Batches() => ExamplePc.Active ? [] : // the Example PC shows no real batches
+    public IReadOnlyList<HoldingManifest> Batches() =>
         Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>().OrderBy(m => m.Made).ToList();
 
     /// <summary>A held batch Cetox cannot reach now. <see cref="DriveThere"/>: false when its drive is missing (locked,
@@ -304,7 +304,7 @@ public sealed class HoldingStore
 
     /// <summary>Held batches Cetox cannot reach now, so the page says so instead of "nothing is held" (review D-02), and
     /// says which of the two it is (review 0.12, 3).</summary>
-    public IReadOnlyList<AwayBatch> Unreachable() => ExamplePc.Active ? [] :
+    public IReadOnlyList<AwayBatch> Unreachable() =>
         Lists().Where(m => m.State == HoldingManifest.Held && Locate(m) is null).OrderBy(m => m.Made)
             .Select(m => new AwayBatch(m, DriveIsThere(m.Drive))).ToList();
 
@@ -348,7 +348,6 @@ public sealed class HoldingStore
     /// </summary>
     public IReadOnlyList<HoldingManifest> FindAgain()
     {
-        if (ExamplePc.Active) return [];
         // A batch with any list file here, even a damaged one, is known: the copy never replaces Cetox's own list.
         bool Known(string id) => File.Exists(IndexPath(id));
         var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -860,7 +859,7 @@ public sealed class HoldingStore
 
 /// <summary>The action log file, %LOCALAPPDATA%\Cetox\actions.log (per PC, Q37 A). Each line is flushed to the disk
 /// before Append returns true. Past 20 MB it starts a new file and keeps one older one.</summary>
-public sealed class ActionLogFile(string path) : IActionLog
+public class ActionLogFile(string path) : IActionLog
 {
     public const long Limit = 20L << 20;
 
@@ -885,10 +884,8 @@ public sealed class ActionLogFile(string path) : IActionLog
     /// <summary>Where the reserve for a full disk lies (tests give their own; null: beside the real log).</summary>
     public string? ReservePath { get; init; }
 
-    public bool Append(string line)
+    public virtual bool Append(string line)
     {
-        // The invented Example PC (website pictures) changes nothing: without a log line, no action runs (L-04).
-        if (ExamplePc.Active) return false;
         Exception? last = null;
         lock (_writing) return LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
     }
@@ -926,7 +923,7 @@ public sealed class ActionLogFile(string path) : IActionLog
     /// </summary>
     public bool KeepHistory()
     {
-        if (HistoryPath is null || ExamplePc.Active) return false;
+        if (HistoryPath is null) return false;
         lock (_writing)
         {
             try
@@ -1031,9 +1028,8 @@ public sealed class ActionLogFile(string path) : IActionLog
         }
     }
 
-    public IReadOnlyList<string> ReadAll()
+    public virtual IReadOnlyList<string> ReadAll()
     {
-        if (ExamplePc.Active) return []; // the Example PC shows no real log
         try
         {
             if (!File.Exists(Path)) return [];

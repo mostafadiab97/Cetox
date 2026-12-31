@@ -33,7 +33,8 @@
           <CheckBox x:Name="AutoCheck" Margin="{StaticResource Below12}" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
           <StackPanel Orientation="Horizontal">
             <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
-            <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                       AutomationProperties.AutomationId="UpdateResult" />
           </StackPanel>
           <!-- Review F-09: the website and the notes of every version, opened only on a click. -->
           <StackPanel Orientation="Horizontal" Margin="{StaticResource Above12}">

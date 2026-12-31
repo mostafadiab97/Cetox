@@ -13,6 +13,9 @@ public partial class App : Application
     /// <summary>One window per account (review R-08); held until Cetox ends.</summary>
     private static SingleInstance _instance = null!;
 
+    /// <summary>This PC, or the Example PC: chosen once in <see cref="OnStartup"/>, before anything is read (review S-06).</summary>
+    public static PcReaders Pc { get; private set; } = PcReaders.ThisPc;
+
     public static AppState State { get; } = new();
 
     /// <summary>The colour mode in use: Light, Dark or HighContrast (<see cref="ThemeRule"/>).</summary>
@@ -65,7 +68,11 @@ public partial class App : Application
             CrashLog.ForCurrentUser().Write(ev.Exception, AppState.AppVersion, closing: false);
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
         };
-        TaskScheduler.UnobservedTaskException += (_, ev) => ev.SetObserved();
+        TaskScheduler.UnobservedTaskException += (_, ev) =>
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("crash", "a background task nobody waited for", ev.Exception);
+            ev.SetObserved();
+        };
         ApplyTheme(e.Args);
         var args = e.Args;
         UseSandbox(args);
@@ -75,7 +82,8 @@ public partial class App : Application
         var pdf = Array.IndexOf(args, "--report-pdf"); // the PDF report without a window (CI), "--hide-names" as on the page
         var selftest = Array.IndexOf(args, "--selftest");
         var scan = Array.IndexOf(args, "--scan");
-        if (report >= 0 || selftest >= 0 || pdf >= 0)
+        var updates = Array.IndexOf(args, "--check-updates"); // CI: asks for an update and downloads it, installs nothing
+        if (report >= 0 || selftest >= 0 || pdf >= 0 || updates >= 0)
         {
             var code = 0;
             try
@@ -92,6 +100,7 @@ public partial class App : Application
                     using var file = File.Create(Arg(args, pdf));
                     State.WritePdfReport(file, hideFileNames: args.Contains("--hide-names"));
                 }
+                if (updates >= 0) File.WriteAllText(Arg(args, updates), await State.Updater.CheckAndDownloadOnlyAsync());
                 if (selftest >= 0)
                 {
                     var results = await SelfTest.RunAsync(State.Settings.Folder);
@@ -126,8 +135,8 @@ public partial class App : Application
         if (watching)
         {
             Cetox.Core.Diagnostics.Diag.Info("sign-in", $"check started{AfterDesktop()}; Cetox itself began {SinceStart():0.0} s before this line");
-            var drives = WindowsProbe.ReadDrives();
-            State.RecordDrives(drives);
+            var drives = Pc.Drives();
+            State.RecordNow(drives);
             // Only the Windows drive opens the window: a full USB backup disk is no reason to pop up at every sign-in.
             var system = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
             // Q61 A (D-066): below the user's level and below 30 GB, or below 5 GB; not within "Remind me in 7 days".
@@ -139,10 +148,12 @@ public partial class App : Application
                 return;
             }
             State.SignInDrive = low;
+            State.KeepMeasuringMemory();
         }
         else
         {
-            State.RecordDrives(WindowsProbe.ReadDrives());
+            State.RecordNow(Pc.Drives());
+            State.KeepMeasuringMemory();
         }
         if (uiTest && Array.IndexOf(args, "--test-sign-in") >= 0) State.SignInDrive = new("C:", 237L << 30, 12L << 30); // screen tests: the notice
         var main = new MainWindow();
@@ -239,6 +250,7 @@ public partial class App : Application
     {
         if (!args.Contains("--example-pc") || Environment.GetEnvironmentVariable("CETOX_UI_TEST") != "1") return;
         ExamplePc.Active = true;
+        Pc = ExamplePc.Readers;
     }
 
     /// <summary>

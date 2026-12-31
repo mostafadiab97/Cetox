@@ -9,7 +9,7 @@ public static class DuplicateSizes
     public const int DefaultMb = 10;
 
     /// <summary>The remembered choice, or <see cref="DefaultMb"/> when nothing (or something else) was stored.</summary>
-    public static int Chosen(int? stored) => throw new NotImplementedException();
+    public static int Chosen(int? stored) => stored is { } mb && Choices.Contains(mb) ? mb : DefaultMb;
 
-    public static long Bytes(int mb) => throw new NotImplementedException();
+    public static long Bytes(int mb) => (long)mb << 20;
 }

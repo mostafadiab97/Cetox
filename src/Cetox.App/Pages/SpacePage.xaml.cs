@@ -38,7 +38,7 @@ public partial class SpacePage : UserControl
         AutomationProperties.SetName(Target, t.ColumnFolder);
         AutomationProperties.SetName(Tree, t.FolderTreeHeading);
         AutomationProperties.SetName(Files, t.BiggestFilesHeading);
-        foreach (var d in WindowsProbe.ReadDrives()) Target.Items.Add(d.Name + "\\");
+        foreach (var d in App.Pc.Drives()) Target.Items.Add(d.Name + "\\");
         if (Target.Items.Count > 0) Target.SelectedIndex = 0;
     }
 

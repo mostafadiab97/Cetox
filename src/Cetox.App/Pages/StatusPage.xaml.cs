@@ -34,6 +34,13 @@ public partial class StatusPage : UserControl
         Intro.Text = t.StatusIntro;
         RefreshButton.Content = t.LookAgain;
         AutomationProperties.SetName(Areas, t.StatusHeading);
+        ErrorCodeHeading.Text = t.ErrorCodeHeading;
+        ErrorCodeIntro.Text = t.ErrorCodeIntro;
+        ErrorCodeButton.Content = t.ErrorCodeButton;
+        AutomationProperties.SetName(ErrorCodeBox, t.ErrorCodeLabel);
+        AdviceHeading.Text = t.AdviceHeading;
+        AdviceIntro.Text = t.AdviceIntro;
+        AutomationProperties.SetName(AdviceList, t.AdviceHeading);
         NetworkLabel.Text = t.AreaNetwork;
         NetworkIntro.Text = t.NetworkIntro;
         NetworkButton.Content = t.CheckNetworkButton;
@@ -56,6 +63,7 @@ public partial class StatusPage : UserControl
         var t = Texts.Current;
         RefreshButton.IsEnabled = false;
         Summary.Text = t.StatusReading;
+        _ = ShowAdviceAsync(); // beside the checks: neither waits for the other
         try
         {
             Show(await App.State.LoadStatusAsync(again));
@@ -71,12 +79,42 @@ public partial class StatusPage : UserControl
         }
     }
 
+    private IReadOnlyList<Cetox.Core.Hardware.Advice>? _advice;
+
+    private async Task ShowAdviceAsync()
+    {
+        _advice = await App.State.LoadAdviceAsync();
+        ShowAdvice();
+    }
+
+    private void ShowAdvice() => AdviceList.ItemsSource = _advice?.Select(a =>
+        ToRow(new StatusCheck(CheckArea.Hardware, a.Title, Cetox.Core.Hardware.HardwareAdvisor.State(a.Kind), a.Text)) with { StateWord = Texts.Current.AdviceWord(a.Kind) }).ToList();
+
+    // ----- Error codes (COD): from Cetox's own list, nothing goes online ------------------------------------------------
+
+    private void OnExplainCode(object sender, RoutedEventArgs e) => ExplainCode();
+
+    private void OnCodeKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        e.Handled = true;
+        ExplainCode();
+    }
+
+    private void ExplainCode()
+    {
+        var t = Texts.Current;
+        ErrorCodeAnswer.Text = t.ErrorCodeSaid(Cetox.Core.Errors.ErrorCodes.Explain(t, ErrorCodeBox.Text));
+        ErrorCodeAnswer.Visibility = Visibility.Visible;
+    }
+
     private IReadOnlyList<StatusCheck>? _shown;
     private IReadOnlyList<StatusCheck>? _network;
 
     /// <summary>A new colour mode: the rows are built again, so their status colours follow (inbox 11).</summary>
     private void Repaint()
     {
+        ShowAdvice();
         if (_shown is { } checks) Show(checks);
         if (_network is { } network) NetworkRows.ItemsSource = network.Select(ToRow).ToList();
     }

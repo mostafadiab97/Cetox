@@ -171,8 +171,14 @@ public partial class AboutPage : UserControl
 
     public void ShowCheckResult(UpdateCheck check)
     {
+        Result.Text = Said(check);
+    }
+
+    /// <summary>The answer in words, for this page and for the banner after the first start's "Yes".</summary>
+    public static string Said(UpdateCheck check)
+    {
         var t = Texts.Current;
-        Result.Text = check.State switch
+        return check.State switch
         {
             UpdateState.UpToDate => t.UpToDate,
             UpdateState.Available => t.UpdateAvailable(check.Version ?? t.Unknown),

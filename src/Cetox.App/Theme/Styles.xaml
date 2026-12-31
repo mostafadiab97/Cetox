@@ -105,6 +105,29 @@
       </Trigger>
     </Style.Triggers>
   </Style>
+  <!-- One line to type or paste into (the error code). -->
+  <Style x:Key="InputBox" TargetType="TextBox">
+    <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Background" Value="{DynamicResource Card}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StateEdge}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="TextBox">
+          <Border x:Name="Frame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                  CornerRadius="{StaticResource ButtonRadius}" Padding="10,8">
+            <ScrollViewer x:Name="PART_ContentHost" Focusable="False" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Focus}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <!-- Report and self-test text: a framed, scrollable, read-only box. -->
   <Style x:Key="ReportBox" TargetType="TextBox">
     <Setter Property="IsReadOnly" Value="True" />

@@ -59,8 +59,78 @@ public static class HardwareAdvisor
 
     /// <param name="days">The measured days, in any order; days with another amount of installed memory than now do not count.</param>
     /// <param name="now">Memory as read now; null when it could not be read.</param>
-    public static Advice Memory(TextSet t, IReadOnlyList<MemoryDay> days, MemoryFacts? now, DateOnly today) => throw new NotImplementedException();
+    public static Advice Memory(TextSet t, IReadOnlyList<MemoryDay> days, MemoryFacts? now, DateOnly today)
+    {
+        if (now is not { Total: > 0 } m) return new(AdviceKind.CouldNotRead, t.AdviceMemoryTitle, t.AdviceMemoryNotRead);
+        var measured = days.Where(d => d is not null && d.Measurements > 0 && d.Total > 0 && d.AverageUsed > 0 && d.AverageUsed <= d.Total && SameMemory(d.Total, m.Total)
+                && d.Day <= today && d.Day > today.AddDays(-DaysLookedAt))
+            .GroupBy(d => d.Day).Select(g => g.OrderByDescending(d => d.Measurements).First()).ToList();
+        if (measured.Count < DaysNeeded)
+            return new(AdviceKind.NotEnoughMeasured, t.AdviceMemoryTitle, t.AdviceNotEnoughMeasured(measured.Count, DaysNeeded));
+        var tight = measured.Count(d => d.AverageUsed >= d.Total * TightShare);
+        var size = SizeFormat.Bytes(m.Total);
+        return tight >= measured.Count * TightDays
+            ? new(AdviceKind.MoreMemory, t.AdviceMoreMemoryTitle, t.AdviceMoreMemory(tight, measured.Count, size))
+            : new(AdviceKind.MemoryEnough, t.AdviceMemoryEnoughTitle, t.AdviceMemoryEnough(tight, measured.Count, size));
+    }
+
+    /// <summary>How the advice is shown: the same four states as the checks of the Windows status page.</summary>
+    public static CheckState State(AdviceKind kind) => kind switch
+    {
+        AdviceKind.MemoryEnough or AdviceKind.DriveFine => CheckState.Fine,
+        AdviceKind.ReplaceDrive => CheckState.Problem,
+        AdviceKind.CouldNotRead or AdviceKind.NotEnoughMeasured => CheckState.Unknown,
+        _ => CheckState.Attention,
+    };
+
+    /// <summary>The same installed memory: Windows' figure moves by some megabytes with firmware and graphics settings.</summary>
+    public static bool SameMemory(long a, long b) => Math.Abs(a - b) <= Math.Max(a, b) / 50;
+
 
     /// <summary>Advice about one built-in drive, most important first; one <see cref="AdviceKind.DriveFine"/> when there is none.</summary>
-    public static IReadOnlyList<Advice> Drive(TextSet t, DriveForAdvice drive) => throw new NotImplementedException();
+    public static IReadOnlyList<Advice> Drive(TextSet t, DriveForAdvice drive)
+    {
+        var on = drive.Letters;
+        var list = new List<Advice>();
+        double? free = drive.PercentFree is >= 0 and <= 100 ? drive.PercentFree : null; // anything else was not read (NaN too)
+        if (drive.Health is DiskHealth.Unhealthy or DiskHealth.Warning) list.Add(new(AdviceKind.ReplaceDrive, t.AdviceReplaceTitle(on), t.AdviceReplace));
+        if (free < FullBelow) list.Add(new(AdviceKind.DriveFull, t.AdviceFullTitle(on), t.AdviceFull(free.Value)));
+        if (drive is { Type: "HDD", HoldsWindows: true }) list.Add(new(AdviceKind.FasterDrive, t.AdviceFasterTitle(on), t.AdviceFaster));
+        // Each advice needs only its own value; what could not be read is said, and never taken for good (HWA-04, STA-01).
+        var unread = new List<string>();
+        if (drive.Health == DiskHealth.Unknown) unread.Add(t.AdviceHealthWord);
+        if (free is null) unread.Add(t.AdviceFreeWord);
+        if (drive.HoldsWindows && drive.Type is not ("SSD" or "HDD")) unread.Add(t.AdviceTypeWord);
+        if (unread.Count > 0) list.Add(new(AdviceKind.CouldNotRead, t.AdviceDriveTitle(on), t.AdviceDriveNotRead(string.Join(", ", unread))));
+        if (list.Count == 0) list.Add(new(AdviceKind.DriveFine, t.AdviceDriveFineTitle(on), t.AdviceDriveFine(drive.Type ?? "", free!.Value)));
+        return list;
+    }
+
+    /// <summary>The built-in drives with their letters. A letter whose disk Windows did not name is kept with nothing known,
+    /// so the page says "could not be read" instead of leaving it out; disks on USB or cards are left out.</summary>
+    /// <param name="diskOf">Drive letter ("C:") to Windows' disk number.</param>
+    public static IReadOnlyList<DriveForAdvice> Drives(TextSet t, IReadOnlyList<DriveFacts> letters, IReadOnlyList<DiskFacts> disks, IReadOnlyDictionary<string, int> diskOf, string windowsDrive)
+    {
+        var list = new List<DriveForAdvice>();
+        // Letters with a known disk share its line; each letter without one stands alone (key: the letter itself).
+        foreach (var group in letters.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(d => diskOf.TryGetValue(d.Name, out var n) && disks.Any(x => x.Number == n) ? $"{n}" : d.Name))
+        {
+            var disk = diskOf.TryGetValue(group.First().Name, out var number) ? disks.FirstOrDefault(x => x.Number == number) : null;
+            if (disk is { Removable: true }) continue;
+            var free = group.Select(d => d.PercentFree).ToList();
+            // The fullest letter counts; one that could not be read hides nothing when another is already nearly full.
+            var least = free.Min();
+            if (free.Contains(null) && !(least < FullBelow)) least = null;
+            list.Add(new(t.JoinLetters(group.Select(d => d.Name).ToList()), disk?.MediaType, disk?.Health ?? DiskHealth.Unknown, least,
+                group.Any(d => d.Name.Equals(windowsDrive, StringComparison.OrdinalIgnoreCase))));
+        }
+        return list;
+    }
+
+    /// <summary>All advice, memory first, then each drive (the one with Windows first).</summary>
+    public static IReadOnlyList<Advice> All(TextSet t, IReadOnlyList<MemoryDay> days, MemoryFacts? now, DateOnly today, IReadOnlyList<DriveForAdvice>? drives) =>
+        [Memory(t, days, now, today), .. drives is not { Count: > 0 } ? [new Advice(AdviceKind.CouldNotRead, t.AdviceDrivesTitle, t.AdviceDrivesNotRead)]
+            : drives.OrderByDescending(d => d.HoldsWindows).ThenBy(d => d.Letters, StringComparer.OrdinalIgnoreCase).SelectMany(d => Drive(t, d))];
+
 }

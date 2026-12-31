@@ -30,7 +30,7 @@
                    AutomationProperties.AutomationId="ReconciledNote" />
         <!-- Holding area (FR-12): batches with Restore and Remove now, the restore choice, and the log. At the top of the page
              (owner, inbox 21): what Cetox holds for the user comes first; keyboard and screen-reader order follow. -->
-        <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,0,0,0" />
+        <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0" />
         <TextBlock x:Name="HoldingExplain" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" />
         <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
           <StackPanel>
@@ -119,6 +119,18 @@
         </WrapPanel>
         <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="{StaticResource Below12}" AutomationProperties.LiveSetting="Polite"
                  AutomationProperties.AutomationId="CleanupStatus" />
+        <!-- DUP-10: from which size single duplicates are listed; the line below always says the chosen size. -->
+        <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
+          <StackPanel>
+            <DockPanel>
+              <ComboBox x:Name="DuplicateSize" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnDuplicateSize" AutomationProperties.AutomationId="DuplicateSize" />
+              <TextBlock x:Name="DuplicateSizeLabel" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
+            </DockPanel>
+            <TextBlock x:Name="DuplicateAbout" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Above6}" AutomationProperties.AutomationId="DuplicateAbout" />
+            <TextBlock x:Name="DuplicateNote" Style="{StaticResource WarnStyle}" TextWrapping="Wrap" Margin="{StaticResource Above6}" Visibility="Collapsed"
+                       AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DuplicateNote" />
+          </StackPanel>
+        </Border>
         <UniformGrid x:Name="Tiles" Rows="1" Columns="4" Margin="{StaticResource Below20}" Visibility="Collapsed">
           <Border Style="{StaticResource TileStyle}" Margin="{StaticResource Right10}">
             <StackPanel>

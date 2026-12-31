@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cetox.Core.Hardware;
 using Cetox.Core.Status;
 using Cetox.Core.Startup;
 
@@ -60,6 +61,8 @@ public static class ReportOutline
 
         sections.Add(new ReportSection("drives", t.DrivesHeading, input.Drives.Select(d => new ReportCard(d.Name,
             [new ReportLine(HealthReport.DriveLine(t, d), HealthReport.IsLow(d) ? CheckState.Attention : d.Error is null ? CheckState.Fine : CheckState.Unknown)])).ToList()));
+        if (input.Advice is { Count: > 0 } advice)
+            sections.Add(new ReportSection("advice", t.AdviceHeading, [new ReportCard(null, advice.Select(a => new ReportLine($"{a.Title}: {a.Text}", HardwareAdvisor.State(a.Kind))).ToList())]));
 
         if (input.Scan is { } scan)
         {

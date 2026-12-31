@@ -52,9 +52,30 @@ public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDi
     /// <summary>Asks once. Throws <see cref="TimeoutException"/> when there is no answer within the limit.</summary>
     public async Task<UpdateOffer?> CheckAsync()
     {
-        _ = checkLimit;
-        Offer = await feed.FindAsync().ConfigureAwait(true);
-        return Offer;
+        Offer = null;
+        var limit = checkLimit ?? CheckLimit;
+        using var told = new CancellationTokenSource();
+        // On a thread of its own: looking up a proxy or a name can hold the caller, and the window would stand still.
+        var asked = Task.Run(() => feed.FindAsync(told.Token));
+        try
+        {
+            // The answer of this question only: one that comes after the limit is dropped, never quietly made an offer.
+            return Offer = await asked.WaitAsync(limit).ConfigureAwait(true);
+        }
+        catch (TimeoutException) when (!asked.IsCompleted)
+        {
+            await told.CancelAsync().ConfigureAwait(true);
+            _ = asked.ContinueWith(late => late.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default); // seen, not raised
+            throw;
+        }
+    }
+
+    /// <summary>Downloads the offer and checks it, without installing (CI's proof that the addresses are right).</summary>
+    public async Task<bool> DownloadOnlyAsync()
+    {
+        if (Offer is not { } offer) return false;
+        await feed.DownloadAsync(offer).ConfigureAwait(true);
+        return true;
     }
 
     /// <summary>Downloads and installs the offer. Null when it went ahead (Cetox restarts); otherwise why not.</summary>

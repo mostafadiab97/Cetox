@@ -31,6 +31,20 @@
       <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Below8}" />
       <TextBlock x:Name="Summary" Style="{StaticResource StrongStyle}" Margin="{StaticResource Below20}" AutomationProperties.LiveSetting="Polite"
                  AutomationProperties.AutomationId="StatusSummary" />
+      <!-- "Explain an error code" (COD): there at once, answered from Cetox's own list. -->
+      <TextBlock x:Name="ErrorCodeHeading" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
+        <StackPanel>
+          <TextBlock x:Name="ErrorCodeIntro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below12}" />
+          <DockPanel>
+            <Button x:Name="ErrorCodeButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left8}" Click="OnExplainCode"
+                    AutomationProperties.AutomationId="ExplainErrorCode" />
+            <TextBox x:Name="ErrorCodeBox" Style="{StaticResource InputBox}" MaxLength="20000" VerticalAlignment="Center" KeyDown="OnCodeKey" AutomationProperties.AutomationId="ErrorCodeBox" />
+          </DockPanel>
+          <TextBox x:Name="ErrorCodeAnswer" Style="{StaticResource SelectableText}" TextWrapping="Wrap" Margin="{StaticResource Above12}" Visibility="Collapsed"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ErrorCodeAnswer" />
+        </StackPanel>
+      </Border>
       <ItemsControl x:Name="Areas" Focusable="False" AutomationProperties.AutomationId="StatusAreas">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
@@ -43,6 +57,22 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      <!-- Hardware advice (HWA): only from what was measured or read, each with its reason. -->
+      <TextBlock x:Name="AdviceHeading" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
+        <StackPanel>
+          <TextBlock x:Name="AdviceIntro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below4}" />
+          <ListBox x:Name="AdviceList" Style="{StaticResource ReadList}" FontFamily="{StaticResource UiFont}" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource CheckRow}"
+                   AutomationProperties.AutomationId="HardwareAdvice">
+            <!-- No scroll box of its own: the page scrolls. -->
+            <ListBox.Template>
+              <ControlTemplate TargetType="ListBox">
+                <ItemsPresenter />
+              </ControlTemplate>
+            </ListBox.Template>
+          </ListBox>
+        </StackPanel>
+      </Border>
       <!-- Network: opt-in (FR-19). Nothing is contacted until the button is pressed. -->
       <TextBlock x:Name="NetworkLabel" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}">
