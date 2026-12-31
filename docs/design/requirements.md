@@ -35,7 +35,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | FR-04 | Heavy running apps right now | D-004 |
 | FR-05 | Disk health | D-004 |
 | FR-06 | Uptime, pending restart, crash history, battery, antivirus | D-007 |
-| FR-07 | Honest hardware advice. **Planned for 0.3, never built**; owner's question | D-007 |
+| FR-07 | Honest hardware advice (HWA). Planned for 0.3, not built then; now before 1.0 | D-007, D-081 |
 | FR-08 | Find what could be cleaned | D-004 |
 | FR-09 | Explain each item in plain words with a risk level; no single score | T-001 |
 | FR-10 | Look, review, approval, action, in this order | D-008 |
@@ -49,7 +49,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | FR-18 | Copyable report and self-test | v0.1.0 |
 | FR-19 | Problems Windows recorded, in plain words | D-014 |
 | FR-20 | Status of security, updates, sign-in, network, devices | D-014, D-015 |
-| FR-21 | "Explain this error code" box. **Planned for 0.3, never built**; owner's question | D-014 |
+| FR-21 | "Explain this error code" box (COD). Planned for 0.3, not built then; now before 1.0 | D-014, D-081 |
 | FR-22 | Report ready for an IT ticket | D-014 |
 | NFR-01 | Windows 10 and 11, installed per user, useful without administrator rights; a portable version | D-006 |
 | NFR-02 | Never lose user data | NEV-01 to 05 |
@@ -191,7 +191,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | REP-01 | make the report complete whatever pages were opened before; the PDF and the text hold the same | v0.13.0 | T |
 | REP-02 | hide the user name, other accounts, the company and the PC name; the PC name only when ticked, off each time | P-002, D-065 | O |
-| REP-03 | hide file names when "Hide file names" is ticked; folder names stay (D-035). **Open:** 0.15.0 also hides folder and server names; the owner was not asked | D-022, D-035 | O |
+| REP-03 | hide file names, the user's own folder names and server names when "Hide file and folder names" is ticked; Windows and program folders stay visible | D-080 (replaces D-035) | O |
 | REP-04 | copy the diagnostic log with paths, names, accounts and e-mail addresses hidden | v0.11.0 | O |
 | REP-05 | copy with each button only its own text | owner's 0.1.0 test | O |
 | REP-06 | offer both ways to report a problem, and say that GitHub is public | D-063 | O |
@@ -216,7 +216,25 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WND-08 | show numbers and dates in English format whatever the region | v0.13.0 | T |
 | WND-09 | keep "How Cetox works" on About, one line per step | D-071 | O |
 
+## New before 1.0 (D-081): not built yet, tests come first
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| CHK-01 | offer "Check first" places for removal with a tick box each, never ticked by Cetox and never part of "Tick all Safe places" | D-081, D-059 | O |
+| CHK-02 | say before the tick what removing such a place costs (new downloads, slower first start, an app to close) | FR-09 | T |
+| CHK-03 | offer old downloads file by file, none ticked, with the age and size of each | D-081, D-052 | O |
+| CHK-04 | use the same review, three ways, log and restore for both as for everything else (REV, WAY, ACT, HLD) | FR-10 | T |
+| DUP-10 | let the user choose from which size single duplicates are listed (1, 5, 10 or 50 MB; 10 at first), remember it, and say the chosen size on the page | D-081, P-001 | O |
+| COD-01 | explain a typed or pasted Windows error code, in the forms 0x80070005, 80070005, -2147024891 and 5: what it means and what to do next | D-014, D-081 | O |
+| COD-02 | do it without going online | FR-21 | O |
+| COD-03 | say plainly that it does not know a code, never guess | NEV-06 | T |
+| HWA-01 | advise more memory only from what it measured on several different days, and show the numbers | D-007, D-081 | O |
+| HWA-02 | say "not enough measured yet" until then; measure only while Cetox is open or by the sign-in check the user switched on | NFR-09 | T |
+| HWA-03 | advise about a slow or worn drive from its type, its health and how full it is, with the reason | D-007 | O |
+| HWA-04 | name no brand or shop, and give no advice when a value could not be read | D-003, STA-01 | T |
+| MAP-01 | show a scanned drive or folder as a map: the bigger the area, the bigger the folder; the numbers are the same as in the list | D-030, D-081 | O |
+| MAP-02 | open a folder in the map with a click and with the keyboard; the list stays as the other view and gives a screen reader the same facts | NFR-06 | T |
+
 ## Not promised now
 
-Arabic (postponed, D-046) · removal of "Check first" places and old downloads (later, D-059) · a map view of space (later, D-030)
-· code signing (D-067) · registry cleaning, RAM boost, driver updates, health score (never, T-001).
+Arabic (postponed, D-046) · code signing (D-067) · registry cleaning, RAM boost, driver updates, health score (never, T-001).
