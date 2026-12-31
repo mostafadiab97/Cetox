@@ -92,6 +92,7 @@ Tags: C = confirmed by the owner, T = technical, O = open.
 | D-083 | 2026-12-31 | Publish 0.15.0 (owner) | Owner's yes to publish 0.15.0. The blind test (D-079) follows on the published version | C |
 | D-084 | 2026-12-31 | New layout of Clean up (owner's proposal, 0.15.0 test) | No explanation lines at the top; the four summary cards are the tabs and only the chosen category is listed; a side panel holds the ticked places with Review, and below it the holding area. Replaces the bar at the bottom and the holding area at the top. The page is called "Clean up", like the menu | C |
 | D-085 | 2026-12-31 | Publish 0.16.0 (owner) | Owner's yes, given in the Dev session, and his approval click; published 2026-12-31 | C |
+| D-086 | 2026-12-31 | Blind test on 0.16.0 (Q77) | Planned by the Project Lead on 0.16.0 instead of 0.15.0, because Clean up changed completely; the owner was told and did not object. Removal of "Check first" places (CHK) starts after its result | T |
 | D-024 | 2026-12-08 | Interface | Owner: the interface is too plain; a UI/UX design pass is needed (planned before more features, see roadmap) | C |
 | D-025 | 2026-12-09 | When the new look comes (Q23 A) | Its own small release 0.1.1 before 0.2; the owner chooses the look from the three directions | C |
 | D-026 | 2026-12-09 | New look and fixes ship with 0.2 | Owner: fewer release rounds; the new look and the 0.1.1 fixes go into 0.2 (replaces D-025: no 0.1.1 release) | C |
