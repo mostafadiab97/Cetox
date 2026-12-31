@@ -2,6 +2,18 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 16:30 — 0.15.0 is out; slow update check
+
+- [ ] **128. 0.15.0 is published** (tag on `697a246`, 5 files, immutable). The guard result of this chat is read. If the owner sends you the
+  line "go on without the guard", start 0.16.0 in this chat: keep the never-do rules yourself; GitHub's rule protects `main`.
+- [ ] **129. "Check for updates" took more than a minute (owner, 2026-12-31), for 0.16.0.** Read, not measured on his PC: Velopack's
+  `GithubSource` asks for the list of releases and then fetches `releases.win.json` of each of the newest ten, one after the
+  other, each over a new connection, with a time limit of 30 minutes per request. 11 requests: about 3 seconds from the cloud,
+  but every slow one adds up. Wanted: (a) ask only the newest release, for example one request to
+  `releases/latest/download/releases.win.json`; check that update, notes, checksum and going back still work; (b) a time limit of
+  about 20 seconds in all, then the plain "could not check" text; (c) "Checking…" visible from the click on; (d) the log says how
+  long the check took. Requirement first: UPD-07, "answer a check for updates within 20 seconds, or say that it could not check".
+
 ## 2026-12-31, 15:50 — 0.15.0 being published; 0.16.0 next
 
 - [ ] **125. The owner said yes (D-083).** The Project Lead merged `v0.15` into `main` (`697a246`); his approval click follows. Do not push to

@@ -5,7 +5,7 @@ Updated: 2026-12-31
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running | - |
-| Dev team | `dev` | 0.15.0 merged; next 0.16.0 in a fresh chat (inbox 127) | approval click for 0.15.0, then his test |
+| Dev team | `dev` | 0.15.0 out; 0.16.0 waits, the guard did not load (inbox 127-129) | go on without the guard? test 0.15.0 (10 steps) |
 | Brand & Marketing | `brand` | website for 0.13.0 live; nothing open | - |
 | Film studio | `film` | later | - |
 
