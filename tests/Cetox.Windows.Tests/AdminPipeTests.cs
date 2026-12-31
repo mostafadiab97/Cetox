@@ -30,6 +30,10 @@ public sealed class AdminPipeTests
         await waiting.WaitAsync(TimeSpan.FromSeconds(5));
         var owner = (SecurityIdentifier)client.GetAccessControl().GetOwner(typeof(SecurityIdentifier))!;
         Assert.True(AdminProtocol.PipeOwnerAccepted(owner.Value, me.User!.Value, me.Owner?.Value, me.User.Value));
+        // Only the program that was started is talked to, not another one of this user that connected first (second review).
+        using (var self = System.Diagnostics.Process.GetCurrentProcess()) Assert.True(AdminBridge.ClientIs(server, self));
+        using (var other = System.Diagnostics.Process.GetProcessesByName("explorer").Concat(System.Diagnostics.Process.GetProcessesByName("svchost")).First())
+            Assert.False(AdminBridge.ClientIs(server, other));
         Assert.Throws<IOException>(() => AdminBridge.CreatePipe(name).Dispose()); // never a second pipe of that name
     }
 }

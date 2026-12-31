@@ -588,12 +588,13 @@ public partial class CleanupPage : UserControl
 
     /// <summary>
     /// Windows' own places (FR-16): listed by the administrator helper after Windows' prompt (a normal account may not
-    /// even look inside them), then deleted for good by the helper after a second prompt. Without administrator rights
+    /// even look inside them), then deleted for good by the same helper, which waits for the user's decision. Without administrator rights
     /// on this account, a report for IT instead (0.9 plan, section 6).
     /// </summary>
     private async Task ReviewAdmin(TextSet t, IReadOnlyList<CleanupLocation> places)
     {
         var mine = ++_review;
+        EndAdminSession();
         _choices = [];
         _safe = [];
         _planned = [];
@@ -621,9 +622,13 @@ public partial class CleanupPage : UserControl
         }
         ShowReview(state: "listing");
         ReviewSummary.Text = t.AdminListing;
-        var found = await AdminBridge.ListAsync(CancellationToken.None);
-        if (mine != _review) return;
-        if (found.Files is null)
+        var found = await AdminBridge.OpenAsync(CancellationToken.None);
+        if (mine != _review)
+        {
+            found.Session?.Dispose(); // the user went back meanwhile: the helper ends, nothing changed
+            return;
+        }
+        if (found.Session is not { } session)
         {
             if (AdminBridge.NothingRan(found.Problem)) ShowAdminReport(t, found.Problem);
             else
@@ -634,10 +639,12 @@ public partial class CleanupPage : UserControl
             return;
         }
         var ids = places.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
-        var files = found.Files.Where(f => ids.Contains(f.PlaceId)).ToList();
+        _adminSession = session;
+        var files = session.Files.Where(f => ids.Contains(f.PlaceId)).ToList();
         _adminLeftovers = ids.Contains(AdminCatalog.ProgramLeftovers);
         if (files.Count == 0)
         {
+            EndAdminSession();
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
             return;
@@ -665,6 +672,16 @@ public partial class CleanupPage : UserControl
         _filling = false;
         ShowReview(state: "review");
         Recompute();
+    }
+
+    /// <summary>The helper that made the list on screen, waiting with administrator rights for the user's decision.</summary>
+    private AdminSession? _adminSession;
+
+    /// <summary>Closes the pipe, which ends the helper. Called whenever its list is no longer on screen.</summary>
+    private void EndAdminSession()
+    {
+        _adminSession?.Dispose();
+        _adminSession = null;
     }
 
     /// <summary>Only the ways that apply are shown (review F-03, U-01); the drive choice and "remember" belong to the
@@ -1122,6 +1139,7 @@ public partial class CleanupPage : UserControl
     private async void OnBack(object sender, RoutedEventArgs e)
     {
         _review++;
+        EndAdminSession();
         var after = _lastResult is not null;
         _lastResult = null;
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
@@ -1235,8 +1253,8 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    /// <summary>Windows' own files: the approved list goes to the administrator helper (one prompt); its log lines are
-    /// written here before it touches a file.</summary>
+    /// <summary>Windows' own files: the approved list goes to the administrator helper that made it (no second prompt);
+    /// its log lines are written here before it touches a file. Old drivers get their one prompt here.</summary>
     private async Task ActAdmin(TextSet t)
     {
         var way = _adminLeftovers ? RemoveWay.RecycleBin : RemoveWay.Permanent;
@@ -1246,7 +1264,7 @@ public partial class CleanupPage : UserControl
         ShowReview(state: "work");
         WorkStop.Visibility = Visibility.Collapsed; // the helper's batch is short and cannot be stopped from here
         WorkBar.IsIndeterminate = true;
-        WorkText.Text = t.AdminWaiting;
+        WorkText.Text = _adminDrivers ? t.AdminWaiting : t.AdminWorking;
         App.State.Busy++;
         AdminBridge.BatchRun run;
         var restart = false;
@@ -1261,7 +1279,8 @@ public partial class CleanupPage : UserControl
                         ? new FileResult(f.Path, f.Size, o.Done ? Outcome.Done : Outcome.Failed, o.Why)
                         : new FileResult(f.Path, f.Size, Outcome.Failed, problem ?? "unknown")).ToList(), Started: true, LogComplete: true), problem);
             }
-            else run = await AdminBridge.RunAsync(plan, App.State.ActionLog, CancellationToken.None);
+            else if (_adminSession is { } session) run = await session.RunAsync(plan, App.State.ActionLog);
+            else run = new AdminBridge.BatchRun(null, t.AdminListExpired);
         }
         catch (Exception ex)
         {
@@ -1270,6 +1289,7 @@ public partial class CleanupPage : UserControl
         finally
         {
             App.State.Busy--;
+            EndAdminSession(); // one list, one batch
             WorkBar.IsIndeterminate = false;
         }
         if (run.Result is null && AdminBridge.NothingRan(run.Problem))
@@ -1626,12 +1646,12 @@ public partial class CleanupPage : UserControl
         LogCopied.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>The same lines as shown, newest first, with the user folder, user name and PC name masked.</summary>
+    /// <summary>The same lines as shown, newest first, hidden like the diagnostic copy.</summary>
     private void OnCopyLog(object sender, RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetText(CrashLog.Scrub(LogSummary(Texts.Current)));
+            Clipboard.SetText(AppState.Hidden(LogSummary(Texts.Current))); // like the diagnostic copy (review X-05)
             LogCopied.Text = Texts.Current.LogCopied;
         }
         catch (System.Runtime.InteropServices.ExternalException)

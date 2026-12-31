@@ -102,8 +102,7 @@ public partial class MainWindow : Window
         try
         {
             // Hidden the same way as the diagnostic copy (D-063; review X-05).
-            Clipboard.SetText(Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, _crashDetails.Length > 0 ? _crashDetails : CrashText.Text,
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName));
+            Clipboard.SetText(AppState.Hidden(_crashDetails.Length > 0 ? _crashDetails : CrashText.Text));
             // Set, not appended again; the "GitHub is public" line stays, since pasting comes next (item 60).
             CrashText.Text = Texts.Current.CrashNotice(_crashWhen) + " " + Texts.Current.CrashCopied + " " + Texts.Current.GitHubPublic;
         }

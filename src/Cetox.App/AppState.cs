@@ -120,13 +120,24 @@ public sealed class AppState
     public void RecordDrives(IReadOnlyList<Cetox.Core.DriveFacts> drives)
     {
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
+        ReloadHistory();
         History.Record(drives, DateTimeOffset.Now);
         _historyStore.Save(History);
+    }
+
+    /// <summary>The file again before adding to it: the sign-in check or another Cetox may have added a day since it was
+    /// loaded, and saving the whole older history would drop that (second review O R-16).</summary>
+    private void ReloadHistory()
+    {
+        if (ExamplePc.Active) return;
+        var now = _historyStore.Load();
+        if (!_historyStore.ReadFailed) _history = now;
     }
 
     /// <summary>Keeps the folder sizes of a finished scan, for "what grew".</summary>
     public void RecordScan(SpaceScanResult scan)
     {
+        ReloadHistory();
         History.Record(scan);
         History.Record(WindowsProbe.ReadDrives(), DateTimeOffset.Now);
         _historyStore.Save(History);
@@ -138,7 +149,10 @@ public sealed class AppState
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cetox", "diagnostics"));
 
     /// <summary>The diagnostic log for "Copy diagnostic log": paths, the user and the PC hidden (inbox 50).</summary>
-    public static string DiagnosticCopy() => Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, Diagnostics.ReadAll(),
+    public static string DiagnosticCopy() => Hidden(Diagnostics.ReadAll());
+
+    /// <summary>Any text about to leave the PC (a log, a crash record), hidden the one way (review X-05).</summary>
+    public static string Hidden(string text) => Cetox.Core.Diagnostics.DiagnosticMask.Mask(Texts.Current, text,
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
 
     public static string AppVersion =>

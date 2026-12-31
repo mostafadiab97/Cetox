@@ -16,7 +16,7 @@ public static class DuplicateCache
     private static volatile Kept? _last;
 
     /// <param name="fresh">True for a Look: always searches.</param>
-    public static DuplicateFind Find(IReadOnlyList<string> roots, long minSize, long folderMin, bool fresh, CancellationToken cancel)
+    public static DuplicateFind Find(IReadOnlyList<string> roots, long minSize, long folderMin, bool fresh, CancellationToken cancel, SharedWalk? shared = null)
     {
         var key = string.Join('|', roots.Append($"{minSize}").Append($"{folderMin}"));
         if (!fresh && _last is { } last && last.Roots == key && last.Stamps.All(s => Stamp(s.Key) == s.Value))
@@ -25,8 +25,8 @@ public static class DuplicateCache
             return last.Found;
         }
         _last = null;
-        var start = DateTime.UtcNow;
-        var found = CleanupMeasurer.FindDuplicates(roots, minSize, folderMin, cancel);
+        var start = shared?.Started ?? DateTime.UtcNow; // the files may have been listed for another place already
+        var found = CleanupMeasurer.FindDuplicates(roots, minSize, folderMin, cancel, shared: shared);
         var stamps = new Dictionary<string, (long, DateTime)>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in found.Files.SelectMany(s => s.Paths).Concat(found.Folders.SelectMany(InFolders)))
         {

@@ -186,10 +186,10 @@ public partial class SpacePage : UserControl
     {
         var folder = Files.SelectedItem is FileRow f ? f.Folder
             : Tree.SelectedItem is FolderItem { Node: { } n } ? n.FullPath : null;
-        if (folder is null || !Directory.Exists(folder)) return;
+        if (folder is null) return;
         try
         {
-            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
+            FolderOpener.Open(folder); // Explorer itself, never the bare path through the shell (review X-06)
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
