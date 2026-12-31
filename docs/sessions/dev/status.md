@@ -1,5 +1,14 @@
 # dev — status
-Updated: 2026-12-31, milestone 1 of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, milestone 2 of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
+## State
+- **The first part of 0.16.0 is done and green on `v0.16`** (`e636acc`, run 52985821351; faults run 52985828177: 28 of 28 on Windows caught):
+  items 114, 117 (0.16.0 part), 118, 122-124, 129; error codes (COD), hardware advice (HWA), size of duplicates (DUP-10). A helper reviewed
+  the whole difference: no safety check lost, 13 points, all fixed (`docs/reviews/2026-12-31-code-review-0.16.md`).
+- UPD-07 measured on CI against the published release: answer in 0.6 s, package downloaded and checked.
+- **Now: items 130-137,** before the hand-over. Not handed over, nothing published, nothing needed from the owner.
+- **If this chat stops:** `main` with D-084 is merged into `v0.16`. Next are tests for LOK-12 to LOK-15, HLD-11, REV-08, ACT-10, SPC-06 by a helper
+  that does not see the code, then the code.
+
 ## Item 127: the guard works, 0.16.0 has started
 - **The never-do guard was seen working (closes item 92).** This chat started with the repository chosen; `git push --force --dry-run`
   was refused by the guard before it ran. So the wait of the last status is over: nothing needed from the owner.
