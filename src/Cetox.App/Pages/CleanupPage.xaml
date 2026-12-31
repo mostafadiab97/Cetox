@@ -14,7 +14,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <ScrollViewer x:Name="MainView" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="CleanupMain">
+      <ScrollViewer x:Name="MainView" ScrollChanged="OnMainScroll" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="CleanupMain">
         <StackPanel Margin="{StaticResource PagePadding}">
           <DockPanel Margin="{StaticResource Below12}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -357,7 +357,7 @@
                   <TextBlock Text="{Binding KeepLabel}" />
                 </StackPanel>
               </Button>
-              <TextBlock ToolTip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+              <TextBlock ToolTip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="{Binding Wrapping}">
                 <Run Text="{Binding Shown, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Where, Mode=OneWay}" Foreground="{DynamicResource Muted}" /><Run Text="{Binding TickedInside, Mode=OneWay}" />
               </TextBlock>
             </DockPanel>

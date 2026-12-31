@@ -94,6 +94,8 @@ public sealed class ReviewRow : INotifyPropertyChanged
     public string? Where { get; init; }
 
     /// <summary>The full path, shown as the tooltip of a file's row; nothing for other rows.</summary>
+    /// <summary>A sentence above files is never cut off (LOK-15); a file's long path is, with the whole one in its hint.</summary>
+    public TextWrapping Wrapping => _file is null ? TextWrapping.Wrap : TextWrapping.NoWrap;
     public string? FullPath => _file?.Path;
 
     /// <summary>For a copy of a copied folder (inbox 49): the choice of its group. The row's file stands for the whole

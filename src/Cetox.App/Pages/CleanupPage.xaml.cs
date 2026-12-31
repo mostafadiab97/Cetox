@@ -519,9 +519,10 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>Beside the list in a window of the usual size; in a narrow one the two cards stand side by side under it.</summary>
-    private void FitSide()
+    /// <param name="width">The page's width (the website picture gives its own).</param>
+    public void FitSide(double width)
     {
-        var narrow = ActualWidth < 860;
+        var narrow = _narrow = width < 860;
         Grid.SetRow(SideView, narrow ? 1 : 0);
         Grid.SetColumn(SideView, narrow ? 0 : 1);
         Grid.SetColumnSpan(SideView, narrow ? 2 : 1);
@@ -529,21 +530,36 @@ public partial class CleanupPage : UserControl
         MainView.Margin = new Thickness(0);
         ((FrameworkElement)MainView.Content).Margin = (Thickness)FindResource(narrow ? "PagePadding" : "Space40_32_20_32");
         SideView.Width = narrow ? double.NaN : 320;
-        SideCards.Margin = (Thickness)FindResource(narrow ? "Space40_12_40_20" : "Space0_32_40_32");
+        FitEdge();
         Grid.SetColumnSpan(TickedCard, narrow ? 1 : 2);
         Grid.SetColumnSpan(HoldingCard, narrow ? 1 : 2);
         Grid.SetRow(HoldingCard, narrow ? 0 : 1);
         Grid.SetColumn(HoldingCard, narrow ? 1 : 0);
         HoldingCard.Margin = (Thickness)FindResource(narrow ? "Left12" : "Above12");
         // What is ticked and Review always stay in view (LOK-12); only the long parts scroll.
-        HoldingScroll.MaxHeight = narrow ? 130 : double.PositiveInfinity;
+        HoldingScroll.MaxHeight = narrow ? Math.Clamp(ActualHeight * 0.33, 130, 230) : double.PositiveInfinity;
         TickedHeading.Visibility = ReviewFirst.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         SelectedScroll.MaxHeight = narrow ? 56 : 200;
     }
 
+    private bool _narrow;
+
+    /// <summary>Under the list, the cards end where the list ends, with and without its scroll bar (inbox 70).</summary>
+    private void FitEdge()
+    {
+        var m = (Thickness)FindResource(_narrow ? "Space40_12_40_20" : "Space0_32_40_32");
+        if (_narrow) m.Right += Math.Max(0, MainView.ActualWidth - MainView.ViewportWidth);
+        if (SideCards.Margin != m) SideCards.Margin = m;
+    }
+
+    private void OnMainScroll(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource == MainView && e.ViewportWidthChange != 0) FitEdge();
+    }
+
     private void OnPageSize(object sender, SizeChangedEventArgs e)
     {
-        FitSide();
+        FitSide(ActualWidth);
         OnReviewSize(sender, e);
     }
 
@@ -602,7 +618,13 @@ public partial class CleanupPage : UserControl
         var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
-        SelectedList.ItemsSource = ticked;
+        if (SelectedList.ItemsSource is not List<Row> listed || !listed.SequenceEqual(ticked))
+        {
+            SelectedList.ItemsSource = ticked;
+            // Screen readers keep an old picture of this list when it changed while the review was open: told again.
+            _ = Dispatcher.InvokeAsync(() => System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(SelectedScroll)?.InvalidatePeer(),
+                System.Windows.Threading.DispatcherPriority.Loaded);
+        }
         SelectedList.Visibility = ticked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TickAllSafe.IsEnabled = _rows.Any(r => IsSafeTick(r) && !r.Ticked) || TickAllSafe.IsKeyboardFocused;
         var totals = CleanupSummary.ByRisk(_shown ?? []);

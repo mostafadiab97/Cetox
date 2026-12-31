@@ -242,6 +242,15 @@ public partial class MainWindow : Window
             // (a full layout pass would clip it to the smaller screen).
             root.Measure(new Size(width, height));
             root.Arrange(new Rect(0, 0, width, height));
+            if (page == "cleanup") // the side panel follows the page's size, which this layout does not tell it either
+            {
+                Cleanup.FitSide(Cleanup.ActualWidth);
+                foreach (var part in Descendants(Cleanup).OfType<UIElement>()) { part.InvalidateMeasure(); part.InvalidateArrange(); }
+                for (DependencyObject? up = Cleanup; up is not null; up = up == root ? null : VisualTreeHelper.GetParent(up))
+                    if (up is UIElement e) { e.InvalidateMeasure(); e.InvalidateArrange(); }
+                root.Measure(new Size(width, height));
+                root.Arrange(new Rect(0, 0, width, height));
+            }
             // A bar sets its filled part when its track changes size, which a layout outside the window does not tell it
             // (inbox 68: 12 GB free of 237 GB was drawn half full). Each bar is told again, then laid out once more.
             // The fill is set the way the bar itself sets it (share of the track's width); its value is never touched.
@@ -287,6 +296,8 @@ public partial class MainWindow : Window
             root.Width = oldWidth;
             root.Height = oldHeight;
             root.InvalidateMeasure();
+            root.UpdateLayout();
+            Cleanup.FitSide(Cleanup.ActualWidth);
         }
     }
 

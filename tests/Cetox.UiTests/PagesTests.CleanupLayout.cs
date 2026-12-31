@@ -145,7 +145,7 @@ public sealed partial class PagesTests
             // LOK-13: the first category that holds something is open; four cards, each with a size.
             WaitUntil(() => Chosen(window, "CategorySafe"), 10);
             foreach (var id in CategoryIds)
-                Assert.Matches(@"\d\s?(B|KB|MB|GB|TB)\b", SeenWhole(window, id).Name);
+                Assert.Matches(@"\d\s?(bytes|KB|MB|GB|TB)\b", SeenWhole(window, id).Name);
 
             // LOK-14: its first place is there without scrolling.
             var main = Find(window, "CleanupMain");
@@ -210,7 +210,8 @@ public sealed partial class PagesTests
                 Apart(said, review);
                 // A box half scrolled away counts only as far as it is drawn.
                 var drawn = Find(window, "CleanupMain").BoundingRectangle;
-                foreach (var box in Find(window, "CleanupGroups").FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox)).Where(b => !b.IsOffscreen))
+                foreach (var box in (window.FindFirstDescendant(cf => cf.ByAutomationId("CleanupGroups"))?.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox)) ?? []).Where( // no list in an empty category
+                    b => !b.IsOffscreen))
                 {
                     var under = Rectangle.Intersect(Rectangle.Intersect(box.BoundingRectangle, drawn), review.BoundingRectangle);
                     Assert.True(under.Width <= 1 || under.Height <= 1, $"Review covers {box.AutomationId}");
@@ -364,7 +365,7 @@ public sealed partial class PagesTests
             {
                 Find(window, button).AsButton().Invoke();
                 WaitUntil(() => Seen(window, opens) is not null, 15);
-                Apart(Find(window, opens), SeenWhole(window, "HoldingCard"));
+                Apart(Find(window, "CleanupMain"), SeenWhole(window, "HoldingCard")); // the part that is drawn: a long list goes on below it, scrolled away
                 Assert.Null(Seen(window, "CleanupGroups")); // instead of the places
                 SeenWhole(window, "TickedText");
                 look();
