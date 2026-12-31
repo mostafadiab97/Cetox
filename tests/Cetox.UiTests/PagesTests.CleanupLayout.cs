@@ -525,9 +525,9 @@ public sealed partial class PagesTests
             RemoveEntries();
             var window = StartIn("light", false);
             Find(window, "TabAbout").AsTabItem().Select();
-            bool On() => Find(window, "SignInCheck").AsCheckBox().IsChecked == true;
+            bool On() => Find(window, "CheckAtSignIn").AsCheckBox().IsChecked == true;
             Assert.False(On(), "no entry in Windows: off");
-            Find(window, "SignInCheck").AsCheckBox().Toggle();
+            Find(window, "CheckAtSignIn").AsCheckBox().Toggle();
             WaitUntil(() => Entries().Length == 1 && On(), 10);
             var entry = Entries()[0];
             void Switch(bool on)
@@ -564,7 +564,7 @@ public sealed partial class PagesTests
             Assert.Empty(Entries()); // showing it changed nothing
 
             // The name on the Startup page, after a new start with the check on.
-            Find(window, "SignInCheck").AsCheckBox().Toggle();
+            Find(window, "CheckAtSignIn").AsCheckBox().Toggle();
             WaitUntil(() => Entries().Length == 1, 10);
             CloseAndWait(window);
             window = StartIn("light", false);

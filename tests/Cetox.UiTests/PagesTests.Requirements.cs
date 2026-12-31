@@ -163,6 +163,7 @@ public sealed partial class PagesTests
         {
             var window = OpenCleanup(sandbox);
             Look(window);
+            Find(window, "CategoryYours").AsTabItem().Select(); // the choice stands with the places it is for (LOK-13)
             var names = Find(window, "DuplicateSize").AsComboBox().Items.Select(i => i.Name).ToList();
             output.WriteLine("sizes: " + string.Join(" | ", names));
             Assert.Equal(4, names.Count);
@@ -188,8 +189,10 @@ public sealed partial class PagesTests
             CloseAndWait(window);
 
             window = OpenCleanup(sandbox);
+            Find(window, "CategoryYours").AsTabItem().Select();
             Assert.True(SaysMb(ChosenSize(window), 1), "remembered: 1 MB, not " + ChosenSize(window));
             Look(window);
+            Find(window, "CategoryYours").AsTabItem().Select();
             Assert.True(PageSays(window, 1), "the page says the remembered size");
         }
         finally

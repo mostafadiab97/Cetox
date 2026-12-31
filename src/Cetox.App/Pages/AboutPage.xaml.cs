@@ -49,6 +49,14 @@ public partial class AboutPage : UserControl
         foreach (var d in DayChoices) HoldingDays.Items.Add(new ComboBoxItem { Content = t.HoldingDaysChoice(d), Tag = d });
         HoldingDays.SelectedIndex = Math.Max(0, Array.IndexOf(DayChoices, App.State.HoldingDays));
         _filling = false;
+        // Read again when the page opens and when the window comes to the front.
+        IsVisibleChanged += (_, _) => { if (IsVisible) ReadSignInCheck(); };
+        Loaded += (_, _) =>
+        {
+            if (_window is not null || Window.GetWindow(this) is not { } window) return;
+            _window = window;
+            window.Activated += (_, _) => { if (IsVisible) ReadSignInCheck(); };
+        };
         if (Updater.Repository is null)
         {
             AutoCheck.IsEnabled = false;
@@ -57,7 +65,17 @@ public partial class AboutPage : UserControl
         }
     }
 
+    /// <summary>The box as Windows has the check now: it can be turned off in Task Manager while Cetox is open (SPC-06).</summary>
+    private void ReadSignInCheck()
+    {
+        _filling = true;
+        SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
+        _filling = false;
+    }
+
     private static readonly int[] DayChoices = [1, 3, 7, 14, 30, 90];
+
+    private Window? _window;
 
     private void OnReportOnGitHub(object sender, RoutedEventArgs e) =>
         DiagnosticsResult.Text = Links.Open(ProjectLinks.NewIssue(Updater.Repository)) ? Texts.Current.GitHubOpened : Texts.Current.NoProjectLink;
@@ -137,9 +155,7 @@ public partial class AboutPage : UserControl
         if (Environment.ProcessPath is not { } exe || !Cetox.Windows.SignInCheck.Set(on, exe))
         {
             WarningsResult.Text = Texts.Current.SettingsNotSaved;
-            _filling = true;
-            SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
-            _filling = false;
+            ReadSignInCheck();
             return;
         }
         WarningsResult.Text = "";

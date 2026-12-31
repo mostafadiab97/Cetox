@@ -63,6 +63,7 @@ public sealed class ReviewRow : INotifyPropertyChanged
         {
             if (_open == value) return;
             _open = value;
+            Changed(nameof(Open));
             Changed(nameof(FoldLabel));
             Changed(nameof(FoldName));
         }
@@ -83,7 +84,9 @@ public sealed class ReviewRow : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Rows without files inside keep the triangle's place, so tick boxes stand in one line; headings do not.</summary>
     public Visibility FoldVisibility => Inside > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NoFoldVisibility => Inside > 0 || _file is null && !IsFolderHeader ? Visibility.Collapsed : Visibility.Visible;
     public string FoldLabel => Open ? Texts.Current.HideFilesOf : Texts.Current.ShowFilesOf(Inside);
     public string FoldName => Texts.Current.FoldName(FoldOf, Open);
 
@@ -135,6 +138,7 @@ public sealed class ReviewRow : INotifyPropertyChanged
     public Visibility StaysVisibility => _keeper ? Visibility.Visible : Visibility.Collapsed;
     public string TickName => Texts.Current.ReviewChoose(Text.Trim());
     public string KeepName => Texts.Current.KeepThisCopyName(_file?.Path ?? "");
+    public string KeepHint => Texts.Current.KeepThisCopyHint;
     public string KeepLabel => Texts.Current.KeepThisCopy;
     public string StaysLabel => Texts.Current.CopyStays;
 

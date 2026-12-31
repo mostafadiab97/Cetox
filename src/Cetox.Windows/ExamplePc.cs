@@ -154,5 +154,6 @@ public static class ExamplePc
         public override bool Append(string line) => false;
 
         public override IReadOnlyList<string> ReadAll() => [];
+        public override IReadOnlyList<string> ReadWithOlder() => [];
     }
 }

@@ -31,6 +31,9 @@ public sealed class AppState
 
     /// <summary>The action log of this PC (Q37 A) and the holding area on its drives (0.5).</summary>
     public ActionLogFile ActionLog => _actionLog.Value;
+
+    /// <summary>At the end of the program: the second copy of the log gets a moment.</summary>
+    public void FinishLog() { if (_actionLog.IsValueCreated) _actionLog.Value.WaitForCopy(TimeSpan.FromSeconds(3)); }
     private readonly Lazy<ActionLogFile> _actionLog = new(() => App.Pc.ActionLog()); // one object, whichever thread asks first
 
     public HoldingStore Holding => App.Pc.Holding(ActionLog);
@@ -208,7 +211,7 @@ public sealed class AppState
     private string[] LogForReport() => _reportLog ??= ReadReportLog();
 
     /// <summary>The log as shown on the Clean up page. Many megabytes at worst: call it off the window's thread.</summary>
-    public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.ReadAll(), File.Exists);
+    public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.ReadWithOlder(), File.Exists);
 
     private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, App.State.LogSummary(Texts.Current),
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);

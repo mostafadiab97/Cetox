@@ -195,6 +195,10 @@ public static class HoldingExpiry
     /// <summary>A batch is due after the user's days, or after its own longer minimum (leftovers: 30, Q46 A).</summary>
     public static IReadOnlyList<HeldBatch> Expired(IEnumerable<HeldBatch> batches, DateTimeOffset now, int days) =>
         batches.Where(b => now - b.Made >= TimeSpan.FromDays(Math.Max(days, b.KeepDays ?? 0))).OrderBy(b => b.Made).ToList();
+
+    /// <summary>Whole days until the batch is due, a begun day counted; 0 when it is due.</summary>
+    public static int DaysLeft(HeldBatch batch, DateTimeOffset now, int days) =>
+        Math.Max(0, (int)Math.Ceiling((TimeSpan.FromDays(Math.Max(days, batch.KeepDays ?? 0)) - (now - batch.Made)).TotalDays));
 }
 
 /// <summary>A set of identical files: every copy, and the one that stays (the user can choose another).</summary>

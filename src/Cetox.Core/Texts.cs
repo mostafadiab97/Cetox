@@ -260,7 +260,6 @@ public sealed record TextSet
     public required string StartHereTitle { get; init; }
     public required string StartHereDetail { get; init; }
     public required string StartHereAction { get; init; }
-    public required string HoldingExplain { get; init; }
     public required Func<string, string> LookFailed { get; init; }
     public required Func<string, string> ReviewFailed { get; init; }
     public required Func<string, string> OpenWayFailed { get; init; }
@@ -379,7 +378,23 @@ public sealed record TextSet
     // What could be cleaned (0.3)
     public required string NavCleanup { get; init; }
     public required string CleanupHeading { get; init; }
-    public required string CleanupIntro { get; init; }
+    public required string CategoriesName { get; init; }
+    public required Func<int, bool, string> CategoryTicked { get; init; }
+    public required Func<Cetox.Core.Cleanup.CleanupRisk, string, string, string> CategoryName { get; init; }
+    public required string CategoryNothing { get; init; }
+    public required string CategoryNotLookedShort { get; init; }
+    public required string CategoryNotLooked { get; init; }
+    public required string CategoryEmpty { get; init; }
+    public required string PlaceDetails { get; init; }
+    public required Func<string, bool, string> PlaceDetailsName { get; init; }
+    public required string TickedHeading { get; init; }
+    public required string ReviewFirst { get; init; }
+    public required string PlacesBack { get; init; }
+    public required string LogHeading { get; init; }
+    public required string HeldFilesButton { get; init; }
+    public required Func<int, string> HeldMore { get; init; }
+    public required Func<int, string> DaysLeft { get; init; }
+    public required string KeepThisCopyHint { get; init; }
     public required string CleanupLook { get; init; }
     public required Func<string, string> CleanupLooking { get; init; }
     public required string CleanupStopped { get; init; }
@@ -400,7 +415,6 @@ public sealed record TextSet
     public required string CleanupReportHeading { get; init; }
 
     // Safe cleaning (0.5): tick, review, way, progress, result, holding area, log
-    public required string CleanupActNote { get; init; }
     /// <summary>Why a place has no tick box (review F-01), by <see cref="Cleanup.CleanupWays.WhyNot"/>.</summary>
     public required Func<string, string> NoTickWhy { get; init; }
     public required string ShowFiles { get; init; }
@@ -453,9 +467,6 @@ public sealed record TextSet
     public required string ReportOfWord { get; init; }
     public required string SavePdf { get; init; }
     public required Func<string, string> PdfSaved { get; init; }
-    public required string ShowSelected { get; init; }
-    public required string HideSelected { get; init; }
-    public required string Untick { get; init; }
     public required Func<string, string> UntickName { get; init; }
     public required string ReviewHeading { get; init; }
     public required string ReviewListing { get; init; }
@@ -859,7 +870,7 @@ public static class Texts
         {
             "Overview" => "A short look at this PC: memory, the heaviest app, startup apps, Windows and your drives. Cards under \"Worth a look\" say what may need you and open the page about it. Looking changes nothing.",
             "Space" => "Pick a drive or folder and press Scan: Cetox adds up folder sizes, biggest first, and lists the biggest files. It opens no file and removes nothing. To free space, Open Clean up.",
-            "Cleanup" => "Look measures the places that usually fill a PC. Tick places and press Review: you see every file before anything happens, and you decide what happens to those files: keep them in the holding area for some days (you can bring them back), send them to the Recycle Bin, or delete them for good. A place without a tick box says why, and where Windows can do it.",
+            "Cleanup" => "Look measures the places that usually fill a PC. The four cards are categories: open one to see its places. The lists in Your files may overlap. Tick places and press Review: you see every file before anything happens, and you decide what happens to those files: keep them in the holding area (on one of your drives, for some days, so you can bring them back; after that Cetox asks before they go for good), send them to the Recycle Bin, or delete them for good. A place without a tick box says why, and where Windows can do it.",
             "Startup" => "Programs that start when you sign in. Tick some and turn them off or on at startup with Windows' own switch; nothing is deleted. Undo puts the last change back. It takes effect the next time you sign in.",
             "Running" => "Programs using the most memory and processor right now. A program with a window can be asked to close, as if you closed it yourself; Cetox never ends a program by force.",
             "Windows" => "Windows settings that make a PC feel heavy, each with what it does. Changes use Windows' own documented switches, and each can be set back the same way.",
@@ -1135,7 +1146,6 @@ public static class Texts
         StartHereTitle = "Start here: see what could be cleaned",
         StartHereDetail = "Look only measures. You see every file before anything is removed.",
         StartHereAction = "Look now",
-        HoldingExplain = "Files you chose to hold wait here, in the holding area on one of your drives, for a few days, so you can bring them back. After that Cetox asks before they go for good.",
         LookFailed = reason => E($"Cetox could not finish looking: {EnglishReason(reason)}. Press Look to try again; nothing was changed."),
         ReviewFailed = reason => E($"Cetox could not list the files to review: {EnglishReason(reason)}. Press Back, then Review to try again; nothing was changed."),
         OpenWayFailed = reason => E($"Windows could not open it: {reason}."),
@@ -1308,8 +1318,30 @@ public static class Texts
         },
         ReportNothingFlagged = "Nothing flagged by the checks that ran.",
         NavCleanup = "Clean up",
-        CleanupHeading = "What could be cleaned",
-        CleanupIntro = "Cetox looks at the places that usually fill a PC and says how much each holds and what removing it would cost.",
+        CleanupHeading = "Clean up",
+        CategoriesName = "Categories of places",
+        CategoryTicked = (ticked, canTick) => canTick ? E($"{ticked:N0} ticked") : "look only",
+        CategoryName = (risk, size, ticked) => (risk switch
+        {
+            Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
+            Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files",
+            _ => "Needs admin",
+        }) + (size.Length == 0 ? "" : ", " + size) + ", " + ticked,
+        CategoryNothing = "nothing found",
+        CategoryNotLookedShort = "not looked yet",
+        CategoryNotLooked = "Press Look to see what fills this PC. Looking changes nothing.",
+        CategoryEmpty = "Nothing found in this category.",
+        PlaceDetails = "Largest first",
+        PlaceDetailsName = (name, open) => $"{(open ? "Hide" : "Show")} what {name} holds, largest first",
+        TickedHeading = "Ticked",
+        ReviewFirst = "Nothing is removed before you have seen the list.",
+        PlacesBack = "Back to the places",
+        LogHeading = "What Cetox did",
+        HeldFilesButton = "Files",
+        HeldMore = more => E($"{more:N0} more"),
+        DaysLeft = days => days <= 0 ? "Its days are over: Cetox asks before it goes for good." : E($"{Many(days, "day")} left"),
+        KeepThisCopyHint = "Keep this one; the other copies can then be ticked",
         CleanupLook = "Look",
         CleanupLooking = name => E($"Looking at: {name}…"),
         CleanupStopped = "Stopped. The list shows the places looked at so far.",
@@ -1328,8 +1360,8 @@ public static class Texts
         {
             Cetox.Core.Cleanup.CleanupRisk.Safe => "Safe to clean",
             Cetox.Core.Cleanup.CleanupRisk.CheckFirst => "Check first",
-            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files (lists may overlap)",
-            _ => "Needs IT (admin rights)",
+            Cetox.Core.Cleanup.CleanupRisk.YourFiles => "Your files",
+            _ => "Needs admin",
         },
         CleanupGroupName = g => g switch
         {
@@ -1431,7 +1463,6 @@ public static class Texts
             Cleanup.WindowsWay.Downloads => "Open your Downloads folder in Windows",
             _ => E($"Open Windows' Storage settings for {place}"),
         },
-        CleanupActNote = "Places with a tick box can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how. A place without a tick box says why, and where Windows can do it.",
         TickPlace = name => E($"Clean {name}"),
         ReviewButton = "Review…",
         TickAllSafe = "Tick all Safe places",
@@ -1462,16 +1493,13 @@ public static class Texts
         ReportOfWord = "of",
         SavePdf = "Save as PDF",
         PdfSaved = path => E($"Saved: {path}"),
-        ShowSelected = "Show selected",
-        HideSelected = "Hide selected",
-        Untick = "Untick",
         UntickName = name => E($"Untick {name}"),
         ReviewHeading = "Review before anything is removed",
         ReviewListing = "Listing the files…",
         ReviewSummary = (files, size, places) => E($"{Files(files)}, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone."),
         ReviewNothing = "These places hold no files that can be removed now.",
         ReviewChoose = what => E($"Choose {what}"),
-        KeepThisCopy = "Keep this one",
+        KeepThisCopy = "Keep",
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
         DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
@@ -1544,7 +1572,7 @@ public static class Texts
         ReportCopied = "The report is copied. Paste it into a message to IT.",
         OpenStorageSettings = "Open Windows' storage settings",
         OpenStorageName = "Open Windows' storage settings: choose Temporary files, then Previous Windows installation(s)",
-        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or choose \"Keep this one\" on another copy.",
+        KeptCopyTicked = "You ticked the copy of a duplicate that stays. Untick it, or press \"Keep\" on another copy.",
         KeptCopyTickedShort = "One copy of each duplicate must stay",
         SaveList = "Save list as text…",
         ListSaved = file => E($"List saved: {file}"),
@@ -1649,7 +1677,7 @@ public static class Texts
         RemindLater = "Remind me in 7 days",
         RemindLaterDone = until => E($"Cetox will not open at sign-in before {until:d MMMM yyyy}. The check itself stays on; you can turn it off on About."),
         CheckAtSignInNote = "Cetox then starts briefly at sign-in, notes the free space and opens only when the Windows drive is below your level and has less than 30 GB free, or less than 5 GB at any size. It appears in your startup apps, and unticking removes it.",
-        WatchStartupName = "Cetox PC space check",
+        WatchStartupName = "Cetox PC",
         IfRemoved = "If removed: ",
         NetworkIntro = "Only when you press the button: Cetox then asks Microsoft's test page (the one Windows itself uses) whether the internet can be reached.",
         CheckNetworkButton = "Check network",

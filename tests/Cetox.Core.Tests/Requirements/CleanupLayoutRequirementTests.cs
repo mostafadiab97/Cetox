@@ -59,7 +59,7 @@ public sealed class CleanupLayoutRequirementTests
     [InlineData(12)]
     public void LOK_13_a_card_says_how_many_places_are_ticked(int ticked)
     {
-        var said = T.CategoryTicked(ticked, canTick: true);
+        var said = T.CategoryTicked(ticked, true);
         Assert.Matches($@"(?<!\d){ticked}(?!\d)", said);
         Assert.Contains("ticked", said, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("look only", said, StringComparison.OrdinalIgnoreCase);
@@ -69,7 +69,7 @@ public sealed class CleanupLayoutRequirementTests
     [Fact]
     public void LOK_13_a_card_without_a_tick_says_none()
     {
-        var said = T.CategoryTicked(0, canTick: true);
+        var said = T.CategoryTicked(0, true);
         Assert.Matches(new Regex(@"\b(0|no|none|nothing)\b", RegexOptions.IgnoreCase), said);
         Assert.DoesNotContain("look only", said, StringComparison.OrdinalIgnoreCase);
     }
@@ -78,7 +78,7 @@ public sealed class CleanupLayoutRequirementTests
     [Fact]
     public void NEV_06_a_category_without_tick_boxes_says_look_only()
     {
-        var said = T.CategoryTicked(0, canTick: false);
+        var said = T.CategoryTicked(0, false);
         Assert.Contains("look only", said, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("ticked", said, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("0", said, StringComparison.Ordinal);
@@ -92,10 +92,10 @@ public sealed class CleanupLayoutRequirementTests
     [InlineData(CleanupRisk.AdminOnly, "admin")]
     public void LOK_13_a_tab_is_heard_with_its_category_size_and_ticks(CleanupRisk risk, string word)
     {
-        var heard = T.CategoryName(risk, "1.6 GB", T.CategoryTicked(2, canTick: true));
+        var heard = T.CategoryName(risk, "1.6 GB", T.CategoryTicked(2, true));
         Assert.Contains(word, heard, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("1.6 GB", heard, StringComparison.Ordinal);
-        Assert.Contains(T.CategoryTicked(2, canTick: true), heard, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(T.CategoryTicked(2, true), heard, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>LOK-13: with the same size and ticks, the four tabs still sound different.</summary>

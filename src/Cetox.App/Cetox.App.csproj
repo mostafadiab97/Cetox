@@ -5,6 +5,8 @@
     <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>Cetox</AssemblyName>
+    <!-- What Task Manager calls the program and its sign-in check (SPC-06). -->
+    <AssemblyTitle>Cetox PC</AssemblyTitle>
     <RootNamespace>Cetox.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The light tile, no outline (owner, D-039): app, taskbar, Start, title bar; the same file is the installer icon (ci.yml, the icon option of vpk pack). -->

@@ -218,6 +218,7 @@ public partial class App : Application
             State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
             // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
             State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);
+            await Task.Run(State.ActionLog.PutAsideIfLarge); // now, so that no cleaning waits for a large log (ACT-10)
             if (State.Reconciled.Count > 0 || State.FoundAgain > 0) State.NotifyHolding();
         }
         catch (Exception ex)
@@ -228,6 +229,13 @@ public partial class App : Application
             State.ActionLog.Append(Cetox.Core.Actions.ActionLogFormat.Note("recovery-failed", "-", DateTimeOffset.Now, [ex.GetType().Name + ": " + ex.Message]));
             State.NotifyHolding();
         }
+    }
+
+    /// <summary>The second copy of the log gets a moment to be finished; otherwise the next start makes up for it.</summary>
+    protected override void OnExit(ExitEventArgs e)
+    {
+        State?.FinishLog();
+        base.OnExit(e);
     }
 
     /// <summary>"--test-update version notes-file", only with CETOX_UI_TEST=1: the update banner with a made-up offer.</summary>

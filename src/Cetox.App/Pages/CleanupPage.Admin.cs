@@ -158,8 +158,7 @@ public partial class CleanupPage
     private void OnCopyNoteForIt(object sender, RoutedEventArgs e)
     {
         var t = Texts.Current;
-        if ((sender as FrameworkElement)?.DataContext is not Group group) return;
-        var places = group.Rows.Select(r => r.Item.Location).Where(l => AdminCatalog.Has(l.Id)).ToList();
+        var places = _rows.Where(r => r.Item.Location.Risk == CleanupRisk.AdminOnly).Select(r => r.Item.Location).Where(l => AdminCatalog.Has(l.Id)).ToList();
         try
         {
             Clipboard.SetText(string.Join(Environment.NewLine, AdminNote(t, places)));

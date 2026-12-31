@@ -24,23 +24,49 @@ namespace Cetox.App.Pages;
 public partial class CleanupPage : UserControl
 {
     /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (only Safe places with files can be ticked).</summary>
-    public sealed class Row(CleanupItem item, string name, string explain, string loss, string sizeText, string riskWord, string detail,
-        Style chipStyle, Geometry icon, Brush iconBrush, bool canTick, string tickName) : INotifyPropertyChanged
+    public sealed class Row(CleanupItem item, string name, string about, string sizeText, string riskWord, string note, string detail,
+        Brush iconBrush, bool canTick, string tickName) : INotifyPropertyChanged
     {
         private bool _ticked;
 
         public CleanupItem Item { get; } = item;
         public string Name { get; } = name;
-        public string Explain { get; } = explain;
-        public string Loss { get; } = loss;
+
+        /// <summary>What the place holds and what removing it costs, in one paragraph.</summary>
+        public string About { get; } = about;
         public string SizeText { get; } = sizeText;
         public string RiskWord { get; } = riskWord;
+
+        /// <summary>What the user must know at once: folders left alone, a limit, nothing found (never cut off, LOK-15).</summary>
+        public string Note { get; } = note;
+        public Visibility NoteVisibility => Note.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+        /// <summary>The largest files or the folders, one click away, so that the first places fit on the screen (LOK-14).</summary>
         public string Detail { get; } = detail;
-        public Style ChipStyle { get; } = chipStyle;
-        public Geometry Icon { get; } = icon;
+        public Visibility DetailVisibility => Detail.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility OpenVisibility => Open ? Visibility.Visible : Visibility.Collapsed;
+        public string DetailsLabel => Texts.Current.PlaceDetails;
+        public string DetailsName => Texts.Current.PlaceDetailsName(Name, Open);
+        public string DetailsId => "Details-" + Item.Location.Id;
+
+        public bool Open
+        {
+            get => _open;
+            set
+            {
+                _open = value;
+                foreach (var changed in new[] { nameof(Open), nameof(OpenVisibility), nameof(DetailsName) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(changed));
+            }
+        }
+
+        private bool _open;
+
+        /// <summary>A line above every place but the first.</summary>
+        public Thickness Line { get; set; }
         public Brush IconBrush { get; } = iconBrush;
         public bool CanTick { get; } = canTick;
         public Visibility TickVisibility => CanTick ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility NoTickVisibility => CanTick ? Visibility.Collapsed : Visibility.Visible;
         public string TickName { get; } = tickName;
         public string TickId => "Tick-" + Item.Location.Id;
 
@@ -50,9 +76,8 @@ public partial class CleanupPage : UserControl
             set { _ticked = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Ticked))); }
         }
 
-        public string Spoken => $"{Name}: {SizeText}, {RiskWord}. {Explain}" + (WhyNoTick.Length == 0 ? "" : " " + WhyNoTick);
+        public string Spoken => string.Join(" ", new[] { $"{Name}: {SizeText}, {RiskWord}.", About, Note, WhyNoTick }.Where(p => p.Length > 0));
 
-        public string UntickLabel => Texts.Current.Untick;
         public string UntickName => Texts.Current.UntickName(Name);
         public string UntickId => "Untick-" + Item.Location.Id;
 
@@ -69,15 +94,6 @@ public partial class CleanupPage : UserControl
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public override string ToString() => Spoken;
-    }
-
-    /// <param name="Admin">The group of places only an administrator can clean: it offers the note for IT without any
-    /// password prompt (review F-12).</param>
-    public sealed record Group(string Name, IReadOnlyList<Row> Rows, bool Admin = false)
-    {
-        public Visibility NoteVisibility => Admin ? Visibility.Visible : Visibility.Collapsed;
-        public string NoteText => Texts.Current.CopyNoteForIt;
-        public override string ToString() => Name;
     }
 
     /// <summary>One held batch with its buttons and the inline "remove for good?" question.</summary>
@@ -192,16 +208,19 @@ public partial class CleanupPage : UserControl
         App.State.HoldingChanged += () => _ = ShowHoldingAsync();
         var t = Texts.Current;
         Heading.Text = t.CleanupHeading;
-        Intro.Text = t.CleanupIntro;
-        ActNote.Text = t.CleanupActNote;
         LookButton.Content = t.CleanupLook;
         StopButton.Content = t.Stop;
         ReviewButton.Content = t.ReviewButton;
-        SafeLabel.Text = t.RiskTile(CleanupRisk.Safe);
-        CheckLabel.Text = t.RiskTile(CleanupRisk.CheckFirst);
-        YoursLabel.Text = t.RiskTile(CleanupRisk.YourFiles);
-        AdminLabel.Text = t.RiskTile(CleanupRisk.AdminOnly);
-        AutomationProperties.SetName(Groups, t.CleanupHeading);
+        foreach (var c in Tabs) c.Label.Text = t.RiskTile(c.Risk);
+        AutomationProperties.SetName(Categories, t.CategoriesName);
+        AutomationProperties.SetName(Places, t.CleanupHeading);
+        TickedHeading.Text = t.TickedHeading;
+        AutomationProperties.SetName(TickedCard, t.TickedHeading);
+        AutomationProperties.SetName(HoldingCard, t.HoldingHeading);
+        ReviewFirst.Text = t.ReviewFirst;
+        NoteForIt.Content = t.CopyNoteForIt;
+        PlacesBack.Content = t.PlacesBack;
+        CopyLog.Content = t.CopyLog;
         DuplicateSizeLabel.Text = t.DuplicateSizeLabel;
         AutomationProperties.SetName(DuplicateSize, t.DuplicateSizeLabel);
         foreach (var mb in DuplicateSizes.Choices) DuplicateSize.Items.Add(new ComboBoxItem { Content = t.DuplicateSizeChoice(mb), Tag = mb });
@@ -209,8 +228,9 @@ public partial class CleanupPage : UserControl
         DuplicateSize.SelectedIndex = Array.IndexOf(DuplicateSizes.Choices, _duplicatesFrom);
         DuplicateAbout.Text = t.DuplicatesAbout(_duplicatesFrom);
         HoldingHeading.Text = t.HoldingHeading;
-        HoldingExplain.Text = t.HoldingExplain; // review F-09: what the holding area is, before anything else
-        HoldingEmpty.Text = t.HoldingEmpty;
+        HoldingEmpty.Text = HoldingViewEmpty.Text = t.HoldingEmpty;
+        NewestRestore.Content = t.Restore;
+        NewestFiles.Content = t.HeldFilesButton;
         ConflictLabel.Text = t.RestoreConflictLabel;
         AutomationProperties.SetName(ConflictChoice, t.RestoreConflictLabel);
         ConflictChoice.Items.Add(new ComboBoxItem { Content = t.RestoreKeepBoth, Tag = RestoreConflict.KeepBoth });
@@ -242,6 +262,7 @@ public partial class CleanupPage : UserControl
         AutomationProperties.SetName(ResultText, t.ResultHeading);
         AutomationProperties.SetName(WorkBar, t.ResultHeading);
         _windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
+        ShowCategory();
         UpdateTicked();
         Loaded += async (_, _) => await ShowHoldingAsync();
     }
@@ -321,6 +342,8 @@ public partial class CleanupPage : UserControl
     {
         var t = Texts.Current;
         _cancel?.Cancel();
+        ShowOther(null);
+        _choseCategory = false;
         var mine = new CancellationTokenSource();
         _cancel = mine;
         LookButton.IsEnabled = false;
@@ -369,6 +392,7 @@ public partial class CleanupPage : UserControl
                 StopButton.Content = t.Stop;
                 _cancel = null;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
+                if (!_choseCategory) OpenCategory(CleanupTabs.OpenAfterLook(found)); // LOK-13; a tab the user opened meanwhile stays
                 UpdateTicked();
             }
             mine.Dispose();
@@ -382,33 +406,129 @@ public partial class CleanupPage : UserControl
         _shown = items;
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
-        var totals = CleanupSummary.ByRisk(items);
-        SafeFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.Safe]);
-        CheckFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.CheckFirst]);
-        YoursFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.YourFiles]);
-        AdminFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.AdminOnly]);
-        Tiles.Visibility = Visibility.Visible;
-        _rows = [];
-        Groups.ItemsSource = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0)
-            .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
-            .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList(),
-                g.Any(i => AdminCatalog.Has(i.Location.Id))))
-            .ToList();
-        Groups.Visibility = Visibility.Visible; // an empty list has no size (accessibility check)
+        var open = _rows.Where(r => r.Open).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
+        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
+        foreach (var r in _rows) r.Open = open.Contains(r.Item.Location.Id);
+        ShowCategory();
         UpdateTicked();
+    }
+
+    // ----- The four categories as tabs (D-084, LOK-13) ------------------------------------------------------------------
+
+    private sealed record Tab(CleanupRisk Risk, TabItem Item, TextBlock Label, TextBlock Figure, TextBlock Ticks);
+
+    private Tab[] Tabs => _tabs ??=
+    [
+        new(CleanupRisk.Safe, SafeTab, SafeLabel, SafeFigure, SafeTicks), new(CleanupRisk.CheckFirst, CheckTab, CheckLabel, CheckFigure, CheckTicks),
+        new(CleanupRisk.YourFiles, YoursTab, YoursLabel, YoursFigure, YoursTicks), new(CleanupRisk.AdminOnly, AdminTab, AdminLabel, AdminFigure, AdminTicks),
+    ];
+
+    private Tab[]? _tabs;
+    private bool _choseCategory, _opening;
+
+    private CleanupRisk Category => Tabs.FirstOrDefault(c => c.Item.IsSelected)?.Risk ?? CleanupRisk.Safe;
+
+    private void OpenCategory(CleanupRisk risk)
+    {
+        _opening = true;
+        Tabs.First(c => c.Risk == risk).Item.IsSelected = true;
+        _opening = false;
+    }
+
+    private void OnCategory(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.OriginalSource != Categories) return; // a drop-down inside a tab
+        e.Handled = true; // the window's menu listens for the same event
+        if (!_opening) _choseCategory = true;
+        // One view for all four: it moves to the open tab, so a screen reader finds it there.
+        foreach (var c in Tabs.Where(c => !c.Item.IsSelected && c.Item.Content is not null)) c.Item.Content = null;
+        if (Categories.SelectedItem is TabItem { Content: null } tab) tab.Content = CategoryView;
+        ShowCategory();
+    }
+
+    /// <summary>Only the places of the open category; ticks in the others stay.</summary>
+    private void ShowCategory()
+    {
+        var t = Texts.Current;
+        var rows = _rows.Where(r => r.Item.Location.Risk == Category).ToList();
+        for (var i = 0; i < rows.Count; i++) rows[i].Line = new Thickness(0, i == 0 ? 0 : 1, 0, 0);
+        Places.ItemsSource = rows;
+        PlacesCard.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // an empty list has no size (accessibility check)
+        CategoryEmpty.Text = _shown is null ? t.CategoryNotLooked : t.CategoryEmpty;
+        CategoryEmpty.Visibility = rows.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
+        DuplicateCard.Visibility = Category == CleanupRisk.YourFiles ? Visibility.Visible : Visibility.Collapsed;
+        NoteForIt.Visibility = Category == CleanupRisk.AdminOnly && rows.Any(r => AdminCatalog.Has(r.Item.Location.Id)) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnDetails(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Row row }) row.Open = !row.Open;
+    }
+
+    // ----- The main part: the places, or the held batches, or the log -----------------------------------------------------
+
+    /// <summary><paramref name="view"/> instead of the places; null: the places.</summary>
+    private void ShowOther(FrameworkElement? view)
+    {
+        HoldingView.Visibility = view == HoldingView ? Visibility.Visible : Visibility.Collapsed;
+        LogView.Visibility = view == LogView ? Visibility.Visible : Visibility.Collapsed;
+        OtherView.Visibility = view is null ? Visibility.Collapsed : Visibility.Visible;
+        Categories.Visibility = view is null ? Visibility.Visible : Visibility.Collapsed;
+        OtherHeading.Text = view == LogView ? Texts.Current.LogHeading : Texts.Current.HoldingHeading;
+        LogButton.Content = view == LogView ? Texts.Current.HideLog : Texts.Current.ShowLog;
+        if (view is null) return;
+        MainView.ScrollToTop();
+    }
+
+    private void OnPlacesBack(object sender, RoutedEventArgs e)
+    {
+        var from = LogView.Visibility == Visibility.Visible ? LogButton : NewestFiles;
+        ShowOther(null);
+        FocusNext(from.IsVisible ? from : LookButton); // where the user came from
+    }
+
+    /// <summary>Esc closes the held batches or the log, as it does in the review.</summary>
+    private void OnOtherKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        e.Handled = true;
+        OnPlacesBack(sender, e);
+    }
+
+    /// <summary>Beside the list in a window of the usual size; in a narrow one the two cards stand side by side under it.</summary>
+    private void FitSide()
+    {
+        var narrow = ActualWidth < 860;
+        Grid.SetRow(SideView, narrow ? 1 : 0);
+        Grid.SetColumn(SideView, narrow ? 0 : 1);
+        Grid.SetColumnSpan(SideView, narrow ? 2 : 1);
+        Grid.SetColumnSpan(MainView, narrow ? 2 : 1);
+        MainView.Margin = new Thickness(0);
+        ((FrameworkElement)MainView.Content).Margin = (Thickness)FindResource(narrow ? "PagePadding" : "Space40_32_20_32");
+        SideView.Width = narrow ? double.NaN : 320;
+        SideCards.Margin = (Thickness)FindResource(narrow ? "Space40_12_40_20" : "Space0_32_40_32");
+        Grid.SetColumnSpan(TickedCard, narrow ? 1 : 2);
+        Grid.SetColumnSpan(HoldingCard, narrow ? 1 : 2);
+        Grid.SetRow(HoldingCard, narrow ? 0 : 1);
+        Grid.SetColumn(HoldingCard, narrow ? 1 : 0);
+        HoldingCard.Margin = (Thickness)FindResource(narrow ? "Left12" : "Above12");
+        // What is ticked and Review always stay in view (LOK-12); only the long parts scroll.
+        HoldingScroll.MaxHeight = narrow ? 130 : double.PositiveInfinity;
+        TickedHeading.Visibility = ReviewFirst.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        SelectedScroll.MaxHeight = narrow ? 56 : 200;
+    }
+
+    private void OnPageSize(object sender, SizeChangedEventArgs e)
+    {
+        FitSide();
+        OnReviewSize(sender, e);
     }
 
     private Row ToRow(CleanupItem i, IReadOnlySet<string> ticked)
     {
         var t = Texts.Current;
         var words = t.CleanupPlaces.TryGetValue(i.Location.Id, out var w) ? w : new CleanupText(i.Location.Id, "", "");
-        var (chip, icon, brush) = i.Location.Risk switch
-        {
-            CleanupRisk.Safe => ("ChipFine", "IconCheck", "Fine"),
-            CleanupRisk.CheckFirst => ("ChipAttention", "IconWarning", "Attention"),
-            CleanupRisk.YourFiles => ("ChipStyle", "IconFolder", "Ink"),
-            _ => ("ChipStyle", "IconShield", "Muted"),
-        };
+        var brush = i.Location.Risk switch { CleanupRisk.Safe => "Fine", CleanupRisk.CheckFirst => "Attention", CleanupRisk.YourFiles => "Ink", _ => "Muted" };
         var size = i.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(i.Bytes)}";
         var detail = string.Join(Environment.NewLine, i.Entries.Take(12).Select(e => e switch
         {
@@ -417,18 +537,22 @@ public partial class CleanupPage : UserControl
             { Size: { } s } => $"{SizeFormat.Bytes(s),10}   {e.Path}",
             _ => e.Path,
         }));
+        var notes = new List<string>();
+        if (i.FoldersInUse > 0) notes.Add(t.FoldersInUse(i.FoldersInUse));
+        if (i.LimitReached) notes.Add(t.DuplicateLimit);
         if (detail.Length == 0) // never an empty block (inbox 38)
-            detail = i.NotReadable ? t.PlaceNotReadable : !i.IsEmpty ? "" : i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id);
-        if (i.LimitReached) detail = t.DuplicateLimit + (detail.Length > 0 ? Environment.NewLine + detail : "");
-        if (i.FoldersInUse > 0) detail = t.FoldersInUse(i.FoldersInUse) + (detail.Length > 0 ? Environment.NewLine + detail : "");
+        {
+            if (i.NotReadable) notes.Add(t.PlaceNotReadable);
+            else if (i.IsEmpty) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
+        }
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
         // (review F-01, D-059).
         var why = !canTick && !i.IsEmpty && !i.NotReadable && CleanupWays.WhyNot(i.Location) is { } key ? t.NoTickWhy(key) : "";
         var way = why.Length > 0 ? CleanupWays.Way(i.Location) : WindowsWay.None;
-        var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
-            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, $"{t.TickPlace(words.Name)}, {size}, {t.RiskWord(i.Location.Risk)}")
+        return new Row(i, words.Name, $"{words.Explain} {t.IfRemoved}{words.Loss}", size, t.RiskWord(i.Location.Risk), string.Join(Environment.NewLine, notes), detail,
+            (Brush)FindResource(brush), canTick, $"{t.TickPlace(words.Name)}, {size}, {t.RiskWord(i.Location.Risk)}")
         {
             Ticked = canTick && ticked.Contains(i.Location.Id),
             ActionLabel = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageSettings : t.WindowsWayButton(way),
@@ -436,8 +560,6 @@ public partial class CleanupPage : UserControl
             Way = way,
             WhyNoTick = why,
         };
-        _rows.Add(row);
-        return row;
     }
 
     private void OnTick(object sender, RoutedEventArgs e) => UpdateTicked();
@@ -458,28 +580,24 @@ public partial class CleanupPage : UserControl
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
         SelectedList.ItemsSource = ticked;
-        TickAllSafe.Visibility = _rows.Any(IsSafeTick) ? Visibility.Visible : Visibility.Collapsed;
+        SelectedList.Visibility = ticked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         TickAllSafe.IsEnabled = _rows.Any(r => IsSafeTick(r) && !r.Ticked) || TickAllSafe.IsKeyboardFocused;
-        SelectedToggle.IsEnabled = ticked.Count > 0;
-        if (ticked.Count == 0) SelectedList.Visibility = Visibility.Collapsed;
-        SelectedToggle.Content = SelectedList.Visibility == Visibility.Visible ? t.HideSelected : t.ShowSelected;
-        SelectionBar.Visibility = _rows.Count > 0 && MainView.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        var totals = CleanupSummary.ByRisk(_shown ?? []);
+        foreach (var c in Tabs)
+        {
+            var here = _rows.Where(r => r.Item.Location.Risk == c.Risk).ToList();
+            c.Figure.Text = _shown is null ? "–" : SizeFormat.Bytes(totals[c.Risk]);
+            c.Ticks.Text = _shown is null ? t.CategoryNotLookedShort : here.Count == 0 ? t.CategoryNothing : t.CategoryTicked(here.Count(r => r.Ticked), here.Any(r => r.CanTick));
+            AutomationProperties.SetName(c.Item, t.CategoryName(c.Risk, _shown is null ? "" : c.Figure.Text, c.Ticks.Text));
+        }
     }
 
-    /// <summary>"Show selected": the ticked places, each with a button to untick it, right above the bar.</summary>
-    private void OnToggleSelected(object sender, RoutedEventArgs e)
-    {
-        SelectedList.Visibility = SelectedList.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        UpdateTicked();
-    }
-
-    private void OnUntickFromBar(object sender, RoutedEventArgs e)
+    private void OnUntickFromSide(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: Row row }) return;
         row.Ticked = false;
         UpdateTicked();
-        if (SelectedList.Visibility == Visibility.Visible && ReviewButton.IsEnabled) SelectedToggle.Focus(); // focus never lost
-        else LookButton.Focus(); // the last one unticked: the bar's buttons are off now
+        FocusNext(ReviewButton.IsEnabled ? ReviewButton : LookButton); // the pressed button is gone: focus never lost
     }
 
     /// <summary>The review (or its progress or result) is on screen instead of the list.</summary>
@@ -776,7 +894,7 @@ public partial class CleanupPage : UserControl
         _ = Dispatcher.InvokeAsync(() =>
         {
             if (ReviewList.ItemContainerGenerator.ContainerFromItem(row) is not ListBoxItem item) return;
-            if (toButton && Inner<Button>(item, b => Equals(b.Content, row.FoldLabel)) is { } button) button.Focus();
+            if (toButton && Inner<Button>(item, b => b.Name == "FoldButton") is { } button) button.Focus();
             else item.Focus();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -805,35 +923,6 @@ public partial class CleanupPage : UserControl
         Recompute();
     }
 
-    /// <summary>Inbox 70: the cards are centred in what the scroll bar leaves; the floating bar gets the same room, so
-    /// both edges line up at any window width, with and without a scroll bar.</summary>
-    private void OnMainScroll(object sender, ScrollChangedEventArgs e)
-    {
-        if (e.OriginalSource != MainView) return; // not a list inside a card
-        var pad = (Thickness)FindResource("PagePadding");
-        var m = SelectionBar.Margin;
-        var right = pad.Right + Math.Max(0, MainView.ActualWidth - MainView.ViewportWidth);
-        if (Math.Abs(m.Right - right) > 0.1 || Math.Abs(m.Left - pad.Left) > 0.1) SelectionBar.Margin = new Thickness(pad.Left, m.Top, right, m.Bottom);
-    }
-
-    private void OnSelectionBarSize(object sender, SizeChangedEventArgs e) => FitUnderBar();
-
-    private void OnSelectionBarShown(object sender, DependencyPropertyChangedEventArgs e) => FitUnderBar();
-
-    /// <summary>Keyboard focus on something behind the floating bar: scrolled up until it is above the bar (review
-    /// 0.11, 8; WCAG 2.4.11 focus not hidden).</summary>
-    private void OnMainFocus(object sender, System.Windows.Input.KeyboardFocusChangedEventArgs e)
-    {
-        if (e.NewFocus is not FrameworkElement element || !SelectionBar.IsVisible) return;
-        _ = Dispatcher.InvokeAsync(() =>
-        {
-            if (!element.IsVisible || !MainView.IsAncestorOf(element)) return;
-            var box = element.TransformToAncestor(MainView).TransformBounds(new Rect(element.RenderSize));
-            var limit = MainView.ViewportHeight - SelectionBar.ActualHeight - SelectionBar.Margin.Bottom - 8;
-            if (box.Bottom > limit) MainView.ScrollToVerticalOffset(MainView.VerticalOffset + box.Bottom - limit);
-        }, System.Windows.Threading.DispatcherPriority.Background); // after the list brought it into view
-    }
-
     /// <summary>The warning card must never push the action button or Back out of a small window: the ways get the height
     /// that the heading, the smallest list and the buttons leave, and scroll inside it (helper review 0.13 c, 1).</summary>
     private void OnReviewSize(object sender, SizeChangedEventArgs e)
@@ -841,15 +930,6 @@ public partial class CleanupPage : UserControl
         var pad = (Thickness)FindResource("PagePadding");
         var room = ActualHeight - pad.Top - pad.Bottom - ReviewHeading.ActualHeight - ReviewTop.ActualHeight - 80 - 12 - ActRow.ActualHeight - 8;
         WayScroll.MaxHeight = Math.Max(60, room);
-    }
-
-    /// <summary>The floating bar (inbox 48): the list's bottom margin is the bar's height, so the last card can be
-    /// scrolled fully above it; without the bar, the page's normal margin.</summary>
-    private void FitUnderBar()
-    {
-        var pad = (Thickness)FindResource("PagePadding");
-        var extra = SelectionBar.IsVisible ? SelectionBar.ActualHeight + SelectionBar.Margin.Bottom + 12 : 0;
-        MainContent.Margin = new Thickness(pad.Left, pad.Top, pad.Right, pad.Bottom + extra);
     }
 
     /// <summary>The plan is the Safe places' files plus every ticked file, each duplicate naming the copy that stays.</summary>
@@ -1044,9 +1124,8 @@ public partial class CleanupPage : UserControl
     private void ShowReview(ReviewState state)
     {
         FocusNext(state switch { ReviewState.Review => ReviewList, ReviewState.Work => WorkStop, ReviewState.Result => ShowWhichButton, _ => BackButton });
-        if (MainView.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
-        MainView.Visibility = Visibility.Collapsed;
-        SelectionBar.Visibility = Visibility.Collapsed;
+        if (MainPart.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
+        MainPart.Visibility = Visibility.Collapsed;
         ReviewView.Visibility = Visibility.Visible;
         var review = state == ReviewState.Review;
         WayPanel.Visibility = WayScroll.Visibility = review ? Visibility.Visible : Visibility.Collapsed; // an empty scroll area has no place on screen (Axe)
@@ -1096,7 +1175,7 @@ public partial class CleanupPage : UserControl
         _lastResult = null;
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
         ReviewView.Visibility = Visibility.Collapsed;
-        MainView.Visibility = Visibility.Visible;
+        MainPart.Visibility = Visibility.Visible;
         UpdateTicked();
         // Back to the same place in the list, with the same ticks (inbox 41); after the layout of the shown list.
         var offset = _mainOffset;
