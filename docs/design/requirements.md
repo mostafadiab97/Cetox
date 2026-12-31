@@ -207,6 +207,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | UPD-04 | not update while a cleaning, restore or removal runs, in any window | v0.12.0 | T |
 | UPD-05 | show the new version in one line; "What's new" holds short notes for users, nothing internal | owner's 0.10.0 test | O |
 | UPD-06 | keep settings, held files and the log through an update | v0.14.0 | T |
+| UPD-07 | answer a check for updates within 20 seconds, or say that it could not check; show from the click on that it is checking (not built yet, 0.16.0) | owner's message, 2026-12-31 | O |
 | WND-01 | open where it was last closed, same size and full-screen state, always reachable; the first time and from the sign-in check on the main display | D-072 | O |
 | WND-02 | have one window per account; a second start brings the first one forward | v0.12.0 | T |
 | WND-03 | follow Windows' light and dark while open, or the mode chosen in the menu, and remember it | owner's 0.4.0 test | O |
