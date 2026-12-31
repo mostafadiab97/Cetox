@@ -7,7 +7,7 @@ knows the code repeat its mistakes.
 
 - A repository of its own, `<owner>/cetox-blind-test`, **private** (it may describe faults nobody has fixed yet), made by the owner.
   It has no copy of Cetox's code.
-- A fresh chat that starts with that repository chosen, on **another model** than the one that writes Cetox.
+- A new **Claude Code** session (not a normal chat) that starts with that repository chosen, on **another model** than the one that writes Cetox.
 - Windows comes from GitHub's own machines (`windows-latest`) in that repository. No real PC, no real person's files.
 
 ## What the tester may read

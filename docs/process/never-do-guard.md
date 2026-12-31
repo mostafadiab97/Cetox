@@ -5,7 +5,7 @@ would force-push, delete a branch, tag, release or the repository, rewrite publi
 repository. Think of a circuit breaker: normal work passes, these few things trip it.
 
 **Switched on by the owner on 2026-12-27.** It works only in chats that **start** in the
-repository (chosen before the first message). A chat that adds the repository later loads `CLAUDE.md` but not the guard
+repository (a new **Claude Code** session, where the repository is chosen before the first message; a normal chat has no such choice). A chat that adds the repository later loads `CLAUDE.md` but not the guard
 (tested 2026-12-31: a dry-run force-push was not refused). It reads words, so a script file that does the same thing is not seen; GitHub's own
 branch rules are the stronger lock.
 
