@@ -18,7 +18,7 @@ Every step works on a standard account. No step asks for an administrator.
 
    *Expected:* "0x80070005: Access denied…" and what to do. Below, **Advice about memory and drives**: memory says "Not enough measured yet: 1 day
    of at least 5"; each built-in drive has a line that fits what you know about it.
-4. **Clean up** → **Look**. *Expected:* four cards at the top, the places of one category below, "Ticked" and "Holding area" at the right. Click each
+4. Make the window as large as the screen. **Clean up** → **Look**. *Expected:* four cards at the top, the places of one category below, "Ticked" and "Holding area" at the right. Click each
    card once. *Expected:* only that category's places show; no sentence is cut off.
 5. Card **Your files**: set **Duplicate files: list from** to **1 MB**, then **Look**; **Your files** stays open. Tick **Duplicate files**, **Review**. *Expected:* the review has the
    whole screen. In its rows, the small triangle opens and closes a folder, and the pin **Keep** makes that copy the one that stays. **Back**.
