@@ -1,5 +1,48 @@
 # dev — status
-Updated: 2026-12-31, 0.16.0 published · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, evening, 0.17.0 in work · Chat: Dev team (code, tests, CI, releases)
+## State
+**0.17.0 on `v0.17` (`1cef9c8`): everything except the "Check first" places (CHK) is built and green.** Map on Space, Store apps and scheduled tasks
+in Startup apps, group 8, items 144 and 145. Not merged, not published. Stopped here (rule 2c): the roadmap puts the new kinds of
+removal on "the tidied and blind-tested base", and the blind test has not run (Q77).
+**Resume:** CHK-01 to CHK-04 from `docs/design/requirements.md`: tests by a fresh helper first, then code; then helper review part 2, checklist, version freeze.
+## Needs the owner
+1. **Start CHK now, or after the blind test?** Recommended: after it, as planned. Starting now saves waiting; faults found by the blind test in
+   Clean up would then be fixed in code that is already changing.
+## For the Project Lead
+- Please confirm: tasks of Windows itself (`\Microsoft\Windows`) are not listed and never switched.
+- New entries by the Dev team: WND-11 (F5 looks again), WND-12 (space bar ticks a row), APP-04 (one line about known startup apps, none about others).
+- Group 8 touched wording (F-13, F-15): the list of words is `docs/design/words.md`.
+- Kept on purpose: the titles "This PC" and "Where did the space go?".
+- Brand: `website/index.html` says that Store apps and scheduled tasks are not in Cetox; true until 0.17.0 is out. In the website
+  picture of Startup apps the columns are cut off too early; only the picture tool does that, a real window does not.
+## Done since last update
+- **Map** (MAP-01, MAP-02), **APP-03**, words (144), **no text cursor in copy-only text, focus ring instead** (145; `DetailText` too, `ReportBox` had none).
+- **HWA-02** has its test. **Group 8:** all points of the plan (D-16 dropped as decided).
+- **Helper review, part 1:** six points, all fixed (`docs/reviews/2026-12-31-code-review-0.17-part-1.md`). The heavy one: names of scheduled tasks
+  can hold the account or the PC and would have stood in the reports. The fixes were tested, not read a second time.
+- **Administrator helper:** in one build it did not end by itself when nobody answered. The likely cause (Windows' own closing code waiting for ever)
+  is **not proven**; it now ends in a way that does not depend on that code.
+## Tests changed after a failure (D-079)
+- **Real fault, fixed in the program:** an empty publisher cell of Store apps (accessibility check).
+- **Fault of the test, test changed:** the map test opened every folder, so the list no longer held "Videos"; the F5 test waited for a line that is
+  shown only after the first look; `TextFormatTests` takes "no word" for ordinary startup programs.
+- Written by the Dev team itself, not by a fresh helper: the tests of 145, WND-11, WND-12, APP-04 and group 8.
+## Evidence
+- Run 53013726376 (`1cef9c8`): green. 1,510 Core, 195 Windows, 60 screen tests, no accessibility errors, both Windows versions.
+- Rules broken on purpose on Windows: 35 of 35 caught (run 53013724122). Core faults: three new ones caught here; the older ones were not run again.
+## Not verified
+- Store apps and tasks on a real PC. The on/off state of Store apps comes from registry values Windows does not document; Cetox only reads them.
+- Shutdown or sign-out during a batch (R-12): no automatic test, read by the helper only.
+- Whether Google Drive registers its folder with Windows; only programs that do are recognised as cloud folders.
+- A PC clock that runs years ahead still wipes older free-space history (found on the way, not fixed).
+## Changes on GitHub
+- `v0.17` made and pushed; "ci" started by hand on it twice (faults); `sessions`: this status. Nothing on `main`, no settings, deletions or force-pushes.
+## Inbox items handled
+- [x] 2026-12-31 141, 142, 144, 145.
+- [ ] 143: all but CHK, the checklist and the hand-over.
+
+The status of 0.16.0, as written before.
+
 ## State
 **0.16.0 is published** (2026-12-31, 17:18 UTC, tag on `d23119a`, 5 files, immutable; run 52997103226 green, approved by click). The update list that
 Cetox asks names 0.16.0. Stopped here: the release is out and the owner tests (rule 2a).
