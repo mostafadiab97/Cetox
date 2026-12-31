@@ -1,5 +1,15 @@
 # dev — status
-Updated: 2026-12-31 · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, 16:15 · Chat: Dev team (code, tests, CI, releases)
+## Item 127: stopped before 0.16.0, needs the owner
+- **The never-do guard did not load in this chat either.** The chat started without the repository and added it afterwards.
+  `git push --force --dry-run` on `main` was not refused ("Everything up-to-date"; a dry run, nothing was pushed).
+- Item 127 asks for a chat with the repository chosen before the first message, so 0.16.0 was not started: no `v0.16` branch, no code.
+- **Needs the owner:** start a new chat with the repository chosen first, or say that 0.16.0 may go on without the guard.
+- **Next:** repeat the guard test, then `v0.16` from `main`: items 114, 117, 118, 122-124, tests from the requirement first (D-079).
+- Changes on GitHub: this status only.
+
+The hand-over of 0.15.0 follows, as written before it was published.
+
 ## State
 **0.15.0 is ready and handed over on `v0.15` (`16ff060`). Not published.** Items 109-112 and 116 are done and the build is green, as
 asked. Stopped here because it is handed over and the owner's yes is needed (rule 2a, 2b).
