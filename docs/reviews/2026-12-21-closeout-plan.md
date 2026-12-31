@@ -113,13 +113,13 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 | --- | --- |
 | D-12 | Action log keeps more history; the app reads older files too |
 | D-15 | Other sync folders (iCloud, Dropbox, Google Drive) treated like OneDrive; a file that became cloud-only is skipped |
-| D-16 | A held file without a fingerprint can be restored after a warning |
+| D-16 | Dropped (inbox 121): it would contradict HLD-02, a held file without a fingerprint is not put back |
 | D-17 | Junctioned Temp or AppData: one clear reason |
 | R-09 | Moved Downloads found as Windows' known folder |
 | R-10 | A start error before the window shows a message, never an invisible process |
 | R-11 | Hung status readers end; one odd error blanks only its line |
 | R-12 | Shutdown or sign-out during a batch stops cleanly |
-| R-14 | Free-space history noted daily while Cetox stays open |
+| R-14 | Free-space history noted daily, only while Cetox is open (NFR-09) |
 | R-15 | BitLocker for every drive, update titles in any language, hot-fix dates, PDF font fallback |
 | U-10 … U-21 | The twelve Low UI points (scroll corners, button stretch, width rules, rounded review list, neutral colours, disabled look, drop-down outline, tile and "What grew" clipping, keyboard shortcuts, scroll bars, small inconsistencies) |
 | F-13 | One word for one thing across the app |
