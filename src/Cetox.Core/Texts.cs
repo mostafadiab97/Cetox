@@ -1494,7 +1494,7 @@ public static class Texts
         },
         CopyProtected = "never removed: in OneDrive or a Windows or program folder",
         CopyNotRemovable = why => E($"never removed: {EnglishReason(why)}"),
-        DuplicateSizeLabel = "List single files from",
+        DuplicateSizeLabel = "Duplicate files: list from",
         DuplicateSizeChoice = mb => E($"{mb} MB"),
         DuplicatesAbout = mb => E($"Files of {mb} MB or more that are exact copies of each other, and copied folders. To find them Cetox reads the files; it changes nothing."),
         DuplicatesOtherSize = mb => E($"The last look used another size. Press \"Look\" again to list files from {mb} MB."),

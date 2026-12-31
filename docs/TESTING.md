@@ -19,7 +19,7 @@ Every step works on a standard account. No step asks for an administrator.
    *Expected:* "0x80070005: Access denied…" and what to do. Then try `0x8ABC1234`: *Expected:* Cetox says it does not know this code.
 5. **Windows status** → scroll to **Advice about memory and drives**. *Expected:* memory says "Not enough measured yet: 1 day of at least 5"; each
    built-in drive has a line that fits what you know about it. No line names a maker or shop.
-6. **Clean up** → **Look**. Then set **List single files from** to **1 MB**. *Expected:* the line below says 1 MB, **Duplicate files** leaves the
+6. **Clean up** → **Look**. Then set **Duplicate files: list from** to **1 MB**. *Expected:* the line below says 1 MB, **Duplicate files** leaves the
    list, and a note asks you to press Look again.
 7. **Look**, tick only **Duplicate files**, **Review**. *Expected:* smaller files are listed too, none is ticked. **Back**. Close and open Cetox:
    the size is still 1 MB. Set it back as you like it.

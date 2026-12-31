@@ -45,7 +45,7 @@
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ErrorCodeAnswer" />
         </StackPanel>
       </Border>
-      <ItemsControl x:Name="Areas" Focusable="False" AutomationProperties.AutomationId="StatusAreas">
+      <ItemsControl x:Name="Areas" Focusable="False" Visibility="Collapsed" AutomationProperties.AutomationId="StatusAreas">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
             <StackPanel Margin="{StaticResource SectionGap}">
@@ -62,7 +62,7 @@
       <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
         <StackPanel>
           <TextBlock x:Name="AdviceIntro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below4}" />
-          <ListBox x:Name="AdviceList" Style="{StaticResource ReadList}" FontFamily="{StaticResource UiFont}" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource CheckRow}"
+          <ListBox x:Name="AdviceList" Visibility="Collapsed" Style="{StaticResource ReadList}" FontFamily="{StaticResource UiFont}" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource CheckRow}"
                    AutomationProperties.AutomationId="HardwareAdvice">
             <!-- No scroll box of its own: the page scrolls. -->
             <ListBox.Template>

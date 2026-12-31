@@ -4,7 +4,8 @@
      Colours come from the mode file loaded beside this one, always through DynamicResource, so the same styles serve
      light, dark and high contrast. Pages use these keys and never write a colour or size themselves. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:app="clr-namespace:Cetox.App">
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="Tokens.xaml" />
   </ResourceDictionary.MergedDictionaries>
@@ -110,7 +111,7 @@
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="Background" Value="{DynamicResource Card}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource StateEdge}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Button2Line}" />
     <Setter Property="CaretBrush" Value="{DynamicResource Ink}" />
     <Setter Property="Template">
       <Setter.Value>
@@ -766,6 +767,7 @@
     </Setter>
   </Style>
   <Style TargetType="ComboBox">
+    <Setter Property="app:ListPlaces.Say" Value="True" />
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="FontSize" Value="{StaticResource BodySize}" />
     <Setter Property="MinHeight" Value="{StaticResource ControlHeight}" />

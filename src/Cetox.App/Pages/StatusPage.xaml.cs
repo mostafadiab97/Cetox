@@ -95,8 +95,12 @@ public partial class StatusPage : UserControl
         ShowAdvice();
     }
 
-    private void ShowAdvice() => AdviceList.ItemsSource = _advice?.Select(a =>
-        ToRow(new StatusCheck(CheckArea.Hardware, a.Title, Cetox.Core.Hardware.HardwareAdvisor.State(a.Kind), a.Text)) with { StateWord = Texts.Current.AdviceWord(a.Kind) }).ToList();
+    private void ShowAdvice()
+    {
+        AdviceList.ItemsSource = _advice?.Select(a =>
+            ToRow(new StatusCheck(CheckArea.Hardware, a.Title, Cetox.Core.Hardware.HardwareAdvisor.State(a.Kind), a.Text)) with { StateWord = Texts.Current.AdviceWord(a.Kind) }).ToList();
+        AdviceList.Visibility = _advice is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     // ----- Error codes (COD): from Cetox's own list, nothing goes online ------------------------------------------------
 
@@ -142,6 +146,7 @@ public partial class StatusPage : UserControl
             if (rows.Count > 0) areas.Add(new Area(AreaName(t, area), rows));
         }
         Areas.ItemsSource = areas;
+        Areas.Visibility = Visibility.Visible; // an empty list has no size (accessibility check)
     }
 
     private Row ToRow(StatusCheck c)
