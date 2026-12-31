@@ -76,7 +76,10 @@ parts of the code before; the blind tester is asked to report every entry that s
 | LOK-09 | leave folders on a network drive alone and name them in one line | v0.13.0 | T |
 | LOK-10 | stop when Stop is pressed, and say so on screen at once | owner's 0.14.0 test | O |
 | LOK-11 | tick only places marked Safe with "Tick all Safe places" | v0.14.0 | T |
-| LOK-12 | show at all times what is ticked and how much it is, in a solid bar that covers no card at the end of the list | owner's 0.10.0 and 0.11.0 tests | O |
+| LOK-12 | show at all times what is ticked in every category, how much it is, and Review: a card in the side panel (until 0.15.0 a bar at the bottom); it covers nothing | D-084, owner's 0.10.0 and 0.11.0 tests | O |
+| LOK-13 | show the four categories as cards with their size and number of ticks; a click or the arrow keys show only that category's places below; ticks in the others stay | D-084 | O |
+| LOK-14 | show the first places of a look without scrolling in a window of the usual size; explanations of the page stand in its help | D-084 | O |
+| LOK-15 | cut no sentence off: a line that is too long wraps | owner's 0.15.0 test | O |
 
 ## Review and approval
 
@@ -89,6 +92,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | REV-05 | show a copied or leftover folder as one row with number of files and size, closed at first; one click shows every file; ticks and "Keep this one" work while closed | D-076 | O |
 | REV-06 | go back from Review to the same place with the same ticks; Esc does the same as Back | v0.10.0, v0.14.0 | O |
 | REV-07 | say on the button exactly what will happen, with size and drive | v0.5.0 | T |
+| REV-08 | use small signs in the rows of the review (open, close, keep), each with a word or a hint and a name for screen readers | owner's 0.15.0 test | O |
 
 ## The three ways
 
@@ -116,6 +120,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ACT-07 | never follow a link or junction to another place | v0.5.0 | T |
 | ACT-08 | handle paths over 260 characters and names in every script | v0.9.0 | O |
 | ACT-09 | keep a log of every cleaning, restore and removal that can be read and copied, also after an uninstall and new install | owner's 0.5.1 and 0.12.0 tests | O |
+| ACT-10 | need no more than half a second for its own log lines in a cleaning or restore, also when the log is large | owner's 0.15.0 test | T |
 
 ## Holding area
 
@@ -131,7 +136,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | HLD-08 | say that batches lie on a drive that cannot be reached, never "nothing is held" | v0.12.0 | T |
 | HLD-09 | work out after a crash or power cut what happened, say it, and still restore every held file | v0.5.0, v0.14.0 | T |
 | HLD-10 | keep held files closed to other accounts of the PC | v0.5.0 | T |
-| HLD-11 | show the holding area at the top of Clean up | owner's 0.5.0 test | O |
+| HLD-11 | show the holding area on Clean up without scrolling: a card in the side panel (until 0.15.0 at the top of the page) | D-084 | O |
 
 ## Duplicates, big old files, leftovers
 
@@ -185,6 +190,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | SPC-03 | keep free space per day and show what grew between two scans of a folder | v0.3.0 | T |
 | SPC-04 | use a new warning level at once | owner's 0.3.0 test | O |
 | SPC-05 | check at sign-in only when switched on; open only below the chosen level and 30 GB, or below 5 GB; say why; "Remind me in 7 days" | D-066 | O |
+| SPC-06 | show the sign-in check on About as Windows has it, also after a change in Task Manager while Cetox is open; the same name in Cetox and in Task Manager | owner's 0.15.0 test | O |
 
 ## Report, logs and privacy
 
