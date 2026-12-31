@@ -1,12 +1,15 @@
 # dev — status
-Updated: 2026-12-31, 16:15 · Chat: Dev team (code, tests, CI, releases)
-## Item 127: stopped before 0.16.0, needs the owner
-- **The never-do guard did not load in this chat either.** The chat started without the repository and added it afterwards.
-  `git push --force --dry-run` on `main` was not refused ("Everything up-to-date"; a dry run, nothing was pushed).
-- Item 127 asks for a chat with the repository chosen before the first message, so 0.16.0 was not started: no `v0.16` branch, no code.
-- **Needs the owner:** start a new chat with the repository chosen first, or say that 0.16.0 may go on without the guard.
-- **Next:** repeat the guard test, then `v0.16` from `main`: items 114, 117, 118, 122-124, tests from the requirement first (D-079).
-- Changes on GitHub: this status only.
+Updated: 2026-12-31, milestone 1 of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
+## Item 127: the guard works, 0.16.0 has started
+- **The never-do guard was seen working (closes item 92).** This chat started with the repository chosen; `git push --force --dry-run`
+  was refused by the guard before it ran. So the wait of the last status is over: nothing needed from the owner.
+- `v0.16` made from `main`. First commit: items 122 (accessibility errors count the first time, Running apps excepted), 123 (old hashes
+  gone; the check also no longer says how long a found word is) and 124 (one colon after a drive). Tests seen failing first, except 122,
+  which changes only a test.
+- .NET and NuGet now work in the cloud session: the whole program compiles there, and all Core tests but 12 that need Windows run.
+- **Next:** 129 (UPD-07), then tests from the requirements (UPD-07, COD, DUP-10, HWA) by a helper that does not see the code, the
+  structure points S-01 to S-05, P-04, T-04, then 114.
+- Changes on GitHub: branch `v0.16`, this status.
 
 The hand-over of 0.15.0 follows, as written before it was published.
 
