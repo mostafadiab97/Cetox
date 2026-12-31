@@ -93,6 +93,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | REV-06 | go back from Review to the same place with the same ticks; Esc does the same as Back | v0.10.0, v0.14.0 | O |
 | REV-07 | say on the button exactly what will happen, with size and drive | v0.5.0 | T |
 | REV-08 | use small signs in the rows of the review (open, close, keep), each with a word or a hint and a name for screen readers | owner's 0.15.0 test | O |
+| REV-09 | show the review on a screen of its own, with Back; the side panel of Clean up only leads to it | D-084 | O |
 
 ## The three ways
 
@@ -191,6 +192,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | SPC-04 | use a new warning level at once | owner's 0.3.0 test | O |
 | SPC-05 | check at sign-in only when switched on; open only below the chosen level and 30 GB, or below 5 GB; say why; "Remind me in 7 days" | D-066 | O |
 | SPC-06 | show the sign-in check on About as Windows has it, also after a change in Task Manager while Cetox is open; the same name in Cetox and in Task Manager | owner's 0.15.0 test | O |
+| SPC-07 | name the selected folder on the button that opens it ("Open Videos"), beside the list of folders; without a selection the button is off | owner's 0.15.0 test | O |
 
 ## Report, logs and privacy
 
