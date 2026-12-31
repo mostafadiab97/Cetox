@@ -417,7 +417,7 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
         var open = _rows.Where(r => r.Open).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
-        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
+        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0 || i.Linked > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
         foreach (var r in _rows) r.Open = open.Contains(r.Item.Location.Id);
         ShowCategory();
         UpdateTicked();
@@ -602,11 +602,12 @@ public partial class CleanupPage : UserControl
         }));
         var notes = new List<string>();
         if (i.FoldersInUse > 0) notes.Add(t.FoldersInUse(i.FoldersInUse));
+        if (i.Linked > 0) notes.Add(t.LinkedPlace(i.Linked));
         if (i.LimitReached) notes.Add(t.DuplicateLimit);
         if (detail.Length == 0) // never an empty block (inbox 38)
         {
             if (i.NotReadable) notes.Add(t.PlaceNotReadable);
-            else if (i.IsEmpty) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
+            else if (i.IsEmpty && i.Linked == 0) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
         }
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
@@ -712,7 +713,7 @@ public partial class CleanupPage : UserControl
             var (safe, found) = ExamplePc.Active // website pictures: invented files, nothing on this PC is read
                 ? (ExamplePc.Planned(safePlaces), new YourFilesPlanner.Result([], []))
                 : await Task.Run(() => (
-                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
+                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames(), elsewhere: FileActions.IsElsewhere),
                     YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard(), duplicatesFrom: from)));
             if (mine != _review) return; // the user went back meanwhile
             _safe = safe;
@@ -881,7 +882,7 @@ public partial class CleanupPage : UserControl
                 WindowsWay.RecycleBin => new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true },
                 WindowsWay.Downloads => new ProcessStartInfo(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
                 {
-                    ArgumentList = { System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") },
+                    ArgumentList = { Protection.Downloads() },
                 },
                 _ => new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true },
             };
@@ -1405,6 +1406,9 @@ public partial class CleanupPage : UserControl
     }
 
     private Action<string>? _sayWork; // the line that tells how the running work goes
+
+    /// <summary>Windows is shutting down or signing the user out (review R-12): stop as with the Stop button, at the next file.</summary>
+    public void StopWork() => _work?.Cancel();
 
     private void OnWorkStop(object sender, RoutedEventArgs e)
     {

@@ -334,6 +334,13 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         var length = ((long)info.FileSizeHigh << 32) | info.FileSizeLow;
         facts = new OpenFacts(length, FromFileTime(info.CreationTime), FromFileTime(info.LastWriteTime), info.FileAttributes);
         var changed = Changed(facts.WrittenUtc, facts.CreatedUtc);
+        if (FileFacts.OnlineOnly((FileAttributes)info.FileAttributes))
+        {
+            // Made online-only since the review (review D-15): size and time are the same, reading it would download it.
+            fail = new ActResult(ActKind.Gone, Reasons.OnlineOnly);
+            handle.Dispose();
+            return null;
+        }
         if ((info.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0 || (info.FileAttributes & (uint)FileAttributes.Directory) != 0
             || length != size || (changedUtc is { } expected && changed != expected))
         {
@@ -357,6 +364,17 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         }
         return handle;
     }
+
+    /// <summary>Whether a folder is really somewhere else: a link on the way to it, a network folder or a substituted drive
+    /// (review D-17). A folder that cannot be opened is not called linked.</summary>
+    public static bool IsElsewhere(string folder)
+    {
+        if (!Directory.Exists(folder)) return false;
+        using var handle = CreateFileW(Win32Path(folder), ReadAttributes, ShareAll, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero);
+        return !handle.IsInvalid && !SamePlace(handle, folder);
+    }
+
+    private const uint ShareAll = 0x7, BackupSemantics = 0x02000000;
 
     /// <summary>Whether the open file is the one at <paramref name="path"/>, by the path Windows reports for the handle
     /// (short 8.3 names in the given path are expanded first).</summary>

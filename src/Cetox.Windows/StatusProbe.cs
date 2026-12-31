@@ -20,7 +20,7 @@ public static class StatusProbe
     /// <summary>Everything for the status page: the readers run side by side, off the window's thread.</summary>
     public static async Task<StatusFacts> ReadAllAsync()
     {
-        var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null));
+        var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null, WindowsDrive: Encryption.WindowsDrive));
         var updates = Limited(ReadUpdates, new UpdateFacts(null, null, TimeSpan.FromMilliseconds(Environment.TickCount64)));
         var hardware = Limited(ReadHardware, new HardwareFacts([], null, [], DevicesRead: false));
         var join = Limited(ReadJoin, (JoinKind.Unknown, (string?)null));
@@ -30,19 +30,21 @@ public static class StatusProbe
             EventsRead: events.Result.Item2);
     }
 
-    private static async Task<T> Limited<T>(Func<T> read, T unknown)
-    {
-        var work = Task.Run(read);
-        var done = await Task.WhenAny(work, Task.Delay(ReaderLimit)).ConfigureAwait(false);
-        if (done != work) { _ = work.ContinueWith(t => t.Exception, TaskScheduler.Default); return unknown; } // keep its error observed
-        try { return await work.ConfigureAwait(false); }
-        catch (Exception) { return unknown; } // a reader that fails is "not known", never a crash
-    }
+    private static readonly LimitedReaders Readers = new(ReaderLimit);
+
+    private static Task<T> Limited<T>(Func<T> read, T unknown, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(read))] string name = "") =>
+        Readers.Read(name, read, unknown);
 
     // ---------- Security ----------
 
-    public static SecurityFacts ReadSecurity() =>
-        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall(), Encryption.OtherDrives());
+    /// <summary>Each part on its own (review R-11): an odd error in one leaves the other lines.</summary>
+    public static SecurityFacts ReadSecurity()
+    {
+        var (tpm, version) = LimitedReaders.Part("tpm", () => (TpmPresent(out var v), v), ((bool?)null, (string?)null));
+        return new(tpm, version, LimitedReaders.Part("secure boot", SecureBoot, null), LimitedReaders.Part("bitlocker", () => BitLocker(Encryption.WindowsDrive), OnOff.Unknown),
+            LimitedReaders.Part("antivirus", Antivirus, []), LimitedReaders.Part("firewall", Firewall, null),
+            LimitedReaders.Part("other drives", Encryption.OtherDrives, []), Encryption.WindowsDrive);
+    }
 
     private static bool? TpmPresent(out string? version)
     {
@@ -148,8 +150,7 @@ public static class StatusProbe
         }
         DateTimeOffset? qfe = null;
         foreach (var o in Query(@"root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering"))
-            if (DateTime.TryParse(o["InstalledOn"] as string, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var d)
-                && (qfe is null || d > qfe)) qfe = d;
+            if (UpdateHistory.InstalledOn(o["InstalledOn"] as string, DateTime.Now) is { } d && (qfe is null || d > qfe)) qfe = d;
         return qfe;
     }
 

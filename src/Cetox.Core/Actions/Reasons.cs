@@ -71,6 +71,7 @@ public static class Reasons
     public const string StopWhileCopying = "stop-while-copying";
     public const string Changed = "changed";
     public const string HardLinks = "hard-links";
+    public const string OnlineOnly = "online-only";
     public const string Elsewhere = "elsewhere";
     public const string BinLost = "bin-lost";
     public const string BinWouldDelete = "bin-would-delete";

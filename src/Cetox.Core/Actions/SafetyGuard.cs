@@ -13,13 +13,18 @@ public sealed class SafetyGuard
     private readonly List<string> _protectedTrees;
     private readonly List<string> _neverARoot;
     private readonly List<string> _personal;
+    private readonly List<string> _cloud;
 
     /// <param name="protectedTrees">Folders whose contents are never touched (and that may never lie inside a place).</param>
     /// <param name="neverARoot">Folders that may hold places but must never be a place themselves (profile, AppData).</param>
     /// <param name="personal">The user's own folders (Documents, Pictures, …): never touched, except a file the user
     /// ticked one by one (<see cref="PlannedFile.UserChose"/>, FR-15).</param>
-    public SafetyGuard(IEnumerable<string> protectedTrees, IEnumerable<string> neverARoot, IEnumerable<string>? personal = null)
+    /// <param name="cloud">Folders another cloud program keeps the same on other devices (review D-15): nothing in them is
+    /// touched. Unlike a protected folder, one may lie inside Pictures or Documents (iCloud Photos does): what the user
+    /// ticked beside it may still go.</param>
+    public SafetyGuard(IEnumerable<string> protectedTrees, IEnumerable<string> neverARoot, IEnumerable<string>? personal = null, IEnumerable<string>? cloud = null)
     {
+        _cloud = (cloud ?? []).Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _personal = (personal ?? []).Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _protectedTrees = protectedTrees.Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _neverARoot = neverARoot.Select(Normal).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -40,6 +45,11 @@ public sealed class SafetyGuard
             if (Same(path, p) || Inside(path, p)) return Reasons.ProtectedFolder;
             if (Same(root, p) || Inside(p, root)) return Reasons.PlaceHoldsProtected;
         }
+        foreach (var p in _cloud)
+        {
+            if (Same(path, p) || Inside(path, p)) return Reasons.ProtectedFolder;
+            if (!file.UserChose && (Same(root, p) || Inside(p, root))) return Reasons.PlaceHoldsProtected;
+        }
         if (!file.UserChose)
             foreach (var p in _personal)
             {
@@ -55,7 +65,7 @@ public sealed class SafetyGuard
     {
         if (Refuse(folder with { UserChose = true }) is { } why) return why;
         var path = Normal(folder.Path)!;
-        foreach (var p in _personal.Concat(_protectedTrees).Concat(_neverARoot))
+        foreach (var p in _personal.Concat(_protectedTrees).Concat(_neverARoot).Concat(_cloud))
             if (Same(path, p) || Inside(p, path)) return Reasons.MainFolder;
         return null;
     }

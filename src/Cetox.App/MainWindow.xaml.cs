@@ -473,7 +473,7 @@ public partial class MainWindow : Window
     /// (review 0.5, finding 10). Windows itself can still end Cetox (shutdown); the next start sets things right.</summary>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (App.State.Busy > 0)
+        if (App.State.Busy > 0 && !App.SessionEnds)
         {
             e.Cancel = true;
             MessageBox.Show(this, Texts.Current.CloseWhileWorking, Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);

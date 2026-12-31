@@ -95,6 +95,9 @@ public static partial class RecordedProblems
     [GeneratedRegex(@"Harddisk(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex HarddiskNumber();
 
+    /// <summary>A Store app's update in Windows' update list, not one of Windows itself.</summary>
+    public static bool IsStoreApp(string title) => StoreApp().IsMatch(title);
+
     [GeneratedRegex(@"^[0-9A-Z]{12}-(.+)$")]
     private static partial Regex StoreApp();
 

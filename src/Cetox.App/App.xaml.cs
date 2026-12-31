@@ -191,6 +191,43 @@ public partial class App : Application
         } // the Example PC never touches the real holding area (review 0.10, 2)
     }
 
+    /// <summary>Windows is shutting down, restarting or signing the user out.</summary>
+    public static bool SessionEnds { get; private set; }
+
+    private static readonly TimeSpan StopWithin = TimeSpan.FromSeconds(4);
+
+    /// <summary>Review R-12: files being worked on when Windows ends the session. No box that holds up the shutdown: Cetox
+    /// presses Stop, tells Windows why it needs a moment, and lets the running file finish. Windows calls a program stuck
+    /// after five seconds, so it waits at most four; what is left then is set right at the next start, as before.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        if (e.Cancel) return;
+        SessionEnds = true;
+        if (State is not { Busy: > 0 } || MainWindow is not MainWindow main) return;
+        var window = new System.Windows.Interop.WindowInteropHelper(main).Handle;
+        var told = ShutdownBlockReasonCreate(window, Texts.Current.StoppingNote);
+        Cetox.Core.Diagnostics.Diag.Info("app", "the session ends while files are worked on: stopping");
+        main.Cleanup.StopWork();
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var frame = new System.Windows.Threading.DispatcherFrame(); // the work reports back to this thread, so it must go on
+        var look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        look.Tick += (_, _) => { if (State.Busy == 0 || waited.Elapsed > StopWithin) frame.Continue = false; };
+        look.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        look.Stop();
+        Cetox.Core.Diagnostics.Diag.Info("app", State.Busy == 0 ? "stopped before the session ended" : "still working when the session ended");
+        if (told) ShutdownBlockReasonDestroy(window);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool ShutdownBlockReasonCreate(IntPtr window, string reason);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool ShutdownBlockReasonDestroy(IntPtr window);
+
     /// <summary>The window has been shown: from now on an unexpected error keeps it open.</summary>
     private bool _shown;
 
@@ -290,6 +327,7 @@ public partial class App : Application
         CleanupProbe.SandboxTokens = new Dictionary<string, string>(real, StringComparer.OrdinalIgnoreCase)
         {
             ["UserProfile"] = folder,
+            ["Downloads"] = Path.Join(folder, "Downloads"),
             ["LocalAppData"] = Path.Join(folder, "AppData", "Local"),
             ["AppData"] = Path.Join(folder, "AppData", "Roaming"),
             ["Temp"] = Path.Join(folder, "AppData", "Local", "Temp"),

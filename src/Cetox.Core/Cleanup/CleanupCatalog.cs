@@ -124,7 +124,7 @@ public static class CleanupCatalog
 
         // Your files: only you can decide
         new(RecycleBin, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: RecycleBin),
-        new(OldDownloads, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [@"{UserProfile}\Downloads"], OlderThan: TimeSpan.FromDays(90), Scanner: OldDownloads),
+        new(OldDownloads, CleanupGroup.YourFiles, CleanupRisk.YourFiles, ["{Downloads}"], OlderThan: TimeSpan.FromDays(90), Scanner: OldDownloads),
         new(BigOldFiles, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: BigOldFiles),
         new(Duplicates, CleanupGroup.YourFiles, CleanupRisk.YourFiles, [], Scanner: Duplicates),
         new(Leftovers, CleanupGroup.YourFiles, CleanupRisk.CheckFirst, [], Scanner: Leftovers),

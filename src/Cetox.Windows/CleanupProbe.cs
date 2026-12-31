@@ -52,7 +52,7 @@ public static class CleanupProbe
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
                     AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
                     OldDrivers.PlaceId => OldDriverItem(loc),
-                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value),
+                    _ => CleanupMeasurer.Measure(loc, tokens, now, cancel, running.Value, FileActions.IsElsewhere),
                 };
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or COMException)
@@ -79,6 +79,7 @@ public static class CleanupProbe
             ["LocalAppData"] = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             ["AppData"] = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             ["UserProfile"] = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ["Downloads"] = Protection.Downloads(),
             ["Temp"] = Path.GetTempPath().TrimEnd('\\'),
             ["Windows"] = windows,
             ["SystemDrive"] = Path.GetPathRoot(windows)?.TrimEnd('\\') ?? "C:",
@@ -101,7 +102,7 @@ public static class CleanupProbe
             Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,
             Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic,
         }.Select(Environment.GetFolderPath)
-        .Append(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"))
+        .Append(Protection.Downloads())
         .Where(p => p.Length > 0 && Directory.Exists(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     internal static IEnumerable<string> SandboxFolders(IReadOnlyDictionary<string, string> sandbox, params string[] names) =>
@@ -157,7 +158,7 @@ public static class CleanupProbe
         var entries = new List<CleanupEntry>();
         long bytes = 0;
         var files = 0;
-        foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)))
+        foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(LocalDisk.Holds)) // moved to a network drive: left alone (LOK-09)
         {
             foreach (var f in walk.Under(folder, cancel).Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime))
             {

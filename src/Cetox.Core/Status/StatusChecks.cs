@@ -21,7 +21,7 @@ public sealed record AntivirusFacts(string Name, bool? Enabled, bool? UpToDate);
 
 public sealed record SecurityFacts(
     bool? TpmPresent, string? TpmVersion, bool? SecureBoot, OnOff BitLockerSystemDrive,
-    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null);
+    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null, string WindowsDrive = "C:");
 
 /// <summary>BitLocker on one of the other fixed drives (inbox 72: every fixed drive is shown, not only C:).</summary>
 public sealed record DriveEncryption(string Drive, OnOff State);
@@ -68,7 +68,7 @@ public static class StatusEvaluator
             false => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Attention, t.SecureBootOff),
             null => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Unknown, t.CouldNotRead),
         };
-        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption("C:", s.BitLockerSystemDrive)))
+        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption(s.WindowsDrive, s.BitLockerSystemDrive)))
             yield return d.State switch
             {
                 OnOff.On => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Fine, t.BitLockerOn(d.Drive)),
@@ -273,16 +273,35 @@ public static class NetworkEvaluator
 }
 
 /// <summary>Which Windows Update history entries count for "last update installed".</summary>
-public static class UpdateHistory
+public static partial class UpdateHistory
 {
     /// <summary>Defender definition updates install several times a day; counting them would hide months of failed
     /// Windows updates (review 0.2, finding 1).</summary>
     public static bool Counts(string? title) =>
         title is not null
-        && !title.Contains("KB2267602", StringComparison.OrdinalIgnoreCase)
+        && !title.Contains("KB2267602", StringComparison.OrdinalIgnoreCase) // definitions, in every language
+        && !title.Contains("KB4052623", StringComparison.OrdinalIgnoreCase) // the antivirus platform (second review R-17)
+        && !RecordedProblems.IsStoreApp(title)
         && !title.Contains("Security Intelligence", StringComparison.OrdinalIgnoreCase)
         && !title.Contains("Definition Update", StringComparison.OrdinalIgnoreCase)
         && !title.Contains("Antimalware Platform", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The day a hot fix was installed, from Windows' own list (review R-15): "12/9/2026" month first, as Windows writes it;
+    /// day first when it cannot be a month or stands with dots; "2026-12-09"; "20261209"; or a raw file time. A day later
+    /// than today or anything else is not believed: null.</summary>
+    public static DateTime? InstalledOn(string? text, DateTime now)
+    {
+        const System.Globalization.DateTimeStyles local = System.Globalization.DateTimeStyles.AssumeLocal;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text)) return null;
+        DateTime? day = null;
+        if (DateTime.TryParseExact(text, ["M/d/yyyy", "yyyy-M-d", "yyyyMMdd", "d.M.yyyy"], inv, local, out var known)
+            || DateTime.TryParseExact(text, "d/M/yyyy", inv, local, out known)) day = known;
+        else if (text.Length == 16 && long.TryParse(text, System.Globalization.NumberStyles.AllowHexSpecifier, inv, out var ticks) && ticks > 0 && ticks < DateTime.MaxValue.ToFileTimeUtc())
+            day = DateTime.FromFileTimeUtc(ticks).ToLocalTime().Date;
+        return day <= now ? day : null;
+    }
 
     /// <summary>An error code as Windows shows it ("0x800f0922") from a number or text found in an event's data.</summary>
     public static string? AsCode(object? value) => value switch

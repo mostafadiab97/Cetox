@@ -506,6 +506,9 @@ public sealed record TextSet
     public required string DuplicateLimit { get; init; }
     public required string DuplicateLimitShort { get; init; }
     public required Func<int, string> FoldersInUse { get; init; }
+
+    /// <summary>Review D-17: folders of the place that are really somewhere else.</summary>
+    public required Func<int, string> LinkedPlace { get; init; }
     public required string Stopping { get; init; }
     public required string StoppingNote { get; init; }
     public required Func<int, string> ShowFilesOf { get; init; }
@@ -763,6 +766,7 @@ public static class Texts
             Cetox.Core.Actions.Reasons.StopWhileCopying => "Stop was pressed while this file was being copied",
             Cetox.Core.Actions.Reasons.Changed => "changed since the review",
             Cetox.Core.Actions.Reasons.HardLinks => "it has other names on the disk (hard links), so removing it would free nothing",
+            Cetox.Core.Actions.Reasons.OnlineOnly => "it is only online now, so removing it here would first download it and then remove it from your cloud",
             Cetox.Core.Actions.Reasons.Elsewhere => "its real place is not the listed one (a link, a network folder or a substituted drive)",
             Cetox.Core.Actions.Reasons.BinLost => "it is gone from its folder, but Cetox did not find it in the Recycle Bin: Windows may have deleted it permanently",
             Cetox.Core.Actions.Reasons.BinWouldDelete => "not moved: Windows would have deleted it permanently",
@@ -1561,6 +1565,9 @@ public static class Texts
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
         DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
+        LinkedPlace = n => n == 1
+            ? "This folder is linked to another place or drive. Cetox leaves it alone and does not count it."
+            : E($"{n:N0} folders of this place are linked to another place or drive. Cetox leaves them alone and does not count them."),
         FoldersInUse = n => E($"Left alone and not counted: {n:N0} {(n == 1 ? "folder" : "folders")}. A program may still use what is inside (changed in the last day, or named after a running program)."),
         Stopping = "Stopping…",
         StoppingNote = "Stopping: Cetox finishes the file it is working on.",
@@ -1578,7 +1585,7 @@ public static class Texts
             "old-drivers" => "No old drivers found.",
             _ => "Nothing found here.",
         },
-        CopyProtected = "never removed: in OneDrive or a Windows or program folder",
+        CopyProtected = "never removed: in OneDrive or another cloud folder, or in a Windows or program folder",
         CopyNotRemovable = why => E($"never removed: {EnglishReason(why)}"),
         DuplicateSizeLabel = "Duplicate files: list from",
         DuplicateSizeChoice = mb => E($"{mb} MB"),

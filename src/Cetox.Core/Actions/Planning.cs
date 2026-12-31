@@ -10,7 +10,8 @@ namespace Cetox.Core.Actions;
 public static class PlanBuilder
 {
     public static IReadOnlyList<PlannedFile> Files(IEnumerable<CleanupLocation> ticked, IReadOnlyDictionary<string, string> tokens,
-        DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? running = null)
+        DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? running = null,
+        Func<string, bool>? elsewhere = null)
     {
         var list = new List<PlannedFile>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -20,6 +21,7 @@ public static class PlanBuilder
             foreach (var pattern in loc.Paths)
                 foreach (var folder in CleanupCatalog.Expand(pattern, tokens))
                 {
+                    if (elsewhere?.Invoke(folder) == true) continue; // as when measured (review D-17)
                     if (File.Exists(folder)) continue; // Safe places are folders; a single named file is never planned
                     CleanupMeasurer.Walk(folder, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel,
                         (path, size, changed) => { if (seen.Add(path)) list.Add(new PlannedFile(path, size, changed, loc.Id, folder)); },

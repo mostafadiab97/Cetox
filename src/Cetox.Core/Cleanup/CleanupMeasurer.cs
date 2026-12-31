@@ -10,7 +10,7 @@ public sealed record CleanupEntry(string Path, long? Size = null, DateTime? Chan
 /// <summary>What one catalog place holds now. <see cref="NotReadable"/>: the place exists but this user may not look
 /// inside (typical for Windows folders); its size is then unknown, never guessed.</summary>
 public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false,
-    int FoldersInUse = 0)
+    int FoldersInUse = 0, int Linked = 0)
 {
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
@@ -99,9 +99,11 @@ public static class CleanupMeasurer
 
     /// <summary>A normal catalog place: total of the files (matching the pattern, older than the limit) in its folders.</summary>
     /// <param name="running">Running programs' names, for <see cref="CleanupLocation.QuietSubfolders"/> (none: empty).</param>
+    /// <param name="elsewhere">Whether a folder of the place is really somewhere else (a link on the way to it).</param>
     public static CleanupItem Measure(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel = default,
-        IReadOnlyCollection<string>? running = null)
+        IReadOnlyCollection<string>? running = null, Func<string, bool>? elsewhere = null)
     {
+        var linked = 0; // folders of the place that are really somewhere else: not counted, said on the page (review D-17)
         long bytes = 0;
         var files = 0;
         var found = new List<CleanupEntry>();
@@ -112,6 +114,7 @@ public static class CleanupMeasurer
         {
             foreach (var path in CleanupCatalog.Expand(pattern, tokens))
             {
+                if (elsewhere?.Invoke(path) == true) { linked++; continue; }
                 found.Add(new CleanupEntry(path));
                 if (File.Exists(path))
                 {
@@ -126,7 +129,7 @@ public static class CleanupMeasurer
                 unreadable |= denied && f == 0;
             }
         }
-        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: busy);
+        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: busy, Linked: linked);
     }
 
     /// <summary>Sum of files under a folder. Returns whether the folder itself could not be opened.</summary>
