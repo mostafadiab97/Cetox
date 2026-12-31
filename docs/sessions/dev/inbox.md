@@ -2,6 +2,13 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 19:30 — 0.16.0 is out; first note of the owner
+
+- [ ] **145. A blinking text cursor in "Looked at 19:25. Nothing was changed." (WND-10), for 0.17.0.** The style `SelectableText` sets
+  `IsReadOnlyCaretVisible` to true, so a click or Tab puts a cursor into text that cannot be typed into. Take the cursor away in every
+  read-only text (check `DetailText` and `ReportBox` too). The text stays selectable and copyable; keyboard users see the focus ring
+  instead, and a screen reader still reads it. Screen test.
+
 ## 2026-12-31, 18:35 — 0.16.0 read; 0.17.0 next
 
 - [ ] **141. 0.16.0 checked** (merge, notes, checklist, pictures): good work, the layout is as approved, your three choices are fine. Do not push
