@@ -99,9 +99,11 @@ public partial class App : Application
                     if (results.Any(r => !r.Passed)) code = 1;
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                code = 2; // any failure gives exit code 2, so CI and scripts see it
+                code = 2; // any failure gives exit code 2, so CI and scripts see it, and the cause is said (review S-03)
+                Cetox.Core.Diagnostics.Diag.Problem("headless", "run without a window failed", ex);
+                Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message);
             }
             Shutdown(code);
             return;

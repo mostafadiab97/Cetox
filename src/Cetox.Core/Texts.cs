@@ -182,6 +182,11 @@ public sealed record TextSet
     public required string LogNoReason { get; init; }
     /// <summary>The words of a <see cref="Cetox.Core.Actions.Reasons"/> key; anything else is given back as it is.</summary>
     public required Func<string, string> ReasonWords { get; init; }
+    public required string LogReading { get; init; }
+
+    /// <summary>A place's name, or its id when it has none.</summary>
+    public string PlaceName(string id) => CleanupPlaces.TryGetValue(id, out var words) ? words.Name : id;
+
     public required string CopyLog { get; init; }
     public required string LogCopied { get; init; }
     public required string Passed { get; init; }
@@ -660,6 +665,7 @@ public static class Texts
             Cetox.Core.Actions.Reasons.HelperNoRights => "the helper did not get administrator rights",
             Cetox.Core.Actions.Reasons.HelperBadCommand => "the helper's command line was refused",
             Cetox.Core.Actions.Reasons.HelperStoppedUnknown => "the administrator helper stopped; not known whether removed",
+            Cetox.Core.Actions.Reasons.NoAnswerFor => "the administrator helper did not say what happened to it",
             Cetox.Core.Actions.Reasons.ListUnread => "the list could not be read",
             Cetox.Core.Actions.Reasons.ResultUnread => "the result could not be read",
             Cetox.Core.Actions.Reasons.NoProgramFile => "Cetox's own program file was not found",
@@ -916,6 +922,7 @@ public static class Texts
         CrashNotice = when => E($"Cetox closed unexpectedly on {when.ToLocalTime():d MMM, HH:mm}. What happened is saved in crash.log in Cetox's app folder on this PC; nothing was sent anywhere. If it was cleaning, see Clean up for what was done."),
         LogNoReason = "no reason given",
         ReasonWords = EnglishReason,
+        LogReading = "Reading the log…",
         CopyLog = "Copy log",
         LogCopied = "Copied: the log as shown, newest first. Your user folder, user name and PC name are replaced by placeholders.",
         CrashCopy = "Copy details",

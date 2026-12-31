@@ -29,6 +29,12 @@ public static class PlanBuilder
         return list;
     }
 
+    /// <summary>The Safe places' files and the ticked ones as one list. One entry per file; a duplicate's entry (naming the
+    /// copy that stays) wins over the same file ticked as a big old file, so the "one copy stays" check always sees it
+    /// (review 0.10, 11).</summary>
+    public static IReadOnlyList<PlannedFile> Together(IEnumerable<PlannedFile> safe, IEnumerable<PlannedFile> ticked) =>
+        safe.Concat(ticked.OrderBy(f => f.KeepCopy is null ? 1 : 0)).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
+
     /// <summary>0.5 cleans only Safe catalog places with plain folders (no special reader such as the Recycle Bin).</summary>
     public static bool CanPlan(CleanupLocation loc) => loc.Risk == CleanupRisk.Safe && loc.Scanner is null;
 }
@@ -86,7 +92,25 @@ public static class BinCount
 }
 
 /// <summary>Which ways can take the files that are ticked now, and which one would be pre-selected.</summary>
-public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool RecycleFits, Preselection Preselect);
+public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool RecycleFits, Preselection Preselect)
+{
+    /// <summary>The way Cetox pre-selects while the user has not picked one: D-060 first (an encrypted source: the Recycle
+    /// Bin), then a remembered choice that fits, then the recommended way; never "Delete permanently".</summary>
+    /// <param name="remembered">"holding" or "recycle" (settings), or null.</param>
+    public RemoveWay? Way(string? remembered) => Preselect.Why == PreselectWhy.EncryptedSource ? RemoveWay.RecycleBin : remembered switch
+    {
+        "holding" when HoldDrives.Count > 0 => RemoveWay.HoldingArea,
+        "recycle" when RecycleFits => RemoveWay.RecycleBin,
+        _ => Preselect.Way,
+    };
+
+    /// <summary>The holding drive offered now: the user's own choice while it still fits, else the recommended one.</summary>
+    public string? HoldDrive(string? chosen, bool userChose)
+    {
+        var fits = chosen is not null && HoldDrives.Contains(chosen);
+        return fits && userChose ? chosen : Preselect.HoldingDrive ?? (fits ? chosen : HoldDrives.Count > 0 ? HoldDrives[0] : null);
+    }
+}
 
 /// <summary>Which way is pre-selected on the review sheet (D-040 Q35 A, D-044 Q39 A). Permanent is never pre-selected.</summary>
 public static class WayChooser

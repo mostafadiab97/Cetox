@@ -101,6 +101,26 @@ public static class AdminCatalog
         return list;
     }
 
+    /// <summary>The note for IT: each place, where it is and how big it is, as far as this account can see.</summary>
+    /// <param name="found">What the look found, by place.</param>
+    public static List<string> NoteForIt(TextSet t, IEnumerable<Cleanup.CleanupLocation> places, IReadOnlyList<Cleanup.CleanupItem> found, string windowsFolder)
+    {
+        var lines = new List<string> { t.AdminReportTitle, "" };
+        var tokens = new Dictionary<string, string> { ["Windows"] = windowsFolder };
+        foreach (var place in places)
+        {
+            var admin = Places.FirstOrDefault(p => p.Id == place.Id);
+            var item = found.FirstOrDefault(i => i.Location.Id == place.Id);
+            var size = item is { NotReadable: false } ? SizeFormat.Bytes(item.Bytes) : t.SizeNotReadable;
+            lines.Add($"- {t.PlaceName(place.Id)} ({size})" + (admin?.OlderThan is null ? "" : $", {t.AdminReportOlder}"));
+            if (admin is not null) lines.AddRange(admin.Folders.Concat(admin.Files).Select(f => "    " + Expand(f, tokens)));
+            else lines.AddRange((item?.Entries ?? []).Select(e => "    " + e.Path)); // old drivers, program leftovers: what the look found
+        }
+        lines.Add("");
+        lines.Add(t.AdminReportHow);
+        return lines;
+    }
+
     /// <summary>The folder a single listed file is in (its place's root).</summary>
     public static string Parent(string path) => path[..path.LastIndexOf('\\')];
 

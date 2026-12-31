@@ -46,6 +46,7 @@ public static class Reasons
     public const string HelperNoRights = "helper-no-rights";
     public const string HelperBadCommand = "helper-bad-command";
     public const string HelperStoppedUnknown = "helper-stopped-unknown";
+    public const string NoAnswerFor = "no-answer-for";
     public const string ListUnread = "list-unread";
     public const string ResultUnread = "result-unread";
     public const string NoProgramFile = "no-program-file";
