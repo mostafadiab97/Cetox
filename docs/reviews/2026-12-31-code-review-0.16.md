@@ -20,3 +20,21 @@ safety check lost or weakened. 13 points, all fixed before the hand-over.
 | 13 | Two log objects possible at start | One, whichever thread asks first |
 
 Not covered by the helper: anything running on Windows, Velopack's own code, the PDF layout.
+
+## Second part: new layout of Clean up, log files, Space, sign-in check (2026-12-31)
+
+A helper read the difference `b868516..0d98bdf` and tried the log in a small program of its own. No way to lose a user's file and no lost safety
+check found. Twelve points, all fixed:
+
+1. Cards said "nothing found" for places not looked at yet (NEV-06): now "looking…" or "not looked yet".
+2. The line after a large batch read the whole log three times: the log is now put aside beside the work, right after the batch.
+3. Checklist: "Files" was asked for after the only batch had been restored.
+4. A second look closed the category the user had open: it stays while it holds something.
+5. Narrow window: Stop and the result of a restore could be scrolled out of view: they stand below the scrolling part.
+6. A look started from Overview could leave an empty category open.
+7. Older log files stayed away after a reinstall if a line was written before the check at start.
+8. A log that could not be read for a moment counted as one without an unfinished batch (NEV-09): now it is left where it is.
+9. The first view of Report read all log files on the window's thread.
+10. Home and End inside the list changed the category.
+11. The second copy could take a line whose write then failed: it takes only what is surely on the disk.
+12. The card's Restore did not say what happens when a file with the same name is there again: its hint says it.

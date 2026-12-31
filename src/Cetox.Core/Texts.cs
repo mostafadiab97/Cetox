@@ -385,6 +385,9 @@ public sealed record TextSet
     public required string CategoryNothing { get; init; }
     public required string CategoryNotLookedShort { get; init; }
     public required string CategoryNotLooked { get; init; }
+    public required string CategoryLooking { get; init; }
+    public required string CategoryLookingShort { get; init; }
+    public required Func<string, string> RestoreHint { get; init; }
     public required string CategoryEmpty { get; init; }
     public required string PlaceDetails { get; init; }
     public required Func<string, bool, string> PlaceDetailsName { get; init; }
@@ -1338,6 +1341,9 @@ public static class Texts
         CategoryNothing = "nothing found",
         CategoryNotLookedShort = "not looked yet",
         CategoryNotLooked = "Press Look to see what fills this PC. Looking changes nothing.",
+        CategoryLooking = "Cetox is still looking.",
+        CategoryLookingShort = "looking…",
+        RestoreHint = choice => E($"If a file with the same name is there again: {choice}"),
         CategoryEmpty = "Nothing found in this category.",
         PlaceDetails = "Largest first",
         PlaceDetailsName = (name, open) => $"{(open ? "Hide" : "Show")} what {name} holds, largest first",

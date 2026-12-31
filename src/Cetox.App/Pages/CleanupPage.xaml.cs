@@ -262,6 +262,7 @@ public partial class CleanupPage : UserControl
         AutomationProperties.SetName(ResultText, t.ResultHeading);
         AutomationProperties.SetName(WorkBar, t.ResultHeading);
         _windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
+        OpenCategory(CleanupRisk.Safe); // by Cetox: Windows would choose the first tab later and it would count as the user's choice
         ShowCategory();
         UpdateTicked();
         Loaded += async (_, _) => await ShowHoldingAsync();
@@ -343,7 +344,8 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         _cancel?.Cancel();
         ShowOther(null);
-        _choseCategory = false;
+        _choseCategory = _complete = false;
+        _looking = true;
         var mine = new CancellationTokenSource();
         _cancel = mine;
         LookButton.IsEnabled = false;
@@ -369,7 +371,11 @@ public partial class CleanupPage : UserControl
         try
         {
             await App.Pc.Cleanup(progress, mine.Token, DuplicateSizes.Bytes(_lookedFrom));
-            if (_cancel == mine) Status.Text = t.CleanupDone(DateTimeOffset.Now);
+            if (_cancel == mine)
+            {
+                _complete = true;
+                Status.Text = t.CleanupDone(DateTimeOffset.Now);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -391,8 +397,11 @@ public partial class CleanupPage : UserControl
                 StopButton.IsEnabled = false;
                 StopButton.Content = t.Stop;
                 _cancel = null;
+                _looking = false;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
-                if (!_choseCategory) OpenCategory(CleanupTabs.OpenAfterLook(found)); // LOK-13; a tab the user opened meanwhile stays
+                // LOK-13. A tab the user opened stays: during this look in any case, from before it while it holds something.
+                if (!_choseCategory && !(_everChose && found.Any(i => i.Location.Risk == Category && !i.IsEmpty))) OpenCategory(CleanupTabs.OpenAfterLook(found));
+                ShowCategory();
                 UpdateTicked();
             }
             mine.Dispose();
@@ -424,7 +433,12 @@ public partial class CleanupPage : UserControl
     ];
 
     private Tab[]? _tabs;
-    private bool _choseCategory, _opening;
+    private bool _choseCategory, _everChose, _opening;
+    private bool _looking, _complete;
+
+    /// <summary>Whether every place of a category was looked at. While it was not, the page never says "nothing found" (NEV-06).</summary>
+    private bool Looked(CleanupRisk risk) => _shown is { } shown && !(risk == CleanupRisk.YourFiles && OtherSize)
+        && (_complete || CleanupCatalog.All.Where(l => l.Risk == risk).All(l => shown.Any(i => i.Location.Id == l.Id)));
 
     private CleanupRisk Category => Tabs.FirstOrDefault(c => c.Item.IsSelected)?.Risk ?? CleanupRisk.Safe;
 
@@ -439,7 +453,7 @@ public partial class CleanupPage : UserControl
     {
         if (e.OriginalSource != Categories) return; // a drop-down inside a tab
         e.Handled = true; // the window's menu listens for the same event
-        if (!_opening) _choseCategory = true;
+        if (!_opening) _choseCategory = _everChose = true;
         // One view for all four: it moves to the open tab, so a screen reader finds it there.
         foreach (var c in Tabs.Where(c => !c.Item.IsSelected && c.Item.Content is not null)) c.Item.Content = null;
         if (Categories.SelectedItem is TabItem { Content: null } tab) tab.Content = CategoryView;
@@ -454,10 +468,19 @@ public partial class CleanupPage : UserControl
         for (var i = 0; i < rows.Count; i++) rows[i].Line = new Thickness(0, i == 0 ? 0 : 1, 0, 0);
         Places.ItemsSource = rows;
         PlacesCard.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed; // an empty list has no size (accessibility check)
-        CategoryEmpty.Text = _shown is null ? t.CategoryNotLooked : t.CategoryEmpty;
+        CategoryEmpty.Text = Looked(Category) ? t.CategoryEmpty : _looking ? t.CategoryLooking : t.CategoryNotLooked;
         CategoryEmpty.Visibility = rows.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
         DuplicateCard.Visibility = Category == CleanupRisk.YourFiles ? Visibility.Visible : Visibility.Collapsed;
         NoteForIt.Visibility = Category == CleanupRisk.AdminOnly && rows.Any(r => AdminCatalog.Has(r.Item.Location.Id)) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Home and End go to the ends of the list, as before; without this the tabs would take them and change the category.</summary>
+    private void OnPlacesKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Home or Key.End) || e.OriginalSource is TextBox or ComboBox or ComboBoxItem) return;
+        if (e.Key == Key.Home) MainView.ScrollToTop();
+        else MainView.ScrollToEnd();
+        e.Handled = true;
     }
 
     private void OnDetails(object sender, RoutedEventArgs e)
@@ -586,9 +609,10 @@ public partial class CleanupPage : UserControl
         foreach (var c in Tabs)
         {
             var here = _rows.Where(r => r.Item.Location.Risk == c.Risk).ToList();
-            c.Figure.Text = _shown is null ? "–" : SizeFormat.Bytes(totals[c.Risk]);
-            c.Ticks.Text = _shown is null ? t.CategoryNotLookedShort : here.Count == 0 ? t.CategoryNothing : t.CategoryTicked(here.Count(r => r.Ticked), here.Any(r => r.CanTick));
-            AutomationProperties.SetName(c.Item, t.CategoryName(c.Risk, _shown is null ? "" : c.Figure.Text, c.Ticks.Text));
+            var known = here.Count > 0 || Looked(c.Risk);
+            c.Figure.Text = !known ? "–" : SizeFormat.Bytes(totals[c.Risk]);
+            c.Ticks.Text = here.Count == 0 ? (Looked(c.Risk) ? t.CategoryNothing : _looking ? t.CategoryLookingShort : t.CategoryNotLookedShort) : t.CategoryTicked(here.Count(r => r.Ticked), here.Any(r => r.CanTick));
+            AutomationProperties.SetName(c.Item, t.CategoryName(c.Risk, !known ? "" : c.Figure.Text, c.Ticks.Text));
         }
     }
 

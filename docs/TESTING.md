@@ -20,12 +20,12 @@ Every step works on a standard account. No step asks for an administrator.
    of at least 5"; each built-in drive has a line that fits what you know about it.
 4. **Clean up** → **Look**. *Expected:* four cards at the top, the places of one category below, "Ticked" and "Holding area" at the right. Click each
    card once. *Expected:* only that category's places show; no sentence is cut off.
-5. Card **Your files**: set **Duplicate files: list from** to **1 MB**, then **Look**, tick **Duplicate files**, **Review**. *Expected:* the review has the
+5. Card **Your files**: set **Duplicate files: list from** to **1 MB**, then **Look**; **Your files** stays open. Tick **Duplicate files**, **Review**. *Expected:* the review has the
    whole screen. In its rows, the small triangle opens and closes a folder, and the pin **Keep** makes that copy the one that stays. **Back**.
 6. Press the ✕ beside "Duplicate files" at the right. Tick **Temporary files** (card **Safe to clean**) → **Review** → **holding area** → move them → **Back**.
-   *Expected:* **Holding area** at the right shows this batch with its size and the days left. Press **Restore**.
-7. **Files**, **Show log** and the "… more" button (if there is one). *Expected:* each opens at the left, and **Back to the places** returns. Then
-   **About** → **Copy diagnostic log** and paste it to the Project Lead: it says how long the log lines of step 6 took.
+   *Expected:* **Holding area** at the right shows this batch with its size and the days left. Press **Files** and **Show log** there: each opens at the left, and **Back to the places** returns.
+7. Press **Restore**. *Expected:* a line at the right says how many files came back. Then
+   **About** → **Copy diagnostic log** and paste it to the Project Lead: it says how long the log lines of steps 6 and 7 took.
 8. Make the window as narrow as it goes. *Expected:* the two cards of the right side stand below the list; nothing is covered.
 9. **Space** → scan **Documents**, select a folder. *Expected:* the button under the folder list says "Open" and that folder's name, and opens it.
 10. **About** → under the heading **Space warnings**, tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC" off, then click

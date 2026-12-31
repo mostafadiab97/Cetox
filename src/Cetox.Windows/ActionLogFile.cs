@@ -50,27 +50,40 @@ public class ActionLogFile(string path) : IActionLog
     private readonly object _copying = new(); // one hand at the second copy; always taken after _writing, never before
     private readonly object _asking = new();
     private Task? _copier;
-    private bool _copyWanted;
+    private bool _copyWanted, _asideWanted;
     private bool _copyMissed;
 
     /// <summary>The size from which a line asks again whether the log can be put aside. Asking reads the whole log, so it
-    /// is done once per quarter of the limit and after a batch ended, never for every line of a long batch.</summary>
-    private long? _askAgainAt;
+    /// is done once per quarter of the limit and after a batch ended, never for every line of a long batch. -1: not known.</summary>
+    private long _askAgainAt = -1;
+
+    /// <summary>So much of the log is surely on the disk; the second copy takes no more. -1: the whole file.</summary>
+    private long _flushed = -1;
 
     public virtual bool Append(string line)
     {
         Exception? last = null;
-        bool written;
-        lock (_writing) written = LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
-        if (written) CopySoon();
-        return written;
+        bool written, aside = false;
+        lock (_writing)
+        {
+            written = LogReserve.Write(() => TryAppend(line, out last), () => last, ReservePath); // a full disk: the reserve (review D-05)
+            if (written && _flushed > Limit)
+            {
+                if (_askAgainAt < 0) _askAgainAt = _flushed + Limit / 4; // the start has asked already
+                aside = Closes(line) || _flushed >= _askAgainAt;
+            }
+        }
+        if (!written) return false;
+        if (aside && !CopyInBackground) PutAside();
+        CopySoon(aside);
+        return true;
     }
 
     // ----- The second copy --------------------------------------------------------------------------------------------
 
-    private void CopySoon()
+    /// <param name="aside">First put the log aside if it can be: that reads all of it, so it is done beside the work too.</param>
+    private void CopySoon(bool aside = false)
     {
-        if (HistoryPath is null) return;
         if (!CopyInBackground)
         {
             CopyNow();
@@ -79,6 +92,7 @@ public class ActionLogFile(string path) : IActionLog
         lock (_asking)
         {
             _copyWanted = true;
+            _asideWanted |= aside;
             _copier ??= Task.Run(CopyWhileWanted);
         }
     }
@@ -87,6 +101,7 @@ public class ActionLogFile(string path) : IActionLog
     {
         while (true)
         {
+            bool aside;
             lock (_asking)
             {
                 if (!_copyWanted)
@@ -94,8 +109,10 @@ public class ActionLogFile(string path) : IActionLog
                     _copier = null;
                     return;
                 }
-                _copyWanted = false;
+                aside = _asideWanted;
+                _copyWanted = _asideWanted = false;
             }
+            if (aside) PutAside();
             CopyNow();
         }
     }
@@ -126,10 +143,10 @@ public class ActionLogFile(string path) : IActionLog
                 foreach (var n in Older(Path).Where(n => n > newest))
                 {
                     // The copy so far is the beginning of the file that was put aside: finished, it is put aside too.
-                    if (File.Exists(HistoryPath) && BringUp(Name(Path, n), HistoryPath)) File.Move(HistoryPath, Name(HistoryPath, n));
+                    if (File.Exists(HistoryPath) && BringUp(Name(Path, n), HistoryPath, () => -1)) File.Move(HistoryPath, Name(HistoryPath, n));
                     else Replace(Name(HistoryPath, n), File.ReadAllBytes(Name(Path, n)));
                 }
-                if (File.Exists(Path)) BringUp(Path, HistoryPath);
+                if (File.Exists(Path)) BringUp(Path, HistoryPath, () => Interlocked.Read(ref _flushed));
                 Trim(HistoryPath);
                 _copyMissed = false;
             }
@@ -145,12 +162,14 @@ public class ActionLogFile(string path) : IActionLog
 
     /// <summary>Adds to <paramref name="copyPath"/> what <paramref name="logPath"/> has more. False when the copy is not an
     /// earlier state of that file (nothing is written then).</summary>
-    private static bool BringUp(string logPath, string copyPath)
+    /// <param name="upTo">Asked once the file is open: no more than this is taken (-1: all).</param>
+    private static bool BringUp(string logPath, string copyPath, Func<long> upTo)
     {
         // Delete is shared: the log may be put aside while it is read here.
         using var log = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var copy = new FileStream(copyPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
-        if (copy.Length > log.Length) return false;
+        var length = upTo() is >= 0 and var sure ? Math.Min(sure, log.Length) : log.Length;
+        if (copy.Length > length) return false;
         var end = new byte[(int)Math.Min(copy.Length, 4096)]; // the same end at the same place: an earlier state of this log
         var there = new byte[end.Length];
         copy.Seek(-end.Length, SeekOrigin.End);
@@ -158,7 +177,14 @@ public class ActionLogFile(string path) : IActionLog
         log.Seek(copy.Length - there.Length, SeekOrigin.Begin);
         log.ReadExactly(there);
         if (!end.AsSpan().SequenceEqual(there)) return false;
-        log.CopyTo(copy);
+        var buffer = new byte[81920];
+        for (var left = length - log.Position; left > 0;)
+        {
+            var read = log.Read(buffer, 0, (int)Math.Min(left, buffer.Length));
+            if (read == 0) break;
+            copy.Write(buffer, 0, read);
+            left -= read;
+        }
         return true;
     }
 
@@ -175,7 +201,7 @@ public class ActionLogFile(string path) : IActionLog
         {
             try
             {
-                var back = File.Exists(Path) || Older(Path).Count > 0 ? 0 : OlderBack();
+                var back = Older(Path).Count > 0 ? 0 : OlderBack(); // also when a line was written before this check
                 CopyNow(); // files put aside meanwhile; a copy that does not fit is left as it is
                 var log = File.Exists(Path) ? File.ReadAllBytes(Path) : [];
                 var copy = File.Exists(HistoryPath) ? File.ReadAllBytes(HistoryPath) : [];
@@ -194,7 +220,6 @@ public class ActionLogFile(string path) : IActionLog
                     if (log.Length > 0) Replace(HistoryPath, log);
                     return back > 0;
                 }
-                if (back == 0 && Older(Path).Count == 0) back = OlderBack();
                 var joined = Encoding.UTF8.GetBytes(string.Concat(earlier.Concat(here).Select(l => l + "\n")));
                 Replace(Path, joined);
                 Replace(HistoryPath, joined);
@@ -225,28 +250,35 @@ public class ActionLogFile(string path) : IActionLog
     /// has to wait for it. Never with an unfinished batch in it.</summary>
     public void PutAsideIfLarge()
     {
-        lock (_writing)
-        {
-            try { PutAside(atStart: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("log", "the large log was not put aside", ex); }
-        }
+        PutAside();
         CopySoon();
     }
 
-    private void PutAside(bool atStart)
+    /// <summary>Reads without holding up a line; if one came meanwhile, nothing is moved and a later line asks again.</summary>
+    private void PutAside()
     {
-        if (!File.Exists(Path) || new FileInfo(Path).Length is var size && (size <= Limit || !atStart && size < (_askAgainAt ??= size + Limit / 4))) return; // the start has asked already
-        var lines = ReadAll();
-        if (ActionLogFormat.Unfinished(lines).Count > 0 || ActionLogFormat.UnfinishedNotes(lines, "restore-started").Count > 0
-            || ActionLogFormat.UnfinishedNotes(lines, "remove-started").Count > 0) // the next start needs them (Reconcile)
+        try
         {
-            _askAgainAt = size + Limit / 4;
-            return;
+            if (!File.Exists(Path) || new FileInfo(Path).Length is var size && size <= Limit) return;
+            if (ActionLogFormat.AnyUnfinished(Read(Path))) // the next start needs it (Reconcile); a log that cannot be read stays too
+            {
+                lock (_writing) _askAgainAt = size + Limit / 4;
+                return;
+            }
+            lock (_writing)
+            {
+                if (!File.Exists(Path) || new FileInfo(Path).Length != size) return;
+                var taken = Older(Path).Concat(HistoryPath is null ? [] : Older(HistoryPath)).DefaultIfEmpty(0).Max();
+                File.Move(Path, Name(Path, taken + 1));
+                Interlocked.Exchange(ref _flushed, 0);
+                _askAgainAt = -1;
+                Trim(Path);
+            }
         }
-        _askAgainAt = 0;
-        var taken = Older(Path).Concat(HistoryPath is null ? [] : Older(HistoryPath)).DefaultIfEmpty(0).Max();
-        File.Move(Path, Name(Path, taken + 1));
-        Trim(Path);
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diag.Problem("log", "the log was not put aside; it goes on in the large file", ex); // held by another program: never a reason to stop
+        }
     }
 
     private static string Name(string path, int number) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{path}.{number}");
@@ -310,12 +342,6 @@ public class ActionLogFile(string path) : IActionLog
         {
             var started = Stopwatch.GetTimestamp();
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-            try { PutAside(atStart: false); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                Diag.Problem("log", "the log was not put aside; the line goes into the large one", ex); // held by another program: never a reason to stop
-            }
-            var aside = Stopwatch.GetElapsedTime(started);
             var (opened, wrote, flushed) = (TimeSpan.Zero, TimeSpan.Zero, TimeSpan.Zero);
             // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
@@ -336,6 +362,7 @@ public class ActionLogFile(string path) : IActionLog
                     wrote = Stopwatch.GetElapsedTime(started);
                     stream.Flush(flushToDisk: true);
                     flushed = Stopwatch.GetElapsedTime(started);
+                    Interlocked.Exchange(ref _flushed, stream.Length);
                 }
                 catch (IOException)
                 {
@@ -344,10 +371,9 @@ public class ActionLogFile(string path) : IActionLog
                 }
             }
             var closed = Stopwatch.GetElapsedTime(started);
-            if (Closes(line)) _askAgainAt = 0;
             if (closed.TotalMilliseconds > Slow)
                 Diag.Info("log", string.Create(Texts.EnglishFormat,
-                    $"one line took {closed.TotalMilliseconds:N0} ms: put aside {aside.TotalMilliseconds:N0}, open {(opened - aside).TotalMilliseconds:N0}, write {(wrote - opened).TotalMilliseconds:N0}, flush {(flushed - wrote).TotalMilliseconds:N0}, close {(closed - flushed).TotalMilliseconds:N0}; the log has {Kb(Path)}"));
+                    $"one line took {closed.TotalMilliseconds:N0} ms: open {opened.TotalMilliseconds:N0}, write {(wrote - opened).TotalMilliseconds:N0}, flush {(flushed - wrote).TotalMilliseconds:N0}, close {(closed - flushed).TotalMilliseconds:N0}; the log has {Kb(Path)}"));
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -374,14 +400,19 @@ public class ActionLogFile(string path) : IActionLog
     {
         try
         {
-            if (!File.Exists(path)) return [];
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            return Read(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return [];
         }
+    }
+
+    private static string[] Read(string path)
+    {
+        if (!File.Exists(path)) return [];
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 }

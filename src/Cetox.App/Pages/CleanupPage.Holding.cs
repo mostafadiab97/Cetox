@@ -81,6 +81,14 @@ public partial class CleanupPage
         AutomationProperties.SetName(NewestFiles, $"{t.HeldFilesButton}: {newest.Line}");
     }
 
+    /// <summary>The choice stands with the held batches, so the card's Restore says it in its hint.</summary>
+    private void OnConflictChoice(object sender, SelectionChangedEventArgs e)
+    {
+        var hint = Texts.Current.RestoreHint((ConflictChoice.SelectedItem as ComboBoxItem)?.Content as string ?? "");
+        NewestRestore.ToolTip = hint;
+        AutomationProperties.SetHelpText(NewestRestore, hint);
+    }
+
     /// <summary>"Files": the newest batch's files, in the main part.</summary>
     private void OnNewestFiles(object sender, RoutedEventArgs e)
     {

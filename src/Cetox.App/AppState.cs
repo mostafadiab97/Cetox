@@ -208,7 +208,7 @@ public sealed class AppState
 
     /// <summary>The action log for both reports, hidden like the diagnostic copy; read once and again in
     /// <see cref="CollectForReportAsync"/> on a background thread (the log can be several megabytes).</summary>
-    private string[] LogForReport() => _reportLog ??= ReadReportLog();
+    private string[] LogForReport() => _reportLog ?? [Texts.Current.LogReading]; // never read on the window's thread
 
     /// <summary>The log as shown on the Clean up page. Many megabytes at worst: call it off the window's thread.</summary>
     public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.ReadWithOlder(), File.Exists);

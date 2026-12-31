@@ -144,18 +144,27 @@ public static class ActionLogFormat
     }
 
     /// <summary>"started" lines with neither "finished" nor "reconciled" after them: Cetox stopped mid-batch.</summary>
-    public static IReadOnlyList<Line> Unfinished(IEnumerable<string> lines)
+    public static IReadOnlyList<Line> Unfinished(IEnumerable<string> lines) => Unfinished(Parse(lines));
+
+    /// <summary>Whether the next start needs this log: a cut-off batch, restore or removal is in it.</summary>
+    public static bool AnyUnfinished(IEnumerable<string> lines)
     {
         var parsed = Parse(lines);
+        return Unfinished(parsed).Count > 0 || UnfinishedNotes(parsed, "restore-started").Count > 0 || UnfinishedNotes(parsed, "remove-started").Count > 0;
+    }
+
+    private static List<Line> Unfinished(IReadOnlyList<Line> parsed)
+    {
         var closed = parsed.Where(l => l.Type is "finished" or "reconciled").Select(l => l.Batch).ToHashSet(StringComparer.Ordinal);
         return parsed.Where(l => l.Type == "started" && !closed.Contains(l.Batch)).ToList();
     }
 
     /// <summary>"restore-started" or "remove-started" lines with no "reconciled" line for that batch after them: Cetox
     /// stopped while restoring or removing held files (review 0.5, finding 4).</summary>
-    public static IReadOnlyList<Line> UnfinishedNotes(IEnumerable<string> lines, string type)
+    public static IReadOnlyList<Line> UnfinishedNotes(IEnumerable<string> lines, string type) => UnfinishedNotes(Parse(lines), type);
+
+    private static List<Line> UnfinishedNotes(IReadOnlyList<Line> parsed, string type)
     {
-        var parsed = Parse(lines);
         var open = new List<Line>();
         var closedLater = new HashSet<string>(StringComparer.Ordinal); // one pass from the end (second review, 4)
         for (var i = parsed.Count - 1; i >= 0; i--)

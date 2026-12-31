@@ -40,7 +40,7 @@
               </StackPanel>
             </TabItem.Header>
             <!-- The view of the chosen category; OnCategory moves it to the tab that is open. -->
-            <StackPanel x:Name="CategoryView" Margin="{StaticResource Above12}">
+            <StackPanel x:Name="CategoryView" KeyDown="OnPlacesKey" Margin="{StaticResource Above12}">
               <TextBox x:Name="Status" Style="{StaticResource SelectableText}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Below8}" AutomationProperties.LiveSetting="Polite"
                        AutomationProperties.AutomationId="CleanupStatus" />
               <!-- Review R-05: the user's folders on a network or substituted drive, named in one line. -->
@@ -154,7 +154,7 @@
               <StackPanel>
                 <TextBlock x:Name="HoldingViewEmpty" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" />
                 <DockPanel x:Name="ConflictRow" Margin="{StaticResource Below10}">
-                  <ComboBox x:Name="ConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
+                  <ComboBox x:Name="ConflictChoice" SelectionChanged="OnConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
                   <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
                 </DockPanel>
                 <ItemsControl x:Name="HeldList" Focusable="False" AutomationProperties.AutomationId="HeldList">
@@ -261,6 +261,14 @@
             </StackPanel>
           </GroupBox>
           <GroupBox x:Name="HoldingCard" Style="{StaticResource CardGroup}" VerticalAlignment="Top" AutomationProperties.AutomationId="HoldingCard">
+            <DockPanel>
+            <!-- What a restore is doing, its Stop and its result never scroll away. -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource Above8}">
+              <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Below8}" TextWrapping="Wrap"
+                         AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
+              <Button x:Name="HoldStop" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Below8}" Click="OnWorkStop" Visibility="Collapsed"
+                      AutomationProperties.AutomationId="HoldStop" />
+            </StackPanel>
             <ScrollViewer x:Name="HoldingScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
               <TextBlock x:Name="HoldingHeading" Style="{StaticResource HeadingStyle}" Margin="{StaticResource Below8}" />
@@ -282,13 +290,10 @@
                 </UniformGrid>
                 <Button x:Name="HeldMore" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Above8}" Visibility="Collapsed" Click="OnHeldMore" AutomationProperties.AutomationId="HeldMore" />
               </StackPanel>
-              <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Below8}" TextWrapping="Wrap"
-                         AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
-              <Button x:Name="HoldStop" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Below8}" Click="OnWorkStop" Visibility="Collapsed"
-                      AutomationProperties.AutomationId="HoldStop" />
               <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" Margin="0" Click="OnShowLog" AutomationProperties.AutomationId="ShowLog" />
             </StackPanel>
             </ScrollViewer>
+            </DockPanel>
           </GroupBox>
         </Grid>
       </ScrollViewer>
