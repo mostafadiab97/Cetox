@@ -2,6 +2,37 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 17:30 — owner's 0.15.0 test: nine steps passed, step 10 to be repeated; into 0.16.0 before the hand-over
+
+Merge `main` first (D-084 and new requirements). Tests from the requirements first, as before.
+
+- [ ] **130. New layout of Clean up (D-084, LOK-12 to LOK-15, HLD-11).** Picture: `docs/sessions/dev/pictures/cleanup-layout-0.16.png`; sizes
+  and spaces from the theme, not from the picture. Left: title with Look, Stop, Tick all Safe places; four cards as tabs (size,
+  number of ticks); only the chosen category below. Right: "Ticked" (each place with ✕, sum, Review) and "Holding area" (newest
+  batch, how many more, Restore, Files, Show log; expired batches and unreachable drives stay visible). Nothing lost: the old
+  explanation goes into the page's help; tab, arrow keys and screen reader work (tab list); after a look the first category that
+  holds something is open; Show files and the log open in the main part. A category without tick boxes says "look only", not "0
+  ticked". In a narrow window (820) the panel goes below the tabs as one slim row, or tell me what works better.
+- [ ] **131. Cut-off line:** "Left alone and not counted: 55 folders…" ends in the middle of a word and the path below touches it.
+- [ ] **132. The log costs seconds (ACT-10).** From his log: 1 file held, 9.9 s in all, of which **log 9.4 s for 2 lines**; restore of 1 file 4.7 s,
+  log 4.6 s; 10 files the same. So about 4.7 s for each line, whatever the batch. Moving takes milliseconds. Likely, not proven:
+  each line opens and closes two files (the log and its second copy) that may be up to 20 MB, and the antivirus reads both
+  again each time. First measure: size of both files and each part (open, write, flush, second copy) in the diagnostic log.
+  Wanted: small files (a new one at about 1 MB, older ones still readable and kept as long as now), the second copy brought up to date
+  without making the user wait. Never weaker: the line is on the disk before the first file is touched (ACT-01). It also explains most
+  of his 2 seconds after Stop.
+- [ ] **133. Review rows (REV-08):** the text buttons are too big for a row. A small triangle opens and closes the folder (left, as in Explorer),
+  a small pin with "Keep" replaces "Keep this one". Picture, lower part. Targets at least 24 x 24, hint and screen reader name.
+- [ ] **134. Space:** "Open folder" looks as if it belongs to "Biggest files". Put it into the card "Folders, biggest first".
+- [ ] **135. Sign-in check (SPC-06), step 10.** His picture shows the other box ticked ("Check for updates when Cetox starts"), so the step was
+  probably done with the wrong box; he repeats it. Three things are ours: Task Manager calls the entry "Cetox.exe", not "Cetox PC
+  space check" as the checklist says (give the program the description "Cetox PC", also the start file, and correct the step);
+  the box is read only once at start, so read it again when the page or the window comes to the front; the two boxes are easy
+  to mix up, so the checklist names the heading above the box.
+- [ ] **136. Update check, seen in his log:** start 16:06:04, answer 16:07:39, so 95 s. At 16:08:00 it still said "up to date" although 0.15.0 had come out
+  27 s before; at 16:19 it was offered. Harmless, no change beyond item 129.
+- [ ] **137. The battery (step 2)** is shown, but he had no earlier value to compare with. Still not verified.
+
 ## 2026-12-31, 16:30 — 0.15.0 is out; slow update check
 
 - [ ] **128. 0.15.0 is published** (tag on `697a246`, 5 files, immutable). The guard result of this chat is read. If the owner sends you the
