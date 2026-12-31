@@ -251,6 +251,7 @@ public sealed record TextSet
     public required string UpdateNothingOffered { get; init; }
     public required string Later { get; init; }
     public required Func<string, string> UpdateFailed { get; init; }
+    public required Func<Cetox.Core.Updates.UpdateProblem, string> UpdateProblem { get; init; }
     public required string NotInstalled { get; init; }
     public required string NoUpdateSource { get; init; }
     public required string FirstRunQuestion { get; init; }
@@ -455,6 +456,8 @@ public sealed record TextSet
     public required Func<string, string> ActAdminRecycle { get; init; }
     public required Func<string, string> ActAdmin { get; init; }
     public required string AdminWaiting { get; init; }
+    public required string AdminWorking { get; init; }
+    public required string AdminListExpired { get; init; }
     /// <summary>Startup apps for everyone: the prompt changes a switch, it deletes nothing (inbox 67).</summary>
     public required string AdminWaitingSwitch { get; init; }
     public required string AdminReportIntro { get; init; }
@@ -785,7 +788,7 @@ public static class Texts
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
-        HideFileNames = "Hide file names (show only the kind of file)",
+        HideFileNames = "Hide file, folder and server names (show only the kind of file)",
         HiddenFileName = ext => E($"({ext} file)"),
         HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",
@@ -875,7 +878,17 @@ public static class Texts
         UpdateOlderNotConfirmed = "Nothing was installed: the offered version is not newer than this one.",
         UpdateNothingOffered = "Nothing was installed: no new version is offered. Check again.",
         Later = "Later",
-        UpdateFailed = reason => E($"Could not check for updates: {reason}"),
+        UpdateFailed = reason => E($"Could not check for updates: {reason}. Nothing was changed."),
+        UpdateProblem = p => p switch
+        {
+            Cetox.Core.Updates.UpdateProblem.NoConnection => "GitHub could not be reached; check the internet connection, or a company network may not allow it",
+            Cetox.Core.Updates.UpdateProblem.Proxy => "the company's network asks for a sign-in that Cetox does not have; ask IT",
+            Cetox.Core.Updates.UpdateProblem.TimedOut => "GitHub did not answer in time",
+            Cetox.Core.Updates.UpdateProblem.TooManyRequests => "GitHub allows only so many questions an hour from one network, or the network blocks it; try again in an hour",
+            Cetox.Core.Updates.UpdateProblem.ServerProblem => "GitHub answered with an error; try again later",
+            Cetox.Core.Updates.UpdateProblem.DiskFull => "the drive is full",
+            _ => "something went wrong; the details are in the diagnostic log (About, \"Copy diagnostic log\")",
+        },
         NotInstalled = "Updates work in the installed version (Cetox-win-Setup.exe from the release page).",
         NoUpdateSource = "This build has no update source.",
         FirstRunQuestion = "Should Cetox check for new versions when it starts? It contacts GitHub only for that, and asks before updating.",
@@ -1211,14 +1224,16 @@ public static class Texts
         DriverLine = (size, name, provider, date, inf) => E($"{size,10}   {name} · {provider} · {date} ({inf})"),
         AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
-        ActAdminRecycle = size => E($"Move {size} to the Recycle Bin (Windows will ask)"),
-        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and Windows asks once more before anything goes.",
+        ActAdminRecycle = size => E($"Move {size} to the Recycle Bin"),
+        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and nothing goes until you press the button below it. Windows asks only this once.",
         AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
-        ActAdmin = size => E($"Delete {size} for good (Windows will ask)"),
+        ActAdmin = size => E($"Delete {size} for good"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
+        AdminWorking = "Removing the files on the list.",
+        AdminListExpired = "the list is older than half an hour, so the administrator rights were given back; press Back, then Review again",
         AdminWaitingSwitch = "Waiting for Windows' prompt, then switching. Nothing is deleted, and Cetox never sees a password.",
         AdminReportIntro = "If nobody can give an administrator's name and password, copy this report and send it to your IT department.",
         AdminReportTitle = "Cleaning that needs an administrator (from Cetox):",

@@ -37,6 +37,48 @@ public sealed record DuplicateSet(long Size, IReadOnlyList<string> Paths)
     public long Extra => Size * (Paths.Count - 1);
 }
 
+/// <summary>One file as a walk saw it.</summary>
+public sealed record WalkedFile(string Path, long Size, DateTime Changed, FileAttributes Attributes);
+
+/// <summary>
+/// One walk of the user's folders for everything a Look asks about them (second review F P-05): old downloads, big old
+/// files, duplicates and OneDrive each walked the same trees before. Each outer folder is walked once, when it is first
+/// asked for; the later readers get the same files. Used for one Look only and then thrown away.
+/// </summary>
+public sealed class SharedWalk(IEnumerable<string> roots)
+{
+    private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots);
+    private readonly Dictionary<string, List<WalkedFile>> _walked = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Before the first folder was read: a file changed after this may differ from what the walk saw.</summary>
+    public DateTime Started { get; } = DateTime.UtcNow;
+
+    /// <summary>How many folders were really walked (tests).</summary>
+    public int Walks => _walked.Count;
+
+    /// <summary>Every file below <paramref name="folder"/>, by the same rules as <see cref="CleanupMeasurer.Walk"/>. A
+    /// folder outside the shared ones is walked on its own.</summary>
+    public IEnumerable<WalkedFile> Under(string folder, CancellationToken cancel = default)
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        var root = _outer.FirstOrDefault(r => Same(r, path) || Inside(path, r)) ?? path;
+        // A folder that is itself a link is never followed, whoever asks for it.
+        if (!Same(root, path) && Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(path, true)) return [];
+        if (!_walked.TryGetValue(root, out var files))
+        {
+            files = [];
+            CleanupMeasurer.WalkFiles(root, cancel, files.Add); // kept only when it finished: Stop throws
+            _walked[root] = files;
+        }
+        return Same(root, path) ? files : files.Where(f => Inside(f.Path, path));
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Inside(string path, string folder) =>
+        path.StartsWith(Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+}
+
 /// <summary>
 /// Measures catalog places without changing anything. Folders are walked like the space scanner (junctions and links
 /// not followed, unreadable folders counted, cloud-only files skipped so nothing is downloaded). Only the duplicate
@@ -83,7 +125,12 @@ public static class CleanupMeasurer
 
     /// <param name="skipSubfolder">A direct sub-folder of <paramref name="root"/> for which it says true is not walked.</param>
     public static (long Bytes, int Files, bool Denied) Walk(string root, string? pattern, DateTimeOffset? olderThan, CancellationToken cancel,
-        Action<string, long, DateTime>? each = null, Func<FileAttributes, bool>? include = null, Func<string, bool>? skipSubfolder = null)
+        Action<string, long, DateTime>? each = null, Func<string, bool>? skipSubfolder = null) =>
+        WalkFiles(root, cancel, each is null ? null : f => each(f.Path, f.Size, f.Changed), pattern, olderThan, skipSubfolder);
+
+    /// <summary>The walk itself; <paramref name="each"/> also gets the attributes.</summary>
+    internal static (long Bytes, int Files, bool Denied) WalkFiles(string root, CancellationToken cancel, Action<WalkedFile>? each,
+        string? pattern = null, DateTimeOffset? olderThan = null, Func<string, bool>? skipSubfolder = null)
     {
         long bytes = 0;
         var files = 0;
@@ -111,6 +158,7 @@ public static class CleanupMeasurer
             }
             foreach (var e in entries)
             {
+                if (e is FileInfo && (e.Attributes & CloudOnly) != 0) continue; // before the link check, which opens the file (second review)
                 if ((e.Attributes & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(e.FullName, e is DirectoryInfo)) continue;
                 if (e is DirectoryInfo)
                 {
@@ -118,8 +166,7 @@ public static class CleanupMeasurer
                     stack.Push(e.FullName);
                     continue;
                 }
-                if (e is not FileInfo f || (f.Attributes & CloudOnly) != 0) continue;
-                if (include is not null && !include(f.Attributes)) continue;
+                if (e is not FileInfo f) continue;
                 if (pattern is not null && !FileSystemName(f.Name, pattern)) continue;
                 // "Changed" = the later of written and created: a file copied or unpacked yesterday keeps an old write time
                 // (npm stamps 1985), yet it is in use (review 0.3, finding 4).
@@ -127,7 +174,7 @@ public static class CleanupMeasurer
                 if (olderThan is { } limit && changed > limit.UtcDateTime) continue;
                 bytes += f.Length;
                 files++;
-                each?.Invoke(f.FullName, f.Length, changed);
+                each?.Invoke(new WalkedFile(f.FullName, f.Length, changed, f.Attributes));
             }
         }
         if (unread > 20) Diagnostics.Diag.Problem("walk", $"{unread:N0} folders not read under {Diagnostics.Diag.P(root)}");
@@ -139,11 +186,14 @@ public static class CleanupMeasurer
 
     /// <summary>Files of at least <paramref name="minSize"/> not changed for <paramref name="untouched"/>, biggest first.</summary>
     public static IReadOnlyList<(string Path, long Size, DateTime Changed)> BigOldFiles(IEnumerable<string> roots, long minSize, TimeSpan untouched,
-        DateTimeOffset now, CancellationToken cancel = default)
+        DateTimeOffset now, CancellationToken cancel = default, SharedWalk? shared = null)
     {
         var list = new List<(string, long, DateTime)>();
         foreach (var root in OuterRoots(roots))
-            Walk(root, null, now - untouched, cancel, (p, s, t) => { if (s >= minSize) list.Add((p, s, t)); });
+        {
+            if (shared is null) Walk(root, null, now - untouched, cancel, (p, s, t) => { if (s >= minSize) list.Add((p, s, t)); });
+            else list.AddRange(shared.Under(root, cancel).Where(f => f.Size >= minSize && f.Changed <= (now - untouched).UtcDateTime).Select(f => (f.Path, f.Size, f.Changed)));
+        }
         return list.OrderByDescending(x => x.Item2).ToList();
     }
 
@@ -162,13 +212,17 @@ public static class CleanupMeasurer
     /// Single files of at least <paramref name="minSize"/> are compared as before; a set that is just the same file in
     /// each copy of one copied folder is left out (the folder covers it).
     /// </summary>
-    public static DuplicateFind FindDuplicates(IEnumerable<string> roots, long minSize, long folderMin, CancellationToken cancel = default, long readAtMost = HashBudget)
+    public static DuplicateFind FindDuplicates(IEnumerable<string> roots, long minSize, long folderMin, CancellationToken cancel = default, long readAtMost = HashBudget,
+        SharedWalk? shared = null)
     {
         var outer = OuterRoots(roots);
         var all = new List<(string Path, long Size)>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // a file reached through two roots is one file
         foreach (var root in outer)
-            Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); });
+        {
+            if (shared is null) Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); });
+            else foreach (var f in shared.Under(root, cancel)) if (seen.Add(f.Path)) all.Add((f.Path, f.Size));
+        }
         var budget = new long[] { readAtMost };
         var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase); // whole-file hashes, read once
         var folders = folderMin == long.MaxValue ? [] : CopiedFolders(outer, all, folderMin, budget, cache, cancel);

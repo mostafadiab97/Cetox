@@ -146,6 +146,9 @@ public static class DiagnosticMask
 
     private static readonly Regex Mail = new(@"[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+", RegexOptions.CultureInvariant);
 
+    // "(proxy.company.example:8080)": Windows' network errors name the server they could not reach, also a company's proxy (review X-09).
+    private static readonly Regex Host = new(@"(?<=\()[\p{L}\p{N}][\p{L}\p{N}._-]*:\d{1,5}(?=\))", RegexOptions.CultureInvariant);
+
     private static readonly Regex Sid = new(@"S-1-5-21(-\d+)+", RegexOptions.CultureInvariant);
 
     /// <summary>Folders whose names describe Windows or programs, not the user: kept.</summary>
@@ -160,6 +163,7 @@ public static class DiagnosticMask
         });
         masked = Sid.Replace(masked, "(account)"); // an account's security number names the account
         masked = Mail.Replace(masked, "(e-mail)");
+        masked = Host.Replace(masked, "server");
         // The names as whole words only ("scanning" stays, "alex.smith" loses "alex"); the longer one first.
         foreach (var (name, placeholder) in new[] { (userName, "<user>"), (machineName, "<pc>") }.OrderByDescending(x => x.Item1?.Length ?? 0))
             if (name is { Length: >= 3 })
@@ -171,6 +175,7 @@ public static class DiagnosticMask
     /// <summary>One path, hidden as described above.</summary>
     public static string MaskPath(TextSet t, string path, string? userProfile)
     {
+        userProfile = userProfile?.Replace('/', '\\');
         path = path.Replace('/', '\\');
         var trailing = path.EndsWith('\\') ? "\\" : "";
         var core = path.TrimEnd('\\');
@@ -192,7 +197,7 @@ public static class DiagnosticMask
         // AppData: its own level (Local, Roaming), then two program names ("Google\\Chrome"); deeper names can be the
         // user's (a mail profile, an e-mail address).
         if (inProfile && parts.Count > top && parts[top].Equals("AppData", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, top + 4);
-        else if (inProfile) keep = Math.Min(parts.Count, top + 1);
+        else if (inProfile) keep = Math.Min(parts.Count, parts.Count > top && KnownInProfile(parts[top]) ? top + 1 : top);
         else if (parts[1].Equals("Cetox Holding", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, 4); // drive, account, batch
         else if (SystemTops.Any(s => s.Equals(parts[1], StringComparison.OrdinalIgnoreCase))) keep = parts.Count;
         else keep = 1;
@@ -204,6 +209,14 @@ public static class DiagnosticMask
         if (file) shown.Add(keep == parts.Count && !inProfile ? last : PathPrivacy.HiddenName(t, last));
         return string.Join('\\', shown) + trailing;
     }
+
+    /// <summary>Folders Windows, OneDrive or a program (".nuget") makes in the user folder; any other name there is the
+    /// user's own ("Client X") and is hidden (review X-08).</summary>
+    private static bool KnownInProfile(string name) => name.StartsWith('.') || name.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase)
+        || ProfileFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly string[] ProfileFolders = ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "AppData", "Favorites",
+        "Contacts", "Links", "Saved Games", "Searches", "3D Objects", "Local Settings", "Application Data"];
 
     /// <summary>A name with a short extension ("a.jpg", "setup.exe") is taken for a file.</summary>
     private static bool IsFile(string name) =>

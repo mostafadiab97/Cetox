@@ -32,6 +32,9 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"C:\Program Files\Some App\cache\x.dat", @"C:\Program Files\Some App\cache\x.dat")]
     [InlineData(@"D:\Family photos\2024\beach.jpg", @"D:\…\(.jpg file)")]
     [InlineData(@"D:\Cetox Holding\S-1-5-21-1-2-3-1001\20261221-090000-abcd\C\Users\Alex\Downloads\a.zip", @"D:\Cetox Holding\(account)\20261221-090000-abcd\…\(.zip file)")]
+    [InlineData(@"C:\Users\Alex\Client X\offer.docx", @"%USERPROFILE%\…\(.docx file)")]
+    [InlineData(@"C:\Users\Alex\Client X", @"%USERPROFILE%\…")]
+    [InlineData(@"C:\Users\Alex\.nuget\packages", @"%USERPROFILE%\.nuget\…")]
     [InlineData(@"\\fileserver\team\budget.xlsx", @"\\(server)\…\(.xlsx file)")]
     public void A_path_is_hidden_like_the_report_and_more(string path, string expected) =>
         Assert.Equal("looked at \"" + expected + "\" now", Mask("looked at \"" + path + "\" now"));
@@ -60,6 +63,9 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"Could not find a part of the path C:\Users\Alex\Documents\Tax return 2025\Smith family.pdf", "Smith", "return")]
     [InlineData(@"info batch: Thunderbird ""C:\Users\Alex\AppData\Roaming\Thunderbird\Profiles\Alex Smith Work\a.msf""", "Smith", "Work")]
     [InlineData(@"info look: a.smith@example.com and alex.smith signed in", "alex.smith", "example.com")]
+    [InlineData(@"System.IO.FileNotFoundException: Could not find file 'C:\Users\Alex\OneDrive - Contoso\Budget\Salaries.xlsx'.", "Contoso", "Salaries")] // a crash record (X-05)
+    [InlineData(@"HttpRequestException: No such host is known. (proxy.contoso.example:8080)", "contoso", "8080")] // an update error (X-09)
+    [InlineData(@"The proxy tunnel request to proxy 'http://proxy.contoso.example:8080/' failed with status code '407'.", "contoso", "8080")]
     public void Personal_names_never_get_through(string line, string hidden1, string hidden2)
     {
         var masked = Mask(line);

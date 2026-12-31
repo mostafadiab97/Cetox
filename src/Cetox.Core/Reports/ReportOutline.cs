@@ -25,16 +25,16 @@ public sealed record ReportDocument(string Title, string Version, string Time, R
 
 /// <summary>
 /// The report as sections and cards, built from the same input and with the same privacy as the text report: the user's
-/// own folder appears as %USERPROFILE%, never a PC or user name, and "hide file names" hides every file name.
+/// own folder appears as %USERPROFILE%, never a PC or user name, and "hide file and folder names" hides those too.
 /// </summary>
 public static class ReportOutline
 {
     public static ReportDocument Build(TextSet t, ReportInput input, IReadOnlyList<string>? log = null)
     {
-        string Mask(string path) => PathPrivacy.Mask(path, input.UserProfile);
+        string Mask(string path) => PathPrivacy.Shown(t, path, input.UserProfile, input.HideFileNames);
         // A log line holds paths inside a sentence: the user folder is masked wherever it appears.
         string MaskAnywhere(string line) => HealthReport.MaskAnywhere(line, input.UserProfile);
-        string File(string folder, string name) => Mask(Path.Join(folder, input.HideFileNames ? PathPrivacy.HiddenName(t, name) : name));
+        string File(string folder, string name) => Mask(Path.Join(folder, name));
 
         var flagged = input.Drives.Where(HealthReport.IsLow).Select(d => new ReportLine($"{d.Name} {HealthReport.DriveLine(t, d)}", CheckState.Attention))
             .Concat((input.Status ?? []).Where(c => c.State is CheckState.Problem or CheckState.Attention)

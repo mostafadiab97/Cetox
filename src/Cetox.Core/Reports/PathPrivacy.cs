@@ -14,6 +14,14 @@ public static class PathPrivacy
     public static string HiddenName(TextSet t, string fileName) =>
         Path.GetExtension(fileName) is { Length: > 1 } ext ? t.HiddenFileName(ext.ToLowerInvariant()) : t.HiddenFileNameNoType;
 
+    /// <summary>
+    /// A path as a report shows it. With "hide file and folder names" (review X-08) the user's own folder names and a
+    /// server's name go too, not only the file's name, by the rules of the diagnostic copy
+    /// (<see cref="Diagnostics.DiagnosticMask.MaskPath"/>): Windows' and programs' folders stay readable.
+    /// </summary>
+    public static string Shown(TextSet t, string path, string? userProfile, bool hideNames) =>
+        hideNames ? Diagnostics.DiagnosticMask.MaskPath(t, path, userProfile) : Mask(path, userProfile);
+
     public static string Mask(string path, string? userProfile)
     {
         if (string.IsNullOrEmpty(path)) return path;
