@@ -500,6 +500,92 @@ public sealed partial class PagesTests
         }
     }
 
+    /// <summary>The button beside the folder list names the folder it opens, with the full path as its hint. A selected file
+    /// counts with its folder, and the last selection wins, also when the same row is chosen again. Off, and called
+    /// "Open folder", while nothing is selected. The button is not pressed: it would open Explorer.</summary>
+    // Requirement: SPC-07
+    [ScreenFact]
+    public void SPC_07_the_open_button_names_the_folder_selected_last()
+    {
+        var folder = Path.Join(Path.GetTempPath(), "cetox-sandbox-" + Guid.NewGuid().ToString("N")[..8]);
+        const string films = "Alpha films", music = "my_music"; // an underscore must not vanish as a shortcut key
+        var longName = "Pictures of the long journey " + new string('z', 50);
+        var size = 40;
+        foreach (var (place, file) in new[] { (films, "film.bin"), (music, "song.bin"), (longName, "photo.bin") })
+        {
+            Directory.CreateDirectory(Path.Join(folder, place));
+            using var big = File.Create(Path.Join(folder, place, file));
+            big.SetLength((long)size++ << 20);
+        }
+        try
+        {
+            // Before any scan nothing is selected.
+            var window = StartIn("light", true);
+            Find(window, "TabSpace").AsTabItem().Select();
+            var button = SeenWhole(window, "OpenFolder");
+            Assert.False(button.IsEnabled, "off without a selection");
+            Assert.Equal("Open folder", button.Name);
+            var problems = Scan(_app!.ProcessId, "space, nothing selected").ToList();
+            CloseAndWait(window);
+
+            window = StartIn("light", true, "--scan", folder);
+            Find(window, "TabSpace").AsTabItem().Select();
+            WaitUntil(() => Find(window, "Scan").IsEnabled && TextOf(Find(window, "ScanStatus")).StartsWith("Done", StringComparison.Ordinal), 120);
+            button = Find(window, "OpenFolder");
+            Assert.Equal(button.IsEnabled, button.Name != "Open folder"); // selected by itself or not: name and state agree
+
+            // The innermost row that shows the text; closed folders are opened to find it.
+            AutomationElement? Row(string list, string text)
+            {
+                var rows = Find(window, list).FindAllDescendants().Where(e => e.Patterns.SelectionItem.IsSupported).ToList();
+                bool Shows(AutomationElement e) => (e.Properties.Name.ValueOrDefault ?? "").Contains(text, StringComparison.Ordinal);
+                var found = rows.LastOrDefault(r => Shows(r) || r.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)).Any(Shows));
+                if (found is null)
+                    foreach (var r in rows)
+                        if (r.Patterns.ExpandCollapse.PatternOrDefault is { } fold && fold.ExpandCollapseState.ValueOrDefault == ExpandCollapseState.Collapsed) fold.Expand();
+                return found;
+            }
+            void Pick(string list, string text)
+            {
+                AutomationElement? row = null;
+                WaitUntil(() => (row = Row(list, text)) is not null, 15);
+                row!.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+                WaitUntil(() => !row.IsOffscreen, 5);
+                row.Click(); // as a user does: a row that is still marked can be chosen again
+            }
+            void Names(string place, string text)
+            {
+                WaitUntil(() => Find(window, "OpenFolder") is { IsEnabled: true } b && b.Name == text, 10);
+                var hint = Find(window, "OpenFolder").Properties.HelpText.ValueOrDefault ?? "";
+                Assert.True(Path.IsPathFullyQualified(hint), $"the hint is the full path, not \"{hint}\"");
+                Assert.EndsWith(Path.Join(Path.GetFileName(folder), place), hint, StringComparison.OrdinalIgnoreCase);
+            }
+
+            Pick("FolderTree", films);
+            Names(films, "Open " + films);
+            Pick("BiggestFiles", "song.bin");
+            Names(music, "Open " + music);
+            Shoot(window, "light-39-Space-open-named");
+            problems.AddRange(Scan(_app!.ProcessId, "space, folder named"));
+            Pick("FolderTree", films); // the same row as before
+            Names(films, "Open " + films);
+            Pick("BiggestFiles", "song.bin"); // and the same file
+            Names(music, "Open " + music);
+
+            Pick("FolderTree", longName[..20]);
+            var said = Texts.English.OpenFolderNamed(Path.Join(folder, longName));
+            Assert.Contains("…", said, StringComparison.Ordinal);
+            Names(longName, said);
+            SeenWhole(window, "OpenFolder");
+            NoProblems(problems);
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(folder);
+        }
+    }
+
     /// <summary>The box on About shows what Windows has: also after the entry is switched off, switched on or removed from
     /// outside (Task Manager does the same in the registry) while Cetox is open. The name is "Cetox PC" on Cetox's Startup
     /// page and in Task Manager, which shows the program's file description. The runner's own entry is put back.</summary>
