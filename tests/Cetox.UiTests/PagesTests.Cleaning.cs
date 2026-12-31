@@ -124,8 +124,10 @@ public sealed partial class PagesTests
             var answers = windows.Select(SessionEnd.Ask).ToList();
             foreach (var a in answers) output.WriteLine($"{a.Answer} after {asked.ElapsedMilliseconds} ms: {a.Window}");
             Assert.True(cetox.WaitForExit(5000), "Cetox did not end by itself"); // a window that gave no answer must be gone by now
-            Assert.DoesNotContain(answers, a => a.Answer == "no");
-            Assert.Contains(answers, a => a.Answer == "yes");
+            // Only Cetox's own windows count: Windows' text input windows (IME, MSCTFIME UI) say no while they are being closed.
+            var own = answers.Where(a => a.Window.StartsWith("HwndWrapper[Cetox", StringComparison.Ordinal)).ToList();
+            Assert.DoesNotContain(own, a => a.Answer == "no");
+            Assert.Contains(own, a => a.Answer == "yes");
             output.WriteLine($"ended after {asked.ElapsedMilliseconds} ms");
             Assert.True(asked.Elapsed < TimeSpan.FromSeconds(5), "Windows calls a program stuck after five seconds");
             _app.Dispose();
