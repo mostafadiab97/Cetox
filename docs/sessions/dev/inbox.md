@@ -2,6 +2,17 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 12:00 — item 113 answered; the way to 1.0
+
+- [ ] **116. Q71 A (D-080), closes item 113:** the box hides file names, the user's own folder names and server names; Windows and
+  program folders stay visible. Its text becomes "Hide file and folder names", also in the user notes and the report. Hand
+  0.15.0 over when items 109-112 are done and the build is green.
+- [ ] **117. Not for 0.15.0:** the owner wants five features before 1.0 (D-081). Requirements CHK, DUP-10, COD, HWA and MAP are in
+  `docs/design/requirements.md`, the order in `docs/design/roadmap.md` (0.16.0, 0.17.0). Tests from the requirement first,
+  written by a helper that does not see the code (D-079). An entry that is unclear: ask here, do not guess.
+- [ ] **118. A review point never overrules a decision of the owner.** X-08 did (D-035), and nobody noticed for ten days. Compare the
+  open review points of 0.16.0 and 0.17.0 with `decisions.md` before building them, and name each conflict in the status.
+
 ## 2026-12-31, 11:45 — test independence check: before 0.15.0 is handed over
 
 The Project Lead broke the code of 0.14.0 on purpose in a temporary copy, 47 times: 38 faults were caught by a test. Merge `main`
