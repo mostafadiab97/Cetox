@@ -1,11 +1,12 @@
 # dev — status
-Updated: 2026-12-31, hand-over of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, 0.16.0 published · Chat: Dev team (code, tests, CI, releases)
 ## State
-**The owner said yes to 0.16.0 in this chat (2026-12-31).** `v0.16` is merged into `main` (`d23119a`); run 52997103226 builds it. **Not out yet:** it
-waits for the green build and then for the owner's approval click.
+**0.16.0 is published** (2026-12-31, 17:18 UTC, tag on `d23119a`, 5 files, immutable; run 52997103226 green, approved by click). The update list that
+Cetox asks names 0.16.0. Stopped here: the release is out and the owner tests (rule 2a).
 ## Needs the owner
-1. **The approval click** on https://github.com/mostafadiab97/cetox/actions/runs/52997103226 once the build is green ("Review deployments" → "release" →
-   "Approve and deploy"). Then the ten steps in `docs/TESTING.md`.
+1. **The ten steps** in `docs/TESTING.md`; from step 7 the diagnostic log goes to the Project Lead (time of the log lines, item 132).
+## For the Project Lead
+- `docs/STATUS.md` on `main` still says that 0.16.0 waits for the yes. I did not push to `main` again: his yes was for the release.
 ## What is in 0.16.0
 - **Clean up in its new layout** (130, 131, 140): four cards as tabs, "Ticked" and "Holding area" at the right, files and log in the main part.
 - **The log no longer costs seconds** (132): a small log (1 MB), older ones put aside and still readable, the second copy written beside the work.
@@ -42,13 +43,13 @@ waits for the green build and then for the owner's approval click.
 ## Item 118
 - D-16 (0.17.0) is against HLD-02: recommended to drop it. R-14 only while Cetox is open (NFR-09). No other conflict found.
 ## Changes on GitHub
-- `v0.16` made and pushed (`main` merged in); "ci" started by hand on it (faults); `sessions`: this status. `v0.16` merged into `main` with the owner's yes. No tags, settings,
+- `v0.16` made and pushed (`main` merged in); "ci" started by hand on it (faults); `sessions`: this status. `v0.16` merged into `main` with the owner's yes; the release job made the tag and release v0.16.0. No settings,
   visibility changes, deletions or force-pushes.
 ## Inbox items handled
 - [x] 2026-12-31 114, 118, 122-124, 127-140. (136 and 137 only noted.) 117: the 0.16.0 part; the rest is 0.17.0.
 - [x] 2026-12-27 92: the guard was seen refusing a force-push (dry run).
 ## Next
-- After the yes: publish 0.16.0; then a fresh chat for 0.17.0 or the blind test, as the Project Lead decides.
+- A fresh chat for 0.17.0 or the blind test, as the Project Lead decides.
 
 The hand-over of 0.15.0 follows, as written before it was published.
 
