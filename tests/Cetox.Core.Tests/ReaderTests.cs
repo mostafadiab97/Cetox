@@ -1,6 +1,7 @@
 using Cetox.Core;
 using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
+using Cetox.Core.Startup;
 using Cetox.Core.Status;
 using Xunit;
 
@@ -99,6 +100,39 @@ public sealed class ReaderTests
         var place = new PlannedFile(@"C:\Cache\x\a.tmp", 1, DateTime.UnixEpoch, "t", @"C:\Cache\x");
         Assert.NotNull(new SafetyGuard([], [], [], [@"C:\Cache\x\Cloud"]).Refuse(place)); // a cache place never holds one
         Assert.Null(new SafetyGuard([], [], [], [@"C:\Cache\y"]).Refuse(place));
+    }
+
+    // Requirement: APP-04
+    [Theory]
+    [InlineData(@"C:\Windows\System32\SecurityHealthSystray.exe", StartupHelp.Security)]
+    [InlineData(@"C:\Users\Alex\AppData\Roaming\SecurityHealthSystray.exe", null)] // a trusted name in a wrong place: nothing is said
+    [InlineData(@"C:\Windows Tools\SecurityHealthSystray.exe", null)]
+    [InlineData(@"C:\Program Files\Synaptics\SynTP\syntpenh.exe", StartupHelp.Touchpad)]
+    [InlineData(@"C:\Users\Alex\AppData\Roaming\Spotify\Spotify.exe", StartupHelp.StartsWhenOpened)]
+    [InlineData(@"C:\Users\Alex\AppData\Local\Something\Else.exe", null)]
+    [InlineData(null, null)]
+    public void Only_known_startup_apps_get_a_line(string? program, StartupHelp? expected)
+    {
+        var item = new StartupItem("x", program ?? "", program, StartupScope.ThisUser, StartupSource.RegistryRun, true, null, null, FileExists: true, Key: "x");
+        Assert.Equal(expected, StartupGuide.For(item));
+        Assert.Null(StartupGuide.For(item with { FileExists = false }));
+        foreach (var help in Enum.GetValues<StartupHelp>())
+            Assert.Matches(help is StartupHelp.StartsWhenOpened ? "turn off" : "leave it on", Texts.English.StartupHelp(help));
+    }
+
+    /// <summary>Review F-16: an app that starts with Windows is no warning in the report.</summary>
+    [Fact]
+    public void A_startup_app_that_is_on_is_no_warning_in_the_report()
+    {
+        var source = File.ReadAllText(Path.Join(Root(), "src", "Cetox.Core", "Reports", "ReportOutline.cs"));
+        Assert.DoesNotContain("s.Enabled ? CheckState.Attention", source, StringComparison.Ordinal);
+    }
+
+    private static string Root()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Join(dir.FullName, "Cetox.sln"))) dir = dir.Parent;
+        return dir!.FullName;
     }
 
     /// <summary>Review D-17: a place whose folder is really somewhere else is not counted and not planned, and the page says so.</summary>

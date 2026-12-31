@@ -170,6 +170,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo | v0.9.0 | T |
 | APP-02 | close an app only the way its X does, never by force; offer to start it again | D-052 | O |
+| APP-04 | say in one line what a startup app it knows is for and whether it can go; say nothing about the others, never guess | FR-03, second review F-19 | T |
 | APP-03 | list Store apps and scheduled tasks that start at sign-in too; where Windows has no official switch for other programs, open Windows' own page (not built yet, 0.17.0) | D-082, FR-03 | O |
 | WIN-01 | switch animations and tips with one click and Undo that puts back what was there | D-052, owner's 0.9.0 test | O |
 | WIN-02 | show power mode and background permission and open Windows' own page for them | D-054 | O |

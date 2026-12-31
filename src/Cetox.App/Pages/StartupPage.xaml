@@ -39,7 +39,16 @@
                 </DataTemplate>
               </GridViewColumn.CellTemplate>
             </GridViewColumn>
-            <GridViewColumn x:Name="ColName" Width="210" DisplayMemberBinding="{Binding Name}" />
+            <GridViewColumn x:Name="ColName" Width="210">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Help}" Visibility="{Binding HelpVisibility}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
             <GridViewColumn x:Name="ColState" Width="70" DisplayMemberBinding="{Binding State}" />
             <GridViewColumn x:Name="ColPublisher" Width="180" DisplayMemberBinding="{Binding Publisher}" />
             <GridViewColumn x:Name="ColScope" Width="100" DisplayMemberBinding="{Binding Scope}" />

@@ -67,7 +67,7 @@ public partial class ReportPage : UserControl
     private async void OnSavePdf(object sender, RoutedEventArgs e)
     {
         var t = Texts.Current;
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-report.pdf", DefaultExt = ".pdf", Filter = "PDF|*.pdf" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-report.pdf", DefaultExt = ".pdf", Filter = Texts.Current.PdfFiles + "|*.pdf" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var hide = HideNames.IsChecked == true;
         var pc = PcName.IsChecked == true;

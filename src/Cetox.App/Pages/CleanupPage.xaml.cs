@@ -1222,7 +1222,7 @@ public partial class CleanupPage : UserControl
 
     private void OnSaveList(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-list.txt", DefaultExt = ".txt", Filter = "Text|*.txt" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-list.txt", DefaultExt = ".txt", Filter = Texts.Current.TextFiles + "|*.txt" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {

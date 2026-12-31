@@ -159,6 +159,13 @@ public sealed record TextSet
     public required string FileMissing { get; init; }
     /// <summary>Under the list: what Windows' own page is for, and what is not listed (APP-03).</summary>
     public required string StartupListNote { get; init; }
+
+    /// <summary>APP-04: one plain line about a startup app Cetox knows.</summary>
+    public required Func<Cetox.Core.Startup.StartupHelp, string> StartupHelp { get; init; }
+
+    /// <summary>The kinds of file in Windows' "Save as" box.</summary>
+    public required string PdfFiles { get; init; }
+    public required string TextFiles { get; init; }
     public required string StartupOpenWindows { get; init; }
     public required string StartupOpenFailed { get; init; }
     /// <summary>In place of a tick box, for what only Windows' own page can switch.</summary>
@@ -909,7 +916,7 @@ public static class Texts
             _ => "",
         },
         UnexpectedError = reason => E($"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you, or About → Report on GitHub opens a public page for a report."),
-        UnreadableNote = count => E($"{Many(count, "folder")} could not be read (often system folders that need admin rights). {(count == 1 ? "Its" : "Their")} size is not included."),
+        UnreadableNote = count => E($"{Many(count, "folder")} could not be read (often system folders that need administrator rights). {(count == 1 ? "Its" : "Their")} size is not included."),
         CloudOnlyNote = size => E($"{size} of cloud files appear here but take no space on this drive (online-only)."),
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",
         ColumnFolder = "Folder",
@@ -984,6 +991,16 @@ public static class Texts
         StateOn = "On",
         StateOff = "Off",
         FileMissing = "program file not found",
+        StartupHelp = help => help switch
+        {
+            Cetox.Core.Startup.StartupHelp.Security => "Part of Windows Security: leave it on.",
+            Cetox.Core.Startup.StartupHelp.Sound => "Belongs to the sound of this PC: leave it on.",
+            Cetox.Core.Startup.StartupHelp.Touchpad => "Belongs to the touchpad: leave it on.",
+            Cetox.Core.Startup.StartupHelp.CloudFiles => "Keeps your cloud files up to date: leave it on if you use it.",
+            _ => "Safe to turn off: it starts when you open it.",
+        },
+        PdfFiles = "PDF",
+        TextFiles = "Text",
         StartupListNote = "Store apps can only be turned off or on in Windows' own settings; the button opens them. Not listed: Windows' own scheduled tasks, and tasks this account may not see.",
         StartupOpenWindows = "Open Windows' startup settings",
         StartupOpenFailed = "Windows could not open the page. Go to Settings → Apps → Startup yourself.",
@@ -1014,7 +1031,7 @@ public static class Texts
         ColumnProcessor = "Processor",
 
         ReportHeading = "Report",
-        ReportIntro = "A summary to paste into a chat or a ticket. Your user folder is shown as %USERPROFILE%.",
+        ReportIntro = "A summary to paste into a chat or a ticket. Your user folder is replaced by the placeholder %USERPROFILE%.",
         CopyReport = "Copy report",
         CopiedNotice = "Copied. Paste it where you need it.",
         ClipboardBusy = "Another program is using the clipboard. Press the button again.",
@@ -1253,7 +1270,7 @@ public static class Texts
         Yes = "Yes",
         No = "No",
         SettingsNotSaved = "Your choice could not be saved (the settings file cannot be written). Cetox will ask again next time.",
-        CouldNotRead = "Cetox could not read this without admin rights or on this PC.",
+        CouldNotRead = "Cetox could not read this. It may need administrator rights, or this PC does not have it.",
         StateFine = "Fine",
         StateAttention = "Worth a look",
         StateProblem = "Problem",
@@ -1270,10 +1287,10 @@ public static class Texts
         CheckRecordedProblems = "Windows' record of problems",
         CheckTpm = "Security chip (TPM)",
         TpmPresent = v => E($"Present, version {v}. Windows 11 and BitLocker need it."),
-        TpmMissing = "Not found. Windows 11 security features and BitLocker need it; ask IT.",
+        TpmMissing = "Not found. Windows 11 security features and BitLocker need it. Ask IT, or whoever looks after this PC.",
         CheckSecureBoot = "Secure Boot",
         SecureBootOn = "On: only signed start-up software can run.",
-        SecureBootOff = "Off: the PC starts any start-up software. Usually turned on in the firmware settings; ask IT.",
+        SecureBootOff = "Off: the PC starts any start-up software. Usually turned on in the firmware settings. Ask IT, or whoever looks after this PC.",
         CheckBitLocker = drive => E($"Drive encryption (BitLocker) on {drive}"),
         BitLockerOn = drive => E($"On: if the PC is lost, the data on {drive} cannot be read."),
         BitLockerOff = drive => E($"Off: anyone holding the drive can read {drive}. Many companies require it on laptops."),
@@ -1287,7 +1304,7 @@ public static class Texts
         CheckSupport = "Windows version support",
         SupportUntil = end => E($"Microsoft sends updates for this version until {end:d MMM yyyy}."),
         SupportEndsSoon = end => E($"Updates for this version end on {end:d MMM yyyy}. Plan the upgrade to a newer version."),
-        SupportEnded = end => E($"Microsoft stopped updating this version on {end:d MMM yyyy}. It gets no security fixes; upgrade it."),
+        SupportEnded = end => E($"Microsoft stopped updating this version on {end:d MMM yyyy}. It gets no more security fixes unless this PC has extended security updates. Plan the upgrade; on a company PC, IT decides."),
         SupportUnknown = v => E($"Cetox does not know the end date of version {v} yet."),
         CheckLastUpdate = "Last update installed",
         LastUpdate = (when, days) => days <= 1 ? E($"{when:d MMM yyyy}, today or yesterday.") : E($"{when:d MMM yyyy}, {days} days ago."),
@@ -1545,7 +1562,7 @@ public static class Texts
         ReportStatusNotChecked = "Windows status could not be read just now.",
         ReportMemory = (used, total) => $"Memory: {used} in use of {total}",
         ReportMemoryUnknown = "Memory: could not be read",
-        ReportCpu = "CPU",
+        ReportCpu = "processor",
         IncludePcName = "Include the PC name (helps IT find this PC)",
         ReportPcName = "PC name",
         ReportCollecting = "Reading the startup list, the running apps and the Windows status…",
@@ -1623,8 +1640,8 @@ public static class Texts
         AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {EnglishReason(why)}. Nothing else was changed."),
-        AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
-        ActAdmin = size => E($"Delete {size} for good"),
+        AdminWayWhy = "Windows' own files are only deleted permanently, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
+        ActAdmin = size => E($"Delete {size} permanently"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
         AdminWorking = "Removing the files on the list.",
         AdminNamesLeftOut = n => E($"Not on the list and not touched: {Files(n)} whose name holds characters that cannot be passed on."),

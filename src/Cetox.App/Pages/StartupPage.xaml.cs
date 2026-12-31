@@ -30,13 +30,16 @@ public partial class StartupPage : UserControl
         public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;
         public string TickName => Texts.Current.StartupTickName(Name) + (Item.Scope == StartupScope.AllUsers ? ". " + Texts.Current.StartupAllUsersAsk : "");
         public string TickId => "StartupTick-" + Item.Key;
-        public override string ToString() => $"{Name}, {State}, {Publisher}"; // spoken by screen readers
+        /// <summary>What a well-known app is for (APP-04); empty for the others.</summary>
+        public string Help { get; } = StartupGuide.For(item) is { } help ? Texts.Current.StartupHelp(help) : "";
+        public Visibility HelpVisibility => Help.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        public override string ToString() => $"{Name}, {State}, {Publisher}" + (Help.Length > 0 ? ". " + Help : ""); // spoken by screen readers
     }
 
     public StartupPage()
     {
         InitializeComponent();
-        foreach (var (column, path) in new[] { (ColName, "Name"), (ColState, "State"), (ColPublisher, "Publisher"), (ColScope, "Scope"), (ColProgram, "Program") })
+        foreach (var (column, path) in new[] { (ColState, "State"), (ColPublisher, "Publisher"), (ColScope, "Scope"), (ColProgram, "Program") })
             TableColumns.Trim(column, path);
         TableColumns.Share(List, (ColName, 3, 130), (ColPublisher, 2, 90), (ColProgram, 4, 140)); // review U-03
         var t = Texts.Current;

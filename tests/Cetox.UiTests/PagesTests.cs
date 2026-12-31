@@ -430,7 +430,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayHolding")));
             foreach (var radio in window.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)).Where(r => r.AutomationId.StartsWith("Way", StringComparison.Ordinal)))
                 Assert.False(string.IsNullOrWhiteSpace(radio.Name), radio.AutomationId + " has no words");
-            Assert.StartsWith("Windows' own files are only deleted for good", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
+            Assert.StartsWith("Windows' own files are only deleted permanently", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
             Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
             var problems = Scan(_app.ProcessId, "admin review").ToList();
 
