@@ -10,7 +10,7 @@ namespace Cetox.App.Pages;
 /// <summary>Startup apps (FR-14): the list; tick apps and turn them off or on at startup with Windows' own switch; Undo.</summary>
 public partial class StartupPage : UserControl
 {
-    private bool _loaded;
+    private bool _loaded, _reading;
     private List<Row> _rows = [];
     private (IReadOnlyList<StartupItem> Items, bool On)? _last;
 
@@ -23,10 +23,10 @@ public partial class StartupPage : UserControl
         public string State { get; } = state;
         public string Program { get; } = program;
         public bool Ticked { get; set; }
-        /// <summary>Entries for everyone can be ticked on an administrator account: they go through Windows' prompt.</summary>
-        public bool Tickable => Item.Key is not null; // entries for everyone: Windows' prompt, on any account (D-056)
+        public bool Tickable => Item.CanSwitch; // entries for everyone: Windows' prompt, on any account (D-056)
         public Visibility TickVisibility => Tickable ? Visibility.Visible : Visibility.Collapsed;
-        public string AdminNote => Tickable ? "" : Texts.Current.StartupNeedsAdmin;
+        /// <summary>Store apps: "In Windows", with the button under the list (APP-03).</summary>
+        public string AdminNote => Tickable ? "" : Texts.Current.StartupInWindows;
         public Visibility AdminNoteVisibility => Tickable ? Visibility.Collapsed : Visibility.Visible;
         public string TickName => Texts.Current.StartupTickName(Name) + (Item.Scope == StartupScope.AllUsers ? ". " + Texts.Current.StartupAllUsersAsk : "");
         public string TickId => "StartupTick-" + Item.Key;
@@ -42,7 +42,9 @@ public partial class StartupPage : UserControl
         var t = Texts.Current;
         Heading.Text = t.StartupHeading;
         Intro.Text = t.StartupIntro;
-        Gap.Text = t.StartupListNote;
+        Note.Text = t.StartupListNote;
+        OpenWindows.Content = t.StartupOpenWindows;
+        Summary.Text = t.StartupReading;
         ColChoose.Header = t.ColumnChoose;
         ColName.Header = t.ColumnName;
         ColPublisher.Header = t.ColumnPublisher;
@@ -58,26 +60,55 @@ public partial class StartupPage : UserControl
     {
         if (_loaded) return;
         _loaded = true;
-        Reload();
+        _ = ReloadAsync();
     }
 
-    private void Reload()
+    /// <summary>Read off the window's thread: the scheduled tasks can take a moment.</summary>
+    private async Task ReloadAsync()
     {
         var t = Texts.Current;
-        var items = App.Pc.Startup();
-        App.State.Startup = items;
+        StartupReading read;
+        _reading = true; // no second change on a list that is about to be replaced
+        ShowButtons();
+        try { read = await Task.Run(App.Pc.Startup); }
+        catch (Exception ex)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("startup", "list not read", ex);
+            Summary.Text = t.StartupUnread([StartupSource.RegistryRun]); // never an empty list without a word
+            _loaded = false;
+            return;
+        }
+        finally { _reading = false; }
+        App.State.StartupRead = read;
+        var items = read.Items;
+        Note.Text = read.Unread.Count == 0 ? t.StartupListNote : t.StartupUnread(read.Unread) + " " + t.StartupListNote;
         Summary.Text = t.StartupSummary(items.Count(i => i.Enabled), items.Count);
         _rows = items
             .OrderByDescending(i => i.Enabled).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Select(i => new Row(i,
                 i.Description is { } d && !d.Equals(i.Name, StringComparison.OrdinalIgnoreCase) ? $"{i.Name} ({d})" : i.Name,
-                i.Publisher ?? t.Unknown,
+                i.Publisher ?? (i.Source == StartupSource.StoreApp ? "" : t.Unknown),
                 i.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers,
-                i.Enabled ? t.StateOn : t.StateOff,
-                i.FileExists ? i.ExecutablePath ?? i.Command : $"{i.ExecutablePath ?? i.Command} ({t.FileMissing})"))
+                !i.StateKnown ? t.StateUnknown : i.Enabled ? t.StateOn : t.StateOff,
+                ProgramText(t, i)))
             .ToList();
         List.ItemsSource = _rows;
         ShowButtons();
+    }
+
+    private static string ProgramText(TextSet t, StartupItem i)
+    {
+        if (i.Source == StartupSource.StoreApp) return t.StartupKind(i.Source)!;
+        var program = i.ExecutablePath ?? i.Command;
+        if (!i.FileExists) program = $"{program} ({t.FileMissing})";
+        return t.StartupKind(i.Source) is { } kind ? $"{kind}: {program}" : program;
+    }
+
+    private void OnOpenWindows(object sender, RoutedEventArgs e)
+    {
+        if (!ExamplePc.Active && Links.OpenStartupSettings()) return;
+        Result.Text = Texts.Current.StartupOpenFailed;
+        Result.Visibility = Visibility.Visible;
     }
 
     private void OnTick(object sender, RoutedEventArgs e) => ShowButtons();
@@ -89,8 +120,9 @@ public partial class StartupPage : UserControl
         var on = _rows.Count(r => r.Ticked && !r.Item.Enabled);
         TurnOff.Content = t.StartupTurnOff(off);
         TurnOn.Content = t.StartupTurnOn(on);
-        TurnOff.IsEnabled = off > 0;
-        TurnOn.IsEnabled = on > 0;
+        TurnOff.IsEnabled = off > 0 && !_reading;
+        TurnOn.IsEnabled = on > 0 && !_reading;
+        Undo.IsEnabled = !_reading;
     }
 
     private void OnTurnOff(object sender, RoutedEventArgs e) =>
@@ -115,7 +147,7 @@ public partial class StartupPage : UserControl
         {
             foreach (var i in items) ExamplePc.Switch(i, on);
             _last = undo ? null : (items, on);
-            Reload();
+            await ReloadAsync();
             Result.Text = t.StartupChanged(on, items.Count);
             Result.Visibility = Visibility.Visible;
             Undo.Visibility = _last is null ? Visibility.Collapsed : Visibility.Visible;
@@ -147,7 +179,7 @@ public partial class StartupPage : UserControl
         var lines = new List<string> { t.StartupChanged(on, done.Count) };
         lines.AddRange(results.Where(r => !r.Done).Select(r => t.StartupNotChanged(r.Item.Name, r.Why ?? "")));
         _last = undo || done.Count == 0 ? null : (done, on);
-        Reload();
+        await ReloadAsync();
         Result.Text = string.Join(Environment.NewLine, lines);
         Result.Visibility = Visibility.Visible;
         Undo.Visibility = _last is null ? Visibility.Collapsed : Visibility.Visible;

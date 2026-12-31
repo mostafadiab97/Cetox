@@ -16,7 +16,7 @@ public sealed record PcReaders
     public required Func<WindowsFacts> Windows { get; init; }
     public required Func<(long Total, long Available)?> Memory { get; init; }
     public required Func<IReadOnlyList<DriveFacts>> Drives { get; init; }
-    public required Func<IReadOnlyList<StartupItem>> Startup { get; init; }
+    public required Func<StartupReading> Startup { get; init; }
     public required Func<TimeSpan, Task<IReadOnlyList<AppUsage>>> Running { get; init; }
 
     /// <summary>The look of the Clean up page; the last value is the smallest size of single duplicates (DUP-10).</summary>
@@ -39,7 +39,7 @@ public sealed record PcReaders
         Windows = WindowsProbe.ReadWindows,
         Memory = WindowsProbe.ReadMemory,
         Drives = WindowsProbe.ReadDrives,
-        Startup = StartupProbe.Read,
+        Startup = StartupProbe.ReadAll,
         Running = interval => ProcessProbe.MeasureAsync(interval),
         Cleanup = CleanupProbe.MeasureAllAsync,
         AwayUserFolders = CleanupProbe.AwayUserFolders,

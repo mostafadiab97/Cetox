@@ -42,6 +42,7 @@ public sealed class ContrastTests
             ("Attention", "CardFace"), ("Problem", "CardFace"), ("Fine", "CardFace"),
             ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("Label", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),
             ("OnAccent", "Accent"), ("Ink", "Button2>Paper"), ("Ink", "Button2>CardFace"), ("Ink", "AttentionSoft"),
+            ("Ink", "NeutralSoft"), ("NavInk", "CardFace"), ("OnNavSelected", "NavSelected>CardFace"), // the map and its two views (MAP-01)
             ("BannerInk", "Banner"), ("BannerText", "Banner"), ("PillInk", "PillBack>Banner"),
         ];
         (string Text, string Stack)[] glass =
@@ -53,6 +54,7 @@ public sealed class ContrastTests
             ("Ink", "CardGlass>PaperGlass"), ("Muted", "CardGlass>PaperGlass"), ("Label", "CardGlass>PaperGlass"),
             ("Attention", "CardGlass>PaperGlass"), ("Problem", "CardGlass>PaperGlass"), ("Fine", "CardGlass>PaperGlass"),
             ("Ink", "Button2>CardGlass>PaperGlass"), ("Ink", "Hover>CardGlass>PaperGlass"),
+            ("NavInk", "CardGlass>PaperGlass"), ("OnNavSelected", "NavSelected>CardGlass>PaperGlass"),
         ];
         var data = new TheoryData<string, string, string>();
         foreach (var mode in new[] { "Light", "Dark" })

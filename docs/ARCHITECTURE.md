@@ -18,7 +18,10 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Report** (`Core/Reports/HealthReport.cs`): plain text for a chat or a ticket. The user folder is shown as
   `%USERPROFILE%` (`PathPrivacy`); no PC name, no user name.
 - **Startup** (`Windows/StartupProbe.cs`): Run keys of the user and the PC (64- and 32-bit) and both Startup folders;
-  on/off from `StartupApproved`. Store apps and scheduled tasks are not listed yet.
+  on/off from `StartupApproved`. Store apps (`StoreStartupProbe.cs`, read only: Windows has no official switch for other programs) and
+  scheduled tasks with a sign-in trigger (`ScheduledTasks.cs`, Windows' Task Scheduler interface; rules in `Core/Startup/SignInTask.cs`;
+  `\Microsoft\Windows` is left out). `StartupReading.Unread` names what could not be read.
+- **Map** (`Core/Space/SpaceMap.cs`, `App/SpaceMapView.xaml`): the same tree as the list, drawn one folder at a time.
 - **Running apps** (`Windows/ProcessProbe.cs`): two samples one second apart, grouped by program; memory is private memory.
 - **Settings** (`Windows/AppSettings.cs`): `%APPDATA%\Cetox\settings.json`, written atomically (temp file, then rename),
   unknown keys kept, a broken file set aside instead of lost.

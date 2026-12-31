@@ -24,7 +24,7 @@ public sealed record StartupItem(
     bool StateKnown = true)
 {
     /// <summary>Whether Windows has an official switch for it that other programs may use. Store apps have none (APP-03).</summary>
-    public bool CanSwitch => throw new NotImplementedException();
+    public bool CanSwitch => Key is not null && Source != StartupSource.StoreApp && StateKnown;
 }
 
 /// <summary>The startup list, and the sources that could not be read (never shown as "none", NEV-06).</summary>

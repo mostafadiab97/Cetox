@@ -36,7 +36,7 @@ public sealed class TextFormatTests
         {
             if (neverOne.Contains(name)) continue;
             string said;
-            try { said = call(); }
+            try { said = call() ?? ""; } // StartupKind has no word for an ordinary program
             catch (TargetInvocationException) { continue; }
             if (System.Text.RegularExpressions.Regex.IsMatch(said, @"(?<![\d.,:])1 (?!ms\b|bytes\b)(?!\w+ (starts|reports)\b)(\w+ )?\w+s\b|(?<![\d.,:])1 \w+ (were|are|start|have)\b")) wrong.Add($"{name}: {said}");
         }

@@ -34,6 +34,10 @@ public partial class SpacePage : UserControl
         StopButton.Content = t.Stop;
         TreeHeading.Text = t.FolderTreeHeading;
         FilesHeading.Text = t.BiggestFilesHeading;
+        ViewList.Content = t.SpaceViewList;
+        ViewMap.Content = t.SpaceViewMap;
+        AutomationProperties.SetName(ViewGroup, t.SpaceView);
+        Map.Opened += folder => Choose(folder.FullPath, () => { Files.SelectedItem = null; Unselect(); });
         ShowChosen(null);
         AutomationProperties.SetName(Target, t.ColumnFolder);
         AutomationProperties.SetName(Tree, t.FolderTreeHeading);
@@ -81,6 +85,7 @@ public partial class SpacePage : UserControl
         StopButton.Content = t.Stop;
         Notes.Text = "";
         Tree.ItemsSource = null;
+        Map.Show(null);
         Files.ItemsSource = null;
         var progress = new Progress<ScanProgress>(p => { if (_cancel == mine && !mine.IsCancellationRequested) Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)); });
         try
@@ -136,6 +141,7 @@ public partial class SpacePage : UserControl
         // The top folder starts open, so its biggest subfolders show at once (the owner should not have to click first).
         root.IsExpanded = true;
         Tree.ItemsSource = new[] { root };
+        Map.Show(r.Root);
         Files.ItemsSource = r.BiggestFiles.Select(f => new FileRow(
             f.Name, f.FolderPath, SizeFormat.Bytes(f.Size),
             f.LastWriteUtc.ToLocalTime().ToString("d MMM yyyy", Texts.EnglishFormat))).ToList();
@@ -187,6 +193,27 @@ public partial class SpacePage : UserControl
             GrewText.Text = t.GrewFirstScan;
         }
         HistoryRow.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>List or map (MAP-02): the same folders, the same numbers. The button follows what the view on screen shows.</summary>
+    private void OnView(object sender, RoutedEventArgs e)
+    {
+        if (!IsInitialized) return;
+        var map = ViewMap.IsChecked == true;
+        Map.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
+        Tree.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        if (Files.SelectedItem is not null) return; // a chosen file stays chosen in both views
+        if (map) ShowChosen(Map.Shown?.Parent is null ? null : Map.Shown.FullPath);
+        else ShowChosen((Tree.SelectedItem as FolderItem)?.Node?.FullPath);
+    }
+
+    private void OnViewKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right or System.Windows.Input.Key.Up or System.Windows.Input.Key.Down)) return;
+        var next = ViewMap.IsChecked == true ? ViewList : ViewMap;
+        next.IsChecked = true;
+        next.Focus();
+        e.Handled = true;
     }
 
     /// <summary>The folder the button opens: of the row selected last, in the tree or in the biggest files (SPC-07).</summary>

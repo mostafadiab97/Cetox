@@ -13,7 +13,10 @@ namespace Cetox.App;
 public sealed class AppState
 {
     public SpaceScanResult? LastScan { get; set; }
-    public IReadOnlyList<StartupItem>? Startup { get; set; }
+    /// <summary>The startup list as read, with what could not be read; null: not read yet.</summary>
+    public StartupReading? StartupRead { get; set; }
+
+    public IReadOnlyList<StartupItem>? Startup => StartupRead?.Items;
     public IReadOnlyList<AppUsage>? Running { get; set; }
     public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status { get; private set; }
 
@@ -222,7 +225,7 @@ public sealed class AppState
     /// </summary>
     public async Task CollectForReportAsync()
     {
-        try { Startup ??= await Task.Run(App.Pc.Startup); }
+        try { StartupRead ??= await Task.Run(App.Pc.Startup); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "startup list not read", ex); }
         try { Running ??= await App.Pc.Running(TimeSpan.FromSeconds(1)); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
@@ -238,7 +241,7 @@ public sealed class AppState
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
         MemoryNow(),
-        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut); // Q60 A: only when ticked
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut, StartupRead?.Unread); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>

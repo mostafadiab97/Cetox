@@ -568,6 +568,54 @@
       </Setter.Value>
     </Setter>
   </Style>
+  <!-- The map on Space: a named group without a frame; an area that opens; an area that only shows (files, small folders). -->
+  <Style x:Key="MapGroupStyle" TargetType="GroupBox">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="GroupBox">
+          <ContentPresenter />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="MapFolderStyle" TargetType="Button">
+    <Setter Property="FontSize" Value="{StaticResource SmallSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Cursor="Hand" x:Name="Box" Margin="1" Background="{DynamicResource NeutralSoft}" BorderBrush="{DynamicResource Button2Line}" BorderThickness="1"
+                  CornerRadius="{StaticResource BarRadius}" Padding="6,4" ClipToBounds="True">
+            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Top" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}" />
+              <Setter TargetName="Box" Property="BorderThickness" Value="2" />
+              <Setter TargetName="Box" Property="Padding" Value="5,3" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="MapRestStyle" TargetType="Label">
+    <Setter Property="FontSize" Value="{StaticResource SmallSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource Ink}" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Label">
+          <Border Margin="1" Background="Transparent" BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
+                  CornerRadius="{StaticResource BarRadius}" Padding="6,4" ClipToBounds="True">
+            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Top" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="LookOption" TargetType="RadioButton">
     <Setter Property="FontSize" Value="12.5" />
     <Setter Property="Foreground" Value="{DynamicResource NavInk}" />

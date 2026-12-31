@@ -141,7 +141,6 @@ public sealed record TextSet
     public required Func<string, string> AppCloseNotLogged { get; init; }
     public required Func<string, string?, string> AppStarted { get; init; }
     public required string ColumnAction { get; init; }
-    public required string StartupNeedsAdmin { get; init; }
     public required string StartupAllUsersAsk { get; init; }
     public required Func<string, string> StartupTickName { get; init; }
     public required string ColumnChoose { get; init; }
@@ -159,6 +158,9 @@ public sealed record TextSet
     /// <summary>Under the list: what Windows' own page is for, and what is not listed (APP-03).</summary>
     public required string StartupListNote { get; init; }
     public required string StartupOpenWindows { get; init; }
+    public required string StartupOpenFailed { get; init; }
+    /// <summary>In place of a tick box, for what only Windows' own page can switch.</summary>
+    public required string StartupInWindows { get; init; }
     public required string StartupReading { get; init; }
     /// <summary>What an entry is, for the Program column and the reports; null for ordinary programs.</summary>
     public required Func<Cetox.Core.Startup.StartupSource, string?> StartupKind { get; init; }
@@ -946,6 +948,8 @@ public static class Texts
             "admin" => E($"{name}: starts for everyone, so changing it needs administrator rights, which this account does not have. Ask your IT department."),
             "declined" => E($"{name}: not changed, because you said no at Windows' prompt."),
             "unusual" => E($"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup."),
+            "task-admin" => E($"{name}: not changed, because Windows asks for administrator rights for this scheduled task. An administrator can change it in Windows' Task Scheduler."),
+            "windows-only" => E($"{name}: only Windows' own settings can turn it off or on."),
             "log" => E($"{name}: not changed, because Cetox could not write its action log first. Is the disk full?"),
             _ => E($"{name}: not changed ({EnglishReason(why)})."),
         },
@@ -967,7 +971,6 @@ public static class Texts
             _ => E($"{app} was not started: {error}"),
         },
         ColumnAction = "Action",
-        StartupNeedsAdmin = "Needs administrator rights",
         StartupAllUsersAsk = "For everyone on this PC: Windows asks for administrator rights",
         StartupTickName = name => E($"Choose {name}"),
         ColumnChoose = "Choose",
@@ -977,6 +980,8 @@ public static class Texts
         FileMissing = "program file not found",
         StartupListNote = "Store apps can only be turned off or on in Windows' own settings; the button opens them. Not listed: Windows' own scheduled tasks, and tasks this account may not see.",
         StartupOpenWindows = "Open Windows' startup settings",
+        StartupOpenFailed = "Windows could not open the page. Go to Settings → Apps → Startup yourself.",
+        StartupInWindows = "In Windows",
         StartupReading = "Reading the startup list…",
         StartupKind = source => source switch
         {

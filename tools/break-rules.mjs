@@ -31,6 +31,13 @@ const FAULTS = [
   ['core', 'ADM-04', 'the helper takes files it did not list', ADMIN, 'plan.Files.Any(f => !own.Contains(f))', 'plan.Files.All(f => !own.Contains(f) && f.Size < 0)'],
   ['core', 'LOK-08', 'a folder used since the batch gets its old date', core + 'Actions/Holding.cs', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : was', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : ChangedUtc'],
 
+  ['core', 'APP-03', 'a Store app gets a tick box', core + 'Startup/StartupItem.cs', ' && Source != StartupSource.StoreApp', ''],
+  ['core', 'APP-03', 'tasks of Windows itself are listed', core + 'Startup/SignInTask.cs', 'path.StartsWith(WindowsFolder', 'path.EndsWith(WindowsFolder'],
+  ['core', 'APP-03', 'a task of another user is listed', core + 'Startup/SignInTask.cs', '|| isThisUser(u))', '|| u.Length > 0)'],
+  ['core', 'MAP-01', 'a folder gets an area too small to hit', core + 'Space/SpaceMap.cs', 'if (shown == 0 || tiles', 'if (shown >= 0 || tiles'],
+  ['core', 'NEV-06', 'an unknown state of a Store app is shown as off', core + 'Startup/StoreStartup.cs', '_ => null }', '_ => false }'],
+
+  ['windows', 'APP-03', 'a task of Windows itself can be switched', win + 'ScheduledTasks.cs', 'if (SignInTask.IsWindowsOwn(path)) return "unusual"', 'if (path.Length == 0) return "unusual"'],
   ['windows', 'HLD-01', 'the held copy is not compared', FILES, 'if (!same) throw', 'if (!same && hash.Length == 0) throw'],
   ['windows', 'HLD-02', 'a changed held copy is put back', FILES, 'expectedSha256 is not null && !string', 'expectedSha256 is "none" && !string'],
   ['windows', 'NEV-03', 'a move may overwrite a file', FILES, 'Win32Path(target), MoveFileWriteThrough)', 'Win32Path(target), MoveFileWriteThrough | 1)'],

@@ -168,7 +168,7 @@ public partial class AboutPage : UserControl
                 if (!App.State.Settings.Save(settings)) WarningsResult.Text = Texts.Current.SettingsNotSaved;
             }
         }
-        App.State.Startup = null; // the startup list shows the new entry next time
+        App.State.StartupRead = null; // the startup list shows the new entry next time
     }
 
     private async void OnCheck(object sender, RoutedEventArgs e)

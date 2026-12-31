@@ -30,6 +30,13 @@ public static class StartupSwitch
             var allUsers = item.Scope == StartupScope.AllUsers;
             if (allUsers && localMachine is null) { results.Add(new(item, false, "admin")); continue; }
             if (item.Key is not { Length: > 0 } key) { results.Add(new(item, false, "unknown")); continue; }
+            if (!item.CanSwitch) { results.Add(new(item, false, "windows-only")); continue; }
+            if (item.Source == StartupSource.ScheduledTask)
+            {
+                var why = ScheduledTasks.Switch(key, on);
+                results.Add(new(item, why is null, why));
+                continue;
+            }
             var path = item.Source == StartupSource.StartupFolder ? StartupProbe.ApprovedFolder
                 : allUsers && item.Wow32 ? StartupProbe.ApprovedRun32 : StartupProbe.ApprovedRun;
             try
@@ -48,7 +55,7 @@ public static class StartupSwitch
         return results;
     }
 
-    /// <summary>"Name (Run)" or "Name (Startup folder)": what the log keeps; no paths.</summary>
+    /// <summary>"Name (Run)", "Name (Startup folder)" or "Name (scheduled task)": what the log keeps; no paths.</summary>
     public static string Describe(StartupItem item) =>
-        $"{item.Name} ({(item.Source == StartupSource.StartupFolder ? "Startup folder" : "Run")}{(item.Scope == StartupScope.AllUsers ? ", all users" : "")})";
+        $"{item.Name} ({item.Source switch { StartupSource.StartupFolder => "Startup folder", StartupSource.ScheduledTask => "scheduled task", StartupSource.StoreApp => "Store app", _ => "Run" }}{(item.Scope == StartupScope.AllUsers ? ", all users" : "")})";
 }

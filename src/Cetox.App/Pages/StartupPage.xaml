@@ -17,7 +17,11 @@
       <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below12}" Visibility="Collapsed"
                  AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="StartupResult" />
     </StackPanel>
-    <TextBlock x:Name="Gap" DockPanel.Dock="Bottom" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above10}" />
+    <DockPanel DockPanel.Dock="Bottom" Margin="{StaticResource Above10}">
+      <Button x:Name="OpenWindows" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left12}" Click="OnOpenWindows"
+              AutomationProperties.AutomationId="StartupOpenWindows" />
+      <TextBlock x:Name="Note" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.AutomationId="StartupNote" />
+    </DockPanel>
     <Border Style="{StaticResource CardStyle}">
       <ListView x:Name="List" AutomationProperties.AutomationId="StartupList">
         <ListView.View>

@@ -1,0 +1,19 @@
+<!-- The folders of Space as a map (MAP-01, MAP-02): Up and the path on top, the areas below. Tab enters the map once, the
+     arrow keys move between the areas, Enter opens a folder, Backspace goes up. The sizes come from Core/Space/SpaceMap.cs. -->
+<UserControl x:Class="Cetox.App.SpaceMapView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             PreviewKeyDown="OnKey">
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top" Margin="{StaticResource Below8}">
+      <Button x:Name="Up" DockPanel.Dock="Left" Style="{StaticResource SmallButton}" Click="OnUp" IsEnabled="False" AutomationProperties.AutomationId="MapUp" />
+      <TextBlock x:Name="PathText" Style="{StaticResource BodyStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                 AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="MapPath" />
+    </DockPanel>
+    <TextBlock x:Name="Hint" DockPanel.Dock="Bottom" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above8}" TextWrapping="Wrap" />
+    <GroupBox x:Name="Group" Style="{StaticResource MapGroupStyle}" AutomationProperties.AutomationId="SpaceMap"
+              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained">
+      <Canvas x:Name="Areas" ClipToBounds="True" SizeChanged="OnSizeChanged" />
+    </GroupBox>
+  </DockPanel>
+</UserControl>

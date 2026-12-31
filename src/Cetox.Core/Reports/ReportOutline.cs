@@ -110,10 +110,12 @@ public static class ReportOutline
         if (input.Startup is { } startup)
             sections.Add(new ReportSection("startup", t.NavStartup,
             [
-                new ReportCard(t.StartupSummary(startup.Count(s => s.Enabled), startup.Count), startup
+                new ReportCard(t.StartupSummary(startup.Count(s => s.Enabled), startup.Count), [.. startup
                     .OrderByDescending(s => s.Enabled).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(s => new ReportLine($"{s.Name} — {s.Publisher ?? t.Unknown} — {(s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers)}"
-                        + (s.FileExists ? "" : $" ({t.FileMissing})"), s.Enabled ? CheckState.Attention : CheckState.Fine, s.Enabled ? t.StateOn : t.StateOff)).ToList()),
+                    .Select(s => new ReportLine($"{s.Name} — {s.Publisher ?? t.StartupKind(s.Source) ?? t.Unknown} — {(s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers)}"
+                        + (s.FileExists ? "" : $" ({t.FileMissing})"), !s.StateKnown ? CheckState.Unknown : s.Enabled ? CheckState.Attention : CheckState.Fine,
+                        !s.StateKnown ? t.StateUnknown : s.Enabled ? t.StateOn : t.StateOff)),
+                    .. input.StartupUnread is { Count: > 0 } unread ? [new ReportLine(t.StartupUnread(unread), CheckState.Unknown)] : Array.Empty<ReportLine>()]),
             ]));
 
         if (input.Running is { } running)

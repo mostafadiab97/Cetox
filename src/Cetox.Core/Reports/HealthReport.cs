@@ -23,7 +23,8 @@ public sealed record ReportInput(
     MemoryFacts? Memory = null,
     string? PcName = null,
     IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null,
-    bool DuplicatesLeftOut = false);
+    bool DuplicatesLeftOut = false,
+    IReadOnlyList<StartupSource>? StartupUnread = null);
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -157,10 +158,11 @@ public static class HealthReport
             foreach (var s in startup.OrderByDescending(s => s.Enabled).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var scope = s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers;
-                var state = s.Enabled ? t.StateOn : t.StateOff;
+                var state = !s.StateKnown ? t.StateUnknown : s.Enabled ? t.StateOn : t.StateOff;
                 var missing = s.FileExists ? "" : $" ({t.FileMissing})";
-                sb.AppendLine(Texts.EnglishFormat, $"  [{state}] {s.Name} — {s.Publisher ?? t.Unknown} — {scope}{missing}");
+                sb.AppendLine(Texts.EnglishFormat, $"  [{state}] {s.Name} — {s.Publisher ?? t.StartupKind(s.Source) ?? t.Unknown} — {scope}{missing}");
             }
+            if (input.StartupUnread is { Count: > 0 } unread) sb.AppendLine(Texts.EnglishFormat, $"  {t.StartupUnread(unread)}");
             sb.AppendLine();
         }
 

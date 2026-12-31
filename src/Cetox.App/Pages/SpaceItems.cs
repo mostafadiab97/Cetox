@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using Cetox.Core;
 using Cetox.Core.Space;
 
@@ -48,15 +47,12 @@ public sealed class FolderItem : System.ComponentModel.INotifyPropertyChanged
     public double SharePercent { get; private set; }
     public SpaceNode? Node => _node;
 
-    public string SpokenText => $"{Label}, {SizeText}, {SharePercent.ToString("0", CultureInfo.InvariantCulture)}%";
+    public string SpokenText => SpaceMap.Spoken(Label, SizeText, SharePercent / 100);
 
     public void Describe(TextSet t)
     {
         if (_node is null) return;
-        var notes = new List<string>();
-        if (_node.IsLink) notes.Add(t.LinkNotFollowed);
-        else if (_node.Incomplete) notes.Add(t.NotComplete);
-        Label = notes.Count == 0 ? _node.Name : $"{_node.Name}  ({string.Join(", ", notes)})";
+        Label = SpaceMap.Label(t, _node);
         SizeText = SizeFormat.Bytes(_node.Size);
         SharePercent = _node.ShareOfParent * 100;
     }

@@ -51,6 +51,28 @@ public sealed class StartupSwitchTests : IDisposable
         Assert.DoesNotContain(log, l => l.Contains(@"C:\\Tools", StringComparison.Ordinal)); // names only, no paths
     }
 
+    /// <summary>APP-03, NEV-10: a Store app has no switch other programs may use, and Windows' own tasks are never touched,
+    /// whatever list the entry came from.</summary>
+    [Fact]
+    public void APP_03_Store_apps_and_tasks_of_Windows_itself_are_never_switched()
+    {
+        var store = Item("Made.Up_abc!Start", StartupSource.StoreApp);
+        var windows = Item(@"\Microsoft\Windows\CetoxTest\NotThere", StartupSource.ScheduledTask);
+        var results = StartupSwitch.Apply([store, windows], on: false, _log, Now, _hive);
+        Assert.Equal(["windows-only", "unusual"], results.Select(r => r.Why));
+        Assert.DoesNotContain(results, r => r.Done);
+        Assert.Null(Value(StartupProbe.ApprovedRun, "Made.Up_abc!Start"));
+    }
+
+    /// <summary>APP-03, NEV-06: every source of this PC can be read, and nothing of Windows' own tasks is listed.</summary>
+    [Fact]
+    public void APP_03_every_source_is_read_and_tasks_of_Windows_itself_are_not_listed()
+    {
+        var read = StartupProbe.ReadAll();
+        Assert.Empty(read.Unread);
+        Assert.DoesNotContain(read.Items, i => i.Source == StartupSource.ScheduledTask && i.Key!.StartsWith(@"\Microsoft\Windows\", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public void Entries_for_everyone_change_only_in_the_machine_hive_given_by_the_helper()
     {

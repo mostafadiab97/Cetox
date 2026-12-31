@@ -2,6 +2,17 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.17.0 — Map of the space, everything that starts at sign-in (in work)
+
+**Space as a map (MAP-01, MAP-02):** "List" and "Map" show the same folders with the same numbers; in the map a bigger folder has a bigger area.
+A click or Enter opens a folder, "Up" or Backspace goes back. Folders too small for an area stand together in one.
+
+**Startup apps (APP-03):** Store apps and scheduled tasks that start at sign-in are listed too. Tasks are turned off and on with Windows' own
+switch, with Undo; Store apps only on Windows' own page, which a button opens. Windows' own tasks are not listed and never switched. A source
+that could not be read is named, also in both reports.
+
+**Words (inbox 144):** "1 more batch"; no second colon after "If removed:".
+
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
 0.15.0 was published from `main` on 2026-12-31. The owner's test: all ten steps passed; notes: "Check for updates" was slow (UPD-07), and the points below.

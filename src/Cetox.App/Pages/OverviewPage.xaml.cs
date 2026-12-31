@@ -79,9 +79,9 @@ public partial class OverviewPage : UserControl
         var t = Texts.Current;
         try
         {
-            var known = App.State.Startup;
+            var known = App.State.StartupRead;
             var (w, memory, startup, drives) = await Task.Run(() => (App.Pc.Windows(), App.Pc.Memory(), known ?? App.Pc.Startup(), App.Pc.Drives()));
-            App.State.Startup ??= startup;
+            App.State.StartupRead ??= startup;
             _drives = drives;
             _factsRead = true;
             ShowFacts(t, w, memory);
@@ -115,7 +115,7 @@ public partial class OverviewPage : UserControl
         var startup = App.State.Startup ?? [];
         var on = startup.Count(s => s.Enabled);
         StartupFigure.Text = on.ToString(Texts.EnglishFormat);
-        StartupOff.Text = t.StartupOnOff(startup.Count - on);
+        StartupOff.Text = t.StartupOnOff(startup.Count(s => s.StateKnown && !s.Enabled));
         AutomationProperties.SetName(StartupTile, $"{t.TileStartup}: {StartupFigure.Text} {StartupOff.Text}");
         ShowDrives();
     }
@@ -246,7 +246,7 @@ public partial class OverviewPage : UserControl
     private async void OnLookAgain(object sender, RoutedEventArgs e)
     {
         LookAgainButton.IsEnabled = false; // on again at the end of RefreshAsync
-        App.State.Startup = null;
+        App.State.StartupRead = null;
         _lookAgain = true;
         await ShowQuickFactsAsync();
         await RefreshAsync();

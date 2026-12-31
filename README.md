@@ -5,7 +5,7 @@ only what you approve, after you have seen the list.
 
 | Question | Answer |
 | --- | --- |
-| What does it look at? | Free space and what fills a drive; temporary files and caches; duplicates, big old files and leftovers of removed programs; startup apps and running programs; Windows' own status (updates, security, disks, battery, recorded problems) |
+| What does it look at? | Free space and what fills a drive; temporary files and caches; duplicates, big old files and leftovers of removed programs; startup apps (Store apps and scheduled tasks too) and running programs; Windows' own status (updates, security, disks, battery, recorded problems) |
 | What can it change? | Remove the files you ticked; turn startup apps off and on; ask an app to close; switch two Windows settings (animations, tips). For the rest it opens Windows' own page |
 | How do I undo it? | Files kept in the holding area (on a second drive) or the Recycle Bin can be put back; startup apps and the two settings have **Undo**. **"Delete for good" cannot be undone**, and neither can removing Windows' own files or old drivers |
 | What does it never do? | It sends nothing about you or your PC, cleans no registry, updates no drivers, and removes nothing you have not seen in a list and approved |
