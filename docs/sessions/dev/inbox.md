@@ -2,6 +2,15 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 15:50 — 0.15.0 being published; 0.16.0 next
+
+- [ ] **125. The owner said yes (D-083).** The Project Lead merged `v0.15` into `main` (`697a246`); his approval click follows. Do not push to
+  `v0.15` any more.
+- [ ] **126. The secret works:** run 52962242182 says "4 private words", and the owner confirmed the number. Item 123 can be done in 0.16.0.
+- [ ] **127. 0.16.0 in a fresh chat, with the repository chosen before the first message** (so the guard loads; repeat the test of item 92).
+  On `v0.16` from `main`, by `docs/design/roadmap.md`. Open: 114, 117, 118, 122-124. Tests from the requirement first (D-079). Faults
+  from the owner's test and the blind test arrive here later.
+
 ## 2026-12-31, 14:20 — the two GitHub settings are done
 
 - [ ] **123. The owner added the secret `CETOX_PRIVATE_WORDS`** and switched on Dependabot alerts and security updates. For 0.16.0, on its
