@@ -82,6 +82,29 @@ public sealed partial class PagesTests
         Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("NetworkResults")));
     }
 
+    /// <summary>COD-01 (review of 0.16.0, 2): Ctrl+C on a Windows message box gives several lines, the first of them only dashes.</summary>
+    [ScreenFact]
+    public void COD_01_a_pasted_message_of_several_lines_keeps_its_code()
+    {
+        var window = OpenAt("TabStatus");
+        var box = Find(window, "ErrorCodeBox").AsTextBox();
+        PutInClipboard("---------------------------\r\nWindows Update\r\n---------------------------\r\nThere was a problem (0x80070070).\r\n");
+        box.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_V);
+        WaitUntil(() => box.Text.Length > 0, 5);
+        Keyboard.Type(VirtualKeyShort.RETURN);
+        WaitUntil(() => CodeAnswer(window).Length > 0, 5);
+        Assert.Contains("0x80070070", CodeAnswer(window), StringComparison.Ordinal);
+    }
+
+    private static void PutInClipboard(string text)
+    {
+        var thread = new Thread(() => System.Windows.Forms.Clipboard.SetDataObject(text, copy: true, retryTimes: 20, retryDelay: 100));
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(20)));
+    }
+
     /// <summary>Forgets the choice, so that the test starts as a new user does and leaves nothing behind.</summary>
     private static void ForgetDuplicateSize()
     {

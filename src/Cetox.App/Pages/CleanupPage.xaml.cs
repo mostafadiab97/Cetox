@@ -269,7 +269,7 @@ public partial class CleanupPage : UserControl
         {
             var fits = Fitting(_found);
             Show(fits);
-            App.State.SetCleanup(fits, App.State.CleanupStopped);
+            App.State.SetCleanup(fits, App.State.CleanupStopped, duplicatesLeftOut: OtherSize);
         }
         var note = !saved ? t.SettingsNotSaved : OtherSize ? t.DuplicatesOtherSize(mb) : ""; // never fail silently
         DuplicateNote.Text = note;

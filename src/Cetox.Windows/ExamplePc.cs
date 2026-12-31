@@ -128,12 +128,12 @@ public static class ExamplePc
         Drives = () => Drives,
         Startup = () => Startup,
         Running = _ => Task.FromResult(Running),
-        Cleanup = (progress, _, _) =>
+        Cleanup = (progress, cancel, _) => Task.Run(() => // like the real look: the page takes reports only while its look runs
         {
             var items = Cleanup();
             foreach (var item in items) progress?.Report(item);
-            return Task.FromResult(items);
-        },
+            return items;
+        }, cancel),
         AwayUserFolders = () => [],
         Status = null,
         DrivesForAdvice = () => Task.FromResult<IReadOnlyList<Cetox.Core.Hardware.DriveForAdvice>?>(

@@ -393,4 +393,22 @@ public sealed class HardwareAdviceRequirementTests
                             Assert.All(all, a => Assert.Contains(letters, Words(a), StringComparison.Ordinal)); // which drive it is about
                         }
     }
+
+    /// <summary>HWA-03 (review of 0.16.0, 6 and 7): only the full letter is called full; the report has one colon after a drive.</summary>
+    [Fact]
+    public void HWA_03_the_full_letter_is_named_and_the_report_has_one_colon()
+    {
+        var t = Texts.English;
+        var drive = Assert.Single(HardwareAdvisor.Drives(t, [new("C:", 1000, 600), new("D:", 1000, 40)], [new("x", "SSD", DiskHealth.Healthy, 0)],
+            new Dictionary<string, int> { ["C:"] = 0, ["D:"] = 0 }, "C:"));
+        var full = Assert.Single(HardwareAdvisor.Drive(t, drive));
+        Assert.Equal(AdviceKind.DriveFull, full.Kind);
+        Assert.Contains("D:", full.Title, StringComparison.Ordinal);
+        Assert.DoesNotContain("C:", full.Title, StringComparison.Ordinal);
+
+        var unread = HardwareAdvisor.All(t, [], null, new DateOnly(2026, 12, 31), HardwareAdvisor.Drives(t, [new("E:", 1000, 600)], [], new Dictionary<string, int>(), "C:"));
+        var input = new ReportInput("0.16.0", DateTimeOffset.Now, new WindowsFacts(null, null, null, null), [], null, null, null, null, Advice: unread);
+        Assert.Contains("Drive E: This could not", HealthReport.Build(t, input), StringComparison.Ordinal);
+        Assert.Contains(ReportOutline.Build(t, input).AllText(), l => l.Contains("Drive E: This could not", StringComparison.Ordinal));
+    }
 }

@@ -22,7 +22,8 @@ public sealed record ReportInput(
     bool CleanupStopped = false,
     MemoryFacts? Memory = null,
     string? PcName = null,
-    IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null);
+    IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null,
+    bool DuplicatesLeftOut = false);
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -80,7 +81,7 @@ public static class HealthReport
         if (input.Advice is { Count: > 0 } advice)
         {
             sb.AppendLine(t.AdviceHeading);
-            foreach (var a in advice) sb.AppendLine(Texts.EnglishFormat, $"  [{t.AdviceWord(a.Kind)}] {a.Title}: {a.Text}");
+            foreach (var a in advice) sb.AppendLine(Texts.EnglishFormat, $"  [{t.AdviceWord(a.Kind)}] {Labelled(a.Title, a.Text)}");
             sb.AppendLine();
         }
 
@@ -91,6 +92,7 @@ public static class HealthReport
             // Sizes per place; for "your files" the biggest entries, with the user folder masked and names hidden on request.
             sb.AppendLine(t.CleanupReportHeading);
             if (input.CleanupStopped) sb.AppendLine(t.CleanupReportStopped);
+            if (input.DuplicatesLeftOut) sb.AppendLine(Texts.EnglishFormat, $"  {t.DuplicatesNotLookedAt}");
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;

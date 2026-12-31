@@ -338,4 +338,16 @@ public sealed class ErrorCodeRequirementTests
                 Heard.Enqueue(eventData.EventSource.Name + " " + eventData.EventName);
         }
     }
+
+    /// <summary>COD-03 (review of 0.16.0, 1): Device Manager's own numbers are never explained as Windows errors.</summary>
+    [Theory]
+    [InlineData("Windows cannot load the device driver for this hardware. (Code 39)", "39")]
+    [InlineData("This device cannot start. (Code 10)", "10")]
+    [InlineData("code 5", "5")]
+    public void COD_03_a_device_manager_code_is_not_taken_for_a_windows_error(string typed, string code)
+    {
+        var a = Cetox.Core.Errors.ErrorCodes.Explain(Texts.English, typed);
+        Assert.Equal((Cetox.Core.Errors.ErrorAnswerKind.DeviceManager, code, null, null), (a.Kind, a.Code, a.Meaning, a.NextStep));
+        Assert.Contains("Device Manager", Texts.English.ErrorCodeSaid(a), StringComparison.Ordinal);
+    }
 }

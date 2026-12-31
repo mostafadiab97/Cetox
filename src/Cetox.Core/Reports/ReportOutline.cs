@@ -62,7 +62,7 @@ public static class ReportOutline
         sections.Add(new ReportSection("drives", t.DrivesHeading, input.Drives.Select(d => new ReportCard(d.Name,
             [new ReportLine(HealthReport.DriveLine(t, d), HealthReport.IsLow(d) ? CheckState.Attention : d.Error is null ? CheckState.Fine : CheckState.Unknown)])).ToList()));
         if (input.Advice is { Count: > 0 } advice)
-            sections.Add(new ReportSection("advice", t.AdviceHeading, [new ReportCard(null, advice.Select(a => new ReportLine($"{a.Title}: {a.Text}", HardwareAdvisor.State(a.Kind))).ToList())]));
+            sections.Add(new ReportSection("advice", t.AdviceHeading, [new ReportCard(null, advice.Select(a => new ReportLine(HealthReport.Labelled(a.Title, a.Text), HardwareAdvisor.State(a.Kind))).ToList())]));
 
         if (input.Scan is { } scan)
         {
@@ -86,6 +86,7 @@ public static class ReportOutline
         {
             var cards = new List<ReportCard>();
             if (input.CleanupStopped) cards.Add(new ReportCard(null, [new ReportLine(t.CleanupReportStopped, CheckState.Attention)]));
+            if (input.DuplicatesLeftOut) cards.Add(new ReportCard(null, [new ReportLine(t.DuplicatesNotLookedAt)]));
             foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;

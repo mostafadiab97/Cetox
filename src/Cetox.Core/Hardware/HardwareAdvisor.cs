@@ -36,8 +36,9 @@ public sealed record Advice(AdviceKind Kind, string Title, string Text);
 
 /// <param name="Letters">Its drive letters, "C:" or "C: and D:"; never the maker's name.</param>
 /// <param name="Type">"SSD" or "HDD"; null when Windows does not say.</param>
+/// <param name="Fullest">The letter <paramref name="PercentFree"/> belongs to, when the drive has several.</param>
 /// <param name="PercentFree">Free space of its fullest drive letter in per cent; null when it could not be read.</param>
-public sealed record DriveForAdvice(string Letters, string? Type, DiskHealth Health, double? PercentFree, bool HoldsWindows);
+public sealed record DriveForAdvice(string Letters, string? Type, DiskHealth Health, double? PercentFree, bool HoldsWindows, string? Fullest = null);
 
 /// <summary>Honest hardware advice (FR-07, HWA): only from what was measured or read, always with the reason.</summary>
 public static class HardwareAdvisor
@@ -94,7 +95,7 @@ public static class HardwareAdvisor
         var list = new List<Advice>();
         double? free = drive.PercentFree is >= 0 and <= 100 ? drive.PercentFree : null; // anything else was not read (NaN too)
         if (drive.Health is DiskHealth.Unhealthy or DiskHealth.Warning) list.Add(new(AdviceKind.ReplaceDrive, t.AdviceReplaceTitle(on), t.AdviceReplace));
-        if (free < FullBelow) list.Add(new(AdviceKind.DriveFull, t.AdviceFullTitle(on), t.AdviceFull(free.Value)));
+        if (free < FullBelow) list.Add(new(AdviceKind.DriveFull, t.AdviceFullTitle(drive.Fullest ?? on), t.AdviceFull(free.Value)));
         if (drive is { Type: "HDD", HoldsWindows: true }) list.Add(new(AdviceKind.FasterDrive, t.AdviceFasterTitle(on), t.AdviceFaster));
         // Each advice needs only its own value; what could not be read is said, and never taken for good (HWA-04, STA-01).
         var unread = new List<string>();
@@ -123,7 +124,7 @@ public static class HardwareAdvisor
             var least = free.Min();
             if (free.Contains(null) && !(least < FullBelow)) least = null;
             list.Add(new(t.JoinLetters(group.Select(d => d.Name).ToList()), disk?.MediaType, disk?.Health ?? DiskHealth.Unknown, least,
-                group.Any(d => d.Name.Equals(windowsDrive, StringComparison.OrdinalIgnoreCase))));
+                group.Any(d => d.Name.Equals(windowsDrive, StringComparison.OrdinalIgnoreCase)), group.MinBy(d => d.PercentFree ?? 101)!.Name));
         }
         return list;
     }

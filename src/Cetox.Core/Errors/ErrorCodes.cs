@@ -15,6 +15,9 @@ public enum ErrorAnswerKind
     Unknown,
 
     Known,
+
+    /// <summary>"Code 39" without "error": Device Manager counts its own codes, and they mean other things than Windows' errors.</summary>
+    DeviceManager,
 }
 
 /// <param name="Code">The code in Windows' own form, "0x80070005"; null when nothing typed is a code.</param>
@@ -29,7 +32,8 @@ public static partial class ErrorCodes
     public static ErrorAnswer Explain(TextSet t, string? typed)
     {
         if (string.IsNullOrWhiteSpace(typed)) return new(ErrorAnswerKind.Empty);
-        if (Read(typed.Replace('\u2212', '-').Replace('\u2013', '-')) is not { } code) return new(ErrorAnswerKind.NotACode);
+        if (Read(typed.Replace('\u2212', '-').Replace('\u2013', '-')) is not { } code)
+            return DeviceCode().Match(typed) is { Success: true } device ? new(ErrorAnswerKind.DeviceManager, device.Groups[1].Value) : new(ErrorAnswerKind.NotACode);
         var shown = "0x" + code.ToString("X8", CultureInfo.InvariantCulture);
         return t.ErrorCodeWords.TryGetValue(code, out var words) ? new(ErrorAnswerKind.Known, shown, words.Meaning, words.NextStep) : new(ErrorAnswerKind.Unknown, shown);
     }
@@ -51,7 +55,7 @@ public static partial class ErrorCodes
         if (WithoutPrefix().Match(text) is { Success: true } hex) return uint.Parse(hex.ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
         if (Negative().Match(text) is { Success: true } minus && int.TryParse(minus.ValueSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var signed)) return unchecked((uint)signed);
         if (other is not null) return other;
-        // A plain number counts only alone or right after "error" or "code": "5 GB" and a date are no codes.
+        // A plain number counts only alone or right after "error": "5 GB" and a date are no codes.
         var alone = Alone().Match(text);
         var number = alone.Success ? alone.Groups[1] : AfterError().Match(text) is { Success: true } after ? after.Groups[1] : null;
         if (number is null || !uint.TryParse(number.ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
@@ -71,6 +75,9 @@ public static partial class ErrorCodes
     [GeneratedRegex("^[\\s\"'(\\[]{0,8}([0-9]{1,10})[\\s\"')\\].,;:]{0,8}$", RegexOptions.CultureInvariant)]
     private static partial Regex Alone();
 
-    [GeneratedRegex("(?<![A-Za-z])(?:error|code)(?:\\s{1,4}(?:code|number))?\\s{0,4}[:=#(]{0,2}\\s{0,4}([0-9]{1,10})(?![0-9A-Za-z%]|[.,:/-][0-9]|\\s{1,2}(?:[KMGT]?B|%))", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex("(?<![A-Za-z])error(?:\\s{1,4}(?:code|number))?\\s{0,4}[:=#(]{0,2}\\s{0,4}([0-9]{1,10})(?![0-9A-Za-z%]|[.,:/-][0-9]|\\s{1,2}(?:[KMGT]?B|%))", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex AfterError();
+
+    [GeneratedRegex("(?<![A-Za-z])code\\s{0,4}[:=#]?\\s{0,4}([0-9]{1,2})(?![0-9A-Za-z%]|[.,:/-][0-9])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex DeviceCode();
 }

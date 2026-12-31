@@ -38,6 +38,14 @@ public partial class StatusPage : UserControl
         ErrorCodeIntro.Text = t.ErrorCodeIntro;
         ErrorCodeButton.Content = t.ErrorCodeButton;
         AutomationProperties.SetName(ErrorCodeBox, t.ErrorCodeLabel);
+        // A message copied from Windows has several lines; a box of one line would keep only the first.
+        DataObject.AddPastingHandler(ErrorCodeBox, (_, e) =>
+        {
+            if (e.DataObject.GetData(DataFormats.UnicodeText) is not string text) return;
+            var line = new DataObject();
+            line.SetData(DataFormats.UnicodeText, text.ReplaceLineEndings(" "));
+            e.DataObject = line;
+        });
         AdviceHeading.Text = t.AdviceHeading;
         AdviceIntro.Text = t.AdviceIntro;
         AutomationProperties.SetName(AdviceList, t.AdviceHeading);

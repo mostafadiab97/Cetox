@@ -378,8 +378,8 @@ public partial class MainWindow : Window
         UpdateBanner.Visibility = Visibility.Collapsed;
         if (_bannerAsksFirstRun)
         {
-            SaveChoice(true);
-            await CheckForUpdateAsync(quietWhenNone: true, inBanner: true);
+            var saved = SaveChoice(true); // "could not be saved" stays in the banner
+            await CheckForUpdateAsync(quietWhenNone: true, inBanner: saved);
             return;
         }
         var t = Texts.Current;
@@ -429,13 +429,14 @@ public partial class MainWindow : Window
         if (_bannerAsksFirstRun) SaveChoice(false);
     }
 
-    private void SaveChoice(bool check)
+    private bool SaveChoice(bool check)
     {
         var store = App.State.Settings;
         var settings = store.Load();
         settings.CheckForUpdatesAtStart = check;
-        if (!store.Save(settings)) // never fail silently
-            ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true);
+        if (store.Save(settings)) return true;
+        ShowBanner(Texts.Current.SettingsNotSaved, Texts.Current.Yes, Texts.Current.No, firstRun: true); // never fail silently
+        return false;
     }
 
     /// <summary>While Cetox works on files, the window stays open: the user presses Stop and waits for the result

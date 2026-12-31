@@ -30,8 +30,8 @@ public sealed class AppState
     public void NotifyWarnLevel() => WarnLevelChanged?.Invoke();
 
     /// <summary>The action log of this PC (Q37 A) and the holding area on its drives (0.5).</summary>
-    public ActionLogFile ActionLog => _actionLog ??= App.Pc.ActionLog();
-    private ActionLogFile? _actionLog;
+    public ActionLogFile ActionLog => _actionLog.Value;
+    private readonly Lazy<ActionLogFile> _actionLog = new(() => App.Pc.ActionLog()); // one object, whichever thread asks first
 
     public HoldingStore Holding => App.Pc.Holding(ActionLog);
 
@@ -70,8 +70,12 @@ public sealed class AppState
     /// <summary>The last look was stopped before the end (the report says so; review 0.3, 14).</summary>
     public bool CleanupStopped { get; private set; }
 
-    public void SetCleanup(IReadOnlyList<Cetox.Core.Cleanup.CleanupItem> items, bool stopped)
+    /// <summary>The size of duplicates was changed after the look, so its duplicates are not in <see cref="Cleanup"/>.</summary>
+    public bool DuplicatesLeftOut { get; private set; }
+
+    public void SetCleanup(IReadOnlyList<Cetox.Core.Cleanup.CleanupItem> items, bool stopped, bool duplicatesLeftOut = false)
     {
+        DuplicatesLeftOut = duplicatesLeftOut;
         Cleanup = items;
         CleanupStopped = stopped;
         CleanupChanged?.Invoke();
@@ -231,7 +235,7 @@ public sealed class AppState
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
         MemoryNow(),
-        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice); // Q60 A: only when ticked
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>
