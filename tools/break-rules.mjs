@@ -36,11 +36,13 @@ const FAULTS = [
   ['core', 'APP-03', 'a task of another user is listed', core + 'Startup/SignInTask.cs', '|| isThisUser(u))', '|| u.Length > 0)'],
   ['core', 'MAP-01', 'a folder gets an area too small to hit', core + 'Space/SpaceMap.cs', 'if (shown == 0 || tiles', 'if (shown >= 0 || tiles'],
   ['core', 'NEV-01', 'files in another cloud folder may go', core + 'Actions/SafetyGuard.cs', 'foreach (var p in _cloud)', 'foreach (var p in _cloud.Take(0))'],
+  ['core', 'NEV-07', 'a task named after the account is shown in the report', core + 'Reports/HealthReport.cs', 'Diagnostics.DiagnosticMask.Mask(t, item.Name, UserProfile, UserName, MachineName)', 'Diagnostics.DiagnosticMask.Mask(t, item.Name, UserProfile, null, null)'],
   ['core', 'APP-04', 'advice to keep a program with a trusted name in a wrong place', core + 'Startup/StartupHelp.cs', '? help : null;', '? help : help;'],
   ['core', 'NEV-06', 'an unknown state of a Store app is shown as off', core + 'Startup/StoreStartup.cs', '_ => null }', '_ => false }'],
 
   ['windows', 'ACT-03', 'a file that is only online is opened', FILES, 'if (FileFacts.OnlineOnly((FileAttributes)info.FileAttributes))', 'if (size < 0)'],
   ['windows', 'ACT-07', 'a place that is linked elsewhere is planned', PLAN, 'if (elsewhere?.Invoke(folder) == true) continue;', 'if (elsewhere?.Invoke(folder) == true && list.Count < 0) continue;'],
+  ['windows', 'NEV-08', 'an online-only copy is downloaded to compare it', FILES, 'if (FileFacts.IsCloudOnly(kept) || FileFacts.IsCloudOnly(other)) return null;', 'if (kept.Length == 0) return null;'],
   ['windows', 'ACT-07', 'a folder behind a link is called the real one', FILES, 'return !handle.IsInvalid && !SamePlace(handle, folder);', 'return handle.IsInvalid && !SamePlace(handle, folder);'],
   ['windows', 'APP-03', 'a task of Windows itself can be switched', win + 'ScheduledTasks.cs', 'if (SignInTask.IsWindowsOwn(path)) return "unusual"', 'if (path.Length == 0) return "unusual"'],
   ['windows', 'HLD-01', 'the held copy is not compared', FILES, 'if (!same) throw', 'if (!same && hash.Length == 0) throw'],

@@ -68,6 +68,8 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
     /// read, so a doubt keeps the file (review D-05, inbox 64).</summary>
     public bool? SameContent(string kept, string other, CancellationToken stop)
     {
+        // Reading an online-only file would download it (review D-15), and one that cannot be asked is a doubt.
+        if (FileFacts.IsCloudOnly(kept) || FileFacts.IsCloudOnly(other)) return null;
         try
         {
             using var a = new FileStream(kept, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);

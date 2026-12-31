@@ -63,7 +63,33 @@ public sealed class ElsewhereTests : IDisposable
             Assert.Null(open);
             Assert.Equal((ActKind.Gone, Reasons.OnlineOnly), (fail.Kind, fail.Reason));
         }
+        // The compare with the copy that stays reads both files: it does not start either.
+        var copy = Path.Join(_root, "b.bin");
+        File.WriteAllBytes(copy, new byte[100]);
+        Assert.Null(new FileActions(new ShellRecycleBin()).SameContent(file, copy, CancellationToken.None));
+        Assert.Null(new FileActions(new ShellRecycleBin()).SameContent(copy, file, CancellationToken.None));
         File.SetAttributes(file, FileAttributes.Normal);
+        Assert.True(new FileActions(new ShellRecycleBin()).SameContent(file, copy, CancellationToken.None));
+    }
+
+    /// <summary>Makes a key nobody may read (its owner may still delete it).</summary>
+    private static void Close(string key)
+    {
+        using var closed = Registry.CurrentUser.CreateSubKey(key + @"\UserSyncRoots");
+        var rules = new System.Security.AccessControl.RegistrySecurity();
+        rules.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        rules.AddAccessRule(new System.Security.AccessControl.RegistryAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User!,
+            System.Security.AccessControl.RegistryRights.Delete | System.Security.AccessControl.RegistryRights.ReadPermissions, System.Security.AccessControl.AccessControlType.Allow));
+        closed.SetAccessControl(rules);
+    }
+
+    /// <summary>Opens it again, so that the test can remove what it made.</summary>
+    private static void Reopen(string key)
+    {
+        using var closed = Registry.CurrentUser.OpenSubKey(key + @"\UserSyncRoots", RegistryKeyPermissionCheck.ReadWriteSubTree, System.Security.AccessControl.RegistryRights.ChangePermissions);
+        var rules = new System.Security.AccessControl.RegistrySecurity();
+        rules.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+        closed?.SetAccessControl(rules);
     }
 
     // Requirement: DUP-06
@@ -76,11 +102,18 @@ public sealed class ElsewhereTests : IDisposable
             using (var roots = Registry.CurrentUser.CreateSubKey(key + @"\iCloudPhotos!S-1-5-21-1!Personal\UserSyncRoots"))
                 roots.SetValue("S-1-5-21-1", @"D:\Alex\iCloud Photos\");
             Registry.CurrentUser.CreateSubKey(key + @"\Broken").Dispose();
-            Assert.Equal([@"D:\Alex\iCloud Photos"], Protection.SyncFolders(key, Registry.CurrentUser));
-            Assert.Empty(Protection.SyncFolders(key + @"\none", Registry.CurrentUser));
+            var (folders, allRead) = Protection.SyncFolders(key, Registry.CurrentUser);
+            Assert.Equal([@"D:\Alex\iCloud Photos"], folders);
+            Assert.True(allRead);
+            Assert.Empty(Protection.SyncFolders(key + @"\none", Registry.CurrentUser).Folders);
+            Close(key + @"\Closed");
+            (folders, allRead) = Protection.SyncFolders(key, Registry.CurrentUser);
+            Assert.False(allRead); // a doubt: the guard then protects the user's own folders
+            Assert.Single(folders); // and the readable entry still counts
         }
         finally
         {
+            Reopen(key + @"\Closed");
             Registry.CurrentUser.DeleteSubKeyTree(key, throwOnMissingSubKey: false);
         }
     }

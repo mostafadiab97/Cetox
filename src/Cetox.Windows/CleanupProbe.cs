@@ -89,10 +89,13 @@ public static class CleanupProbe
 
     /// <summary>The user's own folders on this PC's disks (wherever Windows keeps them, also when moved into OneDrive).
     /// Folders on a network or substituted drive are left out (review R-05, <see cref="AwayUserFolders"/>).</summary>
-    public static IReadOnlyList<string> UserFolders() => AllUserFolders().Where(LocalDisk.Holds).ToList();
+    public static IReadOnlyList<string> UserFolders() => AllUserFolders().Where(Here).ToList();
+
+    /// <summary>On a disk of this PC, and not reached through a link (review D-17): what is elsewhere would be refused at the action.</summary>
+    internal static bool Here(string folder) => LocalDisk.Holds(folder) && !FileActions.IsElsewhere(folder);
 
     /// <summary>The user's own folders that are on a network or substituted drive: not looked at, named on the page.</summary>
-    public static IReadOnlyList<string> AwayUserFolders() => AllUserFolders().Where(f => !LocalDisk.Holds(f)).ToList();
+    public static IReadOnlyList<string> AwayUserFolders() => AllUserFolders().Where(f => !Here(f)).ToList();
 
     /// <summary>In a UI-test sandbox: the same names inside the sandbox.</summary>
     private static IReadOnlyList<string> AllUserFolders() => SandboxTokens is { } sandbox
@@ -158,7 +161,7 @@ public static class CleanupProbe
         var entries = new List<CleanupEntry>();
         long bytes = 0;
         var files = 0;
-        foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(LocalDisk.Holds)) // moved to a network drive: left alone (LOK-09)
+        foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)) // moved to a network drive: left alone (LOK-09)
         {
             foreach (var f in walk.Under(folder, cancel).Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime))
             {
@@ -185,9 +188,11 @@ public static class CleanupProbe
         return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached);
     }
 
+    internal static IReadOnlyList<string> AppDataHere(IReadOnlyDictionary<string, string> tokens) => new[] { tokens["AppData"], tokens["LocalAppData"] }.Where(Here).ToList();
+
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths());
+        var found = CleanupMeasurer.Leftovers(AppDataHere(tokens), ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths());
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
     }
 

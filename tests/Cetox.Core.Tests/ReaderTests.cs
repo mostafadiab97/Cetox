@@ -29,6 +29,21 @@ public sealed class ReaderTests
         Assert.True(started > 1);
     }
 
+    /// <summary>Helper review 0.17, 2: an answer that came too late is old by the next look, so Windows is asked anew.</summary>
+    // Requirement: NEV-06
+    [Fact]
+    public async Task A_late_answer_is_never_shown_as_the_present_one()
+    {
+        using var open = new ManualResetEventSlim();
+        var ended = new TaskCompletionSource();
+        var readers = new LimitedReaders(TimeSpan.FromMilliseconds(200));
+        Assert.Equal("?", await readers.Read("state", () => { open.Wait(); ended.SetResult(); return "old"; }, "?"));
+        open.Set();
+        await ended.Task;
+        await Task.Delay(100); // the old answer is put aside right after the reader ends
+        Assert.Equal("new", await readers.Read("state", () => "new", "?"));
+    }
+
     [Fact]
     public async Task A_reader_that_fails_says_not_known()
     {
@@ -137,6 +152,36 @@ public sealed class ReaderTests
         Assert.Null(State("Off"));
         Assert.Equal(CheckState.Unknown, State("Odd"));
         Assert.Equal(Texts.English.StateOn, lines.Single(l => l.Text.StartsWith("Helper", StringComparison.Ordinal)).Figure);
+    }
+
+    /// <summary>Helper review 0.17, 1: programs name their scheduled tasks after the account and the PC.</summary>
+    // Requirement: NEV-07, REP-02
+    [Theory]
+    [InlineData("Updater-1.0-EXAMPLE-PC-alex")]
+    [InlineData("Startup Task-S-1-5-21-111-222-333-1001")]
+    [InlineData("Sync_alex_EXAMPLE-PC")]
+    [InlineData("Notes for alex@example.com")]
+    public void Startup_names_show_no_account_and_no_PC_in_either_report(string name)
+    {
+        var task = new StartupItem(name, "h.exe", null, StartupScope.ThisUser, StartupSource.ScheduledTask, true, "Maker", null, true);
+        var input = new ReportInput("0.17.0", DateTimeOffset.Now, new WindowsFacts("Windows 11 Pro", "25H2", "26200", 1), [], null, [task], null,
+            @"C:\Users\alex", UserName: "alex", MachineName: "EXAMPLE-PC");
+        foreach (var text in new[] { HealthReport.Build(Texts.English, input), string.Join("\n", ReportOutline.Build(Texts.English, input).AllText()) })
+        {
+            Assert.Contains("Maker", text, StringComparison.Ordinal); // the entry itself is there
+            foreach (var hidden in new[] { "alex", "EXAMPLE-PC", "1001" }) Assert.DoesNotContain(hidden, text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Helper review 0.17, 6: a place that is only linked is named in both reports, not left out as empty.</summary>
+    // Requirement: NEV-06
+    [Fact]
+    public void A_linked_place_is_named_in_both_reports()
+    {
+        var item = new CleanupItem(CleanupCatalog.All[0], 0, 0, [], Linked: 1);
+        var input = new ReportInput("0.17.0", DateTimeOffset.Now, new WindowsFacts("Windows 11 Pro", "25H2", "26200", 1), [], null, null, null, null, Cleanup: [item]);
+        Assert.Contains(Texts.English.LinkedPlace(1), HealthReport.Build(Texts.English, input), StringComparison.Ordinal);
+        Assert.Contains(Texts.English.LinkedPlace(1), ReportOutline.Build(Texts.English, input).AllText());
     }
 
     /// <summary>Review R-15: the PDF says when it cannot show a name; a plain report never does.</summary>

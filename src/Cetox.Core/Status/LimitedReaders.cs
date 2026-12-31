@@ -18,7 +18,8 @@ public sealed class LimitedReaders(TimeSpan limit)
         if (await Task.WhenAny(work, Task.Delay(limit)).ConfigureAwait(false) != work)
         {
             Diagnostics.Diag.Problem("status", $"{name}: no answer in {limit.TotalSeconds:0} s");
-            _ = work.ContinueWith(t => t.Exception, TaskScheduler.Default); // keep its error observed
+            // When it does end, its answer is old: thrown away, so the next look reads anew. Its error counts as seen.
+            _ = work.ContinueWith(t => { _ = t.Exception; _running.TryRemove(new(name, mine)); }, TaskScheduler.Default);
             return unknown;
         }
         _running.TryRemove(new KeyValuePair<string, Lazy<Task>>(name, mine)); // answered: the next look reads anew

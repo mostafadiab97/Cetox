@@ -17,7 +17,7 @@ that could not be read is named, also in both reports.
 
 **Small faults (close-out plan group 8):** an error before the window appeared left an unseen Cetox running: it now says so and ends (R-10);
 Pages share one width, scroll bars and drop-downs are easier to see, F5 looks again (WND-11), the space bar ticks a row (WND-12).
-Downloads is found where Windows keeps it (R-09); folders of other cloud programs are never touched and a file that became online-only is left
+Downloads is found where Windows keeps it (R-09); folders that other cloud programs register with Windows are never touched and a file that became online-only is left
 alone (D-15); a place that is linked elsewhere is neither counted nor cleaned, and says so (D-17). A part of Windows that hangs is asked once,
 not again at every look (R-11); a shutdown during a batch stops it cleanly (R-12); BitLocker names the drive Windows is on, only real Windows
 updates count as the last update, and the PDF says when it cannot show a name (R-15). One word for one thing (`docs/design/words.md`, F-13),

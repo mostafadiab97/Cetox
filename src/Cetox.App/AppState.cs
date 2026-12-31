@@ -249,7 +249,8 @@ public sealed class AppState
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
         MemoryNow(),
-        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut, StartupRead?.Unread); // Q60 A: only when ticked
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut, StartupRead?.Unread,
+        Environment.UserName, Environment.MachineName); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>

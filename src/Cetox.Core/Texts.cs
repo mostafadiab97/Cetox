@@ -762,7 +762,7 @@ public static class Texts
             Cetox.Core.Actions.Reasons.HoldingFull => "the holding drive is full",
             Cetox.Core.Actions.Reasons.KeeperGone => "the copy that stays is not there any more",
             Cetox.Core.Actions.Reasons.KeeperChanged => "the copy that stays has changed since the review",
-            Cetox.Core.Actions.Reasons.KeeperUnread => "the copy that stays could not be read to compare it",
+            Cetox.Core.Actions.Reasons.KeeperUnread => "the copy that stays could not be read to compare it (it may be only online now)",
             Cetox.Core.Actions.Reasons.KeeperDiffers => "the copy that stays no longer holds the same as this one",
             Cetox.Core.Actions.Reasons.HeldNameTaken => "held; a file with the same name is there again",
             Cetox.Core.Actions.Reasons.StoppedBeforeFile => "Cetox stopped before this file",
@@ -1697,7 +1697,7 @@ public static class Texts
             _ => E($"Windows refused, left alone: {n:N0}"),
         },
         ResultLeftElsewhere = n => E($"Not where the list says (a link, a network folder or a substituted drive), left alone: {n:N0}"),
-        NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive (slow, and Cetox cannot remove files there): {folders}",
+        NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive or linked to another place (Cetox removes no files there): {folders}",
         FreedMeasured = (drive, delta) => delta >= 0
             ? E($"{drive} has {SizeFormat.Bytes(delta)} more free space now (measured).")
             : E($"Free space on {drive} went down by {SizeFormat.Bytes(-delta)} while Cetox worked (other programs write to the disk too)."),
