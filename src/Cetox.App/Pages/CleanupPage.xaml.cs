@@ -871,12 +871,16 @@ public partial class CleanupPage : UserControl
     /// <summary>The review's rows; the files of a closed folder are in the list but not on screen (D-076).</summary>
     private void ShowRows(List<ReviewRow> rows)
     {
-        ReviewList.ItemsSource = rows;
-        if (rows.Any(r => r.Parent is not null)) ReviewList.Items.Filter = o => o is not ReviewRow { Parent.Open: false };
+        _allRows = rows;
+        ReviewList.ItemsSource = OnScreen(rows);
     }
 
+    private List<ReviewRow> _allRows = [];
+
+    private static List<ReviewRow> OnScreen(List<ReviewRow> rows) => rows.Where(r => r.Parent is null or { Open: true }).ToList();
+
     /// <summary>Every row, also those of closed folders: what "Save list" and "Copy" take.</summary>
-    private IEnumerable<object> AllRows() => (ReviewList.ItemsSource as System.Collections.IEnumerable)?.Cast<object>() ?? [];
+    private IEnumerable<object> AllRows() => ActButton.Visibility == Visibility.Visible ? _allRows : (ReviewList.ItemsSource as System.Collections.IEnumerable)?.Cast<object>() ?? [];
 
     private void OnFold(object sender, RoutedEventArgs e)
     {
@@ -896,27 +900,33 @@ public partial class CleanupPage : UserControl
 
     private void Fold(ReviewRow row, bool open, bool toButton)
     {
+        // Nothing above the row changes, so the same scroll position keeps it where it was; the keyboard stays on it too.
+        var scroller = Inner<ScrollViewer>(ReviewList, _ => true);
+        var offset = scroller?.VerticalOffset ?? 0;
         row.Open = open;
-        ReviewList.Items.Refresh();
-        // The rows are made again: the row stays in view and the keyboard stays on it.
-        ReviewList.ScrollIntoView(row);
+        ReviewList.ItemsSource = OnScreen(_allRows);
+        ReviewList.UpdateLayout();
+        scroller?.ScrollToVerticalOffset(offset);
+        ReviewList.UpdateLayout();
+        ReviewList.ScrollIntoView(row); // only moves when the row is not in view (Left on a file far below its folder)
         _ = Dispatcher.InvokeAsync(() =>
         {
             if (ReviewList.ItemContainerGenerator.ContainerFromItem(row) is not ListBoxItem item) return;
-            if (toButton && FoldButton(item) is { } button) button.Focus();
+            if (toButton && Inner<Button>(item, b => Equals(b.Content, row.FoldLabel)) is { } button) button.Focus();
             else item.Focus();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
 
-        static Button? FoldButton(DependencyObject from)
+    /// <summary>The first control of a kind inside another one, as it is drawn.</summary>
+    private static T? Inner<T>(DependencyObject from, Func<T, bool> fits) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
         {
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
-            {
-                var child = VisualTreeHelper.GetChild(from, i);
-                if (child is Button { DataContext: ReviewRow r } b && b.Content is string label && label == r.FoldLabel) return b;
-                if (FoldButton(child) is { } found) return found;
-            }
-            return null;
+            var child = VisualTreeHelper.GetChild(from, i);
+            if (child is T found && fits(found)) return found;
+            if (Inner(child, fits) is { } deeper) return deeper;
         }
+        return null;
     }
 
     /// <summary>"Keep this one" on a duplicate: this copy stays instead; the one that stayed can now be ticked.</summary>

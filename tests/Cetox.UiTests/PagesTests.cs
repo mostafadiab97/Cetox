@@ -559,7 +559,13 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             AutomationElement? FoldOf(string folder, string state) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
                 .FirstOrDefault(b => (b.Name ?? "").EndsWith(folder + ", now " + state, StringComparison.OrdinalIgnoreCase));
             Assert.False(Listed(), "closed at first");
+            var pictures = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(pictures);
+            Capture.Element(window).ToFile(Path.Join(pictures, "light-21-Folded.png"));
             FoldOf(groups[0][0], "closed")!.AsButton().Invoke();
+            Thread.Sleep(500);
+            Capture.Element(window).ToFile(Path.Join(pictures, "light-22-Unfolded.png"));
+            output.WriteLine("open: " + string.Join(" | ", list.FindAllChildren().Select(i => i.Name)));
             WaitUntil(Listed, 10);
             WaitUntil(() => FoldOf(groups[0][0], "open") is not null, 10); // heard by a screen reader
             Assert.NotNull(FoldOf(groups[0][1], "closed")); // the other copy stays closed

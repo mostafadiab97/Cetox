@@ -107,8 +107,8 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   `AdminProtocol.Check` accepts only files of its own list, unchanged, still in a fixed place and not in use.
   `--admin-startup` and `--admin-drivers` do one job each, every entry looked up again. The window checks that the program
   on the pipe is the one it started. The helper writes nothing: its log lines go through the pipe and must be written first.
-- **Folding in the review** (`ReviewRow.Parent`, `Inside`, `Open`; D-076): the files of a copied or leftover folder are in the list
-  and hidden by the list's filter while their folder is closed. Everything that must hold all files (the plan, "Save list") uses the
+- **Folding in the review** (`ReviewRow.Parent`, `Inside`, `Open`; D-076): the files of a copied or leftover folder are rows of the
+  review that are left off the screen while their folder is closed. Everything that must hold all files (the plan, "Save list") uses the
   rows, never what is on screen.
 - **Folder dates** (`FolderDate` in the holding list): the dates before the batch and the changed date right after it; a restore puts
   the old ones back only where that second date is still there.
