@@ -59,6 +59,7 @@ public sealed class StatusTests
     /// <summary>STA-01, STA-02, NEV-06 (inbox 109, 111): what Windows does not say is "not known": neither fine nor a problem.
     /// Off and out of date are never fine.</summary>
     [Theory]
+    [InlineData(null, true, null, null, CheckState.Unknown)]   // up to date, but nobody knows whether it is on
     [InlineData(null, null, null, null, CheckState.Unknown)]   // listed, but its state cannot be read
     [InlineData(false, true, null, null, CheckState.Unknown)]  // one off, the other not readable: nobody knows
     [InlineData(true, null, null, null, CheckState.Unknown)]   // on, but whether it is up to date is not known
