@@ -76,7 +76,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | LOK-09 | leave folders on a network drive alone and name them in one line | v0.13.0 | T |
 | LOK-10 | stop when Stop is pressed, and say so on screen at once | owner's 0.14.0 test | O |
 | LOK-11 | tick only places marked Safe with "Tick all Safe places" | v0.14.0 | T |
-| LOK-12 | show at all times what is ticked in every category, how much it is, and Review: a card in the side panel (until 0.15.0 a bar at the bottom); it covers nothing | D-084, owner's 0.10.0 and 0.11.0 tests | O |
+| LOK-12 | show at all times what is ticked in every category, how much it is, and Review: a card in the side panel (until 0.15.0 a bar at the bottom); it covers nothing; in a narrow window the two cards under the list are equally high, and no higher than the fuller one needs | D-084, inbox 150, owner's 0.10.0 and 0.11.0 tests | O |
 | LOK-13 | show the four categories as cards with their size and number of ticks; a click or the arrow keys show only that category's places below; ticks in the others stay | D-084 | O |
 | LOK-14 | show the first places of a look without scrolling in a window of the usual size; explanations of the page stand in its help | D-084 | O |
 | LOK-15 | cut no sentence off: a line that is too long wraps | owner's 0.15.0 test | O |
@@ -115,6 +115,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ACT-01 | write the whole list to its log first; without that line nothing is touched | v0.5.0 | T |
 | ACT-02 | skip a file in use, try again briefly, never close or force a program for it | L-03 | T |
 | ACT-03 | say what was done, what was left alone and why, and the space really gained | v0.5.0, v0.5.1 | O |
+| ACT-11 | stop cleanly when Windows shuts down or signs the user out during a cleaning or restore: finish the file, write the result to the log, hold nothing up | review R-12 | T |
 | ACT-04 | show at once that Stop was pressed; what was moved stays moved and is counted, the rest stays where it was | owner's 0.14.0 test | O |
 | ACT-05 | survive a full drive: every file is where it was or safely held, and the result says so | L-04, v0.14.0 | T |
 | ACT-06 | never close by itself during a restore or removal; if it ever ends unexpectedly, say so at the next start | owner's 0.5.0 test | O |
@@ -170,6 +171,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo | v0.9.0 | T |
 | APP-02 | close an app only the way its X does, never by force; offer to start it again | D-052 | O |
+| APP-05 | show the startup apps as Windows has them, also after a change in Task Manager while Cetox is open: read again when the page or the window comes to the front; ticks, the selected row and the keyboard stay where they were | owner's 0.16.0 test | O |
 | APP-04 | say in one line what a startup app it knows is for and whether it can go; say nothing about the others, never guess | FR-03, second review F-19 | T |
 | APP-03 | list Store apps and scheduled tasks that start at sign-in too; where Windows has no official switch for other programs, open Windows' own page | D-082, FR-03 | O |
 | WIN-01 | switch animations and tips with one click and Undo that puts back what was there | D-052, owner's 0.9.0 test | O |

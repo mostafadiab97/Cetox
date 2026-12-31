@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using Cetox.Core;
+using Cetox.Core.Startup;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
@@ -96,6 +97,87 @@ public sealed partial class PagesTests
         Assert.True(Path.IsPathFullyQualified(TextOf(Find(window, "MapPath"))), "MapPath is the full path");
         AreaOf(window, holds);
         WaitUntil(() => Find(window, "MapUp").IsEnabled == relative.Length > 0, 5);
+    }
+
+    /// <summary>Owner's 0.16.0 test, step 10: an app switched off outside (Task Manager does the same in the registry) shows as off
+    /// when the window or the page comes to the front; the tick, the selected row and the keyboard stay.</summary>
+    // Requirement: APP-05, NEV-06
+    [ScreenFact]
+    public void APP_05_the_startup_list_follows_Windows_and_keeps_the_selection()
+    {
+        const string ticked = "CetoxUiTestFollowA", selected = "CetoxUiTestFollowB";
+        using var run = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+        using var approved = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run");
+        void Remove(string name) { run.DeleteValue(name, false); approved.DeleteValue(name, false); }
+        byte[] Switch(string name, bool on)
+        {
+            var value = StartupApproval.Set(approved.GetValue(name) as byte[], on, DateTime.UtcNow)!;
+            approved.SetValue(name, value, RegistryValueKind.Binary);
+            return value;
+        }
+        try
+        {
+            foreach (var name in new[] { ticked, selected }) { Remove(name); run.SetValue(name, @"C:\Windows\System32\notepad.exe /cetox-test"); }
+            var window = StartIn("light", true);
+            Find(window, "TabStartup").AsTabItem().Select();
+            AutomationElement? Row(string name)
+            {
+                try
+                {
+                    return window.FindFirstDescendant(cf => cf.ByAutomationId("StartupList"))?.FindAllChildren()
+                        .FirstOrDefault(r => (r.Name ?? "").StartsWith(name, StringComparison.Ordinal));
+                }
+                catch (Exception e) when (e is COMException or FlaUIException) { return null; } // the list was made anew at this moment
+            }
+            bool Is(string name, string state) => (Row(name)?.Name ?? "").Contains($", {state}, ", StringComparison.Ordinal);
+            void Kept()
+            {
+                Assert.True(Find(window, "StartupTick-" + ticked).AsCheckBox().IsChecked, "the tick stays");
+                Assert.False(Find(window, "StartupTick-" + selected).AsCheckBox().IsChecked, "no other tick");
+                Assert.True(Row(selected)!.Patterns.SelectionItem.Pattern.IsSelected.Value, "the row stays selected");
+            }
+            void WindowToFront()
+            {
+                window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Minimized);
+                WaitUntil(() => window.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Minimized, 5);
+                window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Normal);
+                window.SetForeground();
+            }
+            WaitUntil(() => Is(ticked, "On") && Is(selected, "On"), 30);
+            Find(window, "StartupTick-" + ticked).AsCheckBox().Toggle();
+            Row(selected)!.Focus();
+            Row(selected)!.Patterns.SelectionItem.Pattern.Select();
+            Kept();
+
+            // Switched off outside; the window comes to the front, the page stays open.
+            var written = Switch(ticked, on: false);
+            WindowToFront();
+            WaitUntil(() => Is(ticked, "Off"), 15);
+            Kept();
+            WaitUntil(() => Row(selected)!.Properties.HasKeyboardFocus.ValueOrDefault, 5);
+            Assert.False(Find(window, "StartupTurnOff").IsEnabled, "what is ticked is off already");
+            Assert.True(Find(window, "StartupTurnOn").IsEnabled);
+            Assert.Equal(written, approved.GetValue(ticked) as byte[]); // showing it changed nothing
+
+            // Switched on outside; the page comes to the front.
+            Find(window, "TabOverview").AsTabItem().Select();
+            Switch(ticked, on: true);
+            Find(window, "TabStartup").AsTabItem().Select();
+            WaitUntil(() => Is(ticked, "On"), 15);
+            Kept();
+
+            // Removed outside: the row goes, the tick of the other stays.
+            Remove(selected);
+            WindowToFront();
+            WaitUntil(() => Row(selected) is null && Row(ticked) is not null, 15);
+            Assert.True(Find(window, "StartupTick-" + ticked).AsCheckBox().IsChecked);
+            NoProblems(Scan(_app!.ProcessId, "startup apps, changed outside").ToList());
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            foreach (var name in new[] { ticked, selected }) Remove(name);
+        }
     }
 
     /// <summary>A folder's row in the list. The list makes only the rows near the part in sight, so a test opens no more

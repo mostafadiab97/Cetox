@@ -98,6 +98,91 @@ public sealed partial class PagesTests
         }
     }
 
+    /// <summary>Review R-12: Windows shuts down while Cetox moves files. The test asks every window of Cetox, as Windows does. Cetox
+    /// agrees, ends by itself within Windows' five seconds and without a box; the batch has its result, so the next start
+    /// finds nothing unfinished, and every file is in its place or held.</summary>
+    // Requirement: ACT-11, NEV-09
+    [ScreenFact]
+    public void A_shutdown_in_the_middle_of_a_batch_stops_it_cleanly()
+    {
+        Assert.False(string.IsNullOrEmpty(Screen.Exe), "CETOX_EXE is not set");
+        var (sandbox, files) = OldTempFiles(4000, 3000);
+        try
+        {
+            var window = OpenCleanup(sandbox);
+            Look(window);
+            Tick(window, "Tick-user-temp");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
+            Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true);
+            using var cetox = Process.GetProcessById(_app!.ProcessId);
+            var windows = SessionEnd.WindowsOf(cetox.Id);
+            Find(window, "CleanupAct").AsButton().Invoke();
+            var until = DateTime.UtcNow.AddSeconds(60);
+            while (files.Count(File.Exists) > files.Count - 400 && DateTime.UtcNow < until) { } // well under way
+            var asked = Stopwatch.StartNew();
+            Assert.All(windows, w => Assert.True(SessionEnd.Agrees(w), "Cetox holds the shutdown up"));
+            Assert.True(cetox.WaitForExit(5000), "Cetox did not end by itself");
+            output.WriteLine($"ended after {asked.ElapsedMilliseconds} ms");
+            Assert.True(asked.Elapsed < TimeSpan.FromSeconds(5), "Windows calls a program stuck after five seconds");
+            _app.Dispose();
+            _app = null;
+            var stayed = files.Count(File.Exists);
+            output.WriteLine($"{files.Count - stayed:N0} of {files.Count:N0} files were moved");
+            Assert.InRange(stayed, 1, files.Count - 200); // really in the middle
+
+            window = OpenCleanup(sandbox);
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is { IsEnabled: true }, 60);
+            Thread.Sleep(2000); // the look for unfinished batches at start would have spoken by now
+            Assert.Null(Seen(window, "ReconciledNote"));
+            Find(window, "HeldRestore").AsButton().Invoke();
+            WaitUntil(() => files.All(File.Exists), 300);
+            for (var i = 0; i < files.Count; i += 97) Assert.Equal(3000 + i, new FileInfo(files[i]).Length);
+            WaitUntil(() => TextOf(Find(window, "HoldingResult")).Contains("Restored:", StringComparison.Ordinal), 300);
+        }
+        finally
+        {
+            try { _app?.Close(); } catch (InvalidOperationException) { }
+            RemoveSandbox(sandbox);
+        }
+    }
+
+    /// <summary>The question Windows asks every top window before it ends the session (WM_QUERYENDSESSION).</summary>
+    private static class SessionEnd
+    {
+        private delegate bool Each(IntPtr window, IntPtr data);
+
+        public static List<IntPtr> WindowsOf(int process)
+        {
+            var found = new List<IntPtr>();
+            EnumWindows((w, _) =>
+            {
+                if (GetWindowThreadProcessId(w, out var id) == 0) return true;
+                if (id == process) found.Add(w);
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        /// <summary>True when the window agrees, or is gone because Cetox has ended already.</summary>
+        public static bool Agrees(IntPtr window) =>
+            SendMessageTimeout(window, 0x0011, IntPtr.Zero, IntPtr.Zero, 0, 10_000, out var answer) != IntPtr.Zero ? answer != IntPtr.Zero : !IsWindow(window);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool EnumWindows(Each each, IntPtr data);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, IntPtr l, uint flags, uint milliseconds, out IntPtr answer);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool IsWindow(IntPtr window);
+    }
+
     /// <summary>Close-out plan, "power loss": Cetox is ended hard while it moves files to the holding area. Every file is
     /// then either in its place or held, the next start says what happened, and Restore brings all of them back.</summary>
     // Requirement: NEV-09
