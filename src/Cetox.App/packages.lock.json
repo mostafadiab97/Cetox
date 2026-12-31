@@ -50,7 +50,7 @@
         "type": "Project",
         "dependencies": {
           "Cetox.Core": "[0.15.0, )",
-          "PDFsharp-MigraDoc": "[6.2.*, )",
+          "PDFsharp-MigraDoc": "[6.2.4, )",
           "System.Management": "[10.0.0, )"
         }
       }
