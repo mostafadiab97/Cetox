@@ -2,6 +2,30 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
+
+0.15.0 was published from `main` on 2026-12-31. The owner's report before this version: "Check for updates" was slow (UPD-07).
+
+**Update check (UPD-07):** one question to the newest release instead of one to each of the last ten; 20 seconds in all, then "could not
+check"; "Checking…" from the click on, also after the first start's "Yes"; a click while the check at start still runs waits for its
+answer; the diagnostic log says how long it took. CI installs the new build, lets it ask the real address and checks the package.
+
+**New:** "Explain an error code" on Windows status (COD): 73 codes from Cetox's own list, unknown ones are called unknown. Advice about
+memory and drives (HWA) on Windows status and in both reports; memory is measured when Cetox opens, every ten minutes while it is open
+and by the sign-in check. The smallest size of single duplicates is chosen on Clean up and remembered (DUP-10).
+
+**Structure (close-out plan group 7, second review S-06):** reasons are keys in code and log, their words stand in the text file; the Clean
+up page's rules stand in Core with tests and the page is three files; log and free space read off the window's thread; progress ten times
+a second; font sizes and spaces have names in the theme; the Example PC is a set of stand-in readers chosen once at start.
+
+**Small faults found on the way:** a damaged number in the settings file cost all settings; errors of background tasks nobody waited
+for left no line in the diagnostic log.
+
+**Tests:** written from the requirements by a helper before the code (D-079), seen failing, then passing. Requirement ids stand in the
+tests; `tools/list-untested.mjs` lists entries no test names. Five new faults in `tools/break-rules.mjs`.
+
+**Documents:** ARCHITECTURE, ONBOARDING, AGENT-WORKFLOW, PITFALLS.
+
 ## 0.15.0 — Security hardening (review group 6)
 
 0.14.0 was published from `main` on 2026-12-31 (immutable release). The owner's test: all steps passed; from his notes, items

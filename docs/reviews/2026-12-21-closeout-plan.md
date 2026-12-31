@@ -99,13 +99,13 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 
 | ID | Fix | Test |
 | --- | --- | --- |
-| S-01 | Reasons as keys in Core, words in Texts (Arabic-ready) | U: no English reason outside Texts |
-| S-02 | `CleanupPage` split: rules into Core with unit tests | U |
-| S-03 | Headless runs write their error | U |
-| S-04 | `OnUndo` buttons come back after an error; the log read off the window thread | S |
-| S-05 | Font sizes and spacings from the theme | U: no typed sizes in pages |
-| P-04 | Progress throttled; plan and log lines bounded | U |
-| T-04 | ARCHITECTURE (14 parts), ONBOARDING, AGENT-WORKFLOW brought up to date | M (read) |
+| **Done on `v0.16`:** S-01 | Reasons as keys in Core, words in Texts (Arabic-ready) | U: no English reason outside Texts |
+| **Done on `v0.16`:** S-02 | `CleanupPage` split: rules into Core with unit tests | U |
+| **Done on `v0.16`:** S-03 | Headless runs write their error | U |
+| **Done on `v0.16`:** S-04 | `OnUndo` buttons come back after an error; the log read off the window thread | S |
+| **Done on `v0.16`:** S-05 | Font sizes and spacings from the theme (widths and heights of single elements stay typed) | U: no typed sizes in pages |
+| **Done on `v0.16`:** P-04 | Progress throttled; plan and log lines bounded | U |
+| **Done on `v0.16`:** T-04 | ARCHITECTURE (14 parts), ONBOARDING, AGENT-WORKFLOW brought up to date | M (read) |
 
 ## 0.17.0 — polish (group 8, all remaining Low)
 
@@ -203,7 +203,7 @@ If these make more than 10 checklist steps, 0.14.0 is split into two releases.
 | **Done on `v0.15`:** sign-in repoint | O R-16, F X-04 | likely | 0.15.0 | Repoint only when the old target is gone; read Windows' on/off value / W |
 | **Done on `v0.15`:** antivirus rule unchecked | F X-10 | likely | 0.15.0 | With the first review's L-01 check / CI |
 | **Done on `v0.15`:** pipe client | O X-10 | likely | 0.15.0 | With first-review X-10 (helper re-checks) / W |
-| example PC in product | F S-06 | yes | 0.16.0 | Stand-in readers chosen once at start / U |
+| **Done on `v0.16`:** example PC in product | F S-06 | yes | 0.16.0 | Stand-in readers chosen once at start / U |
 | no tick box, no reason | O F-11, F F-06 | no longer | — | Closed by 0.12.0 F-01 (every row says why, with Windows' own way); test exists |
 | last update too fresh | O R-17 | yes (English titles only) | 0.17.0 | KB numbers and the Store pattern / U |
 | progress full | O U-15 | yes (`IsIndeterminate` fills the bar) | 0.17.0 | Bar hidden while waiting for the prompt / S |

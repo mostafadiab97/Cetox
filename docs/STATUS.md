@@ -1,9 +1,9 @@
 # Status
 
-- **Current version:** 0.14.0 (published 2026-12-31; the owner's test: all steps passed). **0.15.0** (security hardening, group 6) is on `v0.15`,
-  waiting for the owner's yes to publish. Released before: 0.13.0 (2026-12-27), 0.12.0 (2026-12-21),
+- **Current version:** 0.15.0 (published 2026-12-31). **0.16.0** (structure, documents, update check, error codes, hardware advice) is on `v0.16`,
+  waiting for the owner's yes to publish. Released before: 0.14.0 (2026-12-31), 0.13.0 (2026-12-27), 0.12.0 (2026-12-21),
   0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
-- **Owner's last report (2026-12-31):** 0.14.0, all steps passed; his notes (inbox 101-108) are in 0.15.0.
+- **Owner's last report (2026-12-31):** the update check is slow (UPD-07, in 0.16.0). The report on 0.15.0's checklist is open.
 - **Whole-project review of 0.11.0:** 99 findings, each assigned to 0.12.0–0.17.0; 1.0.0 follows when all are closed
   (D-062).
 - **Phase:** actions (0.5+).
@@ -14,6 +14,6 @@
   on every copy, the selection bar floating over the list (Light and Dark), the one-line update banner with a made-up offer,
   the diagnostic copy without user or PC name, startup off/on, closing an app, Windows temp through the real helper, the helper's
   refusals, entries for everyone, a Program Files leftover, Windows settings, website pictures (Axe.Windows 0 errors).
-- **Not yet in place:** the never-do guard is on, but was not loaded in a chat that added the repository after starting (2026-12-31); the standard-account prompt and driver removal are tested
-  on the test PC only (checklist); Store-app and scheduled-task startup entries.
-- **Next:** owner's yes → publish 0.15.0 → owner runs its checklist (10 steps) → 0.16.0 (structure and documents).
+- **Not yet in place:** the standard-account prompt and driver removal are tested on the test PC only (checklist); Store-app and
+  scheduled-task startup entries (0.17.0).
+- **Next:** owner's yes → publish 0.16.0 → owner runs its checklist (10 steps); the blind test of 0.15.0 → 0.17.0.

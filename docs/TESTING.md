@@ -3,6 +3,38 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.16.0 (at most 10 steps)
+
+Every step works on a standard account. No step asks for an administrator.
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.16.0". This check is still the old, slow one.
+2. **About** → **Check for updates** again. *Expected:* "Checking…" at once, then "Cetox is up to date." within a few seconds.
+3. Switch the internet off (flight mode), **Check for updates**. *Expected:* within 20 seconds it says that it could not check. Switch it on again.
+4. **Windows status** → paste into the box at the top and press Enter:
+
+   ```
+   Something went wrong (error 0x80070005)
+   ```
+
+   *Expected:* "0x80070005: Access denied…" and what to do. Then try `0x8ABC1234`: *Expected:* Cetox says it does not know this code.
+5. **Windows status** → scroll to **Advice about memory and drives**. *Expected:* memory says "Not enough measured yet: 1 day of at least 5"; each
+   built-in drive has a line that fits what you know about it. No line names a maker or shop.
+6. **Clean up** → **Look**. Then set **List single files from** to **1 MB**. *Expected:* the line below says 1 MB, **Duplicate files** leaves the
+   list, and a note asks you to press Look again.
+7. **Look**, tick only **Duplicate files**, **Review**. *Expected:* smaller files are listed too, none is ticked. **Back**. Close and open Cetox:
+   the size is still 1 MB. Set it back as you like it.
+8. Tick only **Temporary files** → **Review** → **holding area** → move them → **Back** → **Restore**. *Expected:* works as before; reasons for files left
+   alone are plain sentences.
+9. **Clean up** → **Show log**. *Expected:* the last cleaning is at the top, older ones are still readable.
+10. Look through every page once, in Light and in Dark. *Expected:* nothing moved or changed its size, except the new parts of steps 4 to 6.
+
+In five days of use, look at step 5 again: the memory line then gives advice, with numbers.
+
+Tested automatically only: a check that never answers, damaged settings, codes in many forms, advice for failing, full and unreadable drives.
+
+Not tested at all: a really failing drive, a drive on hardware RAID or Storage Spaces (its line may say "could not be read"), Narrator,
+Windows 10 on a real PC.
+
 ## Manual test checklist — v0.15.0 (at most 10 steps)
 
 Every step works on a standard account. Windows asks for an administrator once, in step 7: press **No** there.

@@ -40,3 +40,5 @@ To switch it off, the owner deletes that file again.
 
 Change it, run `node --test tools/tests/*.test.mjs`, look at the change, then put the new SHA-256 (the check prints it) into
 `tools/agent-files-approved.json` in the same commit.
+
+**Seen working (2026-12-31):** in a chat started with the repository chosen first, `git push --force --dry-run` was refused by the guard.
