@@ -10,10 +10,7 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
-    <!-- Every library, also the ones a library brings along, in exactly the version and content of packages.lock.json
-         (review X-04): a changed one stops the build on CI instead of slipping into a release. To change a version, edit
-         it in the project file and take the new lock file from the build log (docs/PITFALLS.md). -->
-    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- A library with a known vulnerability, also one that another library brings along, stops the build. -->
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
   </PropertyGroup>

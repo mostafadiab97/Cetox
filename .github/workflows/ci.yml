@@ -25,6 +25,10 @@ env:
   # The update source is the repository this build runs in; it is passed in, never written into a file.
   BUILD_PROPS: -c Release -p:UpdateRepository=${{ github.repository }}
 
+  # Every library, also the ones a library brings along, in exactly the version and content of packages.lock.json
+  # (review X-04). MSBuild reads these as properties. How to change a version: docs/PITFALLS.md.
+  RestorePackagesWithLockFile: 'true'
+
 jobs:
   build:
     runs-on: windows-latest
