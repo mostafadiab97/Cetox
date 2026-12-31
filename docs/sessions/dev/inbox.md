@@ -2,6 +2,32 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 11:45 — test independence check: before 0.15.0 is handed over
+
+The Project Lead broke the code of 0.14.0 on purpose in a temporary copy, 47 times: 38 faults were caught by a test. Merge `main`
+(new `docs/design/requirements.md`, D-078, D-079, rule in `CLAUDE.md`). Items 109-112 belong into 0.15.0. Do not hand 0.15.0 over
+before item 113 is answered here.
+
+- [ ] **109. Wrong message (STA-01).** Windows lists an antivirus but its state cannot be read: Cetox says "No antivirus is on", a
+  problem. It must say "could not be read". One product off and another unreadable is not known either. Test first, seen failing.
+- [ ] **110. The Recycle Bin is not proven (NEV-05).** Every test only checks that the file left its folder, so a permanent delete
+  passes too (`ActionTests.Recycle_Bin_takes_the_file`, the screen tests, the helper test). Prove the file is in the bin with its
+  name and content. `ShellRecycleBin.Recycle` also answers Done whenever the file is gone "even if the shell reported oddly":
+  check whether that can hide a permanent delete. Test the "fewer items arrived" note, which has no test.
+- [ ] **111. Six faults no test noticed.** Add a test for each: antivirus out of date shown as fine; antivirus state unknown shown as
+  on; firewall off shown as fine; disk health unknown shown as healthy; `BinRoom.Fits` ignoring what is already in the bin;
+  `FolderChoice` asking the guard only about a copied folder's first file. Break each rule once and see the test fail.
+- [ ] **112. Also untested:** a held copy that is damaged before the original goes (HLD-01, the compare in `MoveChecked`). And break the
+  rules in `FileActions` and `HoldingStore` on the Windows machine the same way (a throwaway branch, deleted by nobody without the
+  owner's yes; or a switch inside the CI job). Report which faults stayed green.
+- [ ] **113. Waiting for the owner (Q71):** X-08 hides folder names in reports, but the owner decided the opposite (D-035: folder names
+  stay). Server names may be hidden. Change nothing until his answer is here.
+- [ ] **114. Requirement names in tests.** Existing tests get their entry's ID where it is clear, and a small script lists entries
+  without a test (a warning, no failed build). May be 0.16.0.
+- [ ] **115. Lesson.** On 13 December the screen test failed because restored folders looked "in use"; the test was changed
+  (`e3e74ff`, folder dates set back) and the fault was not reported. The owner met it on 31 December. Check that the test no
+  longer needs that step in 0.15.0, and look for other test changes of this kind.
+
 ## 2026-12-31, 10:40 — owner's 0.14.0 test: all steps passed; four points into 0.15.0
 
 - [ ] **101. Item 93 is answered (step 9):** the check started 97 s after the desktop appeared; Cetox itself needed 1.4 s until
