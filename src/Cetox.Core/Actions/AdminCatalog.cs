@@ -187,6 +187,12 @@ public static class AdminProtocol
         catch (JsonException) { return null; }
     }
 
+    /// <summary>The files whose entry comes back from the pipe exactly as it was sent. NTFS allows names with broken
+    /// characters that do not; one of those would make every plan look changed, so it is left out of the list
+    /// (review 0.15, L3).</summary>
+    public static IReadOnlyList<PlannedFile> Sendable(IReadOnlyList<PlannedFile> files) =>
+        FilesFrom(FilesJson(files)) is { } back && back.Count == files.Count ? files.Where((f, i) => f == back[i]).ToList() : [];
+
     /// <summary>
     /// The plan the helper will run, checked as a whole before any file is touched: confirmed; every file one of those
     /// this same helper found and sent for the review, unchanged in every field (review X-03, X-10); deleted for good

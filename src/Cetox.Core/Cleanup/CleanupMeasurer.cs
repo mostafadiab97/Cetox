@@ -47,7 +47,7 @@ public sealed record WalkedFile(string Path, long Size, DateTime Changed, FileAt
 /// </summary>
 public sealed class SharedWalk(IEnumerable<string> roots)
 {
-    private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots);
+    private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots.Where(r => !IsLinkRoot(r)));
     private readonly Dictionary<string, List<WalkedFile>> _walked = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Before the first folder was read: a file changed after this may differ from what the walk saw.</summary>
@@ -63,7 +63,7 @@ public sealed class SharedWalk(IEnumerable<string> roots)
         var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         var root = _outer.FirstOrDefault(r => Same(r, path) || Inside(path, r)) ?? path;
         // A folder that is itself a link is never followed, whoever asks for it.
-        if (!Same(root, path) && Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(path, true)) return [];
+        if (!Same(root, path) && IsLinkRoot(path)) return [];
         if (!_walked.TryGetValue(root, out var files))
         {
             files = [];
@@ -71,6 +71,14 @@ public sealed class SharedWalk(IEnumerable<string> roots)
             _walked[root] = files;
         }
         return Same(root, path) ? files : files.Where(f => Inside(f.Path, path));
+    }
+
+    /// <summary>A root that is itself a link (a OneDrive folder moved to another drive) is never walked, so it must not stand
+    /// for the folders inside it: those are walked on their own, as without sharing (review 0.15, M1).</summary>
+    private static bool IsLinkRoot(string root)
+    {
+        try { return Directory.Exists(root) && (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(root, true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

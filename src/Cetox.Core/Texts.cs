@@ -89,6 +89,7 @@ public sealed record TextSet
     public required string ScanStopped { get; init; }
     public required Func<string, string> ScanFailed { get; init; }
     public required Func<string, string> OpenFolderFailed { get; init; }
+    public required string OpenFolderGone { get; init; }
     public required Func<string, string> MeasureFailed { get; init; }
     /// <summary>Windows status could not be read (its button says "Look again", review F-07).</summary>
     public required Func<string, string> StatusReadFailed { get; init; }
@@ -689,6 +690,7 @@ public static class Texts
         ScanDone = (files, folders, seconds) => E($"Done: {Files(files)} in {Many(folders, "folder")}, {seconds:0.0} seconds."),
         ScanStopped = "Stopped. The sizes shown cover only what was scanned.",
         ScanFailed = reason => E($"The scan stopped with an error: {reason}"),
+        OpenFolderGone = "This folder is not there any more. Scan again to see what is there now.",
         OpenFolderFailed = reason => E($"The folder could not be opened: {reason}"),
         MeasureFailed = reason => E($"Measuring failed: {reason}. Press Refresh to try again."),
         StatusReadFailed = reason => $"Could not read Windows status: {reason}. Press Look again to try again.",

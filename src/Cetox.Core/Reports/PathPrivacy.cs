@@ -19,8 +19,8 @@ public static class PathPrivacy
     /// server's name go too, not only the file's name, by the rules of the diagnostic copy
     /// (<see cref="Diagnostics.DiagnosticMask.MaskPath"/>): Windows' and programs' folders stay readable.
     /// </summary>
-    public static string Shown(TextSet t, string path, string? userProfile, bool hideNames) =>
-        hideNames ? Diagnostics.DiagnosticMask.MaskPath(t, path, userProfile) : Mask(path, userProfile);
+    public static string Shown(TextSet t, string path, string? userProfile, bool hideNames, bool folder = false) =>
+        hideNames ? Diagnostics.DiagnosticMask.MaskPath(t, path, userProfile, folder) : Mask(path, userProfile);
 
     public static string Mask(string path, string? userProfile)
     {

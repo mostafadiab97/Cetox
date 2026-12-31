@@ -3,6 +3,34 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.15.0 (at most 10 steps)
+
+Every step works on a standard account. Windows asks for an administrator once, in step 7: press **No** there.
+
+1. **Before updating:** **Windows status**, write down the line about the battery (skip this on a PC without one). Then **About** →
+   **Check for updates** → **Update and restart**. *Expected:* "Version 0.15.0".
+2. **Windows status**. *Expected:* the battery line is the same as in step 1 (one percent more or less is fine). It is read in a new way.
+3. **About** → **Licences**. *Expected:* a text file opens, "Cetox PC uses the free libraries below".
+4. **Clean up** → **Look**. *Expected:* it finishes, and **Duplicate files**, **Big old files** and **Old downloads** show about the same
+   sizes as in 0.14.0. It should not be slower.
+5. **Space** → scan your **Documents** folder, select a folder, **Open folder**. *Expected:* Explorer opens that folder.
+6. **Report** → tick **Hide file, folder and server names**. *Expected:* no name of one of your own folders or files is left in the
+   text; "Documents" and "Downloads" may stay. Read it once from top to bottom: anything you would not post is a bug.
+7. **Clean up** → tick only **Windows' temporary files** → **Review**. *Expected:* the text says Windows asks only this once. At
+   Windows' prompt press **No**. *Expected:* "You said no at Windows' prompt. Nothing was changed." and a note for IT.
+8. **About** → tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC space check" off. Restart
+   Cetox. *Expected:* the box on About is no longer ticked. Tick it: Task Manager shows it as on again (close and open Task
+   Manager). Leave it as you like it.
+
+Only with an administrator's password, so probably not for you: step 7 with **Yes**. The list appears; **Delete … for good** works
+without a second prompt.
+
+Tested automatically only: the administrator helper refuses files it did not list, a folder swapped for a link, a folder taken into
+use, and gives up when nobody answers; update errors in plain words; the locked libraries and their licences.
+
+Not tested at all: a real Windows prompt with **Yes**, a real battery (step 2 does it), a OneDrive folder moved by a link, Narrator,
+Windows 10 on a real PC.
+
 ## Manual test checklist — v0.14.0 (at most 10 steps)
 
 Every step works on a standard account; none needs an administrator's password. If Windows ever asks for one, press

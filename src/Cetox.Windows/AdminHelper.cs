@@ -26,6 +26,11 @@ public static class AdminHelper
     /// <summary>How long the helper waits, with administrator rights, for the user to decide about the list.</summary>
     public static readonly TimeSpan WaitForPlan = TimeSpan.FromMinutes(30);
 
+    /// <summary>Tests wait less; never more. (Windows gives a program started with its prompt a fresh environment, so this
+    /// does not reach a real one.)</summary>
+    private static TimeSpan Wait() => Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"
+        && int.TryParse(Environment.GetEnvironmentVariable("CETOX_TEST_ADMIN_WAIT"), out var seconds) && seconds is > 0 and < 60 ? TimeSpan.FromSeconds(seconds) : WaitForPlan;
+
     public const int ExitExpired = 6;
 
     /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line, 6 no
@@ -71,11 +76,11 @@ public static class AdminHelper
             var answered = 0;
             if (args[0] == CleanArg)
             {
-                listed = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
-                    .Concat(ProgramLeftovers.Files(now)).ToList();
+                listed = AdminProtocol.Sendable(AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
+                    .Concat(ProgramLeftovers.Files(now)).ToList());
                 Send("list", AdminProtocol.FilesJson(listed));
                 // Never left waiting with administrator rights: the process itself ends, whatever the read below does.
-                limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) Environment.Exit(ExitExpired); }, null, WaitForPlan, Timeout.InfiniteTimeSpan);
+                limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) Environment.Exit(ExitExpired); }, null, Wait(), Timeout.InfiniteTimeSpan);
             }
             var line = AdminProtocol.ReadLimited(reader);
             if (Interlocked.Exchange(ref answered, 1) != 0) return ExitExpired;

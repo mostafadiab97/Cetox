@@ -2,6 +2,33 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.15.0 — Security hardening (review group 6)
+
+0.14.0 was published from `main` on 2026-12-31 (immutable release); the owner's test of it is still to come. 0.15.0 closes the
+close-out plan's group 6 and the two points moved from 0.14.0.
+
+**Administrator actions:** one prompt per cleaning. The helper lists, waits on the same private pipe (half an hour at most) and
+removes only files of its own list; fields, age and "in use" are checked again on its side; the window checks that the program on
+the pipe is the one it started.
+
+**Privacy:** "hide names" in reports covers folder and server names; "Copy log" is hidden like the diagnostic copy; update errors in
+fixed plain words, Windows' own message in the diagnostic log only.
+
+**Safer details:** "Open folder" goes to Explorer by its full path; the sign-in check follows Task Manager's switch and is not taken
+over by a copy opened once; history is read again before it is saved.
+
+**Speed:** one walk of the user's folders per look instead of up to four.
+
+**Build:** every library fixed by version and fingerprint, locked restore; licences of all shipped libraries travel with the program
+(**About** → **Licences**), another licence stops the build. This found Microsoft's Windows Runtime bridge (Windows SDK licence): it
+is not shipped any more, and battery capacity is read through Windows' classic battery device. Stronger privacy check (private words
+from a secret, spreadsheets, notes inside pictures, commit messages); the antivirus rules are checked in the source; the release tag
+is compared with the built commit; the installer waits 7 days for the approval.
+
+**Documents:** README table (D-075); `docs/SECURITY.md` says what really happens (inbox 97).
+
+**Helper review:** 11 points, all handled (`docs/reviews/2026-12-31-code-review-0.15.md`).
+
 ## 0.14.0 — Data safety, speed and tests (review group 5)
 
 0.13.0 was published from `main` on 2026-12-27 (immutable release). The owner's test: 9 of 10 steps passed, step 7 skipped

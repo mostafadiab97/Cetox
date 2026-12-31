@@ -32,6 +32,8 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"C:\Program Files\Some App\cache\x.dat", @"C:\Program Files\Some App\cache\x.dat")]
     [InlineData(@"D:\Family photos\2024\beach.jpg", @"D:\…\(.jpg file)")]
     [InlineData(@"D:\Cetox Holding\S-1-5-21-1-2-3-1001\20261221-090000-abcd\C\Users\Alex\Downloads\a.zip", @"D:\Cetox Holding\(account)\20261221-090000-abcd\…\(.zip file)")]
+    [InlineData(@"C:\Users", @"C:\Users")]
+    [InlineData(@"C:\pagefile.sys", @"C:\pagefile.sys")]
     [InlineData(@"C:\Users\Alex\Client X\offer.docx", @"%USERPROFILE%\…\(.docx file)")]
     [InlineData(@"C:\Users\Alex\Client X", @"%USERPROFILE%\…")]
     [InlineData(@"C:\Users\Alex\.nuget\packages", @"%USERPROFILE%\.nuget\…")]
@@ -71,6 +73,16 @@ public sealed class DiagnosticLogTests : IDisposable
         var masked = Mask(line);
         Assert.DoesNotContain(hidden1, masked, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(hidden2, masked, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review 0.15, M2: a dot in a folder's name, and the account number in Windows' own folders.</summary>
+    [Fact]
+    public void A_folder_with_a_dot_and_an_account_number_do_not_get_through()
+    {
+        Assert.Equal(@"%USERPROFILE%\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\Users\Alex\John.Doe", Profile, hideNames: true, folder: true));
+        Assert.Equal(@"D:\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"D:\Client.Smith", Profile, hideNames: true, folder: true));
+        Assert.DoesNotContain("1001", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\$Recycle.Bin\S-1-5-21-1-2-3-1001\$RAB12.mp4", Profile, hideNames: true), StringComparison.Ordinal);
+        Assert.Contains("(12:30)", Mask("info watch: started (12:30)"), StringComparison.Ordinal); // a time is not a server
     }
 
     [Fact]

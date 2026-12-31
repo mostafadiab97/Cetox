@@ -309,6 +309,20 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             var finished = ActionLogFormat.Parse(done.Logged).Single(l => l.Type == "finished");
             Assert.All(finished.Results!, r => Assert.Equal(Outcome.Done, r.Outcome));
 
+            // No answer in time: the helper gives the rights back by itself, nothing changed.
+            using (var server = new NamedPipeServerStream("cetox-admin-" + id + id + id + id, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly))
+            {
+                var slow = new ProcessStartInfo(exe, "--admin-clean cetox-admin-" + id + id + id + id) { UseShellExecute = false };
+                slow.Environment["CETOX_UI_TEST"] = "1";
+                slow.Environment["CETOX_TEST_ADMIN_WAIT"] = "2";
+                using var waiting = Process.Start(slow)!;
+                server.WaitForConnection();
+                using var reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, leaveOpen: true);
+                Assert.Equal("list", AdminProtocol.Read(reader.ReadLine())?.T);
+                Assert.True(waiting.WaitForExit(30_000), "the helper gave up");
+                Assert.Equal(6, waiting.ExitCode);
+            }
+
             // A command line of another form: refused at once.
             using var bad = Process.Start(new ProcessStartInfo(exe, "--admin-clean not-a-pipe") { UseShellExecute = false })!;
             Assert.True(bad.WaitForExit(30_000));

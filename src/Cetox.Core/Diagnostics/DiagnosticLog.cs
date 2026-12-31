@@ -147,7 +147,7 @@ public static class DiagnosticMask
     private static readonly Regex Mail = new(@"[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+", RegexOptions.CultureInvariant);
 
     // "(proxy.company.example:8080)": Windows' network errors name the server they could not reach, also a company's proxy (review X-09).
-    private static readonly Regex Host = new(@"(?<=\()[\p{L}\p{N}][\p{L}\p{N}._-]*:\d{1,5}(?=\))", RegexOptions.CultureInvariant);
+    private static readonly Regex Host = new(@"(?<=\()(?=[^():\s]*\p{L})[\p{L}\p{N}][\p{L}\p{N}._-]*:\d{1,5}(?=\))", RegexOptions.CultureInvariant);
 
     private static readonly Regex Sid = new(@"S-1-5-21(-\d+)+", RegexOptions.CultureInvariant);
 
@@ -173,8 +173,10 @@ public static class DiagnosticMask
     }
 
     /// <summary>One path, hidden as described above.</summary>
-    public static string MaskPath(TextSet t, string path, string? userProfile)
+    /// <param name="folder">The path is known to be a folder: a dot in its name ("John.Doe") does not make it a file.</param>
+    public static string MaskPath(TextSet t, string path, string? userProfile, bool folder = false)
     {
+        path = Sid.Replace(path, "(account)"); // the Recycle Bin and the holding area name their folders after the account
         userProfile = userProfile?.Replace('/', '\\');
         path = path.Replace('/', '\\');
         var trailing = path.EndsWith('\\') ? "\\" : "";
@@ -182,9 +184,11 @@ public static class DiagnosticMask
         if (core.StartsWith(@"\\", StringComparison.Ordinal))
         {
             var rest = core[2..].Split('\\');
-            return @"\\(server)" + (rest.Length > 1 ? @"\…" : "") + (rest.Length > 1 && IsFile(rest[^1]) ? "\\" + PathPrivacy.HiddenName(t, rest[^1]) : "") + trailing;
+            return @"\\(server)" + (rest.Length > 1 ? @"\…" : "") + (!folder && rest.Length > 1 && IsFile(rest[^1]) ? "\\" + PathPrivacy.HiddenName(t, rest[^1]) : "") + trailing;
         }
         var parts = PathPrivacy.Mask(core, userProfile).Split('\\').ToList();
+        // Windows' own things directly on a drive: often the biggest lines, and nobody's name.
+        if (parts.Count == 2 && parts[0] != "%USERPROFILE%" && DriveOwn.Contains(parts[1], StringComparer.OrdinalIgnoreCase)) return string.Join('\\', parts) + trailing;
         if (parts.Count <= 1) return string.Join('\\', parts) + trailing;
         // Another account's folder ("C:\Users\<name>") names a person: hidden too (helper review 0.13, 1).
         if (parts[0] != "%USERPROFILE%" && parts.Count > 2 && parts[1].Equals("Users", StringComparison.OrdinalIgnoreCase)
@@ -202,7 +206,7 @@ public static class DiagnosticMask
         else if (SystemTops.Any(s => s.Equals(parts[1], StringComparison.OrdinalIgnoreCase))) keep = parts.Count;
         else keep = 1;
         var last = parts[^1];
-        var file = parts.Count > 1 && IsFile(last);
+        var file = !folder && IsFile(last);
         var shown = parts.Take(Math.Min(keep, file && keep == parts.Count ? parts.Count - 1 : keep)).ToList();
         var folderCount = parts.Count - (file ? 1 : 0);
         if (shown.Count < folderCount) shown.Add("…");
@@ -214,6 +218,8 @@ public static class DiagnosticMask
     /// user's own ("Client X") and is hidden (review X-08).</summary>
     private static bool KnownInProfile(string name) => name.StartsWith('.') || name.StartsWith("OneDrive", StringComparison.OrdinalIgnoreCase)
         || ProfileFolders.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly string[] DriveOwn = ["Users", "Windows.old", "pagefile.sys", "hiberfil.sys", "swapfile.sys", "System Volume Information", "Recovery", "PerfLogs"];
 
     private static readonly string[] ProfileFolders = ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "AppData", "Favorites",
         "Contacts", "Links", "Saved Games", "Searches", "3D Objects", "Local Settings", "Application Data"];

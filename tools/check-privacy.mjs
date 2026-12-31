@@ -56,6 +56,8 @@ function checkText(text, where) {
   const words = new Set((lower.match(/[\p{L}\p{M}\p{N}-]+/gu) ?? []).flatMap((w) => [w, ...w.split('-'), ...w.split(/[\d-]+/)]))
   for (const w of words)
     if (w && (WORDS.has(w) || FORBIDDEN.has(hash(w)))) problems.push(`${where}: a personal or account name (${w.length} letters long)`)
+  // A listed word with a dot or an underscore in it ("first.last") is looked for as it stands.
+  for (const w of WORDS) if (/[^\p{L}\p{M}\p{N}-]/u.test(w) && lower.includes(w)) problems.push(`${where}: a personal or account name (${w.length} letters long)`)
   for (const m of lower.matchAll(/\b[a-z]:[\\/]+users[\\/]+([\p{L}\p{N}][\p{L}\p{N}._-]*)/gu))
     if (!MADE_UP.has(m[1].replace(/[._-]+$/, ''))) problems.push(`${where}: the user folder of a PC (use C:\\Users\\Alex in examples)`)
 }

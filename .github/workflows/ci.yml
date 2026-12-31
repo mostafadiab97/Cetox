@@ -159,7 +159,7 @@ jobs:
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
-          unzip -l "releases/Cetox-$ver-full.nupkg" | grep -q "THIRD-PARTY-NOTICES.txt" || { echo "::error::the package lacks THIRD-PARTY-NOTICES.txt"; exit 1; }
+          unzip -l "releases/Cetox-$ver-full.nupkg" | grep "THIRD-PARTY-NOTICES.txt" > /dev/null || { echo "::error::the package lacks THIRD-PARTY-NOTICES.txt"; exit 1; }
 
       # Review R-07: what a user does with it. Install the newest published version, update it with the package just
       # built, go back to the published one, uninstall. Checked each time: the version that is there, and that it starts.

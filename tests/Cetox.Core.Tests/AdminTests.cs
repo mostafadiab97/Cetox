@@ -84,6 +84,13 @@ public sealed class AdminTests
     }
 
     [Fact]
+    public void A_name_that_does_not_survive_the_pipe_is_left_out_of_the_list()
+    {
+        var good = F(@"C:\Windows\Temp\old.tmp");
+        Assert.Equal([good], AdminProtocol.Sendable([good, F("C:\\Windows\\Temp\\bad\uD800.tmp")]));
+    }
+
+    [Fact]
     public void A_line_longer_than_the_limit_is_not_read()
     {
         Assert.Equal("abc", AdminProtocol.ReadLimited(new StringReader("abc\r\ndef"), 5));

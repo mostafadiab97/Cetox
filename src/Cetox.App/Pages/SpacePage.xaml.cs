@@ -189,7 +189,7 @@ public partial class SpacePage : UserControl
         if (folder is null) return;
         try
         {
-            FolderOpener.Open(folder); // Explorer itself, never the bare path through the shell (review X-06)
+            if (!FolderOpener.Open(folder)) Status.Text = Texts.Current.OpenFolderGone; // Explorer itself, never the bare path through the shell (review X-06)
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {

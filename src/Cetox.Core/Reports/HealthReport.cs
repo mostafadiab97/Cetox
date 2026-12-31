@@ -122,7 +122,7 @@ public static class HealthReport
         if (input.Scan is { } scan)
         {
             var root = scan.Root;
-            sb.AppendLine(Texts.EnglishFormat, $"{t.ReportScanOf(PathPrivacy.Shown(t, root.FullPath, input.UserProfile, input.HideFileNames))}: {SizeFormat.Bytes(root.Size)}");
+            sb.AppendLine(Texts.EnglishFormat, $"{t.ReportScanOf(PathPrivacy.Shown(t, root.FullPath, input.UserProfile, input.HideFileNames, folder: true))}: {SizeFormat.Bytes(root.Size)}");
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)}");
             if (scan.Cancelled) sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanStopped}");
             if (scan.UnreadableFolders > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.UnreadableNote(scan.UnreadableFolders)}");
@@ -130,7 +130,7 @@ public static class HealthReport
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportTopFolders}:");
             // A stopped scan has not reached some folders: leave those 0-byte rows out (owner, 0.2.0 report).
             foreach (var n in root.Children.Where(c => c.Size > 0 || !scan.Root.Incomplete).Take(10))
-                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Shown(t, n.FullPath, input.UserProfile, input.HideFileNames)}");
+                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Shown(t, n.FullPath, input.UserProfile, input.HideFileNames, folder: true)}");
             sb.AppendLine(Texts.EnglishFormat, $"  {t.BiggestFilesHeading}:");
             foreach (var f in scan.BiggestFiles.Take(10))
                 sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Shown(t, Path.Join(f.FolderPath, f.Name), input.UserProfile, input.HideFileNames)}");

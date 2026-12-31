@@ -52,6 +52,20 @@ public sealed class SharedWalkTests : IDisposable
         static List<string> Paths(DuplicateFind d) => d.Files.SelectMany(s => s.Paths).Concat(d.Folders.SelectMany(f => f.Folders)).Order(StringComparer.Ordinal).ToList();
     }
 
+    /// <summary>Review 0.15, M1: a OneDrive folder moved to another drive is a link, with Documents inside it.</summary>
+    [Fact]
+    public void A_root_that_is_a_link_does_not_hide_the_folders_inside_it()
+    {
+        Make("Moved/Documents/a.bin", 5000);
+        var link = Path.Join(_root, "OneDrive");
+        try { Directory.CreateSymbolicLink(link, Path.Join(_root, "Moved")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; } // not allowed for this account
+        var documents = Path.Join(link, "Documents");
+        var walk = new SharedWalk([documents, link]);
+        Assert.Single(CleanupMeasurer.BigOldFiles([documents], 1000, TimeSpan.FromDays(180), Now, shared: walk));
+        Assert.Empty(walk.Under(link)); // the link itself is not followed, as before
+    }
+
     [Fact]
     public void A_folder_not_old_enough_or_not_there_gives_nothing_and_Stop_keeps_no_half_list()
     {

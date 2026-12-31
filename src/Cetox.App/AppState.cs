@@ -109,6 +109,7 @@ public sealed class AppState
 
     private readonly HistoryStore _historyStore = HistoryStore.ForCurrentUser();
     private Cetox.Core.Watch.SpaceHistory? _history;
+    private bool _historyUnsaved;
 
     /// <summary>Loaded on first use; kept on this PC only.</summary>
     public Cetox.Core.Watch.SpaceHistory History => _history ??= ExamplePc.Active ? new() : _historyStore.Load();
@@ -122,14 +123,14 @@ public sealed class AppState
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
         ReloadHistory();
         History.Record(drives, DateTimeOffset.Now);
-        _historyStore.Save(History);
+        _historyUnsaved = !_historyStore.Save(History);
     }
 
     /// <summary>The file again before adding to it: the sign-in check or another Cetox may have added a day since it was
     /// loaded, and saving the whole older history would drop that (second review O R-16).</summary>
     private void ReloadHistory()
     {
-        if (ExamplePc.Active) return;
+        if (ExamplePc.Active || _historyUnsaved) return; // a full disk: what is only in memory must not be lost
         var now = _historyStore.Load();
         if (!_historyStore.ReadFailed) _history = now;
     }
@@ -140,7 +141,7 @@ public sealed class AppState
         ReloadHistory();
         History.Record(scan);
         History.Record(WindowsProbe.ReadDrives(), DateTimeOffset.Now);
-        _historyStore.Save(History);
+        _historyUnsaved = !_historyStore.Save(History);
     }
     public Updater Updater { get; } = new();
 

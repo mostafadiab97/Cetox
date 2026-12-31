@@ -19,7 +19,8 @@ says how releases are made, what the update checks, what it does not check yet, 
 
 - Every library, also one that another library brings along, has a fixed version and a fingerprint of its content
   (`packages.lock.json`). The build stops when one differs, and when one has a known vulnerability. The actions of the
-  build are fixed to exact commits.
+  build are fixed to exact commits. Two parts have no fingerprint of ours: Microsoft's .NET runtime, which follows the
+  newest .NET 10 on GitHub's build machine, and the Velopack packing tool, which is fixed by version only.
 - The libraries and their licences travel with the program (`THIRD-PARTY-NOTICES.txt`, **About** → **Licences**). A
   licence outside MIT, BSD, Apache-2.0 and ISC stops the build.
 
@@ -66,10 +67,11 @@ GitHub sessions and remove unknown keys and tokens, then restore the file from a
 
 - It never asks for, sees or stores a password. Admin actions go through Windows' own prompt, once per cleaning: Windows
   asks, you see the list, and nothing goes before you press the button below it.
-- It never starts cmd or PowerShell, never copies itself and never asks for administrator rights from the temporary
-  folder. `tools/check-no-scripts.mjs` checks the source for this at every build.
+- It never starts cmd or PowerShell and never copies itself (`tools/check-no-scripts.mjs` checks the source for this at
+  every build), and it refuses to ask for administrator rights when it runs from the temporary folder.
 - It sends nothing about you or your PC anywhere. The report and the logs stay on your PC until you copy them
-  yourself; the diagnostic copy shortens paths and hides file names, your user name and the PC name.
+  yourself; the diagnostic copy shortens paths and hides your file names, your user name and the PC name
+  (names inside Windows' and programs' own folders stay readable, so that a problem can be found).
 - It never removes a file you have not seen listed and approved, and it logs every file it removes.
 
 ## The administrator helper (0.9.0)
