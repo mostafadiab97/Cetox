@@ -21,6 +21,8 @@ jobs:
   privacy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      CETOX_PRIVATE_WORDS: ${{ secrets.CETOX_PRIVATE_WORDS }} # the owner's list, never in a file (review X-07)
     steps:
       - name: main
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -34,6 +36,7 @@ jobs:
         with:
           ref: sessions
           path: sessions
+          fetch-depth: 50 # the newest commit messages are checked too
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:

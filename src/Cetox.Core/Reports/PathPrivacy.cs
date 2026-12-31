@@ -14,6 +14,17 @@ public static class PathPrivacy
     public static string HiddenName(TextSet t, string fileName) =>
         Path.GetExtension(fileName) is { Length: > 1 } ext ? t.HiddenFileName(ext.ToLowerInvariant()) : t.HiddenFileNameNoType;
 
+    /// <summary>The places whose entries are folders, not files.</summary>
+    public static bool ListsFolders(Cleanup.CleanupLocation place) => place.Scanner is Cleanup.CleanupCatalog.Leftovers or Actions.AdminCatalog.ProgramLeftovers;
+
+    /// <summary>
+    /// A path as a report shows it. With "Hide file and folder names" (REP-03, D-080) the user's own folder names and a
+    /// server's name go too, not only the file's name, by the rules of the diagnostic copy
+    /// (<see cref="Diagnostics.DiagnosticMask.MaskPath"/>): Windows' and programs' folders stay readable.
+    /// </summary>
+    public static string Shown(TextSet t, string path, string? userProfile, bool hideNames, bool folder = false) =>
+        hideNames ? Diagnostics.DiagnosticMask.MaskPath(t, path, userProfile, folder) : Mask(path, userProfile);
+
     public static string Mask(string path, string? userProfile)
     {
         if (string.IsNullOrEmpty(path)) return path;

@@ -44,6 +44,49 @@ public sealed class ReviewRow : INotifyPropertyChanged
 
     private readonly string? _shown;
 
+    // ----- Folding (D-076): a copied folder or a leftover folder is one row, closed at first; its files are rows below
+    // it that are on screen only while it is open. Closed or open, they are in the list that is saved.
+
+    /// <summary>The folder's row this file belongs to; null for rows that are always on screen.</summary>
+    public ReviewRow? Parent { get; init; }
+
+    /// <summary>How many files the row can show; 0: nothing to open.</summary>
+    public int Inside { get; init; }
+
+    /// <summary>The folder as the button's spoken name says it.</summary>
+    public string FoldOf { get; init; } = "";
+
+    public bool Open
+    {
+        get => _open;
+        set
+        {
+            if (_open == value) return;
+            _open = value;
+            Changed(nameof(FoldLabel));
+            Changed(nameof(FoldName));
+        }
+    }
+
+    private bool _open;
+    private string _tickedInside = "";
+
+    /// <summary>Said on the row while only some of its files are ticked, so a closed folder never hides a choice.</summary>
+    public string TickedInside
+    {
+        get => _tickedInside;
+        set
+        {
+            if (_tickedInside == value) return;
+            _tickedInside = value;
+            Changed(nameof(TickedInside));
+        }
+    }
+
+    public Visibility FoldVisibility => Inside > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string FoldLabel => Open ? Texts.Current.HideFilesOf : Texts.Current.ShowFilesOf(Inside);
+    public string FoldName => Texts.Current.FoldName(FoldOf, Open);
+
     /// <summary>The shortened folder after the name (muted); nothing for rows that are not files.</summary>
     public string? Where { get; init; }
 
@@ -108,5 +151,5 @@ public sealed class ReviewRow : INotifyPropertyChanged
     private void Changed(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
     public override string ToString() => (_keeper ? Texts.Current.CopyStays + " " : "") + Text
-        + (WhyNot is not null && !_keeper ? " (" + WhyNot + ")" : ""); // saved as text and spoken
+        + TickedInside + (WhyNot is not null && !_keeper ? " (" + WhyNot + ")" : ""); // saved as text and spoken
 }

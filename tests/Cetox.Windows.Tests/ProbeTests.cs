@@ -149,6 +149,18 @@ public sealed class SettingsTests : IDisposable
             Assert.Contains(StartupProbe.Read(), s => s.Name == SignInCheck.ValueName);
             Assert.True(SignInCheck.Set(false, @"C:\Example\Cetox.exe"));
             Assert.False(SignInCheck.IsOn());
+
+            // Turned off in Task Manager: the entry is there, but Windows does not run it, so the check is off (second
+            // review O R-16); ticking it again really turns it on.
+            Assert.True(SignInCheck.Set(true, @"C:\Example\Cetox.exe"));
+            using (var approved = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(StartupProbe.ApprovedRun))
+                approved.SetValue(SignInCheck.ValueName, Cetox.Core.Startup.StartupApproval.Set(null, on: false, DateTime.UtcNow)!, Microsoft.Win32.RegistryValueKind.Binary);
+            Assert.False(SignInCheck.IsOn());
+            SignInCheck.Repair(@"C:\Example 2\Cetox.exe"); // the old one is gone: pointed here, still off
+            Assert.Contains("Example 2", SignInCheck.Current(), StringComparison.Ordinal);
+            Assert.False(SignInCheck.IsOn());
+            Assert.True(SignInCheck.Set(true, @"C:\Example\Cetox.exe"));
+            Assert.True(SignInCheck.IsOn());
         }
         finally
         {
@@ -156,6 +168,45 @@ public sealed class SettingsTests : IDisposable
             else Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")!.SetValue(SignInCheck.ValueName, was);
         }
     }
+
+    [Theory]
+    [InlineData("\"C:\\Apps\\Cetox.exe\" --watch", true, false)]  // another Cetox that is still there keeps the check
+    [InlineData("\"C:\\Apps\\Cetox.exe\" --watch", false, true)]  // a moved copy: its old place is gone
+    [InlineData("\"E:\\Tools\\cetox.EXE\" --watch", false, false)] // already this one
+    [InlineData("", false, true)]                                  // damaged
+    public void The_sign_in_check_moves_only_when_its_program_is_gone(string command, bool oldIsThere, bool repair) =>
+        Assert.Equal(repair, SignInCheck.NeedsRepair(command, @"E:\Tools\Cetox.exe", _ => oldIsThere));
+
+    /// <summary>Review X-06: the folder goes to Explorer itself, so a program of the same name beside it is never started.</summary>
+    [Fact]
+    public void A_folder_is_opened_by_Explorer_and_never_as_a_bare_path()
+    {
+        var folder = Directory.CreateDirectory(Path.Join(_folder, "Photos, 2024")).FullName;
+        var command = FolderOpener.Command(folder)!;
+        Assert.Equal(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), command.FileName);
+        Assert.Equal("\"" + folder + "\"", command.Arguments);
+        Assert.False(command.UseShellExecute);
+        Assert.Equal("\"C:\\\"", FolderOpener.Command(@"C:\")!.Arguments);
+        Assert.Null(FolderOpener.Command(Path.Join(_folder, "gone")));
+        Assert.Null(FolderOpener.Command("Photos"));
+    }
+
+    [Fact]
+    public void A_short_name_of_the_temporary_folder_is_recognised() // review X-10
+    {
+        var temp = Directory.CreateDirectory(Path.Join(_folder, "A long temporary folder")).FullName;
+        var program = Path.Join(temp, "x.exe");
+        File.WriteAllText(program, "");
+        Assert.True(LongPaths.InTemp(program, temp));
+        Assert.False(LongPaths.InTemp(program, Path.Join(_folder, "other")));
+        var buffer = new char[1024];
+        var length = GetShortPathNameW(temp, buffer, buffer.Length);
+        if (length <= 0) return; // no short names on this drive
+        Assert.True(LongPaths.InTemp(Path.Join(new string(buffer, 0, length), "x.exe"), temp));
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetShortPathNameW(string path, [System.Runtime.InteropServices.Out] char[] shortPath, int size);
 
     [Fact]
     public void A_locked_file_is_not_overwritten_with_empty_choices()

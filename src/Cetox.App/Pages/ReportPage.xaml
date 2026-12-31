@@ -13,15 +13,16 @@
     <StackPanel Grid.Row="0">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
       <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,16" />
-      <DockPanel Margin="0,0,0,12">
-        <Button x:Name="CopyButton" DockPanel.Dock="Left" Style="{StaticResource PrimaryButton}" Click="OnCopy" AutomationProperties.AutomationId="CopyReport" />
-        <Button x:Name="PdfButton" DockPanel.Dock="Left" Style="{StaticResource SecondaryButton}" Click="OnSavePdf" Margin="8,0,0,0" AutomationProperties.AutomationId="SavePdf" />
-        <CheckBox x:Name="HideNames" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="8,0,16,0" Checked="OnHideNames" Unchecked="OnHideNames"
+      <!-- Wraps in a small window, so no choice is ever cut off at the edge. -->
+      <WrapPanel Margin="0,0,0,12">
+        <Button x:Name="CopyButton" Style="{StaticResource PrimaryButton}" Click="OnCopy" AutomationProperties.AutomationId="CopyReport" />
+        <Button x:Name="PdfButton" Style="{StaticResource SecondaryButton}" Click="OnSavePdf" Margin="8,0,0,0" AutomationProperties.AutomationId="SavePdf" />
+        <CheckBox x:Name="HideNames" VerticalAlignment="Center" Margin="8,8,16,4" Checked="OnHideNames" Unchecked="OnHideNames"
                   AutomationProperties.AutomationId="HideFileNames" />
-        <CheckBox x:Name="PcName" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0" Checked="OnHideNames" Unchecked="OnHideNames"
+        <CheckBox x:Name="PcName" VerticalAlignment="Center" Margin="8,8,16,4" Checked="OnHideNames" Unchecked="OnHideNames"
                   AutomationProperties.AutomationId="IncludePcName" />
         <TextBlock x:Name="Notice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
-      </DockPanel>
+      </WrapPanel>
     </StackPanel>
     <TextBox x:Name="Text" Grid.Row="1" Style="{StaticResource ReportBox}" AutomationProperties.AutomationId="ReportText" />
     <StackPanel Grid.Row="2" Margin="0,20,0,10">

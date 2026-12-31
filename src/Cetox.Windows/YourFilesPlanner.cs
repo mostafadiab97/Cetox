@@ -31,8 +31,9 @@ public static class YourFilesPlanner
 
     /// <summary>The big old files the review offers. Look counts the same list, so its total is what can be chosen: files
     /// in OneDrive are left out of both (they have their own line, with Windows' own way; second review).</summary>
-    public static IReadOnlyList<PlannedFile> BigOld(CleanupLocation loc, IReadOnlyList<string> roots, DateTimeOffset now, SafetyGuard guard, CancellationToken cancel) =>
-        CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel)
+    public static IReadOnlyList<PlannedFile> BigOld(CleanupLocation loc, IReadOnlyList<string> roots, DateTimeOffset now, SafetyGuard guard, CancellationToken cancel,
+        SharedWalk? shared = null) =>
+        CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel, shared)
             .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, RootFor(roots, f.Path), UserChose: true))
             .Where(f => guard.Refuse(f) is null).ToList();
 

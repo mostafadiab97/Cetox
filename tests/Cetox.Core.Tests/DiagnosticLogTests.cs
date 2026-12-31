@@ -32,6 +32,11 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"C:\Program Files\Some App\cache\x.dat", @"C:\Program Files\Some App\cache\x.dat")]
     [InlineData(@"D:\Family photos\2024\beach.jpg", @"D:\…\(.jpg file)")]
     [InlineData(@"D:\Cetox Holding\S-1-5-21-1-2-3-1001\20261221-090000-abcd\C\Users\Alex\Downloads\a.zip", @"D:\Cetox Holding\(account)\20261221-090000-abcd\…\(.zip file)")]
+    [InlineData(@"C:\Users", @"C:\Users")]
+    [InlineData(@"C:\pagefile.sys", @"C:\pagefile.sys")]
+    [InlineData(@"C:\Users\Alex\Client X\offer.docx", @"%USERPROFILE%\…\(.docx file)")]
+    [InlineData(@"C:\Users\Alex\Client X", @"%USERPROFILE%\…")]
+    [InlineData(@"C:\Users\Alex\.nuget\packages", @"%USERPROFILE%\.nuget\…")]
     [InlineData(@"\\fileserver\team\budget.xlsx", @"\\(server)\…\(.xlsx file)")]
     public void A_path_is_hidden_like_the_report_and_more(string path, string expected) =>
         Assert.Equal("looked at \"" + expected + "\" now", Mask("looked at \"" + path + "\" now"));
@@ -60,11 +65,27 @@ public sealed class DiagnosticLogTests : IDisposable
     [InlineData(@"Could not find a part of the path C:\Users\Alex\Documents\Tax return 2025\Smith family.pdf", "Smith", "return")]
     [InlineData(@"info batch: Thunderbird ""C:\Users\Alex\AppData\Roaming\Thunderbird\Profiles\Alex Smith Work\a.msf""", "Smith", "Work")]
     [InlineData(@"info look: a.smith@example.com and alex.smith signed in", "alex.smith", "example.com")]
+    [InlineData(@"System.IO.FileNotFoundException: Could not find file 'C:\Users\Alex\OneDrive - Contoso\Budget\Salaries.xlsx'.", "Contoso", "Salaries")] // a crash record (X-05)
+    [InlineData(@"HttpRequestException: No such host is known. (proxy.contoso.example:8080)", "contoso", "8080")] // an update error (X-09)
+    [InlineData(@"The proxy tunnel request to proxy 'http://proxy.contoso.example:8080/' failed with status code '407'.", "contoso", "8080")]
     public void Personal_names_never_get_through(string line, string hidden1, string hidden2)
     {
         var masked = Mask(line);
         Assert.DoesNotContain(hidden1, masked, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(hidden2, masked, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review 0.15, M2: a dot in a folder's name, and the account number in Windows' own folders.</summary>
+    [Fact]
+    public void A_folder_with_a_dot_and_an_account_number_do_not_get_through()
+    {
+        Assert.Equal(@"%USERPROFILE%\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\Users\Alex\John.Doe", Profile, hideNames: true, folder: true));
+        Assert.Equal(@"D:\…", Cetox.Core.Reports.PathPrivacy.Shown(T, @"D:\Client.Smith", Profile, hideNames: true, folder: true));
+        Assert.DoesNotContain("1001", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\$Recycle.Bin\S-1-5-21-1-2-3-1001\$RAB12.mp4", Profile, hideNames: true), StringComparison.Ordinal);
+        // Second pass: a copied folder's entry ends with a backslash; a work account's number has another form.
+        Assert.Equal(@"%USERPROFILE%\Documents\…\", Cetox.Core.Reports.PathPrivacy.Shown(T, @"C:\Users\Alex\Documents\John.Doe\", Profile, hideNames: true));
+        Assert.DoesNotContain("4444", Mask("info admin: S-1-12-1-1111-2222-3333-4444 asked"), StringComparison.Ordinal);
+        Assert.Contains("(12:30)", Mask("info watch: started (12:30)"), StringComparison.Ordinal); // a time is not a server
     }
 
     [Fact]

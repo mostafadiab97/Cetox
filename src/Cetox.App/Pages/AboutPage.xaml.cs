@@ -26,6 +26,7 @@ public partial class AboutPage : UserControl
         GitHubPublic.Text = t.GitHubPublic;
         WebsiteButton.Content = t.Website;
         ReleaseNotesButton.Content = t.ReleaseNotes;
+        LicencesButton.Content = t.Licences;
         Version.Text = t.VersionLine(AppState.AppVersion);
         IntroTitle.Text = t.IntroTitle;
         IntroSteps.Text = t.IntroSteps;
@@ -69,6 +70,12 @@ public partial class AboutPage : UserControl
     private void OnReleaseNotes(object sender, RoutedEventArgs e)
     {
         if (!Links.Open(ProjectLinks.Releases(Updater.Repository))) Result.Text = Texts.Current.NoProjectLink;
+    }
+
+    /// <summary>The licences of the free libraries inside Cetox (review X-11): the text file made by the build.</summary>
+    private void OnLicences(object sender, RoutedEventArgs e)
+    {
+        if (!Links.OpenOwnText("THIRD-PARTY-NOTICES.txt")) Result.Text = Texts.Current.LicencesMissing;
     }
 
     /// <summary>Copies the diagnostic log with paths, the user and the PC hidden (inbox 50). Nothing leaves the PC

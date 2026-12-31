@@ -89,6 +89,7 @@ public sealed record TextSet
     public required string ScanStopped { get; init; }
     public required Func<string, string> ScanFailed { get; init; }
     public required Func<string, string> OpenFolderFailed { get; init; }
+    public required string OpenFolderGone { get; init; }
     public required Func<string, string> MeasureFailed { get; init; }
     /// <summary>Windows status could not be read (its button says "Look again", review F-07).</summary>
     public required Func<string, string> StatusReadFailed { get; init; }
@@ -168,6 +169,8 @@ public sealed record TextSet
     public required string RunSelfTest { get; init; }
     public required string CopySelfTest { get; init; }
     public required string HideFileNames { get; init; }
+    public required string Licences { get; init; }
+    public required string LicencesMissing { get; init; }
     public required Func<string, string> HiddenFileName { get; init; }
     public required string HiddenFileNameNoType { get; init; }
     public required string CopyResults { get; init; }
@@ -251,6 +254,7 @@ public sealed record TextSet
     public required string UpdateNothingOffered { get; init; }
     public required string Later { get; init; }
     public required Func<string, string> UpdateFailed { get; init; }
+    public required Func<Cetox.Core.Updates.UpdateProblem, string> UpdateProblem { get; init; }
     public required string NotInstalled { get; init; }
     public required string NoUpdateSource { get; init; }
     public required string FirstRunQuestion { get; init; }
@@ -423,6 +427,13 @@ public sealed record TextSet
     /// <summary>Review P-02: the duplicate search stopped at its reading limit.</summary>
     public required string DuplicateLimit { get; init; }
     public required string DuplicateLimitShort { get; init; }
+    public required Func<int, string> FoldersInUse { get; init; }
+    public required string Stopping { get; init; }
+    public required string StoppingNote { get; init; }
+    public required Func<int, string> ShowFilesOf { get; init; }
+    public required string HideFilesOf { get; init; }
+    public required Func<string, bool, string> FoldName { get; init; }
+    public required Func<int, int, string> TickedInside { get; init; }
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
@@ -455,6 +466,9 @@ public sealed record TextSet
     public required Func<string, string> ActAdminRecycle { get; init; }
     public required Func<string, string> ActAdmin { get; init; }
     public required string AdminWaiting { get; init; }
+    public required string AdminWorking { get; init; }
+    public required string AdminListExpired { get; init; }
+    public required Func<int, string> AdminNamesLeftOut { get; init; }
     /// <summary>Startup apps for everyone: the prompt changes a switch, it deletes nothing (inbox 67).</summary>
     public required string AdminWaitingSwitch { get; init; }
     public required string AdminReportIntro { get; init; }
@@ -684,6 +698,7 @@ public static class Texts
         ScanDone = (files, folders, seconds) => E($"Done: {Files(files)} in {Many(folders, "folder")}, {seconds:0.0} seconds."),
         ScanStopped = "Stopped. The sizes shown cover only what was scanned.",
         ScanFailed = reason => E($"The scan stopped with an error: {reason}"),
+        OpenFolderGone = "This folder is not there any more. Scan again to see what is there now.",
         OpenFolderFailed = reason => E($"The folder could not be opened: {reason}"),
         MeasureFailed = reason => E($"Measuring failed: {reason}. Press Refresh to try again."),
         StatusReadFailed = reason => $"Could not read Windows status: {reason}. Press Look again to try again.",
@@ -785,7 +800,9 @@ public static class Texts
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
-        HideFileNames = "Hide file names (show only the kind of file)",
+        HideFileNames = "Hide file and folder names",
+        Licences = "Licences",
+        LicencesMissing = "The licence file is not beside this Cetox. It is part of every download on the Releases page.",
         HiddenFileName = ext => E($"({ext} file)"),
         HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",
@@ -875,7 +892,17 @@ public static class Texts
         UpdateOlderNotConfirmed = "Nothing was installed: the offered version is not newer than this one.",
         UpdateNothingOffered = "Nothing was installed: no new version is offered. Check again.",
         Later = "Later",
-        UpdateFailed = reason => E($"Could not check for updates: {reason}"),
+        UpdateFailed = reason => E($"Could not check for updates: {reason}. Nothing was changed."),
+        UpdateProblem = p => p switch
+        {
+            Cetox.Core.Updates.UpdateProblem.NoConnection => "GitHub could not be reached; check the internet connection, or a company network may not allow it",
+            Cetox.Core.Updates.UpdateProblem.Proxy => "the company's network asks for a sign-in that Cetox does not have; ask IT",
+            Cetox.Core.Updates.UpdateProblem.TimedOut => "GitHub did not answer in time",
+            Cetox.Core.Updates.UpdateProblem.TooManyRequests => "GitHub allows only so many questions an hour from one network, or the network blocks it; try again in an hour",
+            Cetox.Core.Updates.UpdateProblem.ServerProblem => "GitHub answered with an error; try again later",
+            Cetox.Core.Updates.UpdateProblem.DiskFull => "the drive is full",
+            _ => "something went wrong; the details are in the diagnostic log (About, \"Copy diagnostic log\")",
+        },
         NotInstalled = "Updates work in the installed version (Cetox-win-Setup.exe from the release page).",
         NoUpdateSource = "This build has no update source.",
         FirstRunQuestion = "Should Cetox check for new versions when it starts? It contacts GitHub only for that, and asks before updating.",
@@ -1172,6 +1199,13 @@ public static class Texts
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
         DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
+        FoldersInUse = n => E($"Left alone and not counted: {n:N0} {(n == 1 ? "folder" : "folders")}. A program may still use what is inside (changed in the last day, or named after a running program)."),
+        Stopping = "Stopping…",
+        StoppingNote = "Stopping: Cetox finishes the file it is working on.",
+        ShowFilesOf = n => E($"Show {Files(n)}"),
+        HideFilesOf = "Hide files",
+        FoldName = (folder, open) => $"{(open ? "Hide" : "Show")} the files of {folder}, now {(open ? "open" : "closed")}",
+        TickedInside = (n, all) => E($" · {n:N0} of {all:N0} ticked"),
         DuplicateLimitShort = "not everything was compared (20 GB read)",
         PlaceNotReadable = "Cetox could not look inside this place (Windows did not allow it). Nothing was changed.",
         NothingFoundIn = id => id switch
@@ -1211,14 +1245,17 @@ public static class Texts
         DriverLine = (size, name, provider, date, inf) => E($"{size,10}   {name} · {provider} · {date} ({inf})"),
         AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
-        ActAdminRecycle = size => E($"Move {size} to the Recycle Bin (Windows will ask)"),
-        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and Windows asks once more before anything goes.",
+        ActAdminRecycle = size => E($"Move {size} to the Recycle Bin"),
+        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and nothing goes until you press the button below it. Windows asks only this once.",
         AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
-        ActAdmin = size => E($"Delete {size} for good (Windows will ask)"),
+        ActAdmin = size => E($"Delete {size} for good"),
         AdminWaiting = "Waiting for Windows' prompt, then deleting. Cetox never sees a password.",
+        AdminWorking = "Removing the files on the list.",
+        AdminNamesLeftOut = n => E($"Not on the list and not touched: {Files(n)} whose name holds characters that cannot be passed on."),
+        AdminListExpired = "the list is older than half an hour, so the administrator rights were given back; press Back, then Review again",
         AdminWaitingSwitch = "Waiting for Windows' prompt, then switching. Nothing is deleted, and Cetox never sees a password.",
         AdminReportIntro = "If nobody can give an administrator's name and password, copy this report and send it to your IT department.",
         AdminReportTitle = "Cleaning that needs an administrator (from Cetox):",

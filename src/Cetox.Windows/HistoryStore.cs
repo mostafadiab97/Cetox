@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cetox.Core.Startup;
 using Cetox.Core.Watch;
 using Microsoft.Win32;
 
@@ -82,7 +83,15 @@ public static class SignInCheck
     public const string ValueName = "Cetox PC space check";
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    public static bool IsOn() => Current() is not null;
+    /// <summary>On as Windows sees it: the entry is there and was not turned off in Task Manager, in Windows' Settings
+    /// or on Cetox's own Startup page (second review O R-16).</summary>
+    public static bool IsOn() => Current() is not null && StartupCommand.IsEnabled(Approved());
+
+    private static byte[]? Approved()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(StartupProbe.ApprovedRun);
+        return key?.GetValue(ValueName) as byte[];
+    }
 
     /// <summary>The stored command, or null when the check is off.</summary>
     public static string? Current()
@@ -91,20 +100,46 @@ public static class SignInCheck
         return key?.GetValue(ValueName) as string;
     }
 
-    /// <summary>At start: if the check is on but points at another place (a moved portable copy), point it here again.</summary>
+    /// <summary>At start: if the check points at a Cetox that is not there any more (a moved portable copy), point it here.
+    /// One that is still there keeps it: a copy opened once from a USB stick must not take it over (second review).</summary>
     public static void Repair(string exePath)
     {
-        if (Current() is { } command && !command.StartsWith($"\"{exePath}\"", StringComparison.OrdinalIgnoreCase)) Set(true, exePath);
+        if (Current() is { } command && NeedsRepair(command, exePath, File.Exists)) Write(exePath);
+    }
+
+    public static bool NeedsRepair(string command, string exePath, Func<string, bool> exists) =>
+        StartupCommand.ExecutablePath(command) is not { } old || (!old.Equals(exePath, StringComparison.OrdinalIgnoreCase) && !exists(old));
+
+    /// <summary>Only the entry: whether Windows runs it stays as the user left it.</summary>
+    private static bool Write(string exePath)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
+            key.SetValue(ValueName, $"\"{exePath}\" --watch", RegistryValueKind.String);
+            return true;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Turns the check on or off. Returns false when Windows refused (policy, no access).</summary>
     public static bool Set(bool on, string exePath)
     {
+        if (on && !Write(exePath)) return false;
         try
         {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
-            if (on) key.SetValue(ValueName, $"\"{exePath}\" --watch", RegistryValueKind.String);
-            else key.DeleteValue(ValueName, throwOnMissingValue: false);
+            if (!on)
+            {
+                using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
+                key.DeleteValue(ValueName, throwOnMissingValue: false);
+            }
+            // Windows' own switch: turned off earlier in Task Manager, the entry would never run although it is there.
+            if (Approved() is null) return true;
+            using var approved = Registry.CurrentUser.CreateSubKey(StartupProbe.ApprovedRun, writable: true);
+            approved.DeleteValue(ValueName, throwOnMissingValue: false); // no value means on
             return true;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)

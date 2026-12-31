@@ -80,7 +80,10 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             throw new InvalidOperationException("A plan may never remove a copy that is meant to stay (Q45 A).");
         Diagnostics.Diag.Info("batch", $"{plan.Id}: start, {plan.Way}, {plan.Files.Count:N0} files, {plan.Bytes:N0} bytes, "
             + $"{plan.Files.Select(f => f.PlaceId).Distinct().Count()} places, {plan.Files.Count(f => f.CopyFolder is not null):N0} in copied folders");
-        if (!log.Append(ActionLogFormat.Started(plan, _clock())))
+        var times = Diagnostics.PartTimes.Start();
+        bool written;
+        using (Diagnostics.PartTimes.Time("log")) written = log.Append(ActionLogFormat.Started(plan, _clock()));
+        if (!written)
         {
             Diagnostics.Diag.Problem("batch", $"{plan.Id}: not started, the action log could not be written");
             return BatchResult.NotStarted(plan);
@@ -150,11 +153,14 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             }
         }
         var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders);
-        result = result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
+        using (Diagnostics.PartTimes.Time("log")) result = result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
+        Diagnostics.Diag.Info("batch", $"{plan.Id}: {times.Finish()}");
         // What happened, in the diagnostic log: counts per outcome, the first files left with their reason, the folders.
         Diagnostics.Diag.Info("batch", $"{plan.Id}: finished; " + string.Join(", ", Enum.GetValues<Outcome>()
             .Where(o => result.Count(o) > 0).Select(o => $"{o} {result.Count(o):N0}")) + (result.LogComplete ? "" : "; closing log line not written"));
-        foreach (var f in results.Where(r => r.Outcome != Outcome.Done).Take(200))
+        // Files left because of Stop are one line with their number, not a line each (inbox 104).
+        if (result.Count(Outcome.Stopped) is > 0 and var stoppedFiles && broken is null) Diagnostics.Diag.Info("batch", $"{plan.Id}: Stop: {stoppedFiles:N0} files left where they are");
+        foreach (var f in results.Where(r => r.Outcome is not (Outcome.Done or Outcome.Stopped)).Take(200))
             Diagnostics.Diag.Problem("batch", $"{plan.Id}: {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
         foreach (var f in folders)
             Diagnostics.Diag.Info("batch", $"{plan.Id}: folder {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
@@ -173,7 +179,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
             return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays has changed since the review");
         if (f.KeepCopy is { } same) // same size, other bytes: no longer a duplicate (D-05)
         {
-            var equal = files.SameContent(same, f.Path, stop);
+            bool? equal;
+            using (Diagnostics.PartTimes.Time("compare with the copy that stays")) equal = files.SameContent(same, f.Path, stop);
             if (stop.IsCancellationRequested) return new(f.Path, f.Size, Outcome.Stopped);
             if (equal is null) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays could not be read to compare it");
             if (equal == false) return new(f.Path, f.Size, Outcome.SkippedGuard, "the copy that stays no longer holds the same as this one");
@@ -181,7 +188,9 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         ActResult r;
         try
         {
-            if (!files.Unchanged(f)) return new(f.Path, f.Size, files.Gone(f) ? Outcome.SkippedGone : Outcome.SkippedChanged);
+            bool unchanged;
+            using (Diagnostics.PartTimes.Time("check")) unchanged = files.Unchanged(f);
+            if (!unchanged) return new(f.Path, f.Size, files.Gone(f) ? Outcome.SkippedGone : Outcome.SkippedChanged);
             r = plan.Way switch
             {
                 RemoveWay.Permanent => files.Delete(f),

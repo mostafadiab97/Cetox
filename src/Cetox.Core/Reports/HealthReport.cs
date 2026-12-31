@@ -91,9 +91,8 @@ public static class HealthReport
                 if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
                 {
-                    var path = input.HideFileNames ? Path.Join(Path.GetDirectoryName(e.Path) ?? "", PathPrivacy.HiddenName(t, Path.GetFileName(e.Path))) : e.Path;
                     var amount = e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value);
-                    sb.AppendLine(Texts.EnglishFormat, $"      {amount,12}  {PathPrivacy.Mask(path, input.UserProfile)}");
+                    sb.AppendLine(Texts.EnglishFormat, $"      {amount,12}  {PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames, folder: PathPrivacy.ListsFolders(item.Location))}");
                 }
             }
             sb.AppendLine();
@@ -123,7 +122,7 @@ public static class HealthReport
         if (input.Scan is { } scan)
         {
             var root = scan.Root;
-            sb.AppendLine(Texts.EnglishFormat, $"{t.ReportScanOf(PathPrivacy.Mask(root.FullPath, input.UserProfile))}: {SizeFormat.Bytes(root.Size)}");
+            sb.AppendLine(Texts.EnglishFormat, $"{t.ReportScanOf(PathPrivacy.Shown(t, root.FullPath, input.UserProfile, input.HideFileNames, folder: true))}: {SizeFormat.Bytes(root.Size)}");
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)}");
             if (scan.Cancelled) sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanStopped}");
             if (scan.UnreadableFolders > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.UnreadableNote(scan.UnreadableFolders)}");
@@ -131,10 +130,10 @@ public static class HealthReport
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportTopFolders}:");
             // A stopped scan has not reached some folders: leave those 0-byte rows out (owner, 0.2.0 report).
             foreach (var n in root.Children.Where(c => c.Size > 0 || !scan.Root.Incomplete).Take(10))
-                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Mask(n.FullPath, input.UserProfile)}");
+                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(n.Size),10}  {PathPrivacy.Shown(t, n.FullPath, input.UserProfile, input.HideFileNames, folder: true)}");
             sb.AppendLine(Texts.EnglishFormat, $"  {t.BiggestFilesHeading}:");
             foreach (var f in scan.BiggestFiles.Take(10))
-                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Mask(Path.Join(f.FolderPath, input.HideFileNames ? PathPrivacy.HiddenName(t, f.Name) : f.Name), input.UserProfile)}");
+                sb.AppendLine(Texts.EnglishFormat, $"    {SizeFormat.Bytes(f.Size),10}  {PathPrivacy.Shown(t, Path.Join(f.FolderPath, f.Name), input.UserProfile, input.HideFileNames)}");
         }
         else
         {

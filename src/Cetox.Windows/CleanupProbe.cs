@@ -39,6 +39,8 @@ public static class CleanupProbe
         var tokens = Tokens();
         var list = new List<CleanupItem>();
         var running = new Lazy<IReadOnlyCollection<string>>(ProcessProbe.RunningNames); // read once, for the temp rule
+        // The user's folders are walked once for all four readers below (second review F P-05).
+        var walk = new Lazy<SharedWalk>(() => new SharedWalk(UserFolders().Concat(OneDriveRoots())));
         foreach (var loc in CleanupCatalog.All)
         {
             cancel.ThrowIfCancellationRequested();
@@ -49,10 +51,10 @@ public static class CleanupProbe
                 item = loc.Scanner switch
                 {
                     CleanupCatalog.RecycleBin => RecycleBin(loc),
-                    CleanupCatalog.OneDrive => OneDrive(loc, cancel),
-                    CleanupCatalog.OldDownloads => OldDownloads(loc, tokens, now, cancel),
-                    CleanupCatalog.BigOldFiles => BigOld(loc, now, cancel),
-                    CleanupCatalog.Duplicates => Duplicates(loc, cancel),
+                    CleanupCatalog.OneDrive => OneDrive(loc, walk.Value, cancel),
+                    CleanupCatalog.OldDownloads => OldDownloads(loc, tokens, now, walk.Value, cancel),
+                    CleanupCatalog.BigOldFiles => BigOld(loc, now, walk.Value, cancel),
+                    CleanupCatalog.Duplicates => Duplicates(loc, walk.Value, cancel),
                     CleanupCatalog.Leftovers => Leftovers(loc, tokens, now, cancel),
                     AdminCatalog.ProgramLeftovers => ProgramLeftoverItem(loc, now, cancel),
                     OldDrivers.PlaceId => OldDriverItem(loc),
@@ -121,7 +123,7 @@ public static class CleanupProbe
 
     /// <summary>OneDrive files kept on this PC that are not set to "Always keep on this device": they can be made
     /// online-only (they stay in OneDrive and download again when opened).</summary>
-    private static CleanupItem OneDrive(CleanupLocation loc, CancellationToken cancel)
+    private static CleanupItem OneDrive(CleanupLocation loc, SharedWalk walk, CancellationToken cancel)
     {
         const FileAttributes pinned = (FileAttributes)0x80000;
         long bytes = 0;
@@ -129,9 +131,11 @@ public static class CleanupProbe
         var roots = OneDriveRoots();
         foreach (var root in roots)
         {
-            var (b, f, _) = CleanupMeasurer.Walk(root, null, null, cancel, include: a => (a & pinned) == 0);
-            bytes += b;
-            files += f;
+            foreach (var f in walk.Under(root, cancel).Where(f => (f.Attributes & pinned) == 0))
+            {
+                bytes += f.Size;
+                files++;
+            }
         }
         return new CleanupItem(loc, bytes, files, roots.Select(r => new CleanupEntry(r)).ToList());
     }
@@ -154,29 +158,32 @@ public static class CleanupProbe
         return list.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private static CleanupItem OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
+    private static CleanupItem OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
         var entries = new List<CleanupEntry>();
         long bytes = 0;
         var files = 0;
         foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)))
         {
-            var (b, f, _) = CleanupMeasurer.Walk(folder, null, now - loc.OlderThan!.Value, cancel, (p, s, t) => entries.Add(new CleanupEntry(p, s, t)));
-            bytes += b;
-            files += f;
+            foreach (var f in walk.Under(folder, cancel).Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime))
+            {
+                entries.Add(new CleanupEntry(f.Path, f.Size, f.Changed));
+                bytes += f.Size;
+                files++;
+            }
         }
         return new CleanupItem(loc, bytes, files, entries.OrderByDescending(e => e.Size).Take(20).ToList());
     }
 
-    private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)
+    private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
-        var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel);
+        var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel, walk);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList());
     }
 
-    private static CleanupItem Duplicates(CleanupLocation loc, CancellationToken cancel)
+    private static CleanupItem Duplicates(CleanupLocation loc, SharedWalk walk, CancellationToken cancel)
     {
-        var found = DuplicateCache.Find(UserFolders(), DuplicateMin, CopiedFolderMin, fresh: true, cancel);
+        var found = DuplicateCache.Find(UserFolders(), DuplicateMin, CopiedFolderMin, fresh: true, cancel, walk);
         var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();

@@ -257,7 +257,26 @@ public partial class CleanupPage : UserControl
 
     private async void OnLook(object sender, RoutedEventArgs e) => await LookAsync();
 
-    private void OnStop(object sender, RoutedEventArgs e) => _cancel?.Cancel();
+    private void OnStop(object sender, RoutedEventArgs e)
+    {
+        if (_cancel is not { IsCancellationRequested: false } look) return;
+        look.Cancel();
+        ShowStopping(StopButton);
+        Status.Text = Texts.Current.StoppingNote;
+    }
+
+    /// <summary>Inbox 102: Stop answers at once; the button is off and says so until the work has really ended.</summary>
+    private static void ShowStopping(Button button)
+    {
+        button.IsEnabled = false;
+        button.Content = Texts.Current.Stopping;
+    }
+
+    private static void ReadyToStop(Button button)
+    {
+        button.IsEnabled = true;
+        button.Content = Texts.Current.Stop;
+    }
 
     /// <summary>Review R-05: the user's folders on a network or substituted drive, named in one line.</summary>
     private async Task ShowAwayAsync(TextSet t, CancellationTokenSource look)
@@ -277,7 +296,7 @@ public partial class CleanupPage : UserControl
         var mine = new CancellationTokenSource();
         _cancel = mine;
         LookButton.IsEnabled = false;
-        StopButton.IsEnabled = true;
+        ReadyToStop(StopButton);
         ReviewButton.IsEnabled = false;
         var found = new List<CleanupItem>();
         var next = 0;
@@ -289,7 +308,7 @@ public partial class CleanupPage : UserControl
             if (_cancel != mine) return;
             found.Add(item);
             next++;
-            Status.Text = next < CleanupCatalog.All.Count ? t.CleanupLooking(PlaceName(t, CleanupCatalog.All[next].Id)) : "";
+            if (!mine.IsCancellationRequested) Status.Text = next < CleanupCatalog.All.Count ? t.CleanupLooking(PlaceName(t, CleanupCatalog.All[next].Id)) : "";
             Show(found);
         });
         try
@@ -311,8 +330,10 @@ public partial class CleanupPage : UserControl
             if (_cancel == mine)
             {
                 LookButton.IsEnabled = true;
-                if (StopButton.IsKeyboardFocused) LookButton.Focus(); // a button that is turned off loses the focus
+                // A button that is turned off loses the focus: after Stop it goes to Look, unless the user moved on.
+                if (StopButton.IsKeyboardFocused || (mine.IsCancellationRequested && System.Windows.Input.Keyboard.FocusedElement is null or Window)) LookButton.Focus();
                 StopButton.IsEnabled = false;
+                StopButton.Content = t.Stop;
                 _cancel = null;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
                 UpdateTicked();
@@ -335,7 +356,7 @@ public partial class CleanupPage : UserControl
         AdminFigure.Text = SizeFormat.Bytes(totals[CleanupRisk.AdminOnly]);
         Tiles.Visibility = Visibility.Visible;
         _rows = [];
-        Groups.ItemsSource = items.Where(i => !i.IsEmpty)
+        Groups.ItemsSource = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0)
             .GroupBy(i => i.Location.Group).OrderBy(g => g.Key)
             .Select(g => new Group(t.CleanupGroupName(g.Key), g.OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList(),
                 g.Any(i => AdminCatalog.Has(i.Location.Id))))
@@ -366,6 +387,7 @@ public partial class CleanupPage : UserControl
         if (detail.Length == 0) // never an empty block (inbox 38)
             detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
         if (i.LimitReached) detail = t.DuplicateLimit + (detail.Length > 0 ? Environment.NewLine + detail : "");
+        if (i.FoldersInUse > 0) detail = t.FoldersInUse(i.FoldersInUse) + (detail.Length > 0 ? Environment.NewLine + detail : "");
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
@@ -491,7 +513,7 @@ public partial class CleanupPage : UserControl
         }
         var rows = ListRows(t, places, _safe, yours, Protection.Guard());
         _choices = rows.Where(r => r.Choosable || r.Group is not null).ToList(); // every copy of a group follows "Keep this one"
-        ReviewList.ItemsSource = rows;
+        ShowRows(rows);
         _planned = _safe;
 
         // Which ways can take this batch, and which one is pre-selected (D-040, D-044): the drives and each drive's
@@ -549,11 +571,17 @@ public partial class CleanupPage : UserControl
                         var first = g.FilesOf[folder][0];
                         var stands = first with { Path = folder, Size = g.Size, KeepCopy = null, CopyFolder = folder };
                         var why = choice.WhyNot(folder);
-                        rows.Add(new ReviewRow($"   {SizeFormat.Bytes(g.Size),10}   {folder}\\  ({t.FolderFiles(g.Files.Count)})", stands, group: g.Id,
-                            keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice));
-                        // Every file of the copy is listed under it (inbox 64, D-06): nothing goes that was not shown.
+                        var head = new ReviewRow($"   {SizeFormat.Bytes(g.Size),10}   {folder}\\  ({t.FolderFiles(g.Files.Count)})", stands, group: g.Id,
+                            keeper: folder == choice.Keeper, removable: why is null, whyNot: why is null ? null : WhyNotText(t, why), copied: choice)
+                        {
+                            // Name first, like files: closed, the name is what tells one copy from another.
+                            Inside = g.Files.Count, FoldOf = folder, Shown = "   " + ReviewLine.Shown(SizeFormat.Bytes(g.Size), folder),
+                            Where = $"{t.FolderFiles(g.Files.Count)} · {ReviewLine.Where(folder, first.Root)}",
+                        };
+                        rows.Add(head);
+                        // Every file of the copy is in the list under it (inbox 64, D-06), one click away (D-076).
                         rows.AddRange(g.FilesOf[folder].Select(f => new ReviewRow("         " + Line(f) + "   " + t.InCopiedFolder)
-                            { Shown = "         " + Shown(f), Where = ReviewLine.Where(f.Path, folder) + "   " + t.InCopiedFolder }));
+                            { Shown = "         " + Shown(f), Where = ReviewLine.Where(f.Path, folder) + "   " + t.InCopiedFolder, Parent = head }));
                     }
                 }
                 foreach (var g in yours.Groups)
@@ -576,9 +604,14 @@ public partial class CleanupPage : UserControl
             {
                 foreach (var folder in offered.GroupBy(f => f.Root, StringComparer.OrdinalIgnoreCase))
                 {
-                    rows.Add(new ReviewRow(string.Create(Texts.EnglishFormat, $"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\ ({folder.Count():N0})"), folder: folder.Key, folderHeader: true));
+                    var head = new ReviewRow(string.Create(Texts.EnglishFormat, $"   {SizeFormat.Bytes(folder.Sum(f => f.Size)),10}   {folder.Key}\\  ({t.FolderFiles(folder.Count())})"), folder: folder.Key, folderHeader: true)
+                        {
+                            Inside = folder.Count(), FoldOf = folder.Key, Shown = "   " + ReviewLine.Shown(SizeFormat.Bytes(folder.Sum(f => f.Size)), folder.Key),
+                            Where = $"{t.FolderFiles(folder.Count())} · {ReviewLine.Where(folder.Key, null)}",
+                        };
+                    rows.Add(head);
                     rows.AddRange(folder.Select(f => new ReviewRow("      " + Line(f), f, folder: folder.Key)
-                        { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key) }));
+                        { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key), Parent = head }));
                 }
             }
             else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
@@ -588,12 +621,13 @@ public partial class CleanupPage : UserControl
 
     /// <summary>
     /// Windows' own places (FR-16): listed by the administrator helper after Windows' prompt (a normal account may not
-    /// even look inside them), then deleted for good by the helper after a second prompt. Without administrator rights
+    /// even look inside them), then deleted for good by the same helper, which waits for the user's decision. Without administrator rights
     /// on this account, a report for IT instead (0.9 plan, section 6).
     /// </summary>
     private async Task ReviewAdmin(TextSet t, IReadOnlyList<CleanupLocation> places)
     {
         var mine = ++_review;
+        EndAdminSession();
         _choices = [];
         _safe = [];
         _planned = [];
@@ -621,9 +655,13 @@ public partial class CleanupPage : UserControl
         }
         ShowReview(state: "listing");
         ReviewSummary.Text = t.AdminListing;
-        var found = await AdminBridge.ListAsync(CancellationToken.None);
-        if (mine != _review) return;
-        if (found.Files is null)
+        var found = await AdminBridge.OpenAsync(CancellationToken.None);
+        if (mine != _review)
+        {
+            found.Session?.Dispose(); // the user went back meanwhile: the helper ends, nothing changed
+            return;
+        }
+        if (found.Session is not { } session)
         {
             if (AdminBridge.NothingRan(found.Problem)) ShowAdminReport(t, found.Problem);
             else
@@ -634,10 +672,12 @@ public partial class CleanupPage : UserControl
             return;
         }
         var ids = places.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
-        var files = found.Files.Where(f => ids.Contains(f.PlaceId)).ToList();
+        _adminSession = session;
+        var files = session.Files.Where(f => ids.Contains(f.PlaceId)).ToList();
         _adminLeftovers = ids.Contains(AdminCatalog.ProgramLeftovers);
         if (files.Count == 0)
         {
+            EndAdminSession();
             ReviewSummary.Text = t.ReviewNothing;
             ShowReview(state: "empty");
             return;
@@ -646,7 +686,7 @@ public partial class CleanupPage : UserControl
         _safe = _adminLeftovers ? [] : files;
         var rows = ListRows(t, places, _safe, new YourFilesPlanner.Result(_adminLeftovers ? files : [], []), new SafetyGuard([], []));
         _choices = rows.Where(r => r.Choosable).ToList();
-        ReviewList.ItemsSource = rows;
+        ShowRows(rows);
         _filling = true;
         WayHolding.IsChecked = false;
         // Leftovers go only to the Recycle Bin, so it must have room (review 0.9, 3); the helper checks again.
@@ -661,10 +701,21 @@ public partial class CleanupPage : UserControl
         WayRecycle.IsChecked = _adminLeftovers && binFits;
         WayPermanent.IsChecked = !_adminLeftovers; // the only way there is, said in WhyText
         WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
+        if (session.LeftOut > 0) WhyText.Text += " " + t.AdminNamesLeftOut(session.LeftOut);
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(state: "review");
         Recompute();
+    }
+
+    /// <summary>The helper that made the list on screen, waiting with administrator rights for the user's decision.</summary>
+    private AdminSession? _adminSession;
+
+    /// <summary>Closes the pipe, which ends the helper. Called whenever its list is no longer on screen.</summary>
+    private void EndAdminSession()
+    {
+        _adminSession?.Dispose();
+        _adminSession = null;
     }
 
     /// <summary>Only the ways that apply are shown (review F-03, U-01); the drive choice and "remember" belong to the
@@ -705,7 +756,7 @@ public partial class CleanupPage : UserControl
                 p.Date == DateTime.MinValue ? "?" : p.Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), p.Inf),
             new PlannedFile(Path.Join(infFolder, p.Inf), p.Size, p.Date, OldDrivers.PlaceId, infFolder, UserChose: true))));
         _choices = rows.Where(r => r.Choosable).ToList();
-        ReviewList.ItemsSource = rows;
+        ShowRows(rows);
         _filling = true;
         ShowWays(holding: false, recycle: false, permanent: true); // Windows' own call is the only way (review F-03, U-01)
         WayHolding.IsChecked = WayRecycle.IsChecked = false;
@@ -764,7 +815,7 @@ public partial class CleanupPage : UserControl
 
     private void OnCopyReport(object sender, RoutedEventArgs e)
     {
-        var text = string.Join(Environment.NewLine, ReviewList.Items.Cast<object>().Select(o => o.ToString()));
+        var text = string.Join(Environment.NewLine, AllRows().Select(o => o.ToString()));
         try
         {
             Clipboard.SetText(text);
@@ -823,6 +874,67 @@ public partial class CleanupPage : UserControl
             _bulk = false;
         }
         Recompute();
+    }
+
+    /// <summary>The review's rows; the files of a closed folder are in the list but not on screen (D-076).</summary>
+    private void ShowRows(List<ReviewRow> rows)
+    {
+        _allRows = rows;
+        ReviewList.ItemsSource = OnScreen(rows);
+    }
+
+    private List<ReviewRow> _allRows = [];
+
+    private static List<ReviewRow> OnScreen(List<ReviewRow> rows) => rows.Where(r => r.Parent is null or { Open: true }).ToList();
+
+    /// <summary>Every row, also those of closed folders: what "Save list" and "Copy" take.</summary>
+    private IEnumerable<object> AllRows() => ActButton.Visibility == Visibility.Visible ? _allRows : (ReviewList.ItemsSource as System.Collections.IEnumerable)?.Cast<object>() ?? [];
+
+    private void OnFold(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ReviewRow row }) Fold(row, !row.Open, toButton: true);
+    }
+
+    /// <summary>Right opens a folder's row and Left closes it, as in Explorer; on a file inside, Left goes to its folder.</summary>
+    private void OnFoldKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is not (System.Windows.Input.Key.Left or System.Windows.Input.Key.Right) || (e.OriginalSource as FrameworkElement)?.DataContext is not ReviewRow row) return;
+        var open = e.Key == System.Windows.Input.Key.Right;
+        var target = !open && row.Parent is { } parent ? parent : row;
+        if (target.Inside == 0 || (target == row && target.Open == open)) return;
+        e.Handled = true;
+        Fold(target, open, toButton: e.OriginalSource is Button);
+    }
+
+    private void Fold(ReviewRow row, bool open, bool toButton)
+    {
+        // Nothing above the row changes, so the same scroll position keeps it where it was; the keyboard stays on it too.
+        var scroller = Inner<ScrollViewer>(ReviewList, _ => true);
+        var offset = scroller?.VerticalOffset ?? 0;
+        row.Open = open;
+        ReviewList.ItemsSource = OnScreen(_allRows);
+        ReviewList.UpdateLayout();
+        scroller?.ScrollToVerticalOffset(offset);
+        ReviewList.UpdateLayout();
+        ReviewList.ScrollIntoView(row); // only moves when the row is not in view (Left on a file far below its folder)
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (ReviewList.ItemContainerGenerator.ContainerFromItem(row) is not ListBoxItem item) return;
+            if (toButton && Inner<Button>(item, b => Equals(b.Content, row.FoldLabel)) is { } button) button.Focus();
+            else item.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>The first control of a kind inside another one, as it is drawn.</summary>
+    private static T? Inner<T>(DependencyObject from, Func<T, bool> fits) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(from); i++)
+        {
+            var child = VisualTreeHelper.GetChild(from, i);
+            if (child is T found && fits(found)) return found;
+            if (Inner(child, fits) is { } deeper) return deeper;
+        }
+        return null;
     }
 
     /// <summary>"Keep this one" on a duplicate: this copy stays instead; the one that stayed can now be ticked.</summary>
@@ -888,6 +1000,12 @@ public partial class CleanupPage : UserControl
     private void Recompute()
     {
         var t = Texts.Current;
+        foreach (var folder in _choices.Where(r => r.Parent is not null).GroupBy(r => r.Parent!))
+        {
+            var (some, all) = (folder.Count(r => r.Ticked), folder.Count());
+            folder.Key.Ticked = some == all; // the closed row always tells the truth about what is inside (review 0.15)
+            folder.Key.TickedInside = some == 0 || some == all ? "" : t.TickedInside(some, all);
+        }
         var ticked = _choices.Where(r => r.Ticked).SelectMany(r => r.Planned).ToList();
         // One entry per file; a duplicate's entry (naming the copy that stays) wins over the same file ticked as a big
         // old file, so the "one copy stays" check always sees it (review 0.10, 11).
@@ -1109,7 +1227,7 @@ public partial class CleanupPage : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
-            File.WriteAllLines(dialog.FileName, ReviewList.Items.Cast<object>().Select(o => o.ToString() ?? ""));
+            File.WriteAllLines(dialog.FileName, AllRows().Select(o => o.ToString() ?? ""));
             ReviewSummary.Text = Texts.Current.ListSaved(dialog.FileName);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1122,6 +1240,7 @@ public partial class CleanupPage : UserControl
     private async void OnBack(object sender, RoutedEventArgs e)
     {
         _review++;
+        EndAdminSession();
         var after = _lastResult is not null;
         _lastResult = null;
         if (after) foreach (var r in _rows) r.Ticked = false; // after a cleaning, a fresh start: nothing ticked
@@ -1183,7 +1302,13 @@ public partial class CleanupPage : UserControl
             WorkText.Text = t.Working(0, plan.Files.Count);
             _work = new CancellationTokenSource();
             var stop = _work.Token;
-            var progress = new Progress<int>(done => { WorkBar.Value = done; WorkText.Text = t.Working(done, plan.Files.Count); });
+            ReadyToStop(WorkStop);
+            _sayWork = said => WorkText.Text = said;
+            var progress = new Progress<int>(done =>
+            {
+                WorkBar.Value = done;
+                if (!stop.IsCancellationRequested) WorkText.Text = t.Working(done, plan.Files.Count);
+            });
             string? notStarted = null;
             BatchResult? result = null;
             App.State.Busy++;
@@ -1204,7 +1329,7 @@ public partial class CleanupPage : UserControl
                     var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
-                    if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
+                    if (binBefore is not null && BinCount.Shortfall(binBefore, ShellRecycleBin.Items, r.Count(Outcome.Done)) is > 0 and var missing)
                     {
                         extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6
                         App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
@@ -1235,18 +1360,19 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    /// <summary>Windows' own files: the approved list goes to the administrator helper (one prompt); its log lines are
-    /// written here before it touches a file.</summary>
+    /// <summary>Windows' own files: the approved list goes to the administrator helper that made it (no second prompt);
+    /// its log lines are written here before it touches a file. Old drivers get their one prompt here.</summary>
     private async Task ActAdmin(TextSet t)
     {
         var way = _adminLeftovers ? RemoveWay.RecycleBin : RemoveWay.Permanent;
         if (ChosenWay != way || _planned.Count == 0) return;
         var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), way, null, _planned, DateTimeOffset.Now, Confirmed: true);
         var freeBefore = FreeSpace(plan);
+        var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null; // the same account's bin: the helper refuses another's
         ShowReview(state: "work");
         WorkStop.Visibility = Visibility.Collapsed; // the helper's batch is short and cannot be stopped from here
         WorkBar.IsIndeterminate = true;
-        WorkText.Text = t.AdminWaiting;
+        WorkText.Text = _adminDrivers ? t.AdminWaiting : t.AdminWorking;
         App.State.Busy++;
         AdminBridge.BatchRun run;
         var restart = false;
@@ -1261,7 +1387,8 @@ public partial class CleanupPage : UserControl
                         ? new FileResult(f.Path, f.Size, o.Done ? Outcome.Done : Outcome.Failed, o.Why)
                         : new FileResult(f.Path, f.Size, Outcome.Failed, problem ?? "unknown")).ToList(), Started: true, LogComplete: true), problem);
             }
-            else run = await AdminBridge.RunAsync(plan, App.State.ActionLog, CancellationToken.None);
+            else if (_adminSession is { } session) run = await session.RunAsync(plan, App.State.ActionLog);
+            else run = new AdminBridge.BatchRun(null, t.AdminListExpired);
         }
         catch (Exception ex)
         {
@@ -1270,6 +1397,7 @@ public partial class CleanupPage : UserControl
         finally
         {
             App.State.Busy--;
+            EndAdminSession(); // one list, one batch
             WorkBar.IsIndeterminate = false;
         }
         if (run.Result is null && AdminBridge.NothingRan(run.Problem))
@@ -1281,6 +1409,11 @@ public partial class CleanupPage : UserControl
         var notStarted = run.Result is not null ? null : t.AdminFailed(run.Problem ?? "");
         var extra = run.Result is not null && run.Problem is { } p && p != AdminBridge.Declined ? new List<string> { t.AdminFailed(p) } : [];
         if (restart) extra.Add(t.DriversRestart);
+        if (binBefore is not null && run.Result is { } moved && BinCount.Shortfall(binBefore, ShellRecycleBin.Items, moved.Count(Outcome.Done)) is > 0 and var missing)
+        {
+            extra.Add(t.RecycleMaybePermanent(missing));
+            App.State.ActionLog.Append(ActionLogFormat.Note("recycle-check", plan.Id, DateTimeOffset.Now, [$"bin gained {missing} fewer items than handed over"]));
+        }
         _lastResult = run.Result;
         ShowResult(t, plan, run.Result, notStarted, freeBefore, extra);
         App.State.NotifyHolding();
@@ -1294,16 +1427,6 @@ public partial class CleanupPage : UserControl
             if (ShellRecycleBin.Items(d) is { } n) items[d] = n;
             else return null;
         return items;
-    }
-
-    /// <summary>How many fewer items the bins gained than files were handed to them (0 when all arrived).</summary>
-    private static int BinShortfall(Dictionary<string, long> before, int handed)
-    {
-        long gained = 0;
-        foreach (var (d, n) in before)
-            if (ShellRecycleBin.Items(d) is { } now) gained += now - n;
-            else return 0;
-        return (int)Math.Max(0, handed - gained);
     }
 
     /// <summary>
@@ -1323,10 +1446,12 @@ public partial class CleanupPage : UserControl
             say(App.State.UpdateDownloading ? Texts.Current.UpdateInProgress : Texts.Current.OtherWindowWorking);
             return null;
         }
-        var progress = new Progress<int>(report); // on the window's thread: see above
         using var stop = new CancellationTokenSource();
+        var asked = stop.Token;
+        var progress = new Progress<int>(n => { if (!asked.IsCancellationRequested) report(n); }); // on the window's thread: see above
         _work = stop;
-        stopButton.IsEnabled = true;
+        _sayWork = say;
+        ReadyToStop(stopButton);
         stopButton.Visibility = Visibility.Visible;
         App.State.Busy++;
         try { return await Task.Run(() => work(progress, stop.Token)); }
@@ -1344,7 +1469,15 @@ public partial class CleanupPage : UserControl
             ? Texts.Current.NotStartedLog
             : text(results.Count(r => r.Outcome == Outcome.Done), results.Count(r => r.Outcome != Outcome.Done));
 
-    private void OnWorkStop(object sender, RoutedEventArgs e) => _work?.Cancel();
+    private Action<string>? _sayWork; // the line that tells how the running work goes
+
+    private void OnWorkStop(object sender, RoutedEventArgs e)
+    {
+        if (_work is not { IsCancellationRequested: false } work) return;
+        work.Cancel();
+        if (sender is Button button) ShowStopping(button);
+        _sayWork?.Invoke(Texts.Current.StoppingNote);
+    }
 
     private static Dictionary<string, long> FreeSpace(CleanupPlan plan)
     {
@@ -1626,12 +1759,12 @@ public partial class CleanupPage : UserControl
         LogCopied.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>The same lines as shown, newest first, with the user folder, user name and PC name masked.</summary>
+    /// <summary>The same lines as shown, newest first, hidden like the diagnostic copy.</summary>
     private void OnCopyLog(object sender, RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetText(CrashLog.Scrub(LogSummary(Texts.Current)));
+            Clipboard.SetText(AppState.Hidden(LogSummary(Texts.Current))); // like the diagnostic copy (review X-05)
             LogCopied.Text = Texts.Current.LogCopied;
         }
         catch (System.Runtime.InteropServices.ExternalException)

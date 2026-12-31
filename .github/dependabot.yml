@@ -1,0 +1,16 @@
+# Security updates only (review X-04): GitHub opens a pull request when a library or an action we use has a known
+# vulnerability. The zero switches the ordinary "newer version" requests off. It works once the owner has switched on
+# "Dependabot alerts" and "Dependabot security updates"; a build also fails by itself on a library with a known
+# vulnerability (NuGet's audit, warnings are errors).
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0

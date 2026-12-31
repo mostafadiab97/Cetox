@@ -1,5 +1,8 @@
 # Third-party notices
 
+The complete list with every licence text is made by the build (`tools/third-party-notices.mjs`), ships with the program as
+`THIRD-PARTY-NOTICES.txt` and opens from **About** → **Licences**. This page is the short overview.
+
 Cetox PC uses these free libraries. All allow commercial use (D-010).
 
 | Library | Used for | Licence | Ships with the app |

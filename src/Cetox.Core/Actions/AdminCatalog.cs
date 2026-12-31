@@ -109,7 +109,7 @@ public static class AdminCatalog
     {
         if (Places.FirstOrDefault(p => p.Id == file.PlaceId) is not { } place) return "not a place of the administrator list";
         if (SafetyGuard.Normal(file.Path) is not { } path || SafetyGuard.Normal(file.Root) is not { } root) return "not a full, plain Windows path";
-        if (file.KeepCopy is not null || file.UserChose) return "not a Windows place's file";
+        if (file.KeepCopy is not null || file.CopyFolder is not null || file.UserChose) return "not a Windows place's file";
         var inFolder = place.Folders.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
             .Any(f => string.Equals(f, root, StringComparison.OrdinalIgnoreCase) && SafetyGuard.Inside(path, root));
         var isFile = place.Files.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
@@ -128,7 +128,7 @@ public static class AdminCatalog
 public static class AdminProtocol
 {
     /// <param name="T">"plan" (Cetox → helper, Data: the plan as Base64), "log" (helper → Cetox, Data: one log line),
-    /// "ok"/"no" (Cetox → helper: the line was written or not), "list" (helper → Cetox, Data: the files found),
+    /// "ok"/"no" (Cetox → helper: the line was written or not), "list" (helper → Cetox, Data: the files found, before the plan),
     /// "refused" (helper → Cetox, Data: why), "done" (helper → Cetox).</param>
     public sealed record Message(string T, string? Data = null);
 
@@ -187,22 +187,33 @@ public static class AdminProtocol
         catch (JsonException) { return null; }
     }
 
+    /// <summary>The files whose entry comes back from the pipe exactly as it was sent. NTFS allows names with broken
+    /// characters that do not; one of those would make every plan look changed, so it is left out of the list
+    /// (review 0.15, L3).</summary>
+    public static IReadOnlyList<PlannedFile> Sendable(IReadOnlyList<PlannedFile> files) =>
+        FilesFrom(FilesJson(files)) is { } back && back.Count == files.Count ? files.Where((f, i) => f == back[i]).ToList() : [];
+
     /// <summary>
-    /// The plan the helper will run, checked as a whole before any file is touched: the hash Cetox put on the command
-    /// line at the user's approval, confirmed, deleted for good (Windows' own files are never moved to a place the user
-    /// can change, so a link swapped in meanwhile cannot redirect them), and every file inside the administrator list.
+    /// The plan the helper will run, checked as a whole before any file is touched: confirmed; every file one of those
+    /// this same helper found and sent for the review, unchanged in every field (review X-03, X-10); deleted for good
+    /// (Windows' own files are never moved to a place the user can change, so a link swapped in meanwhile cannot redirect
+    /// them); every file still inside the administrator list, and no program started using its folder since.
     /// Null when the plan may run; otherwise why it is refused.
     /// </summary>
+    /// <param name="listed">What this helper listed in this run.</param>
+    /// <param name="inUse">Whether a sub-folder of Windows' temporary folder is in use now (Q49 A).</param>
     /// <param name="leftoverFolders">Program Files leftovers as the helper finds them now (asked only for such a plan).</param>
-    public static string? Check(byte[] bytes, string expectedHash, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, out CleanupPlan? plan,
-        Func<IReadOnlyCollection<string>>? leftoverFolders = null)
+    public static string? Check(byte[] bytes, IReadOnlyList<PlannedFile> listed, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now,
+        out CleanupPlan? plan, Func<IReadOnlyCollection<string>>? leftoverFolders = null, Func<string, bool>? inUse = null)
     {
-        plan = null;
-        if (!string.Equals(Hash(bytes), expectedHash, StringComparison.OrdinalIgnoreCase)) return "the plan was changed after your approval";
         plan = PlanFrom(bytes);
-        if (plan is null) return "the plan could not be read";
+        if (plan?.Files is null || plan.Files.Any(f => f?.Path is null || f.Root is null)) return "the plan could not be read";
         if (!plan.Confirmed) return "the plan was not confirmed";
         if (plan.Files.Count == 0) return "the plan is empty";
+        var own = listed.ToHashSet();
+        if (plan.Files.Any(f => !own.Contains(f))) return "a file is not on the list made for this review";
+        if (plan.Files.Distinct().Count() != plan.Files.Count) return "a file is in the plan twice";
+        if (plan.Files.Any(f => f.KeepCopy is not null || f.CopyFolder is not null)) return "a file with fields that do not belong in this plan";
         var leftovers = plan.Files.Count(f => f.PlaceId == AdminCatalog.ProgramLeftovers);
         if (leftovers > 0)
         {
@@ -217,6 +228,34 @@ public static class AdminProtocol
         if (plan.Way != RemoveWay.Permanent || plan.HoldingDrive is not null) return "Windows' own files are only deleted";
         foreach (var f in plan.Files)
             if (AdminCatalog.Refuse(f, tokens, now) is { } why) return why;
+        if (inUse is not null && plan.Files.Where(f => f.PlaceId == "windows-temp").Select(SubFolder).OfType<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase).Any(inUse))
+            return "a program started using one of these folders since the list was made; press Review again";
         return null;
+    }
+
+    /// <summary>The direct sub-folder of its place a file lies in; null for a file directly in the place.</summary>
+    private static string? SubFolder(PlannedFile f)
+    {
+        var rest = f.Path[(f.Root.TrimEnd('\\').Length + 1)..];
+        var end = rest.IndexOf('\\', StringComparison.Ordinal);
+        return end < 0 ? null : f.Path[..(f.Root.TrimEnd('\\').Length + 1 + end)];
+    }
+
+    /// <summary>One message is at most this long (a plan of several hundred thousand files); more is refused unread (review X-10).</summary>
+    public const int MaxLine = 256 << 20;
+
+    /// <summary>A line from the pipe, at most <paramref name="max"/> characters: null at the end, or when it is longer.</summary>
+    public static string? ReadLimited(TextReader reader, int max = MaxLine)
+    {
+        var line = new System.Text.StringBuilder();
+        int c;
+        while ((c = reader.Read()) >= 0)
+        {
+            if (c == '\n') return line.ToString().TrimEnd('\r');
+            if (line.Length >= max) return null;
+            line.Append((char)c);
+        }
+        return line.Length > 0 ? line.ToString() : null;
     }
 }

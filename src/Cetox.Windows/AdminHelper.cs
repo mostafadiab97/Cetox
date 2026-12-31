@@ -10,33 +10,46 @@ namespace Cetox.Windows;
 /// Windows' "run as administrator" prompt. It does one job and ends; it never opens a window and writes nothing to disk:
 /// it talks to the Cetox window that started it through a private pipe that only this user can open.
 /// <list type="bullet">
-/// <item>"--admin-list &lt;pipe&gt;": lists the files of the fixed administrator places for the review.</item>
-/// <item>"--admin-batch &lt;pipe&gt; &lt;sha256&gt;": receives the approved plan, checks it against the hash Cetox put on
-/// the command line at the user's approval and against the fixed list (<see cref="AdminProtocol.Check"/>), then deletes
-/// exactly those files through their handles; each log line goes back through the pipe and is written by Cetox before
-/// the helper goes on.</item>
+/// <item>"--admin-clean &lt;pipe&gt;": lists the files of the fixed administrator places for the review, then waits for the
+/// approved plan on the same pipe (one prompt per batch, 0.15.0). It runs only files it listed itself in this run
+/// (<see cref="AdminProtocol.Check"/>) and deletes exactly those through their handles; each log line goes back through
+/// the pipe and is written by Cetox before the helper goes on. Back, a closed window or <see cref="WaitForPlan"/>
+/// without an answer end it with nothing changed.</item>
+/// <item>"--admin-startup" and "--admin-drivers &lt;pipe&gt; &lt;sha256&gt;": one job whose list needs no administrator
+/// rights, so it comes with the prompt; each entry is looked up again by the helper.</item>
 /// </list>
 /// </summary>
 public static class AdminHelper
 {
-    public const string ListArg = "--admin-list", BatchArg = "--admin-batch", StartupArg = "--admin-startup", DriversArg = "--admin-drivers";
+    public const string CleanArg = "--admin-clean", StartupArg = "--admin-startup", DriversArg = "--admin-drivers";
 
-    /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line.</summary>
-    public static bool Wants(string[] args) => args.Length > 0 && args[0] is ListArg or BatchArg or StartupArg or DriversArg;
+    /// <summary>How long the helper waits, with administrator rights, for the user to decide about the list.</summary>
+    public static readonly TimeSpan WaitForPlan = TimeSpan.FromMinutes(30);
+
+    /// <summary>Tests wait less; never more. (Windows gives a program started with its prompt a fresh environment, so this
+    /// does not reach a real one.)</summary>
+    private static TimeSpan Wait() => Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"
+        && int.TryParse(Environment.GetEnvironmentVariable("CETOX_TEST_ADMIN_WAIT"), out var seconds) && seconds is > 0 and < 60 ? TimeSpan.FromSeconds(seconds) : WaitForPlan;
+
+    public const int ExitExpired = 6;
+
+    /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line, 6 no
+    /// answer in time.</summary>
+    public static bool Wants(string[] args) => args.Length > 0 && args[0] is CleanArg or StartupArg or DriversArg;
 
     private static readonly System.Text.RegularExpressions.Regex PipeName = new("^cetox-admin-[0-9a-f]{32}$");
     private static readonly System.Text.RegularExpressions.Regex Sha = new("^[0-9a-f]{64}$");
 
     public static int Run(string[] args)
     {
-        if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] != ListArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
+        if (args.Length < 2 || !PipeName.IsMatch(args[1]) || (args[0] != CleanArg && (args.Length < 3 || !Sha.IsMatch(args[2])))) return 5;
         // The window's own account, last on the command line (D-056: on a standard account the helper runs as the
         // administrator who typed their password into Windows' prompt).
         var windowUser = args[^1].StartsWith("S-1-", StringComparison.Ordinal) ? args[^1] : null;
         if (windowUser is not null && !AdminProtocol.IsUserSid(windowUser)) return 5;
         if (!IsElevated()) return 4;
         if (Environment.ProcessPath is not { } self
-            || SafetyGuard.Inside(self, Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\'))) return 5; // never elevated from %TEMP% (L-01)
+            || LongPaths.InTemp(self)) return 5; // never elevated from %TEMP% (L-01)
         try
         {
             using var pipe = new NamedPipeClientStream(".", args[1], PipeDirection.InOut, PipeOptions.None, TokenImpersonationLevel.Identification);
@@ -52,19 +65,31 @@ public static class AdminHelper
                 otherAccount = windowUser is not null && windowUser != me.User.Value;
             }
             using var reader = new StreamReader(pipe, new UTF8Encoding(false));
-            using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            // Not disposed: every line is sent at once, and a last flush after the user went back (the pipe is closed then)
+            // would turn a clean end into an error.
+            var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
             void Send(string type, string? data = null) => writer.WriteLine(AdminProtocol.Write(new AdminProtocol.Message(type, data)));
             var tokens = RealTokens();
             var now = DateTimeOffset.Now;
-            if (args[0] == ListArg)
+            IReadOnlyList<PlannedFile> listed = [];
+            Timer? limit = null;
+            var answered = 0;
+            if (args[0] == CleanArg)
             {
-                var files = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
+                var all = AdminCatalog.List(AdminCatalog.Places.Select(p => p.Id), tokens, now, ProcessProbe.RunningNames())
                     .Concat(ProgramLeftovers.Files(now)).ToList();
-                Send("list", AdminProtocol.FilesJson(files));
-                Send("done");
-                return 0;
+                listed = AdminProtocol.Sendable(all);
+                if (listed.Count < all.Count) Send("left-out", (all.Count - listed.Count).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Send("list", AdminProtocol.FilesJson(listed));
+                // Never left waiting with administrator rights: the process itself ends, whatever the read below does.
+                limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) Environment.Exit(ExitExpired); }, null, Wait(), Timeout.InfiniteTimeSpan);
             }
-            var first = AdminProtocol.Read(reader.ReadLine());
+            var line = AdminProtocol.ReadLimited(reader);
+            if (Interlocked.Exchange(ref answered, 1) != 0) return ExitExpired;
+            limit?.Dispose();
+            if (line is null && args[0] == CleanArg) return 0; // the user went back or closed Cetox: nothing to do
+            now = DateTimeOffset.Now; // the review may have taken a while
+            var first = AdminProtocol.Read(line);
             byte[] bytes;
             try { bytes = first is { T: "plan", Data: { } data } ? Convert.FromBase64String(data) : []; }
             catch (FormatException) { bytes = []; }
@@ -92,8 +117,9 @@ public static class AdminHelper
                 Send("done");
                 return 0;
             }
-            if (AdminProtocol.Check(bytes, args[2], tokens, now, out var plan,
-                    () => ProgramLeftovers.Find(now).Select(f => f.Folder).ToList()) is { } why)
+            var running = new Lazy<IReadOnlyCollection<string>>(ProcessProbe.RunningNames);
+            if (AdminProtocol.Check(bytes, listed, tokens, now, out var plan, () => ProgramLeftovers.Find(now).Select(f => f.Folder).ToList(),
+                    inUse: folder => Cetox.Core.Cleanup.TempRules.InUse(folder, now, running.Value)) is { } why)
             {
                 Send("refused", why);
                 return 3;
@@ -179,7 +205,7 @@ public static class AdminHelper
         public bool Append(string line)
         {
             writer.WriteLine(AdminProtocol.Write(new AdminProtocol.Message("log", line)));
-            return AdminProtocol.Read(reader.ReadLine()) is { T: "ok" };
+            return AdminProtocol.Read(AdminProtocol.ReadLimited(reader, 1 << 16)) is { T: "ok" };
         }
 
         public IReadOnlyList<string> ReadAll() => [];
@@ -211,64 +237,35 @@ public static class AdminBridge
         return GetTokenInformation(me.Token, TokenElevationTypeClass, out var type, sizeof(int), out _) && type == TokenElevationTypeLimited;
     }
 
-    public sealed record ListResult(IReadOnlyList<PlannedFile>? Files, string? Problem);
+    /// <param name="Session">The helper that made the list, waiting for the approved plan; null when there is a problem.</param>
+    public sealed record ListResult(AdminSession? Session, string? Problem);
 
     public sealed record BatchRun(BatchResult? Result, string? Problem);
 
-    public static Task<ListResult> ListAsync(CancellationToken cancel) => Task.Run(async () =>
+    /// <summary>One prompt: the helper lists the files of the administrator places and then waits for the plan
+    /// (<see cref="AdminSession.RunAsync"/>). The caller disposes the session when the user goes back.</summary>
+    public static Task<ListResult> OpenAsync(CancellationToken cancel) => Task.Run(async () =>
     {
-        IReadOnlyList<PlannedFile>? files = null;
-        var problem = await Session([AdminHelper.ListArg, "{pipe}"], async (reader, _) =>
+        var (link, problem) = await Connect([AdminHelper.CleanArg, "{pipe}"], cancel);
+        if (link is null) return new ListResult(null, problem ?? "the administrator helper did not start");
+        var leftOut = 0;
+        try
         {
-            while (await reader.ReadLineAsync(cancel) is { } line)
+            while (await link.Reader.ReadLineAsync(cancel) is { } line)
             {
                 var m = AdminProtocol.Read(line);
-                if (m?.T == "list") files = AdminProtocol.FilesFrom(m.Data);
-                if (m?.T is "done" or "refused") return m.T == "done" ? null : m.Data;
+                if (m?.T == "refused") { problem = m.Data; break; }
+                if (m?.T == "left-out" && int.TryParse(m.Data, out var n)) leftOut = n;
+                if (m?.T != "list") continue;
+                if (AdminProtocol.FilesFrom(m.Data) is { } files) return new ListResult(new AdminSession(link, files, leftOut), null);
+                problem = "the list could not be read";
+                break;
             }
-            return "the administrator helper stopped";
-        }, cancel);
-        return new ListResult(problem is null ? files ?? [] : null, problem ?? (files is null ? "the list could not be read" : null));
-    }, cancel);
-
-    /// <summary>Runs the approved plan. Each log line of the helper is written to <paramref name="log"/> here before the
-    /// helper goes on; the result is read from the closing line. If the helper stops in the middle, a closing line says
-    /// that the outcome of the remaining files is not known (never fail silently).</summary>
-    public static Task<BatchRun> RunAsync(CleanupPlan plan, IActionLog log, CancellationToken cancel) => Task.Run(async () =>
-    {
-        var bytes = AdminProtocol.PlanBytes(plan);
-        var hash = AdminProtocol.Hash(bytes);
-        ActionLogFormat.Line? started = null, finished = null;
-        var problem = await Session([AdminHelper.BatchArg, "{pipe}", hash], async (reader, writer) =>
-        {
-            await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message("plan", Convert.ToBase64String(bytes))));
-            while (await reader.ReadLineAsync(CancellationToken.None) is { } text) // never cut off in the middle of a batch
-            {
-                var m = AdminProtocol.Read(text);
-                switch (m?.T)
-                {
-                    case "log" when m.Data is { } line:
-                        var parsed = ActionLogFormat.Parse([line]).FirstOrDefault();
-                        var ok = parsed is not null && parsed.Batch == plan.Id && log.Append(line);
-                        if (ok && parsed!.Type == "started") started = parsed;
-                        if (ok && parsed!.Type == "finished") finished = parsed;
-                        await writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message(ok ? "ok" : "no")));
-                        break;
-                    case "refused":
-                        return m.Data ?? "refused";
-                    case "done":
-                        return null;
-                }
-            }
-            return "the administrator helper stopped";
-        }, cancel);
-        if (finished?.Results is { } results)
-            return new BatchRun(new BatchResult(plan.Id, plan.Way, results.Select(r => new FileResult(r.Path, r.Size, r.Outcome, r.Reason, r.Held)).ToList(),
-                Started: true, LogComplete: true), problem);
-        if (started is null) return new BatchRun(null, problem ?? "the administrator helper did not start");
-        var unknown = plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Failed, "the administrator helper stopped; not known whether removed")).ToList();
-        var closed = log.Append(ActionLogFormat.Reconciled(plan.Id, unknown, DateTimeOffset.Now, "admin-helper-stopped"));
-        return new BatchRun(new BatchResult(plan.Id, plan.Way, unknown, Started: true, LogComplete: closed), problem);
+        }
+        catch (IOException) { }
+        catch { link.Dispose(); throw; }
+        link.Dispose();
+        return new ListResult(null, problem ?? "the administrator helper stopped");
     }, cancel);
 
     /// <summary>Entries of all users turned off or on through the helper (one prompt). The log line is written here
@@ -366,38 +363,52 @@ public static class AdminBridge
     /// <summary>One prompt, one helper, one pipe. Returns null when the talk ended well, otherwise the problem.</summary>
     private static async Task<string?> Session(string[] args, Func<StreamReader, StreamWriter, Task<string?>> talk, CancellationToken cancel)
     {
+        var (link, problem) = await Connect(args, cancel);
+        if (link is null) return problem;
+        using (link)
+        {
+            try { problem = await talk(link.Reader, link.Writer); }
+            catch (IOException) { problem = "the administrator helper stopped"; }
+            await link.WaitForExit();
+            return problem;
+        }
+    }
+
+    /// <summary>Starts the helper with Windows' prompt and connects to it; otherwise the problem.</summary>
+    private static async Task<(AdminLink? Link, string? Problem)> Connect(string[] args, CancellationToken cancel)
+    {
         var exe = Environment.ProcessPath;
-        if (exe is null || !File.Exists(exe)) return "Cetox's own program file was not found";
-        var temp = Path.GetFullPath(Path.GetTempPath()).TrimEnd('\\');
-        if (SafetyGuard.Inside(exe, temp)) return "Cetox runs from the temporary folder; it never asks for administrator rights from there"; // L-01
+        if (exe is null || !File.Exists(exe)) return (null, "Cetox's own program file was not found");
+        if (LongPaths.InTemp(exe)) return (null, "Cetox runs from the temporary folder; it never asks for administrator rights from there"); // L-01
         var name = "cetox-admin-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         using var me = WindowsIdentity.GetCurrent();
-        using var server = CreatePipe(name);
         args = [.. args, me.User!.Value];
-        System.Diagnostics.Process? helper;
+        var server = CreatePipe(name);
+        System.Diagnostics.Process? helper = null;
+        var handedOver = false;
         try
         {
-            helper = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
+            try
             {
-                UseShellExecute = true,
-                Verb = "runas", // Windows' own prompt; Cetox never sees a password
-                Arguments = string.Join(' ', args.Select(a => a == "{pipe}" ? name : a)), // no spaces in any part
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-            });
-        }
-        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
-        {
-            return Declined;
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            // A company rule, Smart App Control or an antivirus program refused the start (second review).
-            Cetox.Core.Diagnostics.Diag.Problem("admin", "Windows did not start the administrator helper", ex);
-            return BlockedPrefix + ex.Message;
-        }
-        if (helper is null) return "Windows did not start the administrator helper";
-        using (helper)
-        {
+                helper = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe)
+                {
+                    UseShellExecute = true,
+                    Verb = "runas", // Windows' own prompt; Cetox never sees a password
+                    Arguments = string.Join(' ', args.Select(a => a == "{pipe}" ? name : a)), // no spaces in any part
+                    WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                });
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                return (null, Declined);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                // A company rule, Smart App Control or an antivirus program refused the start (second review).
+                Cetox.Core.Diagnostics.Diag.Problem("admin", "Windows did not start the administrator helper", ex);
+                return (null, BlockedPrefix + ex.Message);
+            }
+            if (helper is null) return (null, "Windows did not start the administrator helper");
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             limit.CancelAfter(TimeSpan.FromMinutes(2));
             var connect = server.WaitForConnectionAsync(limit.Token);
@@ -405,22 +416,38 @@ public static class AdminBridge
             try
             {
                 if (await Task.WhenAny(connect, exited) != connect || !connect.IsCompletedSuccessfully)
-                    return HelperExit(helper) ?? "the administrator helper did not answer";
+                    return (null, HelperExit(helper) ?? "the administrator helper did not answer");
             }
             catch (OperationCanceledException)
             {
-                return "the administrator helper did not answer";
+                return (null, "the administrator helper did not answer");
             }
-            using var reader = new StreamReader(server, new UTF8Encoding(false));
-            using var writer = new StreamWriter(server, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-            string? problem;
-            try { problem = await talk(reader, writer); }
-            catch (IOException) { problem = "the administrator helper stopped"; }
-            try { await helper.WaitForExitAsync(new CancellationTokenSource(TimeSpan.FromSeconds(30)).Token); }
-            catch (OperationCanceledException) { }
-            return problem;
+            // The one that connected must be the program just started, not another program of this user that was quicker
+            // and would answer with a list or log lines of its own (second review, pipe client).
+            if (!ClientIs(server, helper)) return (null, "another program answered instead of the administrator helper");
+            handedOver = true;
+            return (new AdminLink(server, helper), null);
+        }
+        finally
+        {
+            if (!handedOver)
+            {
+                await server.DisposeAsync();
+                helper?.Dispose();
+            }
         }
     }
+
+    /// <summary>Whether the program at the other end of the pipe is <paramref name="expected"/>.</summary>
+    public static bool ClientIs(NamedPipeServerStream server, System.Diagnostics.Process expected)
+    {
+        try { return GetNamedPipeClientProcessId(server.SafePipeHandle, out var id) && id == (uint)expected.Id; }
+        catch (InvalidOperationException) { return false; } // the expected one has ended
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
 
     private static string? HelperExit(System.Diagnostics.Process helper)
     {
@@ -441,4 +468,106 @@ public static class AdminBridge
     [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
     private static extern bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returned);
+}
+
+/// <summary>The open pipe to a running helper. Closing it ends the helper: it reads the end of the pipe.</summary>
+public sealed class AdminLink : IDisposable
+{
+    private readonly NamedPipeServerStream _server;
+    private readonly System.Diagnostics.Process _helper;
+
+    internal AdminLink(NamedPipeServerStream server, System.Diagnostics.Process helper)
+    {
+        _server = server;
+        _helper = helper;
+        Reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, leaveOpen: true);
+        Writer = new StreamWriter(server, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+    }
+
+    public StreamReader Reader { get; }
+
+    public StreamWriter Writer { get; }
+
+    public async Task WaitForExit()
+    {
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try { await _helper.WaitForExitAsync(limit.Token); }
+        catch (OperationCanceledException) { }
+    }
+
+    /// <summary>The helper gave up waiting for the user's decision.</summary>
+    public bool Expired
+    {
+        get
+        {
+            try { return _helper.HasExited && _helper.ExitCode == AdminHelper.ExitExpired; }
+            catch (InvalidOperationException) { return false; }
+        }
+    }
+
+    public void Dispose()
+    {
+        _server.Dispose(); // every written line was sent at once (AutoFlush), so nothing is left in the writer
+        _helper.Dispose();
+    }
+}
+
+/// <summary>A helper that has listed the administrator places and waits for the approved plan, or for the pipe to close.</summary>
+public sealed class AdminSession : IDisposable
+{
+    private readonly AdminLink _link;
+
+    internal AdminSession(AdminLink link, IReadOnlyList<PlannedFile> files, int leftOut) => (_link, Files, LeftOut) = (link, files, leftOut);
+
+    public IReadOnlyList<PlannedFile> Files { get; }
+
+    /// <summary>Files the helper found but could not put on the list.</summary>
+    public int LeftOut { get; }
+
+    /// <summary>Runs the approved plan. Each log line of the helper is written to <paramref name="log"/> here before the
+    /// helper goes on; the result is read from the closing line. If the helper stops in the middle, a closing line says
+    /// that the outcome of the remaining files is not known (never fail silently).</summary>
+    public Task<AdminBridge.BatchRun> RunAsync(CleanupPlan plan, IActionLog log) => Task.Run(async () =>
+    {
+        ActionLogFormat.Line? started = null, finished = null;
+        string? problem = null;
+        var ended = false;
+        try
+        {
+            await _link.Writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message("plan", Convert.ToBase64String(AdminProtocol.PlanBytes(plan)))));
+            while (!ended && await _link.Reader.ReadLineAsync(CancellationToken.None) is { } text) // never cut off in the middle of a batch
+            {
+                var m = AdminProtocol.Read(text);
+                switch (m?.T)
+                {
+                    case "log" when m.Data is { } line:
+                        var parsed = ActionLogFormat.Parse([line]).FirstOrDefault();
+                        var ok = parsed is not null && parsed.Batch == plan.Id && log.Append(line);
+                        if (ok && parsed!.Type == "started") started = parsed;
+                        if (ok && parsed!.Type == "finished") finished = parsed;
+                        await _link.Writer.WriteLineAsync(AdminProtocol.Write(new AdminProtocol.Message(ok ? "ok" : "no")));
+                        break;
+                    case "refused":
+                        problem = m.Data ?? "refused";
+                        ended = true;
+                        break;
+                    case "done":
+                        ended = true;
+                        break;
+                }
+            }
+        }
+        catch (IOException) { } // the helper has ended: said below
+        await _link.WaitForExit();
+        if (!ended) problem = started is null && _link.Expired ? Cetox.Core.Texts.Current.AdminListExpired : "the administrator helper stopped";
+        if (finished?.Results is { } results)
+            return new AdminBridge.BatchRun(new BatchResult(plan.Id, plan.Way, results.Select(r => new FileResult(r.Path, r.Size, r.Outcome, r.Reason, r.Held)).ToList(),
+                Started: true, LogComplete: true), problem);
+        if (started is null) return new AdminBridge.BatchRun(null, problem ?? "the administrator helper did nothing");
+        var unknown = plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Failed, "the administrator helper stopped; not known whether removed")).ToList();
+        var closed = log.Append(ActionLogFormat.Reconciled(plan.Id, unknown, DateTimeOffset.Now, "admin-helper-stopped"));
+        return new AdminBridge.BatchRun(new BatchResult(plan.Id, plan.Way, unknown, Started: true, LogComplete: closed), problem);
+    });
+
+    public void Dispose() => _link.Dispose();
 }

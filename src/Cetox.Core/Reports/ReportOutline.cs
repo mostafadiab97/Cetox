@@ -25,16 +25,16 @@ public sealed record ReportDocument(string Title, string Version, string Time, R
 
 /// <summary>
 /// The report as sections and cards, built from the same input and with the same privacy as the text report: the user's
-/// own folder appears as %USERPROFILE%, never a PC or user name, and "hide file names" hides every file name.
+/// own folder appears as %USERPROFILE%, never a PC or user name, and "hide file and folder names" hides those too.
 /// </summary>
 public static class ReportOutline
 {
     public static ReportDocument Build(TextSet t, ReportInput input, IReadOnlyList<string>? log = null)
     {
-        string Mask(string path) => PathPrivacy.Mask(path, input.UserProfile);
+        string Folder(string path) => PathPrivacy.Shown(t, path, input.UserProfile, input.HideFileNames, folder: true);
         // A log line holds paths inside a sentence: the user folder is masked wherever it appears.
         string MaskAnywhere(string line) => HealthReport.MaskAnywhere(line, input.UserProfile);
-        string File(string folder, string name) => Mask(Path.Join(folder, input.HideFileNames ? PathPrivacy.HiddenName(t, name) : name));
+        string File(string folder, string name) => PathPrivacy.Shown(t, Path.Join(folder, name), input.UserProfile, input.HideFileNames);
 
         var flagged = input.Drives.Where(HealthReport.IsLow).Select(d => new ReportLine($"{d.Name} {HealthReport.DriveLine(t, d)}", CheckState.Attention))
             .Concat((input.Status ?? []).Where(c => c.State is CheckState.Problem or CheckState.Attention)
@@ -68,11 +68,11 @@ public static class ReportOutline
             if (scan.Cancelled) lines.Add(new ReportLine(t.ScanStopped, CheckState.Attention));
             if (scan.UnreadableFolders > 0) lines.Add(new ReportLine(t.UnreadableNote(scan.UnreadableFolders)));
             if (root.CloudOnlySize > 0) lines.Add(new ReportLine(t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))));
-            sections.Add(new ReportSection("space", t.ReportScanOf(Mask(root.FullPath)),
+            sections.Add(new ReportSection("space", t.ReportScanOf(Folder(root.FullPath)),
             [
                 new ReportCard(null, lines),
                 new ReportCard(t.ReportTopFolders, root.Children.Where(c => c.Size > 0 || !root.Incomplete).Take(10)
-                    .Select(n => new ReportLine(Mask(n.FullPath), Figure: SizeFormat.Bytes(n.Size))).ToList()),
+                    .Select(n => new ReportLine(Folder(n.FullPath), Figure: SizeFormat.Bytes(n.Size))).ToList()),
                 new ReportCard(t.BiggestFilesHeading, scan.BiggestFiles.Take(10)
                     .Select(f => new ReportLine(File(f.FolderPath, f.Name), Figure: SizeFormat.Bytes(f.Size))).ToList()),
             ]));
@@ -94,7 +94,7 @@ public static class ReportOutline
                 };
                 if (item.Location.Group == Cleanup.CleanupGroup.YourFiles)
                     lines.AddRange(item.Entries.Where(e => e.Size is not null).Take(5).Select(e => new ReportLine(
-                        File(Path.GetDirectoryName(e.Path) ?? "", Path.GetFileName(e.Path)),
+                        PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames, folder: PathPrivacy.ListsFolders(item.Location)),
                         Figure: e.Copies is { } c ? t.CopiesLine(c, SizeFormat.Bytes(e.Size!.Value)) : SizeFormat.Bytes(e.Size!.Value))));
                 cards.Add(new ReportCard(name, lines));
             }

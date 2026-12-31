@@ -268,7 +268,7 @@
       <!-- Safe places' files: listed, all included. The user's own files (FR-15): a tick box each, none ticked; duplicates
            show the copy that stays and "Keep this one" on the others; a leftover folder's tick box ticks all its files. -->
       <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               AutomationProperties.AutomationId="ReviewList">
+               PreviewKeyDown="OnFoldKey" AutomationProperties.AutomationId="ReviewList">
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel>
@@ -281,8 +281,11 @@
                          Margin="8,0,0,0" VerticalAlignment="Center" />
               <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
                       Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
+              <!-- D-076: a copied or leftover folder shows its files on one click; also with the arrow keys Right and Left. -->
+              <Button DockPanel.Dock="Right" Content="{Binding FoldLabel}" Visibility="{Binding FoldVisibility}" Click="OnFold"
+                      Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding FoldName}" />
               <TextBlock ToolTip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                <Run Text="{Binding Shown, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Where, Mode=OneWay}" Foreground="{DynamicResource Muted}" />
+                <Run Text="{Binding Shown, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Where, Mode=OneWay}" Foreground="{DynamicResource Muted}" /><Run Text="{Binding TickedInside, Mode=OneWay}" />
               </TextBlock>
             </DockPanel>
           </DataTemplate>

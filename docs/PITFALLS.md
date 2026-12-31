@@ -11,6 +11,18 @@ owner's earlier project: `docs/process/lessons-adopted.md`.
 - **The cloud container cannot reach NuGet**: WPF and test projects build only on the Windows runner. Check core logic
   locally with `dotnet build src/Cetox.Core`, and a throwaway console project if needed.
 
+- **Changing a library's version** (0.15.0): the build restores exactly what `packages.lock.json` says. Change the version
+  in the project file and push; the build fails with NU1004 and prints new lock files as `LOCK <file> <base64>` lines in the
+  log. Look at the difference, put them into the repository, push again.
+- **`TargetFramework` with a Windows version ships a Microsoft bridge library** (`Microsoft.Windows.SDK.NET`) under the
+  Windows SDK licence, whether or not it is used. It is switched off in `Directory.Build.props`; `global::Windows.*` calls
+  therefore do not compile. Use the classic Windows calls.
+- **A search that filters out a folder name also hides its files** (0.15.0): `grep … | grep -v Cetox.Windows` hid the one use of
+  that bridge, because the filter matched the path. The build found it.
+
+- **A test that passes says nothing about the rule it should guard** (0.15.0): after a new safety rule, add its fault to
+  `tools/break-rules.mjs` and see a test fail. Core faults run in the cloud session, Windows ones with the workflow "ci", "faults" ticked.
+
 ## Windows facts
 
 - **Windows 11 reports "Windows 10 …" as ProductName** in the registry. Build 22000 or later is Windows 11

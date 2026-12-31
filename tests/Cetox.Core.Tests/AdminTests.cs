@@ -40,23 +40,70 @@ public sealed class AdminTests
         Assert.NotNull(AdminCatalog.Refuse(F(@"C:\Windows\Temp\new.tmp", changed: Now.UtcDateTime.AddHours(-2)), Tokens, Now));
     }
 
-    [Fact]
-    public void A_plan_changed_after_approval_is_refused_and_a_good_one_runs()
-    {
-        var bytes = AdminProtocol.PlanBytes(Plan(F(@"C:\Windows\Temp\old.tmp")));
-        var hash = AdminProtocol.Hash(bytes);
-        Assert.Null(AdminProtocol.Check(bytes, hash, Tokens, Now, out var plan));
-        Assert.Equal(@"C:\Windows\Temp\old.tmp", Assert.Single(plan!.Files).Path);
+    private static string? Check(CleanupPlan plan, params PlannedFile[] listed) =>
+        AdminProtocol.Check(AdminProtocol.PlanBytes(plan), listed, Tokens, Now, out _);
 
-        var changed = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(bytes).Replace("old.tmp", "evil.tmp", StringComparison.Ordinal));
-        Assert.Equal("the plan was changed after your approval", AdminProtocol.Check(changed, hash, Tokens, Now, out _));
+    /// <summary>Review X-03: the helper runs only files it listed itself in the same run, unchanged in every field.</summary>
+    [Fact]
+    public void Only_files_this_helper_listed_itself_are_accepted()
+    {
+        var a = F(@"C:\Windows\Temp\old.tmp");
+        var b = F(@"C:\Windows\Temp\other.tmp");
+        Assert.Null(AdminProtocol.Check(AdminProtocol.PlanBytes(Plan(a)), [a, b], Tokens, Now, out var plan));
+        Assert.Equal(a, Assert.Single(plan!.Files));
+        Assert.NotNull(Check(Plan(a)));                                                   // nothing was listed
+        Assert.NotNull(Check(Plan(a, F(@"C:\Windows\Temp\evil.tmp")), a, b));            // one that was not listed
+        Assert.NotNull(Check(Plan(a with { Size = 11 }), a));                             // changed on the way
+        Assert.NotNull(Check(Plan(a with { ChangedUtc = Old.AddDays(-1) }), a));
+        Assert.NotNull(Check(Plan(a with { Root = @"C:\Windows" }), a));
+        Assert.NotNull(Check(Plan(a, a), a));                                             // twice
+        Assert.NotNull(AdminProtocol.Check(Encoding.UTF8.GetBytes("{}"), [a], Tokens, Now, out _));
+        Assert.NotNull(AdminProtocol.Check([], [a], Tokens, Now, out _));
+    }
+
+    /// <summary>Review X-10: these fields belong to the user's own files, never to a helper plan.</summary>
+    [Fact]
+    public void Fields_of_other_plans_are_refused_even_when_listed()
+    {
+        foreach (var f in new[] { F(@"C:\Windows\Temp\old.tmp") with { KeepCopy = @"C:\x" }, F(@"C:\Windows\Temp\old.tmp") with { CopyFolder = @"C:\x" },
+                     F(@"C:\Windows\Temp\old.tmp") with { UserChose = true } })
+            Assert.NotNull(Check(Plan(f), f));
+    }
+
+    [Fact]
+    public void A_folder_a_program_started_to_use_since_the_list_is_refused()
+    {
+        var inside = F(@"C:\Windows\Temp\Setup1\deep\old.tmp");
+        var direct = F(@"C:\Windows\Temp\old.tmp");
+        var asked = new List<string>();
+        string? With(bool used) => AdminProtocol.Check(AdminProtocol.PlanBytes(Plan(inside, direct)), [inside, direct], Tokens, Now, out _,
+            inUse: folder => { asked.Add(folder); return used; });
+        Assert.Null(With(false));
+        Assert.Equal([@"C:\Windows\Temp\Setup1"], asked); // only the direct sub-folder, as when listing
+        Assert.NotNull(With(true));
+    }
+
+    [Fact]
+    public void A_name_that_does_not_survive_the_pipe_is_left_out_of_the_list()
+    {
+        var good = F(@"C:\Windows\Temp\old.tmp");
+        Assert.Equal([good], AdminProtocol.Sendable([good, F("C:\\Windows\\Temp\\bad\uD800.tmp")]));
+    }
+
+    [Fact]
+    public void A_line_longer_than_the_limit_is_not_read()
+    {
+        Assert.Equal("abc", AdminProtocol.ReadLimited(new StringReader("abc\r\ndef"), 5));
+        Assert.Equal("abcde", AdminProtocol.ReadLimited(new StringReader("abcde\n"), 5));
+        Assert.Null(AdminProtocol.ReadLimited(new StringReader("abcdef\n"), 5));
+        Assert.Null(AdminProtocol.ReadLimited(new StringReader(""), 5));
     }
 
     [Fact]
     public void One_file_outside_the_list_refuses_the_whole_plan()
     {
-        var bytes = AdminProtocol.PlanBytes(Plan(F(@"C:\Windows\Temp\old.tmp"), F(@"C:\Windows\System32\drivers\etc\hosts", root: @"C:\Windows\System32")));
-        Assert.NotNull(AdminProtocol.Check(bytes, AdminProtocol.Hash(bytes), Tokens, Now, out _));
+        var plan = Plan(F(@"C:\Windows\Temp\old.tmp"), F(@"C:\Windows\System32\drivers\etc\hosts", root: @"C:\Windows\System32"));
+        Assert.NotNull(Check(plan, [.. plan.Files])); // even if the list had held it
     }
 
     [Fact]
@@ -69,8 +116,7 @@ public sealed class AdminTests
                      Plan(F(@"C:\Windows\Temp\old.tmp")) with { Confirmed = false },
                  })
         {
-            var bytes = AdminProtocol.PlanBytes(plan);
-            Assert.NotNull(AdminProtocol.Check(bytes, AdminProtocol.Hash(bytes), Tokens, Now, out _));
+            Assert.NotNull(Check(plan, [.. plan.Files]));
         }
     }
 
@@ -108,8 +154,8 @@ public sealed class ProgramLeftoverTests
         Assert.Equal(expected, AdminCatalog.MaybeProgramLeftover(folder, installed, used));
     }
 
-    private static byte[] Bytes(RemoveWay way, params PlannedFile[] files) =>
-        AdminProtocol.PlanBytes(new CleanupPlan("p1", way, null, files, Now, Confirmed: true));
+    private static string? Check(RemoveWay way, params PlannedFile[] files) => AdminProtocol.Check(
+        AdminProtocol.PlanBytes(new CleanupPlan("p1", way, null, files, Now, Confirmed: true)), files, Tokens, Now, out _, () => [Gone]);
 
     private static PlannedFile F(string path, string root = Gone, string place = AdminCatalog.ProgramLeftovers) =>
         new(path, 10, Now.UtcDateTime.AddDays(-400), place, root, UserChose: true);
@@ -117,15 +163,13 @@ public sealed class ProgramLeftoverTests
     [Fact]
     public void Leftovers_go_only_to_the_Recycle_Bin_and_only_from_folders_the_helper_finds_itself()
     {
-        string[] found = [Gone];
-        var ok = Bytes(RemoveWay.RecycleBin, F(Gone + @"\a.dll"));
-        Assert.Null(AdminProtocol.Check(ok, AdminProtocol.Hash(ok), Tokens, Now, out _, () => found));
-        var permanent = Bytes(RemoveWay.Permanent, F(Gone + @"\a.dll"));
-        Assert.NotNull(AdminProtocol.Check(permanent, AdminProtocol.Hash(permanent), Tokens, Now, out _, () => found));
-        var other = Bytes(RemoveWay.RecycleBin, F(@"C:\Program Files\Kept\a.dll", @"C:\Program Files\Kept"));
-        Assert.NotNull(AdminProtocol.Check(other, AdminProtocol.Hash(other), Tokens, Now, out _, () => found));
-        var mixed = Bytes(RemoveWay.RecycleBin, F(Gone + @"\a.dll"), F(@"C:\Windows\Temp\x.tmp", @"C:\Windows\Temp", "windows-temp"));
-        Assert.NotNull(AdminProtocol.Check(mixed, AdminProtocol.Hash(mixed), Tokens, Now, out _, () => found));
+        Assert.Null(Check(RemoveWay.RecycleBin, F(Gone + @"\a.dll")));
+        Assert.NotNull(Check(RemoveWay.Permanent, F(Gone + @"\a.dll")));
+        Assert.NotNull(Check(RemoveWay.RecycleBin, F(@"C:\Program Files\Kept\a.dll", @"C:\Program Files\Kept")));
+        Assert.NotNull(Check(RemoveWay.RecycleBin, F(Gone + @"\a.dll"), F(@"C:\Windows\Temp\x.tmp", @"C:\Windows\Temp", "windows-temp")));
+        // Fields that would make the runner do more than the review showed (review X-10).
+        Assert.NotNull(Check(RemoveWay.RecycleBin, F(Gone + @"\a.dll") with { KeepCopy = @"C:\x" }));
+        Assert.NotNull(Check(RemoveWay.RecycleBin, F(Gone + @"\a.dll") with { CopyFolder = Gone }));
     }
 }
 

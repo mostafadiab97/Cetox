@@ -40,7 +40,9 @@ public sealed class Updater
         catch (Exception ex)
         {
             // Network down, GitHub unreachable, rate limit: say what happened, never crash (D-015).
-            return new(UpdateState.Failed, Error: ex.Message);
+            // Windows' own message can name a company's proxy: it goes to the diagnostic log only (review X-09).
+            Cetox.Core.Diagnostics.Diag.Problem("update", "check failed", ex);
+            return new(UpdateState.Failed, Error: UpdateErrors.Reason(Cetox.Core.Texts.Current, ex));
         }
     }
 
@@ -60,7 +62,8 @@ public sealed class Updater
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            Cetox.Core.Diagnostics.Diag.Problem("update", "download or restart failed", ex);
+            return UpdateErrors.Reason(Cetox.Core.Texts.Current, ex);
         }
     }
 

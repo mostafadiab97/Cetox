@@ -9,8 +9,8 @@ namespace Cetox.UiTests;
 
 /// <summary>
 /// The administrator helper of the real program file (FR-16, 0.9 plan section 6), talked to like the Cetox window does.
-/// The CI runner is an administrator without a prompt, so the helper is started directly. Refusals: a plan changed
-/// after approval, a file outside the fixed list, a link inside Windows' temporary folder, no log line. Only files and
+/// The CI runner is an administrator without a prompt, so the helper is started directly. Refusals: a file the
+/// helper did not list, a folder swapped for a link or taken into use meanwhile, no log line. Only files and
 /// folders this test makes are touched. Skipped by name without CETOX_EXE.
 /// </summary>
 [Collection("Cetox app")]
@@ -56,6 +56,58 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
         return new Talk(helper.ExitCode, messages, logged);
     }
 
+    /// <summary>One clean run as the window does it: the helper lists, then gets the plan made from its list on the same
+    /// pipe. A null plan closes the pipe instead, as Back does.</summary>
+    private static Talk Clean(string exe, Func<IReadOnlyList<PlannedFile>, CleanupPlan?> plan, bool logWorks = true, string? extra = null)
+    {
+        var name = "cetox-admin-" + Guid.NewGuid().ToString("N");
+        var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly);
+        var messages = new List<AdminProtocol.Message>();
+        var logged = new List<string>();
+        Process? helper = null;
+        try
+        {
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false };
+            start.ArgumentList.Add("--admin-clean");
+            start.ArgumentList.Add(name);
+            if (extra is not null) start.ArgumentList.Add(extra);
+            helper = Process.Start(start)!;
+            var connect = server.WaitForConnectionAsync();
+            Task.WaitAny([connect, helper.WaitForExitAsync()], TimeSpan.FromSeconds(60)); // a refused command line ends at once
+            if (connect.IsCompletedSuccessfully)
+            {
+                var reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, leaveOpen: true);
+                var writer = new StreamWriter(server, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
+                while (reader.ReadLine() is { } line)
+                {
+                    if (AdminProtocol.Read(line) is not { } m) continue;
+                    messages.Add(m);
+                    if (m.T == "list")
+                    {
+                        if (plan(AdminProtocol.FilesFrom(m.Data)!) is not { } approved) break;
+                        writer.WriteLine(AdminProtocol.Write(new("plan", Convert.ToBase64String(AdminProtocol.PlanBytes(approved)))));
+                    }
+                    if (m.T == "log")
+                    {
+                        if (logWorks) logged.Add(m.Data!);
+                        writer.WriteLine(AdminProtocol.Write(new(logWorks ? "ok" : "no")));
+                    }
+                    if (m.T is "done" or "refused") break;
+                }
+            }
+            server.Dispose(); // the window went away
+            Assert.True(helper.WaitForExit(60_000), "the helper ended");
+            return new Talk(helper.ExitCode, messages, logged);
+        }
+        finally
+        {
+            server.Dispose();
+            helper?.Dispose();
+        }
+    }
+
+    private static Talk ListOnly(string exe, string? extra = null) => Clean(exe, _ => null, extra: extra);
+
     private static string Make(string path, int bytes, DateTime when)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -70,6 +122,10 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
 
     private static PlannedFile Planned(string path, string root, string? listed = null) =>
         new(listed ?? path, new FileInfo(path).Length, Later(File.GetLastWriteTimeUtc(path), File.GetCreationTimeUtc(path)), "windows-temp", root);
+
+    private static PlannedFile Of(IReadOnlyList<PlannedFile> list, string path) => list.Single(f => f.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
+
+    private static string? Refusal(Talk t) => t.Messages.SingleOrDefault(m => m.T == "refused")?.Data;
 
     private static DateTime Later(DateTime a, DateTime b) => a > b ? a : b;
 
@@ -149,26 +205,24 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             output.WriteLine("owner: " + check.GetOwner(typeof(System.Security.Principal.SecurityIdentifier)));
             foreach (System.Security.AccessControl.FileSystemAccessRule r in check.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)))
                 output.WriteLine($"ace: {r.IdentityReference} {r.AccessControlType} {r.FileSystemRights} ({(int)r.FileSystemRights:X}) inh={r.InheritanceFlags} prop={r.PropagationFlags}");
-            var listed = Listed(Run(exe, "--admin-list", null, null)).Where(f => f.PlaceId == AdminCatalog.ProgramLeftovers).ToList();
+            var listed = Listed(ListOnly(exe)).Where(f => f.PlaceId == AdminCatalog.ProgramLeftovers).ToList();
             output.WriteLine("leftovers: " + string.Join(" | ", listed.Select(f => f.Root).Distinct()));
-            var all = Listed(Run(exe, "--admin-list", null, null));
+            var all = Listed(ListOnly(exe));
             output.WriteLine("files listed: " + all.Count);
             var file = Assert.Single(listed, f => f.Path.Equals(big, StringComparison.OrdinalIgnoreCase));
             Assert.Equal(folder, file.Root, ignoreCase: true);
 
             CleanupPlan Leftover(RemoveWay way, PlannedFile f) => new(CleanupPlan.NewId(DateTimeOffset.Now), way, null, [f], DateTimeOffset.Now, Confirmed: true);
-            var permanent = AdminProtocol.PlanBytes(Leftover(RemoveWay.Permanent, file));
-            Assert.Equal(3, Run(exe, "--admin-batch", AdminProtocol.Hash(permanent), permanent).ExitCode);
+            Assert.Equal(3, Clean(exe, list => Leftover(RemoveWay.Permanent, Of(list, big))).ExitCode);
             var common = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles), "x.dll");
-            var shared = AdminProtocol.PlanBytes(Leftover(RemoveWay.RecycleBin, file with { Path = common, Root = Path.GetDirectoryName(common)! }));
-            Assert.Equal(3, Run(exe, "--admin-batch", AdminProtocol.Hash(shared), shared).ExitCode);
+            Assert.Equal(3, Clean(exe, list => Leftover(RemoveWay.RecycleBin, Of(list, big) with { Path = common, Root = Path.GetDirectoryName(common)! })).ExitCode);
             Assert.True(File.Exists(big));
 
-            var recycle = AdminProtocol.PlanBytes(Leftover(RemoveWay.RecycleBin, file));
-            var done = Run(exe, "--admin-batch", AdminProtocol.Hash(recycle), recycle);
+            var done = Clean(exe, list => Leftover(RemoveWay.RecycleBin, Of(list, big)));
             output.WriteLine("recycle: " + string.Join(" | ", done.Logged));
             Assert.Equal(0, done.ExitCode);
             Assert.False(File.Exists(big));
+            Assert.Equal(AdminCatalog.ProgramLeftoverMin + 1, new FileInfo(Assert.Single(Cetox.Tests.Shared.RealBin.From(big))).Length); // NEV-05
             Assert.Equal(Outcome.Done, ActionLogFormat.Parse(done.Logged).Single(l => l.Type == "finished").Results!.Single().Outcome);
         }
         finally
@@ -195,62 +249,95 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             Directory.SetCreationTimeUtc(folder, old);
 
             // A sub-folder with a fresh file is in use as a whole; without it, its old files are listed.
-            Assert.DoesNotContain(Listed(Run(exe, "--admin-list", null, null)), f => f.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(Listed(ListOnly(exe)), f => f.Path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
             File.Delete(fresh);
             Directory.SetLastWriteTimeUtc(folder, old);
-            var list = Run(exe, "--admin-list", null, null);
+            var list = ListOnly(exe); // and the pipe closed without a plan, as Back does: nothing changed
             Assert.Equal(0, list.ExitCode);
             Assert.Contains(Listed(list), f => f.Path.Equals(a, StringComparison.OrdinalIgnoreCase) && f.Root.Equals(WinTemp, StringComparison.OrdinalIgnoreCase));
 
-            // A plan changed after approval: refused, nothing touched.
-            var plan = AdminProtocol.PlanBytes(Plan(Planned(a, WinTemp)));
-            var otherHash = AdminProtocol.Hash(AdminProtocol.PlanBytes(Plan(Planned(b, WinTemp))));
-            var changed = Run(exe, "--admin-batch", otherHash, plan);
-            Assert.Equal(3, changed.ExitCode);
-            Assert.Equal("the plan was changed after your approval", changed.Messages.Single(m => m.T == "refused").Data);
-            Assert.True(File.Exists(a));
+            Assert.True(File.Exists(a) && File.Exists(b));
 
-            // A file outside the fixed list in an otherwise good plan: the whole plan is refused.
+            // A plan with a file the helper did not list, or listed otherwise: the whole plan is refused (review X-03).
             var victim = Make(Path.Join(outside, "victim.txt"), 50, old);
-            var mixed = AdminProtocol.PlanBytes(Plan(Planned(a, WinTemp), Planned(victim, outside)));
-            Assert.Equal(3, Run(exe, "--admin-batch", AdminProtocol.Hash(mixed), mixed).ExitCode);
+            foreach (var stranger in new[] { Planned(victim, outside), Planned(victim, WinTemp) })
+            {
+                var mixed = Clean(exe, l => Plan(Of(l, a), stranger));
+                Assert.Equal(3, mixed.ExitCode);
+                Assert.Equal("a file is not on the list made for this review", Refusal(mixed));
+            }
+            Assert.Equal(3, Clean(exe, l => Plan(Of(l, a) with { Size = 1 })).ExitCode);
             Assert.True(File.Exists(a) && File.Exists(victim));
 
-            // A link inside Windows' temporary folder that points outside: the file behind it is left alone.
-            var link = Path.Join(folder, "link");
-            Directory.CreateSymbolicLink(link, outside); // the runner is an administrator, so this is allowed
-            var linkPlan = AdminProtocol.PlanBytes(Plan(Planned(victim, WinTemp, listed: Path.Join(link, "victim.txt"))));
-            var linked = Run(exe, "--admin-batch", AdminProtocol.Hash(linkPlan), linkPlan);
-            output.WriteLine("link: " + string.Join(" | ", linked.Logged));
-            Assert.Equal(0, linked.ExitCode);
+            // A listed folder swapped for a link to somewhere else while the user decides: the file behind it is left alone.
+            var swapped = Path.Join(folder, "swap");
+            var moved = Path.Join(folder, "moved-away");
+            Make(Path.Join(swapped, "victim.txt"), 50, old);
+            Directory.SetCreationTimeUtc(swapped, old);
+            Directory.SetLastWriteTimeUtc(swapped, old);
+            Directory.SetLastWriteTimeUtc(folder, old);
+            var linked = Clean(exe, l =>
+            {
+                var file = Of(l, Path.Join(swapped, "victim.txt"));
+                Directory.Move(swapped, moved);
+                Directory.CreateSymbolicLink(swapped, outside); // the runner is an administrator, so this is allowed
+                Directory.SetLastWriteTimeUtc(folder, old);
+                return Plan(file);
+            });
+            output.WriteLine($"link: exit {linked.ExitCode}, {Refusal(linked)} " + string.Join(" | ", linked.Logged));
             Assert.True(File.Exists(victim), "a file reached through a link is never deleted");
-            Directory.Delete(link);
+            Directory.Delete(swapped);
+            Directory.Delete(moved, true);
+            Directory.SetLastWriteTimeUtc(folder, old);
+
+            // A program started using the folder while the user decides: nothing in it goes (review X-10).
+            var fresh2 = Path.Join(folder, "fresh2.tmp");
+            var busy = Clean(exe, l => { File.WriteAllText(fresh2, "x"); return Plan(Of(l, a)); });
+            Assert.Equal(3, busy.ExitCode);
+            Assert.True(File.Exists(a));
+            File.Delete(fresh2);
+            Directory.SetLastWriteTimeUtc(folder, old);
 
             // No log, no action: nothing is deleted when the window cannot write the log line.
-            var good = AdminProtocol.PlanBytes(Plan(Planned(a, WinTemp), Planned(b, WinTemp)));
-            Run(exe, "--admin-batch", AdminProtocol.Hash(good), good, logWorks: false);
+            Clean(exe, l => Plan(Of(l, a), Of(l, b)), logWorks: false);
             Assert.True(File.Exists(a) && File.Exists(b), "nothing deleted without the log line");
 
             // The approved plan: both files deleted; the log lines came back through the pipe.
-            var done = Run(exe, "--admin-batch", AdminProtocol.Hash(good), good);
+            var done = Clean(exe, l => Plan(Of(l, a), Of(l, b)));
             output.WriteLine("done: " + string.Join(" | ", done.Logged));
             Assert.Equal(0, done.ExitCode);
             Assert.False(File.Exists(a) || File.Exists(b));
             var finished = ActionLogFormat.Parse(done.Logged).Single(l => l.Type == "finished");
             Assert.All(finished.Results!, r => Assert.Equal(Outcome.Done, r.Outcome));
 
+            // No answer in time: the helper gives the rights back by itself, nothing changed.
+            using (var server = new NamedPipeServerStream("cetox-admin-" + id + id + id + id, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.CurrentUserOnly))
+            {
+                var slow = new ProcessStartInfo(exe, "--admin-clean cetox-admin-" + id + id + id + id) { UseShellExecute = false };
+                slow.Environment["CETOX_UI_TEST"] = "1";
+                slow.Environment["CETOX_TEST_ADMIN_WAIT"] = "2";
+                using var waiting = Process.Start(slow)!;
+                server.WaitForConnection();
+                using var reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, leaveOpen: true);
+                Assert.Equal("list", AdminProtocol.Read(reader.ReadLine())?.T);
+                Assert.True(waiting.WaitForExit(30_000), "the helper gave up");
+                Assert.Equal(6, waiting.ExitCode);
+            }
+
             // A command line of another form: refused at once.
-            using var bad = Process.Start(new ProcessStartInfo(exe, "--admin-batch not-a-pipe 00") { UseShellExecute = false })!;
+            using var bad = Process.Start(new ProcessStartInfo(exe, "--admin-clean not-a-pipe") { UseShellExecute = false })!;
             Assert.True(bad.WaitForExit(30_000));
             Assert.Equal(5, bad.ExitCode);
             // The window's account on the command line must be a user's SID (D-056), never a group or anything else.
-            var group = Run(exe, "--admin-list", null, null, extra: "S-1-5-32-544");
+            var group = ListOnly(exe, "S-1-5-32-544");
             Assert.Equal(5, group.ExitCode);
-            Assert.Equal(0, Run(exe, "--admin-list", null, null, extra: System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value).ExitCode);
+            Assert.Equal(0, ListOnly(exe, System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value).ExitCode);
         }
         finally
         {
-            try { if (Directory.Exists(Path.Join(folder, "link"))) Directory.Delete(Path.Join(folder, "link")); } catch (IOException) { }
+            // The link first and on its own, so that nothing behind it is ever deleted.
+            var link = new DirectoryInfo(Path.Join(folder, "swap"));
+            try { if (link.Exists && link.LinkTarget is not null) link.Delete(); } catch (IOException) { }
             try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             try { Directory.Delete(outside, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }

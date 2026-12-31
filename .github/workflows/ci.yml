@@ -10,13 +10,18 @@ on:
     branches: [main, 'v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      faults:
+        description: "Only break the safety rules one by one and see which test notices (tools/break-rules.mjs)"
+        type: boolean
+        default: false
 
 # Read-only by default; only the release job (main only) may write (review 0.1, finding 4).
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ inputs.faults && '-faults' || '' }}
   # Never cancel a run on main: it may be in the middle of publishing a release.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
@@ -25,8 +30,26 @@ env:
   # The update source is the repository this build runs in; it is passed in, never written into a file.
   BUILD_PROPS: -c Release -p:UpdateRepository=${{ github.repository }}
 
+  # Every library, also the ones a library brings along, in exactly the version and content of packages.lock.json
+  # (review X-04). MSBuild reads these as properties. How to change a version: docs/PITFALLS.md.
+  RestorePackagesWithLockFile: 'true'
+  RestoreLockedMode: 'true'
+
 jobs:
+  # By hand only (inbox 112): do the tests notice a broken safety rule? Nothing is kept or published.
+  faults:
+    if: inputs.faults
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - run: node tools/break-rules.mjs windows
+
   build:
+    if: ${{ !inputs.faults }}
     runs-on: windows-latest
     timeout-minutes: 45
     outputs:
@@ -36,8 +59,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 50 # the privacy check reads the newest commit messages too
 
       - name: Privacy and no-scripts checks
+        env:
+          CETOX_PRIVATE_WORDS: ${{ secrets.CETOX_PRIVATE_WORDS }} # the owner's list, never in a file (review X-07)
         run: |
           node tools/check-privacy.mjs
           node tools/check-no-scripts.mjs
@@ -51,6 +78,14 @@ jobs:
 
       - name: Build
         run: dotnet build Cetox.sln $BUILD_PROPS
+
+      - name: After a wanted version change, the new lock files into the log
+        if: failure()
+        env:
+          RestoreLockedMode: 'false'
+        run: |
+          dotnet restore Cetox.sln --force-evaluate
+          for f in $(git ls-files -mo '*packages.lock.json'); do echo "LOCK $f $(base64 -w0 "$f")"; done
 
       - name: Unit and Windows tests
         run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
@@ -71,7 +106,9 @@ jobs:
         run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Publish (self-contained folder, win-x64)
-        run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
+        run: |
+          dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
+          node tools/third-party-notices.mjs out/Cetox # the libraries' licences travel with the program (review X-11)
 
       - name: End-to-end runs of the built exe (report and self-test)
         run: |
@@ -165,6 +202,7 @@ jobs:
           }
           timeout 120 published/Cetox-win-Setup.exe --silent; sleep 5; check "$old" "installed"
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "try/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
+          [ -s "$home/current/THIRD-PARTY-NOTICES.txt" ] || { echo "::error::the libraries' licences are not in the installed program"; exit 1; } # review X-11
           timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
           stop
           timeout 120 "$home/Update.exe" --silent uninstall; sleep 5
@@ -177,10 +215,11 @@ jobs:
         with:
           name: releases
           path: releases
-          retention-days: 1
+          retention-days: 7 # the release job waits for the owner's click, which may take days (review T-06)
 
   # Second review R-12: the same tests on the older Windows Server (the base of Windows 10 21H2), beside the newest.
   older-windows:
+    if: ${{ !inputs.faults }}
     runs-on: windows-2022
     timeout-minutes: 25
     defaults:
@@ -227,6 +266,9 @@ jobs:
             vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish --targetCommitish "$GITHUB_SHA" \
               --releaseName "Cetox $VER" --tag "v$VER" --outputDir releases
             gh release edit "v$VER" --notes-file "docs/release-notes/$VER.md" # the user notes, never the CHANGELOG (inbox 45)
+            # The tag must name the commit these files were built from, also when main moved on meanwhile (review X-12).
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VER" --jq .sha)
+            [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::tag v$VER names $tagged, built from $GITHUB_SHA"; exit 1; }
           else
             echo "v$VER already released: checking its files"
           fi

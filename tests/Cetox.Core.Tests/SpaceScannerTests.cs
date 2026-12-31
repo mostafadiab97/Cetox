@@ -102,6 +102,7 @@ public sealed class SpaceScannerTests : IDisposable
     {
         Make("Documents/secret-plan.docx", 4096);
         Make("Videos/holiday-with-anna.mp4", 8192);
+        Make("Client X/offer.pdf", 9000);
         var r = SpaceScanner.Scan(_root);
         var duplicates = Cetox.Core.Cleanup.CleanupCatalog.All.First(l => l.Id == "duplicates");
         var cleanup = new[] { new Cetox.Core.Cleanup.CleanupItem(duplicates, 8192, 2, [new(Path.Join(_root, "Videos", "holiday-with-anna.mp4"), 8192, Copies: 2)]) };
@@ -112,12 +113,15 @@ public sealed class SpaceScannerTests : IDisposable
         Assert.DoesNotContain(_root, all);
         Assert.DoesNotContain("secret-plan", all);
         Assert.DoesNotContain("holiday-with-anna", all);
+        Assert.DoesNotContain("Client X", all); // folder names too (review X-08)
+        Assert.DoesNotContain("Client X", HealthReport.Build(Texts.English, input));
         Assert.Contains("%USERPROFILE%", all);
         Assert.Equal(["windows", "drives", "space", "cleanup", "log"], doc.Sections.Select(s => s.Id));
         Assert.Equal(Cetox.Core.Status.CheckState.Attention, doc.Summary.Lines.Single().State); // C: is low: first thing in the summary
 
         var shown = ReportOutline.Build(Texts.English, input with { HideFileNames = false });
         Assert.Contains("secret-plan.docx", string.Join("\n", shown.AllText()));
+        Assert.Contains("Client X", string.Join("\n", shown.AllText()));
         Assert.DoesNotContain(_root, string.Join("\n", shown.AllText()));
     }
 

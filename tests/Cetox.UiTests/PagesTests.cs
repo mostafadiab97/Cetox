@@ -4,6 +4,8 @@ using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using Xunit;
 using Xunit.Abstractions;
@@ -268,11 +270,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             // because their progress lines were updated from a worker thread). Cetox must still be running after each.
             void HoldTemp(bool fromResult)
             {
-                foreach (var folder in tempFiles.Select(Path.GetDirectoryName).Distinct()) // restoring touched them (Q49 A)
-                {
-                    Directory.SetCreationTimeUtc(folder!, old);
-                    Directory.SetLastWriteTimeUtc(folder!, old);
-                }
+                // No dates are set back here any more (inbox 105, 115): this step hid that Cetox did not find restored files again.
                 if (fromResult)
                 {
                     Find(window, "CleanupBack").AsButton().Invoke(); // from a result screen: Back looks again by itself
@@ -335,8 +333,10 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupReview").AsButton().Invoke();
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 60);
             Find(window, "WayRecycle").AsRadioButton().IsChecked = true;
+            var contents = cacheFiles.Where(f => f != locked).ToDictionary(f => f, File.ReadAllBytes);
             Find(window, "CleanupAct").AsButton().Invoke();
             WaitUntil(() => TextOf(Find(window, "ResultText")).Contains("In the Recycle Bin", StringComparison.Ordinal), 300);
+            Assert.All(contents, c => Cetox.Tests.Shared.RealBin.Holds(c.Key, c.Value)); // NEV-05
             Assert.True(File.Exists(locked));
             Assert.Equal(locked, Assert.Single(cacheFiles, File.Exists));
 
@@ -552,8 +552,30 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
-            // Inbox 64 (D-06): every file of a copied folder is listed under it, not only "(3 files)".
-            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
+            // D-076: the copied folder is one row, closed at first; one click, or the Right key, shows every file of it.
+            bool Listed() => list.FindAllChildren().Any(i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
+            AutomationElement? FoldOf(string folder, string state) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .FirstOrDefault(b => (b.Name ?? "").EndsWith(folder + ", now " + state, StringComparison.OrdinalIgnoreCase));
+            Assert.False(Listed(), "closed at first");
+            var pictures = Environment.GetEnvironmentVariable("CETOX_SCREENSHOTS") ?? "e2e-out";
+            Directory.CreateDirectory(pictures);
+            Capture.Element(window).ToFile(Path.Join(pictures, "light-21-Folded.png"));
+            FoldOf(groups[0][0], "closed")!.AsButton().Invoke();
+            Thread.Sleep(500);
+            Capture.Element(window).ToFile(Path.Join(pictures, "light-22-Unfolded.png"));
+            output.WriteLine("open: " + string.Join(" | ", list.FindAllChildren().Select(i => i.Name)));
+            WaitUntil(Listed, 10);
+            WaitUntil(() => FoldOf(groups[0][0], "open") is not null, 10); // heard by a screen reader
+            Assert.NotNull(FoldOf(groups[0][1], "closed")); // the other copy stays closed
+            FoldOf(groups[0][0], "open")!.Focus();
+            Keyboard.Type(VirtualKeyShort.LEFT);
+            WaitUntil(() => !Listed(), 10);
+            WaitUntil(() => (_automation.FocusedElement()?.Name ?? "").EndsWith("now closed", StringComparison.Ordinal), 10); // the keyboard stays on it
+            Keyboard.Type(VirtualKeyShort.RIGHT);
+            WaitUntil(Listed, 10);
+            Keyboard.Type(VirtualKeyShort.LEFT);
+            WaitUntil(() => !Listed(), 10);
+            // Closed, the tick box and "Keep this one" work as before:
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -1034,7 +1056,26 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
             // The leftover folder's own tick box ticks both its files; permanent deletion is then not offered (Q46 A).
             Choice(Path.GetDirectoryName(leftover)!)!.Toggle();
+            Assert.Null(Choice(leftoverSmall)); // closed at first (D-076); its tick counts for both files
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
+            list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .First(b => (b.Name ?? "").EndsWith("Qzvx7Leftover, now closed", StringComparison.OrdinalIgnoreCase)).AsButton().Invoke();
             WaitUntil(() => Choice(leftoverSmall)?.IsChecked == true && Choice(leftover)?.IsChecked == true, 10);
+            // Only some of its files ticked: the folder's row says so.
+            Choice(leftoverSmall)!.Toggle();
+            WaitUntil(() => list.FindAllDescendants().Any(e => (e.Name ?? "").Contains("1 of 2 ticked", StringComparison.Ordinal)), 10);
+            Choice(leftoverSmall)!.Toggle();
+            // The folder's own box follows its files, so a closed row never looks unticked while its files would go (NEV-01).
+            var folderPath = Path.GetDirectoryName(leftover)! + "\\";
+            CheckBox FolderBox() => list.FindAllDescendants(cf => cf.ByControlType(ControlType.CheckBox)).First(c => (c.Name ?? "").Contains(folderPath + "  (", StringComparison.OrdinalIgnoreCase)).AsCheckBox();
+            WaitUntil(() => FolderBox().IsChecked == true, 10);
+            Choice(leftoverSmall)!.Toggle();
+            Choice(leftover)!.Toggle();
+            WaitUntil(() => FolderBox().IsChecked == false, 10);
+            Choice(leftoverSmall)!.Toggle();
+            Choice(leftover)!.Toggle(); // ticked one by one, never the folder itself
+            WaitUntil(() => FolderBox().IsChecked == true, 10);
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
             Assert.False(Find(window, "WayPermanent").IsEnabled, "leftovers: holding area or Recycle Bin only");
             Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true || Find(window, "WayRecycle").AsRadioButton().IsChecked == true);
             Assert.False(Find(window, "LeftoversNote").IsOffscreen);
