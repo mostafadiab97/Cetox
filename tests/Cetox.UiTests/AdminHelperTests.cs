@@ -321,7 +321,7 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
                 server.WaitForConnection();
                 using var reader = new StreamReader(server, new UTF8Encoding(false), false, 1024, leaveOpen: true);
                 Assert.Equal("list", AdminProtocol.Read(reader.ReadLine())?.T);
-                Assert.True(waiting.WaitForExit(30_000), "the helper gave up");
+                Assert.True(waiting.WaitForExit(30_000), "the helper did not end by itself");
                 Assert.Equal(6, waiting.ExitCode);
             }
 

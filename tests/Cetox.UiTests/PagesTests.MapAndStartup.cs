@@ -98,27 +98,36 @@ public sealed partial class PagesTests
         WaitUntil(() => Find(window, "MapUp").IsEnabled == relative.Length > 0, 5);
     }
 
-    /// <summary>All rows of the list, with every folder opened.</summary>
-    private static List<AutomationElement> TreeRows(Window window)
+    /// <summary>A folder's row in the list. The list makes only the rows near the part in sight, so a test opens no more
+    /// folders than it needs, and a row read while the list was redrawn is looked for again.</summary>
+    private static AutomationElement TreeRow(Window window, string folder, ExpandCollapseState wanted)
     {
-        List<AutomationElement> rows = [];
+        AutomationElement? row = null;
         WaitUntil(() =>
         {
-            // The tree makes new rows while folders open: a row read at that moment is gone. Read all of them again.
             try
             {
-                rows = [.. Find(window, "FolderTree").FindAllDescendants(cf => cf.ByControlType(ControlType.TreeItem))];
-                var closed = rows.Where(r => r.Patterns.ExpandCollapse.PatternOrDefault?.ExpandCollapseState.ValueOrDefault == ExpandCollapseState.Collapsed).ToList();
-                foreach (var r in closed) r.Patterns.ExpandCollapse.Pattern.Expand();
-                return rows.Count > 0 && closed.Count == 0;
+                row = Find(window, "FolderTree").FindAllDescendants(cf => cf.ByControlType(ControlType.TreeItem))
+                    .SingleOrDefault(r => (r.Name ?? "").StartsWith(folder + ", ", StringComparison.Ordinal));
+                if (row?.Patterns.ExpandCollapse.PatternOrDefault is not { } fold) return false;
+                if (fold.ExpandCollapseState.Value == wanted)
+                    return wanted == ExpandCollapseState.Collapsed || row.FindFirstChild(cf => cf.ByControlType(ControlType.TreeItem)) is not null;
+                if (wanted == ExpandCollapseState.Expanded) fold.Expand(); else fold.Collapse();
+                return false;
             }
             catch (Exception e) when (e is COMException or FlaUIException) { return false; }
         }, 30);
-        return rows;
+        return row!;
     }
 
-    private static AutomationElement TreeRow(List<AutomationElement> rows, string folder) =>
-        Assert.Single(rows, r => (r.Name ?? "").StartsWith(folder + ", ", StringComparison.Ordinal));
+    /// <summary>The rows of the scanned folder itself, without the tiny ones (they are below, out of sight); "Videos" is closed.</summary>
+    private static List<string> TopRows(Window window, string scanned)
+    {
+        var root = Path.GetFileName(scanned);
+        TreeRow(window, root, ExpandCollapseState.Expanded);
+        TreeRow(window, "Videos", ExpandCollapseState.Collapsed);
+        return RowsIn(TreeRow(window, root, ExpandCollapseState.Expanded)).Where(r => !r.StartsWith("tiny", StringComparison.Ordinal)).ToList();
+    }
 
     private static List<string> RowsIn(AutomationElement parent) =>
         parent.FindAllChildren(cf => cf.ByControlType(ControlType.TreeItem)).Select(r => r.Name ?? "").Order(StringComparer.Ordinal).ToList();
@@ -185,10 +194,11 @@ public sealed partial class PagesTests
             var window = ScannedSpace("light", folder);
             Assert.True(Find(window, "SpaceViewList").AsRadioButton().IsChecked, "the list is chosen at first");
             Assert.Null(Seen(window, "SpaceMap"));
-            var rows = TreeRows(window);
-            var top = RowsIn(TreeRow(rows, "Videos").Parent!);
-            var inVideos = RowsIn(TreeRow(rows, "Videos"));
-            foreach (var r in top.Where(r => !r.StartsWith("tiny", StringComparison.Ordinal)).Concat(inVideos)) output.WriteLine("list: " + r);
+            var top = TopRows(window, folder);
+            Assert.Equal(4, top.Count); // Videos, Music, old_photos and the files directly in the folder
+            var inVideos = RowsIn(TreeRow(window, "Videos", ExpandCollapseState.Expanded));
+            Assert.Equal(3, inVideos.Count);
+            foreach (var r in top.Concat(inVideos)) output.WriteLine("list: " + r);
 
             ShowMap(window);
             MapShows(window, folder, "", "Videos");
@@ -222,7 +232,7 @@ public sealed partial class PagesTests
             // The list stays as the other view.
             Find(window, "SpaceViewList").AsRadioButton().IsChecked = true;
             WaitUntil(() => Seen(window, "FolderTree") is not null && Seen(window, "SpaceMap") is null, 10);
-            Assert.Equal(top, RowsIn(TreeRow(TreeRows(window), "Videos").Parent!));
+            Assert.Equal(top, TopRows(window, folder));
         }
         finally
         {

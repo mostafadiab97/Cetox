@@ -19,12 +19,12 @@ public sealed partial class PagesTests
         try
         {
             var window = CleanupIn("light", sandbox);
-            var status = Find(window, "CleanupStatus");
+            string Status() => Seen(window, "CleanupStatus") is { } line ? TextOf(line) : ""; // not on screen before the first look
             var look = Find(window, "CleanupLook").AsButton();
-            Assert.False(TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), "not looked yet");
+            Assert.False(Status().StartsWith("Looked at", StringComparison.Ordinal), "not looked yet");
             Find(window, "TabCleanup").Focus();
             Keyboard.Type(VirtualKeyShort.F5);
-            WaitUntil(() => look.IsEnabled && TextOf(status).StartsWith("Looked at", StringComparison.Ordinal), 300);
+            WaitUntil(() => look.IsEnabled && Status().StartsWith("Looked at", StringComparison.Ordinal), 300);
 
             // On the review the button is not there: F5 leaves the review as it is.
             Tick(window, "Tick-user-temp");

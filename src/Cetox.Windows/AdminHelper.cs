@@ -33,6 +33,22 @@ public static class AdminHelper
 
     public const int ExitExpired = 6;
 
+    /// <summary>Ends this process at once. Not Environment.Exit: that first runs the closing code of every loaded library, which
+    /// Windows documents may wait for ever for a thread it has just ended; the helper once stayed that way in a build, with
+    /// administrator rights. Nothing is lost here: nobody answered, so nothing was begun.</summary>
+    private static void EndNow(int code)
+    {
+        TerminateProcess(GetCurrentProcess(), (uint)code);
+        Environment.Exit(code); // only if Windows refused
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool TerminateProcess(IntPtr process, uint code);
+
     /// <summary>Exit codes: 0 done, 2 error, 3 plan refused, 4 not running as administrator, 5 bad command line, 6 no
     /// answer in time.</summary>
     public static bool Wants(string[] args) => args.Length > 0 && args[0] is CleanArg or StartupArg or DriversArg;
@@ -82,7 +98,7 @@ public static class AdminHelper
                 if (listed.Count < all.Count) Send("left-out", (all.Count - listed.Count).ToString(System.Globalization.CultureInfo.InvariantCulture));
                 Send("list", AdminProtocol.FilesJson(listed));
                 // Never left waiting with administrator rights: the process itself ends, whatever the read below does.
-                limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) Environment.Exit(ExitExpired); }, null, Wait(), Timeout.InfiniteTimeSpan);
+                limit = new Timer(_ => { if (Interlocked.Exchange(ref answered, 1) == 0) EndNow(ExitExpired); }, null, Wait(), Timeout.InfiniteTimeSpan);
             }
             var line = AdminProtocol.ReadLimited(reader);
             if (Interlocked.Exchange(ref answered, 1) != 0) return ExitExpired;
