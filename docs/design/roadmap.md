@@ -25,7 +25,7 @@ comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing o
 | 0.15.0 | Security hardening, the test gaps of 2026-12-31 | In work |
 | Blind test | Another model tests the published 0.15.0 without the code (`docs/process/blind-test.md`) | Finds what our own tests repeat |
 | 0.16.0 | Structure and documents (group 7), faults of the blind test, error-code box, smallest size for duplicates, hardware advice | Splitting Clean up first makes the next step safer; the advice needs days of measuring, so it starts early |
-| 0.17.0 | "Check first" places and old downloads, map view, polish (group 8) | New kinds of removal only on the tidied and blind-tested base |
+| 0.17.0 | "Check first" places and old downloads, map view, Store apps and scheduled tasks in Startup apps, polish (group 8) | New kinds of removal only on the tidied and blind-tested base |
 | Second blind test | The same test on 0.17.0, its faults fixed in 0.17.x | The removal of new places is new risk |
 | 1.0.0 | Number and user notes only, public straight away (D-062) | |
 
