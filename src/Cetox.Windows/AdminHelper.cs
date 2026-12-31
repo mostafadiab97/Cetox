@@ -60,7 +60,9 @@ public static class AdminHelper
                 otherAccount = windowUser is not null && windowUser != me.User.Value;
             }
             using var reader = new StreamReader(pipe, new UTF8Encoding(false));
-            using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            // Not disposed: every line is sent at once, and a last flush after the user went back (the pipe is closed then)
+            // would turn a clean end into an error.
+            var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
             void Send(string type, string? data = null) => writer.WriteLine(AdminProtocol.Write(new AdminProtocol.Message(type, data)));
             var tokens = RealTokens();
             var now = DateTimeOffset.Now;

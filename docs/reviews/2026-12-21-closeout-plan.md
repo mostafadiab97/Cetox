@@ -80,20 +80,20 @@ Legend: **Test** names the automatic test (U unit, W Windows, S screen) or **M**
 
 | ID | Fix | Test |
 | --- | --- | --- |
-| X-01 | Immutable releases switched on by the owner (checked above) | M (owner) |
-| X-03 | Helper proof of approval (the list's fingerprint is shown in the elevation reason; SECURITY.md worded exactly) | W |
-| X-04, T-03 | Package versions pinned, lock files, actions pinned by commit, Dependabot advisories | CI |
-| X-05 | Crash details, Copy log and the PDF's log use the diagnostic mask | U |
-| X-06 | "Open folder" opens the folder itself (explorer.exe with the full path), never a bare name | W |
-| X-07 | Privacy check: no guessable word list; covers the missing places | CI |
-| X-08 | "Hide file names" also hides folder and server names (0.3 #15) | U |
-| X-09 | Update errors shown in plain words; raw message only in the masked diagnostic log | U |
-| X-10 | Helper re-checks every field and rule on the elevated side | W |
-| X-11 | Third-party notices for all libraries, shipped with the program | CI: notices file in the package |
-| X-12 | Release tag made on the built commit | CI |
-| T-05 | The never-do hook and its tests in the repository (the owner switches it on) | node test |
-| T-06 | Installer kept until the release job ran | CI |
-| Accepted risks | Per-user install and standard-account risks reworded with X-03 | M (read) |
+| **Done (owner):** X-01 | Immutable releases switched on by the owner (checked above) | M (owner) |
+| **Done on `v0.15`:** X-03 | Helper proof of approval (Windows' prompt cannot show a text of ours, so instead: the helper runs only files it listed itself; SECURITY.md worded exactly) | W |
+| **Done on `v0.15`:** X-04, T-03 | Package versions pinned, lock files, actions pinned by commit, Dependabot advisories | CI |
+| **Done on `v0.15`:** X-05 | Crash details, Copy log and the PDF's log use the diagnostic mask | U |
+| **Done on `v0.15`:** X-06 | "Open folder" opens the folder itself (explorer.exe with the full path), never a bare name | W |
+| **Done on `v0.15`, except that the old hash list goes once the owner has made the secret `CETOX_PRIVATE_WORDS`:** X-07 | Privacy check: no guessable word list; covers the missing places | CI |
+| **Done on `v0.15`:** X-08 | "Hide file names" also hides folder and server names (0.3 #15) | U |
+| **Done on `v0.15`:** X-09 | Update errors shown in plain words; raw message only in the masked diagnostic log | U |
+| **Done on `v0.15`:** X-10 | Helper re-checks every field and rule on the elevated side | W |
+| **Done on `v0.15`:** X-11 | Third-party notices for all libraries, shipped with the program | CI: notices file in the package |
+| **Done on `v0.15`:** X-12 | Release tag made on the built commit | CI |
+| **Done on `main` (D-069, D-074):** T-05 | The never-do hook and its tests in the repository (the owner switches it on) | node test |
+| **Done on `v0.15`:** T-06 | Installer kept until the release job ran | CI |
+| **Done on `v0.15`:** Accepted risks | Per-user install and standard-account risks reworded with X-03 | M (read) |
 
 ## 0.16.0 — structure and documents (group 7)
 
@@ -178,7 +178,7 @@ yet checked line by line, checked when it is fixed; *no longer* = an earlier ver
 | --- | --- | --- | --- | --- |
 | **Done on `v0.14`:** locked wait | O P-01 | yes (200 ms × 2 per locked file) | One pass, then all locked files retried together once | U: 1,000 locked files under a time limit |
 | **Done on `v0.14`:** buffer | O P-05 | likely | One buffer per search | P |
-| **Measured from 0.14.0, the change moved to 0.15.0:** look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
+| **Done on `v0.15`:** look walks 4x | F P-05 | likely | Measure first (diagnostic log), then one walk feeding the readers | P |
 | **Done on `v0.14`:** UI-thread reads | O P-04, F R-13 S-05 | yes (`HoldingDays`, `WarnPercent` load the file per call) | Settings cached; startup list read off the window's thread | U/S |
 | **Done on `v0.14`:** machine-dependent tests | O T-06, F T-05 | yes | Made-up drive reading; Windows tests that touch settings listed in TESTING | U |
 | **Done on `v0.14`:** no analysers | F T-06 | yes | Recommended analysers on for Core; the 29 notes fixed | CI |
@@ -186,7 +186,7 @@ yet checked line by line, checked when it is fixed; *no longer* = an earlier ver
 | **Done on `v0.14`:** Notepad | O T-09 | yes (`AppCloserTests` ends every Notepad) | Only the Notepad the test started | W |
 | **Automatic part done on `v0.14`; the written pass stays for before 1.0:** real-PC tests | O R-12, F R-09 | yes | Non-Latin folder names and `de-DE`/`ar-SA`/`th-TH` runs (automatic); `windows-2022` job; a written pass on Windows 10, a standard account, OneDrive backup, 150 % before 1.0 | CI + M |
 | **Done on `v0.14`:** one-drive PC | O F-04, F F-05 | partly (0.12.0 gave the Recycle Bin place Windows' button) | After a Recycle Bin run: "space comes free when the bin is emptied" with Open the Recycle Bin | S |
-| **Said first on `v0.14`; one prompt with the 0.15.0 security work:** prompt twice | O F-03, F F-08 | yes | Say it before the first prompt; one prompt for list and delete if the 0.15.0 security work finds it safe | S + 0.15.0 |
+| **Done on `v0.15` (one prompt):** prompt twice | O F-03, F F-08 | yes | Say it before the first prompt; one prompt for list and delete if the 0.15.0 security work finds it safe | S + 0.15.0 |
 | **Done on `v0.14`:** settings on About | O F-24 U-14, F F-17 | yes | Sign-in note under its own box; holding days its own heading | S |
 | **Done on `v0.14`:** tick all | O F-13 | likely | "Tick all Safe places" | S |
 | **Done on `v0.14`:** card dropped | O F-25 | likely | The most useful card never dropped | U |
@@ -200,9 +200,9 @@ If these make more than 10 checklist steps, 0.14.0 is split into two releases.
 
 | Topic | IDs | Holds? | Version | Fix / test |
 | --- | --- | --- | --- | --- |
-| sign-in repoint | O R-16, F X-04 | likely | 0.15.0 | Repoint only when the old target is gone; read Windows' on/off value / W |
-| antivirus rule unchecked | F X-10 | likely | 0.15.0 | With the first review's L-01 check / CI |
-| pipe client | O X-10 | likely | 0.15.0 | With first-review X-10 (helper re-checks) / W |
+| **Done on `v0.15`:** sign-in repoint | O R-16, F X-04 | likely | 0.15.0 | Repoint only when the old target is gone; read Windows' on/off value / W |
+| **Done on `v0.15`:** antivirus rule unchecked | F X-10 | likely | 0.15.0 | With the first review's L-01 check / CI |
+| **Done on `v0.15`:** pipe client | O X-10 | likely | 0.15.0 | With first-review X-10 (helper re-checks) / W |
 | example PC in product | F S-06 | yes | 0.16.0 | Stand-in readers chosen once at start / U |
 | no tick box, no reason | O F-11, F F-06 | no longer | — | Closed by 0.12.0 F-01 (every row says why, with Windows' own way); test exists |
 | last update too fresh | O R-17 | yes (English titles only) | 0.17.0 | KB numbers and the Store pattern / U |

@@ -6,11 +6,22 @@ says how releases are made, what the update checks, what it does not check yet, 
 ## How a release is made
 
 1. Every change is built and tested on a clean Windows machine by GitHub Actions (`.github/workflows/ci.yml`). This
-   covers unit tests, tests on real files, screen tests with an accessibility check, and a privacy check.
-2. The owner installs the release candidate on his own PC and goes through its checklist (`docs/TESTING.md`).
-3. Only after the owner's yes is the version merged into `main`. The release job then **waits for the owner's
-   approval click on GitHub** (environment `release`, the owner as required reviewer) before anything is uploaded.
-4. Published releases are not changed afterwards. A fix is always a new version.
+   covers unit tests, tests on real files, screen tests with an accessibility check, a privacy check, and an install,
+   update, go-back and uninstall run.
+2. After the owner's yes, the version is merged into `main` and built and tested again. The release job then **waits for
+   the owner's approval click on GitHub** (environment `release`, the owner as required reviewer) before anything is
+   uploaded. The release's tag must name the commit it was built from, or the job fails.
+3. **The owner tries a version on his own PC after it is published,** by updating to it and going through its checklist
+   (`docs/TESTING.md`). Before publishing it has been tested by machines only. What he finds is fixed in a new version.
+4. Published releases cannot be changed afterwards (GitHub's immutable releases).
+
+## What is inside
+
+- Every library, also one that another library brings along, has a fixed version and a fingerprint of its content
+  (`packages.lock.json`). The build stops when one differs, and when one has a known vulnerability. The actions of the
+  build are fixed to exact commits.
+- The libraries and their licences travel with the program (`THIRD-PARTY-NOTICES.txt`, **About** → **Licences**). A
+  licence outside MIT, BSD, Apache-2.0 and ISC stops the build.
 
 ## What the update checks
 
@@ -53,9 +64,10 @@ GitHub sessions and remove unknown keys and tokens, then restore the file from a
 
 ## What Cetox never does
 
-- It never asks for, sees or stores a password. Admin actions go through Windows' own prompt, once per batch you
-  approved.
-- It never starts cmd or PowerShell, never copies itself and never runs from the temporary folder.
+- It never asks for, sees or stores a password. Admin actions go through Windows' own prompt, once per cleaning: Windows
+  asks, you see the list, and nothing goes before you press the button below it.
+- It never starts cmd or PowerShell, never copies itself and never asks for administrator rights from the temporary
+  folder. `tools/check-no-scripts.mjs` checks the source for this at every build.
 - It sends nothing about you or your PC anywhere. The report and the logs stay on your PC until you copy them
   yourself; the diagnostic copy shortens paths and hides file names, your user name and the PC name.
 - It never removes a file you have not seen listed and approved, and it logs every file it removes.
@@ -64,19 +76,27 @@ GitHub sessions and remove unknown keys and tokens, then restore the file from a
 
 - Admin actions run in Cetox's own program file, started with Windows' prompt for one job, without a window. It writes
   nothing to disk itself: it talks to the Cetox window through a private pipe, and the window writes the log.
-- It accepts only the list you approved (its SHA-256 is on its command line) and only places in a fixed list built
-  into Cetox; old drivers, Program Files leftovers and startup entries are looked up again by the helper itself.
+- **For files** (0.15.0) it makes the list itself, sends it to the window and waits. It then removes only files of its own
+  list, unchanged in size and time, in places of a fixed list built into Cetox. **Back**, closing Cetox, or half an hour
+  without an answer end it with nothing changed. So for the time you read the list, a Cetox process with administrator
+  rights is waiting; it listens only to the window that started it.
+- **For startup apps and old drivers** it gets the names with their SHA-256 on its command line and looks each one up again
+  itself. The SHA-256 shows that the list did not change on the way. **It does not prove that you approved it.**
+- The window talks only to the helper Windows started for it, not to another program that answers first.
   Windows' own files are deleted through the file handle Cetox checked, so a link swapped in cannot redirect it;
   Program Files leftovers are offered only when no normal program can change the folder.
-- **Accepted risk:** Cetox installs per user, so its program folder can be changed by any program running as you. A
-  harmful program already running as you could change Cetox's files and wait until you approve Cetox's next Windows
-  prompt. This is true of every program installed per user that asks for administrator rights. Only approve Windows'
-  prompt right after you pressed a Cetox button that says Windows will ask.
+- **Accepted risk:** a harmful program already running as you has two ways. It could change Cetox's files (Cetox installs
+  per user, so its folder is yours) and wait for the next prompt you approve. Or it could start Cetox's helper itself, so
+  that Windows shows a prompt for Cetox you did not ask for. In the second way the helper still does only what is on its
+  fixed list: remove Windows' temporary files, update downloads and crash records, move a leftover program folder to the
+  Recycle Bin, switch a startup app of all users off or on (also one of a security program), or remove a replaced driver. It
+  cannot reach your own files. **Approve Windows' prompt only right after you pressed a Cetox button that says Windows
+  will ask, and say No to one that comes by itself.**
 - **Standard accounts (0.10.0, D-056):** there an administrator types their name and password into Windows' prompt,
   and the helper runs as that administrator. The same accepted risk then reaches further: a harmful program running
   on the standard account could change Cetox's files before the administrator approves. An administrator should
-  approve only when the person at the PC just asked for it. The helper still accepts only the fixed list built into
-  Cetox, answers only the pipe of the window that started it, and writes nothing into the administrator's account.
+  approve only when the person at the PC just asked for it, and should stay until the cleaning is done or cancelled, since
+  the prompt comes before the list. The helper still accepts only the fixed list built into Cetox, answers only the pipe of the window that started it, and writes nothing into the administrator's account.
 
 ## Reporting a problem
 
