@@ -6,6 +6,7 @@
 - What did the study look at? → research/catalogue.csv (200 tools), research/raw/*.json
 - What can we make here? → docs/process/capabilities.md
 - What did we learn from the earlier project? → docs/process/lessons-adopted.md
+- How is a finished version tested without the code? → docs/process/blind-test.md
 - What went wrong before? → docs/PITFALLS.md
 - How to take over? → docs/HANDOVER.md
 - Who works on what (Project Lead and team chats)? → docs/HANDOVER.md, `docs/sessions/` on the branch `sessions`

@@ -1,42 +1,222 @@
-# Requirements (draft 1, 2026-12-07)
+# Requirements (draft 2, 2026-12-31)
 
-Each item traces to a decision (D-, O-, P-) in decisions.md or a gap (G-) in analysis.md.
+What Cetox must do, written so that someone who has never seen the code can test it. Rebuilt on 2026-12-31 from the decisions,
+the change notes, the checklists and the owner's messages, **not from the code** (D-079). The writer (Project Lead) had read
+parts of the code before; the blind tester is asked to report every entry that sounds like code instead of a need.
 
-## Functional
-| ID | Requirement | Trace |
+- **Source:** `D-` decision, `v0.x` change notes of that version, `T-`/`L-` technical decision or lesson.
+- **By:** **O** the owner decided it or reported it; **T** a technical choice or a review fix the owner was told about.
+- IDs never change. A dropped entry stays, marked dropped with the reason. FR- and NFR- are the goals of 2026-12-07; the
+  entries below them say exactly what that means.
+- A test names the entry it proves (`NEV-05`). An entry without a test is a known gap, not a detail.
+
+## What must never happen (approved by the owner, D-078)
+
+| ID | Never | Source | By |
+| --- | --- | --- | --- |
+| NEV-01 | A file goes that the user did not approve and could not see listed | D-008, v0.5.0 | O |
+| NEV-02 | The last copy of a duplicate goes | D-052 | O |
+| NEV-03 | A restore overwrites a file that is there | v0.5.0 | T |
+| NEV-04 | A held file is lost or comes back damaged | v0.5.0, D-061 | O |
+| NEV-05 | A file meant for the Recycle Bin is deleted for good without a word | v0.5.0, D-044 | T |
+| NEV-06 | Cetox says "done" or "fine" when that is not true or not known | T-001, v0.13.0 | O |
+| NEV-07 | Names, paths, accounts or the PC name leak in a copied report or log | P-002, D-040 | O |
+| NEV-08 | Cetox goes online without being asked | D-015, D-009 | O |
+| NEV-09 | An update or a crash loses files or leaves work half done unsaid | v0.5.0, v0.12.0 | T |
+| NEV-10 | Administrator rights are used for more than the approved list, or Cetox sees a password | D-008, D-056 | O |
+
+## Goals
+
+| ID | Goal | Source |
 | --- | --- | --- |
-| FR-01 | Scan and show where disk space goes (map of folders, biggest files), per drive | D-004, G-01 |
-| FR-02 | Show free space, warn early at a user-chosen level, keep a space history ("what grew") | D-005 |
-| FR-03 | List startup apps for the user, with what each is and its impact | D-004 |
-| FR-04 | Show heavy background apps (CPU, memory) right now | D-004 |
-| FR-05 | Show disk health (healthy/warning; details where rights allow) | D-004 |
-| FR-06 | Show uptime, pending restart, crash history, battery health, antivirus status | D-007 |
-| FR-07 | Honest hardware advice (too little RAM, slow or worn drive) | D-007 |
-| FR-08 | Find cleanable items: temp, browser/app/cloud caches, Windows leftovers, old drivers | D-004, G-06 |
-| FR-09 | Explain every item in plain words with a risk level; no single health score | G-03 |
-| FR-10 | Sequence: scan → report → user approves → act | D-008 |
-| FR-11 | On delete, user chooses: permanent / Recycle Bin / holding area (any existing drive); default pre-selected, remember choice | O-004, P-001 |
-| FR-12 | Holding area: restore any item, auto-purge after a chosen period, log of every action | O-004, G-02 |
-| FR-13 | Measure and show space actually freed (hardlinks and cloud placeholders counted correctly) | G-04 |
-| FR-14 | Turn off/on startup apps and stop background apps, with undo | D-004 |
-| FR-15 | Duplicate files, big old files, leftovers of uninstalled apps | G-01 |
-| FR-16 | Admin-only items shown and explained; one Windows elevation prompt per approved batch; credentials never seen or stored; "report for IT" | D-006, D-008 |
-| FR-17 | Windows extras: official switches only, with undo; organization-locked settings untouched | O-005 |
-| FR-18 | Copyable report and in-product self-test with "Copy results" | rules §4 |
-| FR-19 | Problems Windows recorded, from event logs, in plain words: TPM and sign-in errors, disk errors, unexpected shutdowns, blue screens, app crashes and freezes, failed updates | D-014 |
-| FR-20 | Status checks: security (TPM, Secure Boot, BitLocker, antivirus, firewall), updates (last success, failures, pending restart, Windows version support), sign-in and network (company join, clock sync, DNS/proxy/VPN reach, Wi-Fi), devices (driver problems, stuck print queue). Says when a detail needs admin | D-014 |
-| FR-21 | "Explain this error code": plain meaning and next steps, offline (Windows' own messages plus a built-in list of common codes) | D-014 |
-| FR-22 | Ticket-ready report: one button copies a summary for IT | D-014 |
+| FR-01 | Show where disk space goes, per drive or folder | D-004 |
+| FR-02 | Free space, early warning at a chosen level, space history | D-005 |
+| FR-03 | Startup apps, with what each is | D-004 |
+| FR-04 | Heavy running apps right now | D-004 |
+| FR-05 | Disk health | D-004 |
+| FR-06 | Uptime, pending restart, crash history, battery, antivirus | D-007 |
+| FR-07 | Honest hardware advice. **Planned for 0.3, never built**; owner's question | D-007 |
+| FR-08 | Find what could be cleaned | D-004 |
+| FR-09 | Explain each item in plain words with a risk level; no single score | T-001 |
+| FR-10 | Look, review, approval, action, in this order | D-008 |
+| FR-11 | The user chooses: holding area, Recycle Bin or permanent | O-004, P-001 |
+| FR-12 | Holding area with restore, kept days and a log | O-004, D-040 |
+| FR-13 | Show the space really gained | v0.5.0 |
+| FR-14 | Startup apps off and on, close heavy apps, with undo | D-004 |
+| FR-15 | Duplicates, big old files, leftovers of removed programs | v0.9.0 |
+| FR-16 | Administrator items through one Windows prompt per approved batch, or a note for IT | D-006, D-008 |
+| FR-17 | Windows settings: official switches only, with undo | O-005 |
+| FR-18 | Copyable report and self-test | v0.1.0 |
+| FR-19 | Problems Windows recorded, in plain words | D-014 |
+| FR-20 | Status of security, updates, sign-in, network, devices | D-014, D-015 |
+| FR-21 | "Explain this error code" box. **Planned for 0.3, never built**; owner's question | D-014 |
+| FR-22 | Report ready for an IT ticket | D-014 |
+| NFR-01 | Windows 10 and 11, installed per user, useful without administrator rights; a portable version | D-006 |
+| NFR-02 | Never lose user data | NEV-01 to 05 |
+| NFR-03 | Nothing about the user or the PC is sent anywhere | P-002, D-009 |
+| NFR-04 | No personal data in the repository | P-002, D-021 |
+| NFR-05 | Only free libraries with permissive licences | D-010 |
+| NFR-06 | Keyboard, screen reader, contrast, light and dark; checked automatically | D-024 |
+| NFR-07 | English; every text in one file per language; ready for right to left | O-007, D-046 |
+| NFR-08 | About 1 million files on a 500 GB SSD scanned in at most 10 minutes on the build machine | D-011 |
+| NFR-09 | No ads, no scare messages, no background work unless the user turns it on | D-003 |
 
-## Non-functional
-| ID | Requirement | Trace |
-| --- | --- | --- |
-| NFR-01 | Windows 10 and 11; per-user install and portable exe; useful without admin | O-003, D-006 |
-| NFR-02 | Never lose user data: nothing deleted without approval; atomic writes; every action logged | rules §2 |
-| NFR-03 | No telemetry, no network except update check the user allows; reports stay local | P-002, D-009 |
-| NFR-04 | No personal data (PC, user, paths) in the repository | P-002 |
-| NFR-05 | Only free, permissive-licence dependencies | D-010 |
-| NFR-06 | Accessible (keyboard, screen reader, contrast, light/dark), checked automatically | G-10 |
-| NFR-07 | English first; all text in one file per language; right-to-left ready | O-007 |
-| NFR-08 | Scan ~1 million files on a ~500 GB SSD fast. Target: at most 10 minutes on the CI machine (1.2 million files took about 7); CI fails above it on `main` | D-011 |
-| NFR-09 | No ads, no scare messages, no upsell, no background work unless the user turns it on | D-003 |
+## Look (Clean up)
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| LOK-01 | change nothing while it looks; it only measures | D-008, v0.3.0 | O |
+| LOK-02 | show each place with size, risk in words (safe, check first, your files, needs admin) and what removing it costs | v0.3.0 | T |
+| LOK-03 | never count or offer passwords, sign-ins, cookies, history or bookmarks as browser cache | v0.3.0 | T |
+| LOK-04 | never offer attachments opened in Outlook or Office's own document copies as internet cache | v0.13.0 | T |
+| LOK-05 | say in words that a place could not be read, never show it as empty | v0.10.0 | O |
+| LOK-06 | give every place that holds something and has no tick box a reason, and Windows' own way where there is one | D-059, v0.12.0 | O |
+| LOK-07 | leave a temporary sub-folder alone as a whole if anything in it changed in the last 24 hours or it is named after a running program | D-052 | O |
+| LOK-08 | find restored files again at the next look, and say how many folders it left alone because they are in use | owner's 0.14.0 test, v0.15.0 | O |
+| LOK-09 | leave folders on a network drive alone and name them in one line | v0.13.0 | T |
+| LOK-10 | stop when Stop is pressed, and say so on screen at once | owner's 0.14.0 test | O |
+| LOK-11 | tick only places marked Safe with "Tick all Safe places" | v0.14.0 | T |
+| LOK-12 | show at all times what is ticked and how much it is, in a solid bar that covers no card at the end of the list | owner's 0.10.0 and 0.11.0 tests | O |
+
+## Review and approval
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| REV-01 | list every file that would go before anything happens; the list can be saved as text and then holds every file | v0.5.0 | T |
+| REV-02 | touch nothing outside that list | v0.5.0 | T |
+| REV-03 | leave a file alone that changed after the list was made, and say so | v0.5.0 | T |
+| REV-04 | clean with "Safe" places ticked by the user; the user's own files each have a tick box and none is ticked by Cetox | D-040, D-052 | O |
+| REV-05 | show a copied or leftover folder as one row with number of files and size, closed at first; one click shows every file; ticks and "Keep this one" work while closed | D-076 | O |
+| REV-06 | go back from Review to the same place with the same ticks; Esc does the same as Back | v0.10.0, v0.14.0 | O |
+| REV-07 | say on the button exactly what will happen, with size and drive | v0.5.0 | T |
+
+## The three ways
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| WAY-01 | pre-select the holding area on a fixed drive other than the Windows drive when one has room | D-040 | O |
+| WAY-02 | otherwise pre-select the Recycle Bin and say why | D-040 | O |
+| WAY-03 | never pre-select or remember "delete permanently"; when nothing safe fits, select nothing and explain | D-044, v0.5.0 | O |
+| WAY-04 | offer the Recycle Bin only when the files fit next to what is in it already | v0.5.0 | T |
+| WAY-05 | judge the ways on what is ticked now, again at every tick | v0.13.0 | T |
+| WAY-06 | warn with a warning icon when files from an encrypted drive would be held on an unencrypted one; the user's own files: Recycle Bin pre-selected; temporary files: holding area stays selected | D-060, D-068 | O |
+| WAY-07 | respect the rule of a company that switches the Recycle Bin off | v0.5.0 | T |
+| WAY-08 | say that the space comes free only when the Recycle Bin is emptied, and open the bin with one button | v0.14.0 | T |
+
+## Doing it, and the result
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| ACT-01 | write the whole list to its log first; without that line nothing is touched | v0.5.0 | T |
+| ACT-02 | skip a file in use, try again briefly, never close or force a program for it | L-03 | T |
+| ACT-03 | say what was done, what was left alone and why, and the space really gained | v0.5.0, v0.5.1 | O |
+| ACT-04 | show at once that Stop was pressed; what was moved stays moved and is counted, the rest stays where it was | owner's 0.14.0 test | O |
+| ACT-05 | survive a full drive: every file is where it was or safely held, and the result says so | L-04, v0.14.0 | T |
+| ACT-06 | never close by itself during a restore or removal; if it ever ends unexpectedly, say so at the next start | owner's 0.5.0 test | O |
+| ACT-07 | never follow a link or junction to another place | v0.5.0 | T |
+| ACT-08 | handle paths over 260 characters and names in every script | v0.9.0 | O |
+| ACT-09 | keep a log of every cleaning, restore and removal that can be read and copied, also after an uninstall and new install | owner's 0.5.1 and 0.12.0 tests | O |
+
+## Holding area
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| HLD-01 | check the held copy against the original before the original goes | v0.5.0 | T |
+| HLD-02 | put back exactly the file it held, with its dates; refuse a held copy that was changed | v0.5.0 | T |
+| HLD-03 | let the user choose "keep both" or "leave it held" when a file with that name is there | v0.5.0 | T |
+| HLD-04 | keep batches 7 days by default, 30 days at least for leftovers of programs | D-040, D-052 | O |
+| HLD-05 | list expired batches when it opens and remove them only after a click | D-040 | O |
+| HLD-06 | show the files of a batch, restore all or only ticked ones, and ask before removing for good | v0.12.0 | T |
+| HLD-07 | find held batches again after an uninstall and new install, and when the drive letter changed | D-061, v0.5.0 | O |
+| HLD-08 | say that batches lie on a drive that cannot be reached, never "nothing is held" | v0.12.0 | T |
+| HLD-09 | work out after a crash or power cut what happened, say it, and still restore every held file | v0.5.0, v0.14.0 | T |
+| HLD-10 | keep held files closed to other accounts of the PC | v0.5.0 | T |
+| HLD-11 | show the holding area at the top of Clean up | owner's 0.5.0 test | O |
+
+## Duplicates, big old files, leftovers
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| DUP-01 | call files duplicates only when their content is the same | v0.3.0 | T |
+| DUP-02 | find a copied folder whole, small files and sub-folders included | owner's 0.10.0 test | O |
+| DUP-03 | keep the copy in Documents, Pictures, Music or Videos by default, otherwise the oldest | D-052 | O |
+| DUP-04 | let "Keep this one" choose any copy; the others can then be ticked | owner's 0.9.0 test | O |
+| DUP-05 | compare again just before a copy goes; if the kept copy is gone, changed or unreadable, nothing goes | v0.13.0 | T |
+| DUP-06 | never remove a file in OneDrive or in a Windows or program folder, and say so on its line | owner's 0.9.0 test | O |
+| DUP-07 | say when it stopped comparing at its reading limit | v0.14.0 | T |
+| DUP-08 | never call a folder a leftover that belongs to an installed or Store app, or holds saved games, passwords, mail or databases | v0.13.0 | T |
+| DUP-09 | send leftovers to the holding area or the Recycle Bin, never straight to permanent deletion | D-052 | O |
+
+## Administrator actions
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| ADM-01 | do everything else without administrator rights | D-006 | O |
+| ADM-02 | use Windows' own prompt, once per approved cleaning; a standard account can enter an administrator there | D-008, D-056, v0.15.0 | O |
+| ADM-03 | change nothing when the answer is No, and offer a note for IT | D-056 | O |
+| ADM-04 | remove exactly the approved list and only places from its fixed list | v0.9.0 | T |
+| ADM-05 | offer an old driver only when a newer one replaced it and no device uses it | v0.9.0 | T |
+| ADM-06 | explain Windows.old and open Windows' own page for it | D-052 | O |
+
+## Startup, running apps, Windows settings
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo | v0.9.0 | T |
+| APP-02 | close an app only the way its X does, never by force; offer to start it again | D-052 | O |
+| WIN-01 | switch animations and tips with one click and Undo that puts back what was there | D-052, owner's 0.9.0 test | O |
+| WIN-02 | show power mode and background permission and open Windows' own page for them | D-054 | O |
+| WIN-03 | leave a setting alone that the organization set, and say so | O-005 | O |
+
+## Status, space and warnings
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| STA-01 | say "could not be read" for anything it could not read: neither "fine" nor "a problem" | D-015, v0.13.0 | O |
+| STA-02 | show antivirus, firewall, encryption of every fixed drive, TPM and Secure Boot; off or out of date is never "fine" | D-014, v0.13.0 | O |
+| STA-03 | show disk health, battery wear and devices with problems; a failing disk is a problem | D-007 | O |
+| STA-04 | name which disk an error is about, and not count a Store app that was open as a failed Windows update | owner's 0.2.0 report | O |
+| STA-05 | give advice about restarting only when it applies | owner's 0.2.0 report | O |
+| STA-06 | contact the network only after "Check network" is pressed | D-015 | O |
+| STA-07 | show facts on Overview, no verdict and no score; at most three cards worth a look | D-028, T-001 | O |
+| SPC-01 | scan a drive or folder again as often as wanted; Stop says the sizes cover only what was scanned | owner's 0.1.0 test | O |
+| SPC-02 | count online-only OneDrive files as taking no space, and links only once | v0.1.0 | T |
+| SPC-03 | keep free space per day and show what grew between two scans of a folder | v0.3.0 | T |
+| SPC-04 | use a new warning level at once | owner's 0.3.0 test | O |
+| SPC-05 | check at sign-in only when switched on; open only below the chosen level and 30 GB, or below 5 GB; say why; "Remind me in 7 days" | D-066 | O |
+
+## Report, logs and privacy
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| REP-01 | make the report complete whatever pages were opened before; the PDF and the text hold the same | v0.13.0 | T |
+| REP-02 | hide the user name, other accounts, the company and the PC name; the PC name only when ticked, off each time | P-002, D-065 | O |
+| REP-03 | hide file names when "Hide file names" is ticked; folder names stay (D-035). **Open:** 0.15.0 also hides folder and server names; the owner was not asked | D-022, D-035 | O |
+| REP-04 | copy the diagnostic log with paths, names, accounts and e-mail addresses hidden | v0.11.0 | O |
+| REP-05 | copy with each button only its own text | owner's 0.1.0 test | O |
+| REP-06 | offer both ways to report a problem, and say that GitHub is public | D-063 | O |
+
+## Updates, installing, window
+
+| ID | Cetox must | Source | By |
+| --- | --- | --- | --- |
+| UPD-01 | look for updates at start only if the user said yes; looking downloads nothing | D-048 | O |
+| UPD-02 | download and install only after "Update and restart"; closing or starting Cetox never installs | D-048, v0.13.0 | O |
+| UPD-03 | ask a separate question before an older version | D-048 | O |
+| UPD-04 | not update while a cleaning, restore or removal runs, in any window | v0.12.0 | T |
+| UPD-05 | show the new version in one line; "What's new" holds short notes for users, nothing internal | owner's 0.10.0 test | O |
+| UPD-06 | keep settings, held files and the log through an update | v0.14.0 | T |
+| WND-01 | open where it was last closed, same size and full-screen state, always reachable; the first time and from the sign-in check on the main display | D-072 | O |
+| WND-02 | have one window per account; a second start brings the first one forward | v0.12.0 | T |
+| WND-03 | follow Windows' light and dark while open, or the mode chosen in the menu, and remember it | owner's 0.4.0 test | O |
+| WND-04 | show the hand over things that can be clicked and nowhere else | D-051 | O |
+| WND-05 | keep every text at a contrast of at least 4.5 : 1, and use Windows' colours in high contrast | D-043 | O |
+| WND-06 | show an important warning with an icon in a card of its own, not only as a line of text | D-068 | O |
+| WND-07 | work with the keyboard alone, with a visible focus | v0.13.0 | T |
+| WND-08 | show numbers and dates in English format whatever the region | v0.13.0 | T |
+| WND-09 | keep "How Cetox works" on About, one line per step | D-071 | O |
+
+## Not promised now
+
+Arabic (postponed, D-046) · removal of "Check first" places and old downloads (later, D-059) · a map view of space (later, D-030)
+· code signing (D-067) · registry cleaning, RAM boost, driver updates, health score (never, T-001).
