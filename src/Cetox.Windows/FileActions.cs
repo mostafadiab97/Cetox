@@ -111,7 +111,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         // Windows' Recycle Bin call takes paths below 260 characters only; it would answer with a bare code (second review D-22).
         if (file.Path.Length >= 260)
             return new ActResult(ActKind.Failed, "its path is too long for the Recycle Bin (260 characters or more)");
-        return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
+        using (PartTimes.Time("Windows' Recycle Bin")) return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
 
     public IReadOnlyList<FileResult> RemoveEmptyFolders(string folder, string keptFolder, IReadOnlySet<string> planned)
@@ -204,6 +204,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         {
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             byte[] hash;
+            var part = PartTimes.Time("copy");
             // The source is read through its handle with RandomAccess, never wrapped in a FileStream: closing a stream
             // closes its handle, and the original must be deleted through this very handle afterwards (0.5 CI run).
             // Buffered writes and one flush to the disk before the rename (write-through on every block made restoring
@@ -224,22 +225,31 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
                     output.Write(buffer, 0, read);
                     offset += read;
                 }
+                part.Dispose();
+                part = PartTimes.Time("flush");
                 output.Flush(flushToDisk: true);
+                part.Dispose();
                 hash = sha.GetHashAndReset();
                 if (output.Length != facts.Size) throw new IOException("the copy has a different length");
             }
             var hex = Convert.ToHexString(hash);
             if (expectedSha256 is not null && !string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("the held copy is not the file Cetox put there, so it was not put back");
-            if (!HashOf(partial, stop).AsSpan().SequenceEqual(hash)) throw new IOException("the copy differs from the original");
+            part = PartTimes.Time("read back");
+            var same = HashOf(partial, stop).AsSpan().SequenceEqual(hash);
+            part.Dispose();
+            if (!same) throw new IOException("the copy differs from the original");
             File.SetCreationTimeUtc(partial, facts.CreatedUtc);
             File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
             // Written through: the new name is on the disk before the original is deleted, so a power cut can never
             // leave the only good copy under its partial name (review 0.5, finding 4). Never over an existing file.
-            if (!MoveFileExW(Win32Path(partial), Win32Path(target), MoveFileWriteThrough))
+            part = PartTimes.Time("rename");
+            var renamed = MoveFileExW(Win32Path(partial), Win32Path(target), MoveFileWriteThrough);
+            var renameError = Marshal.GetLastWin32Error();
+            part.Dispose();
+            if (!renamed)
             {
-                var code = Marshal.GetLastWin32Error();
-                throw new IOException(new Win32Exception(code).Message, unchecked((int)0x80070000) | code);
+                throw new IOException(new Win32Exception(renameError).Message, unchecked((int)0x80070000) | renameError);
             }
             made = false;
             var keep = (FileAttributes)facts.Attributes & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.NotContentIndexed);
@@ -293,6 +303,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
     /// when given, changed time). Null with the reason when it cannot be used.</summary>
     public static SafeFileHandle? Open(string path, long size, DateTime? changedUtc, bool read, out ActResult fail, out OpenFacts facts)
     {
+        using var timed = PartTimes.Time("open");
         fail = default;
         facts = default;
         var access = DeleteAccess | ReadAttributes | (read ? GenericRead : 0);

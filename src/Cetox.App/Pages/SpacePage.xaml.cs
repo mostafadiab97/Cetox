@@ -60,7 +60,14 @@ public partial class SpacePage : UserControl
         if (Target.SelectedItem is string root) _ = ScanAsync(root);
     }
 
-    private void OnStop(object sender, RoutedEventArgs e) => _cancel?.Cancel();
+    private void OnStop(object sender, RoutedEventArgs e)
+    {
+        if (_cancel is not { IsCancellationRequested: false } scan) return;
+        scan.Cancel();
+        StopButton.IsEnabled = false; // answers at once (inbox 102)
+        StopButton.Content = Texts.Current.Stopping;
+        Status.Text = Texts.Current.StoppingNote;
+    }
 
     private async Task ScanAsync(string root)
     {
@@ -71,10 +78,11 @@ public partial class SpacePage : UserControl
         _cancel = mine;
         ScanButton.IsEnabled = false;
         StopButton.IsEnabled = true;
+        StopButton.Content = t.Stop;
         Notes.Text = "";
         Tree.ItemsSource = null;
         Files.ItemsSource = null;
-        var progress = new Progress<ScanProgress>(p => { if (_cancel == mine) Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)); });
+        var progress = new Progress<ScanProgress>(p => { if (_cancel == mine && !mine.IsCancellationRequested) Status.Text = t.ScanRunning(p.Files, SizeFormat.Bytes(p.Bytes)); });
         try
         {
             var result = await SpaceScanner.ScanAsync(root, progress, mine.Token);
@@ -95,6 +103,7 @@ public partial class SpacePage : UserControl
             {
                 ScanButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
+                StopButton.Content = t.Stop;
                 // Forget the finished scan before disposing it: the next "Scan" calls Cancel() on _cancel, and
                 // cancelling a disposed token fails, which made a second scan impossible (owner, 0.1.0 test 3).
                 _cancel = null;

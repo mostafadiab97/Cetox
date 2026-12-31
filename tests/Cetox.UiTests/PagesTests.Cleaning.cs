@@ -126,7 +126,25 @@ public sealed partial class PagesTests
             WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is not null, 60);
             WaitUntil(() => TextOf(Find(window, "ReconciledNote")).Contains("left alone", StringComparison.Ordinal), 30);
             output.WriteLine(TextOf(Find(window, "ReconciledNote")));
+            // Inbox 102: Stop answers at once (the button is off, the line says so) and the restore ends soon after.
             Find(window, "HeldRestore").AsButton().Invoke();
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HoldStop")) is { IsOffscreen: false, IsEnabled: true }, 30);
+            var stop = Find(window, "HoldStop").AsButton();
+            var line = Find(window, "HoldingResult");
+            stop.Invoke();
+            var clicked = Stopwatch.StartNew();
+            var said = "";
+            while (clicked.Elapsed < TimeSpan.FromSeconds(1) && said.Length == 0)
+                if (TextOf(line) is { } now && (now.StartsWith("Stopping", StringComparison.Ordinal) || now.Contains("Restored:", StringComparison.Ordinal))) said = now;
+            output.WriteLine($"Stop: after {clicked.ElapsedMilliseconds} ms \"{said}\"");
+            Assert.True(said.Length > 0, "Stop gives a sign within a second");
+            WaitUntil(() => TextOf(line).Contains("Restored:", StringComparison.Ordinal), 60);
+            output.WriteLine($"Stop: ended after {clicked.ElapsedMilliseconds} ms: " + TextOf(line));
+            Assert.Contains(files, f => !File.Exists(f)); // really stopped on the way
+
+            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("HeldRestore")) is { IsEnabled: true }, 30);
+            Find(window, "HeldRestore").AsButton().Invoke();
+            WaitUntil(() => files.All(File.Exists), 300);
             WaitUntil(() => TextOf(Find(window, "HoldingResult")).Contains("Restored:", StringComparison.Ordinal), 300);
             Assert.All(files, f => Assert.True(File.Exists(f), f));
             for (var i = 0; i < files.Count; i += 97) Assert.Equal(3000 + i, new FileInfo(files[i]).Length);

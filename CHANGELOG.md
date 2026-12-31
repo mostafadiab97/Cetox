@@ -4,7 +4,8 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 
 ## 0.15.0 — Security hardening (review group 6)
 
-0.14.0 was published from `main` on 2026-12-31 (immutable release); the owner's test of it is still to come. 0.15.0 closes the
+0.14.0 was published from `main` on 2026-12-31 (immutable release). The owner's test: all steps passed; from his notes, items
+101-108 below. 0.15.0 closes the
 close-out plan's group 6 and the two points moved from 0.14.0.
 
 **Administrator actions:** one prompt per cleaning. The helper lists, waits on the same private pipe (half an hour at most) and
@@ -26,6 +27,16 @@ from a secret, spreadsheets, notes inside pictures, commit messages); the antivi
 is compared with the built commit; the installer waits 7 days for the approval.
 
 **Documents:** README table (D-075); `docs/SECURITY.md` says what really happens (inbox 97).
+
+**The owner's 0.14.0 test (inbox 101-108):**
+- A copied folder, and a leftover folder, is one row in the review, closed at first (D-076); a click or the arrow keys show its
+  files; ticks and "Keep this one" work while closed; a row says when only some of its files are ticked; the saved list holds all.
+- Stop answers at once on every page: button off, "Stopping…".
+- After a restore, folders get their old dates back unless a program changed them meanwhile, so the next look finds the files
+  again; Clean up says how many folders it left alone.
+- Diagnostic log: files left because of Stop are one line; the time of each part of a cleaning or restore (small files take far
+  longer on the test PC than on CI; no cause measured yet).
+- Report: the choices wrap in a small window instead of being cut off.
 
 **Helper review:** 11 points, all handled (`docs/reviews/2026-12-31-code-review-0.15.md`).
 

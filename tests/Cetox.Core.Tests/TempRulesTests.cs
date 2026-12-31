@@ -58,6 +58,7 @@ public sealed class TempRulesTests : IDisposable
         Assert.DoesNotContain(named, planned);   // named after a running program
         var measured = CleanupMeasurer.Measure(place, tokens, Now, running: running);
         Assert.Equal(planned.Count, measured.Files); // the review shows what the look counted
+        Assert.Equal(2, measured.FoldersInUse); // said on the page (inbox 105)
     }
 
     [Fact]

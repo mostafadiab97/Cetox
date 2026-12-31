@@ -9,7 +9,8 @@ public sealed record CleanupEntry(string Path, long? Size = null, DateTime? Chan
 
 /// <summary>What one catalog place holds now. <see cref="NotReadable"/>: the place exists but this user may not look
 /// inside (typical for Windows folders); its size is then unknown, never guessed.</summary>
-public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false)
+public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false,
+    int FoldersInUse = 0)
 {
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
@@ -105,6 +106,8 @@ public static class CleanupMeasurer
         var files = 0;
         var found = new List<CleanupEntry>();
         var unreadable = false;
+        var busy = 0; // sub-folders left alone as in use: said on the page, so nothing seems lost (inbox 105)
+        var rule = QuietRule(loc, now, running);
         foreach (var pattern in loc.Paths)
         {
             foreach (var path in CleanupCatalog.Expand(pattern, tokens))
@@ -117,13 +120,13 @@ public static class CleanupMeasurer
                     continue;
                 }
                 var (b, f, denied) = Walk(path, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel,
-                    skipSubfolder: QuietRule(loc, now, running));
+                    skipSubfolder: rule is null ? null : folder => { var inUse = rule(folder); if (inUse) busy++; return inUse; });
                 bytes += b;
                 files += f;
                 unreadable |= denied && f == 0;
             }
         }
-        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0);
+        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: busy);
     }
 
     /// <summary>Sum of files under a folder. Returns whether the folder itself could not be opened.</summary>

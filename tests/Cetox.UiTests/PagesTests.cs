@@ -4,6 +4,8 @@ using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 using Xunit;
 using Xunit.Abstractions;
@@ -552,8 +554,24 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             WaitUntil(() => Item(four) is not null, 120);
             Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").TrimStart().StartsWith("Copied folder: 2 identical copies, 3 files", StringComparison.Ordinal));
-            // Inbox 64 (D-06): every file of a copied folder is listed under it, not only "(3 files)".
-            Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
+            // D-076: the copied folder is one row, closed at first; one click, or the Right key, shows every file of it.
+            bool Listed() => list.FindAllChildren().Any(i => (i.Name ?? "").Contains(@"Downloads\Project\b\deep\two.bin   (in the copied folder above)", StringComparison.Ordinal));
+            AutomationElement? FoldOf(string folder, string state) => list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .FirstOrDefault(b => (b.Name ?? "").EndsWith(folder + ", now " + state, StringComparison.OrdinalIgnoreCase));
+            Assert.False(Listed(), "closed at first");
+            FoldOf(groups[0][0], "closed")!.AsButton().Invoke();
+            WaitUntil(Listed, 10);
+            WaitUntil(() => FoldOf(groups[0][0], "open") is not null, 10); // heard by a screen reader
+            Assert.NotNull(FoldOf(groups[0][1], "closed")); // the other copy stays closed
+            FoldOf(groups[0][0], "open")!.Focus();
+            Keyboard.Type(VirtualKeyShort.LEFT);
+            WaitUntil(() => !Listed(), 10);
+            WaitUntil(() => (_automation.FocusedElement()?.Name ?? "").EndsWith("now closed", StringComparison.Ordinal), 10); // the keyboard stays on it
+            Keyboard.Type(VirtualKeyShort.RIGHT);
+            WaitUntil(Listed, 10);
+            Keyboard.Type(VirtualKeyShort.LEFT);
+            WaitUntil(() => !Listed(), 10);
+            // Closed, the tick box and "Keep this one" work as before:
             foreach (var copies in groups)
                 foreach (var pressed in copies.Reverse().Concat(copies))
                 {
@@ -1034,7 +1052,15 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
 
             // The leftover folder's own tick box ticks both its files; permanent deletion is then not offered (Q46 A).
             Choice(Path.GetDirectoryName(leftover)!)!.Toggle();
+            Assert.Null(Choice(leftoverSmall)); // closed at first (D-076); its tick counts for both files
+            WaitUntil(() => Find(window, "ReviewSummary").Name.StartsWith("3 files", StringComparison.Ordinal), 10);
+            list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .First(b => (b.Name ?? "").EndsWith("Qzvx7Leftover, now closed", StringComparison.OrdinalIgnoreCase)).AsButton().Invoke();
             WaitUntil(() => Choice(leftoverSmall)?.IsChecked == true && Choice(leftover)?.IsChecked == true, 10);
+            // Only some of its files ticked: the folder's row says so.
+            Choice(leftoverSmall)!.Toggle();
+            WaitUntil(() => list.FindAllDescendants().Any(e => (e.Name ?? "").Contains("1 of 2 ticked", StringComparison.Ordinal)), 10);
+            Choice(leftoverSmall)!.Toggle();
             Assert.False(Find(window, "WayPermanent").IsEnabled, "leftovers: holding area or Recycle Bin only");
             Assert.True(Find(window, "WayHolding").AsRadioButton().IsChecked == true || Find(window, "WayRecycle").AsRadioButton().IsChecked == true);
             Assert.False(Find(window, "LeftoversNote").IsOffscreen);

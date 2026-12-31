@@ -12,13 +12,21 @@ Every step works on a standard account. Windows asks for an administrator once, 
 2. **Windows status**. *Expected:* the battery line is the same as in step 1 (one percent more or less is fine). It is read in a new way.
 3. **About** → **Licences**. *Expected:* a text file opens, "Cetox PC uses the free libraries below".
 4. **Clean up** → **Look**. *Expected:* it finishes, and **Duplicate files**, **Big old files** and **Old downloads** show about the same
-   sizes as in 0.14.0. It should not be slower.
+   sizes as in 0.14.0. It should not be slower. Under **Temporary files** a line may say how many folders were left alone.
 5. **Space** → scan your **Documents** folder, select a folder, **Open folder**. *Expected:* Explorer opens that folder.
 6. **Report** → tick **Hide file, folder and server names**. *Expected:* no name of one of your own folders or files is left in the
    text; "Documents" and "Downloads" may stay. Read it once from top to bottom: anything you would not post is a bug.
 7. **Clean up** → tick only **Windows' temporary files** → **Review**. *Expected:* the text says Windows asks only this once. At
    Windows' prompt press **No**. *Expected:* "You said no at Windows' prompt. Nothing was changed." and a note for IT.
-8. **About** → tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC space check" off. Restart
+8. In Explorer, copy a folder with a few files (more than 1 MB together) from Downloads into **Videos**. Not into Documents: that can
+   be in OneDrive, and Cetox then shows "stays" or "never removed" for that copy, because it does not touch OneDrive. In Cetox:
+   **Look**, tick only **Duplicate files**, **Review**. *Expected:* each copy is one row with "Show … files"; a click opens it, a second
+   click closes it. The tick box and **Keep this one** work while it is closed. **Back**, then delete your copy in Explorer.
+9. Tick only **Temporary files** → **Review** → **holding area** → move them → **Back**. **Restore**, and at once **Stop**. *Expected:* the
+   button says "Stopping…" at once, then a line says how many came back. **Restore** again, then **Look**. *Expected:* Temporary
+   files shows about as many files as before. Then **About** → **Copy diagnostic log** and paste it to the Project Lead: it now says
+   where the time of a cleaning goes.
+10. **About** → tick **Check free space when I sign in**. In Task Manager → **Startup apps** turn "Cetox PC space check" off. Restart
    Cetox. *Expected:* the box on About is no longer ticked. Tick it: Task Manager shows it as on again (close and open Task
    Manager). Leave it as you like it.
 
@@ -28,7 +36,7 @@ without a second prompt.
 Tested automatically only: the administrator helper refuses files it did not list, a folder swapped for a link, a folder taken into
 use, and gives up when nobody answers; update errors in plain words; the locked libraries and their licences.
 
-Not tested at all: a real Windows prompt with **Yes**, a real battery (step 2 does it), a OneDrive folder moved by a link, Narrator,
+Not tested at all: a real Windows prompt with **Yes**, a real battery (step 2 does it), why small files take long on the test PC (step 9 measures it), a OneDrive folder moved by a link, Narrator,
 Windows 10 on a real PC.
 
 ## Manual test checklist — v0.14.0 (at most 10 steps)

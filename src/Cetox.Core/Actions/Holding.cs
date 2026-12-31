@@ -12,15 +12,27 @@ namespace Cetox.Core.Actions;
 /// <param name="Sha256">SHA-256 (hex) of the checked copy; Restore puts back only that exact content.</param>
 public sealed record HeldEntry(string Original, string Held, long Size, string? Sha256 = null);
 
+/// <summary>A folder the batch took files out of, with its dates before that (inbox 105). Taking files out, or making the
+/// folder again, gives it today's date; Cetox would then take it for a folder in use and leave its files alone.</summary>
+/// <param name="AfterUtc">Its changed date right after the batch: when a restore still finds this one, nobody but Cetox
+/// changed the folder, and the old date is right again. Null: not there any more, or not known.</param>
+public sealed record FolderDate(string Path, DateTime CreatedUtc, DateTime ChangedUtc, DateTime? AfterUtc = null)
+{
+    /// <summary>The changed date the folder gets once its files are back.</summary>
+    /// <param name="before">Its changed date just before the restore; null when the restore made the folder.</param>
+    public DateTime Back(DateTime? before) => before is not { } was || was == AfterUtc || was == ChangedUtc ? ChangedUtc : was;
+}
+
 /// <summary>
 /// The record of one batch in the holding area. Cetox's own copy, in the user's private app folder, is the only one it
 /// trusts (review 0.5, B1); a copy for people lies next to the held files. Written before the first file moves (state
 /// "holding", every planned file) and again at the end (state "held", the files really held).
 /// </summary>
 /// <param name="KeepDays">Days this batch is kept at least (null: the user's setting).</param>
+/// <param name="Dates">The dates of the folders the files came from, below their place (inbox 105).</param>
 /// <param name="Folders">Empty folders of copied folders the batch removed (inbox 49): a restore makes them again.</param>
 public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files, int? KeepDays = null,
-    IReadOnlyList<string>? Folders = null)
+    IReadOnlyList<string>? Folders = null, IReadOnlyList<FolderDate>? Dates = null)
 {
     public const int CurrentVersion = 1;
     public const string Holding = "holding", Held = "held";
@@ -52,6 +64,7 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
     /// <param name="folders">The folders of copied folders the batch may remove; the final list names them too.</param>
     public bool TooLarge(IEnumerable<string>? folders = null) =>
         Encoding.UTF8.GetByteCount(ToJson()) + (long)Files.Count * FingerprintRoom
+        + (Dates?.Count ?? 0) * 64L // each gets one more date at the end
         + (folders ?? []).Sum(f => 2L * Encoding.UTF8.GetByteCount(f) + 16) > MaxBytes; // escaped backslashes, quotes, indent
 
     /// <summary>Every folder between each planned file of a copied folder and that copied folder itself.</summary>
@@ -85,7 +98,19 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
         }
         foreach (var d in Folders ?? [])
             if (SafetyGuard.Normal(d) is not { } n || !string.Equals(n, d, StringComparison.Ordinal) || n.Length <= 3) return "a folder that is not plain";
+        foreach (var d in Dates ?? [])
+            if (d is null || SafetyGuard.Normal(d.Path) is not { } n || !string.Equals(n, d.Path, StringComparison.Ordinal) || n.Length <= 3
+                || d.CreatedUtc.Year < 1602 || d.ChangedUtc.Year < 1602) return "a folder date that is not sound";
         return null;
+    }
+
+    /// <summary>The folders between each file and its place, the place itself left out.</summary>
+    public static IReadOnlyCollection<string> FoldersOf(IEnumerable<PlannedFile> files)
+    {
+        var all = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in files)
+            for (var d = AdminCatalog.Parent(f.Path); SafetyGuard.Inside(d, f.Root) && all.Add(d); d = AdminCatalog.Parent(d)) { }
+        return all;
     }
 
     /// <summary>Null when the text is not a sound list (<see cref="Problem"/>), never an exception.</summary>

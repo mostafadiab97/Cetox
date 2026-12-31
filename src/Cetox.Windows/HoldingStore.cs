@@ -216,7 +216,8 @@ public sealed class HoldingStore
             // A file whose path is not plain (a folder really named like a short name, "backup~1") is left out: the safety
             // guard refuses that one file with its reason, and the rest of the batch runs (second review, short names).
             plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal))
-                .Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
+                .Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays,
+            Dates: Dates(HoldingManifest.FoldersOf(plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal)))));
         if (m.Problem() is not null) return false;
         if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
         {
@@ -226,6 +227,43 @@ public sealed class HoldingStore
         }
         ListNotWritten = !Write(m);
         return !ListNotWritten;
+    }
+
+    private static List<FolderDate> Dates(IEnumerable<string> folders)
+    {
+        var dates = new List<FolderDate>();
+        foreach (var d in folders)
+            try
+            {
+                var info = new DirectoryInfo(d);
+                if (info.Exists && !IsLink(d) && info.CreationTimeUtc.Year >= 1602 && info.LastWriteTimeUtc.Year >= 1602) dates.Add(new(d, info.CreationTimeUtc, info.LastWriteTimeUtc));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // then its date is not put back
+        return dates;
+    }
+
+    private static DateTime? ChangedNow(string folder)
+    {
+        try { return Directory.Exists(folder) ? Directory.GetLastWriteTimeUtc(folder) : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>After a restore (also a stopped one): the folders that got files back get the dates they had before the
+    /// batch, unless something other than Cetox changed them meanwhile (inbox 105).</summary>
+    private static void PutDatesBack(HoldingManifest m, Dictionary<string, DateTime?> before, IEnumerable<string> restored)
+    {
+        var touched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in restored)
+            for (var d = Path.GetDirectoryName(path); d is { Length: > 3 } && before.ContainsKey(d) && touched.Add(d); d = Path.GetDirectoryName(d)) { }
+        foreach (var d in (m.Dates ?? []).Where(d => touched.Contains(d.Path)))
+            try
+            {
+                if (!Directory.Exists(d.Path) || IsLink(d.Path)) continue;
+                var was = before[d.Path];
+                if (was is null) Directory.SetCreationTimeUtc(d.Path, d.CreatedUtc);
+                Directory.SetLastWriteTimeUtc(d.Path, d.Back(was));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("restore", "date not put back " + Diag.P(d.Path), ex); }
     }
 
     /// <summary>The last <see cref="Begin"/> failed because the list could not be written on this PC (its own drive
@@ -247,9 +285,11 @@ public sealed class HoldingStore
             return true;
         }
         var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
+        // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
+        var begun = Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json"));
+        var dates = begun?.Dates?.Select(d => d with { AfterUtc = ChangedNow(d.Path) }).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
-            // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
-            (Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json")))?.KeepDays, folders.Count > 0 ? folders : null)); // the batch's own keep time (leftovers: 30 days) stays
+            begun?.KeepDays, folders.Count > 0 ? folders : null, dates is { Count: > 0 } ? dates : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
@@ -435,6 +475,8 @@ public sealed class HoldingStore
             return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
         if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
             return Untouched(m, Outcome.Stopped, "log");
+        var times = PartTimes.Start();
+        var before = (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase);
         var results = new List<FileResult>();
         var stay = new List<HeldEntry>();
         foreach (var f in m.Files)
@@ -475,8 +517,10 @@ public sealed class HoldingStore
                 try { Directory.CreateDirectory(d); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(d, 0, Outcome.Failed, ex.Message)); }
             }
-        Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
-        _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
+        PutDatesBack(m, before, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
+        using (PartTimes.Time("list")) Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
+        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
+        Diag.Info("restore", $"{m.BatchId}: {times.Finish()}");
         Summary("restore", m.BatchId, results);
         return results;
     }
@@ -530,7 +574,8 @@ public sealed class HoldingStore
     private static void Summary(string area, string batch, IReadOnlyList<FileResult> results)
     {
         Diag.Info(area, $"{batch}: " + string.Join(", ", results.GroupBy(r => r.Outcome).Select(g => $"{g.Key} {g.Count():N0}")));
-        foreach (var r in results.Where(r => r.Outcome != Outcome.Done).Take(100))
+        // Files left because of Stop are in the line above with their number, not a line each (inbox 104).
+        foreach (var r in results.Where(r => r.Outcome is not (Outcome.Done or Outcome.Stopped)).Take(100))
             Diag.Problem(area, $"{batch}: {r.Outcome} {Diag.P(r.Path)}" + (r.Reason is { } why ? ": " + why : ""));
     }
 

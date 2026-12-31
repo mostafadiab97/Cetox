@@ -427,6 +427,13 @@ public sealed record TextSet
     /// <summary>Review P-02: the duplicate search stopped at its reading limit.</summary>
     public required string DuplicateLimit { get; init; }
     public required string DuplicateLimitShort { get; init; }
+    public required Func<int, string> FoldersInUse { get; init; }
+    public required string Stopping { get; init; }
+    public required string StoppingNote { get; init; }
+    public required Func<int, string> ShowFilesOf { get; init; }
+    public required string HideFilesOf { get; init; }
+    public required Func<string, bool, string> FoldName { get; init; }
+    public required Func<int, int, string> TickedInside { get; init; }
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
@@ -792,7 +799,7 @@ public static class Texts
         SelfTestHeading = "Self-test",
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
-        HideFileNames = "Hide file, folder and server names (show only the kind of file)",
+        HideFileNames = "Hide file, folder and server names",
         Licences = "Licences",
         LicencesMissing = "The licence file is not beside this Cetox. It is part of every download on the Releases page.",
         HiddenFileName = ext => E($"({ext} file)"),
@@ -1191,6 +1198,13 @@ public static class Texts
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
         DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
+        FoldersInUse = n => E($"Left alone and not counted: {n:N0} {(n == 1 ? "folder" : "folders")}. A program may still use what is inside (changed in the last day, or named after a running program)."),
+        Stopping = "Stopping…",
+        StoppingNote = "Stopping: Cetox finishes the file it is working on.",
+        ShowFilesOf = n => E($"Show {Files(n)}"),
+        HideFilesOf = "Hide files",
+        FoldName = (folder, open) => $"{(open ? "Hide" : "Show")} the files of {folder}, now {(open ? "open" : "closed")}",
+        TickedInside = (n, all) => E($" · {n:N0} of {all:N0} ticked"),
         DuplicateLimitShort = "not everything was compared (20 GB read)",
         PlaceNotReadable = "Cetox could not look inside this place (Windows did not allow it). Nothing was changed.",
         NothingFoundIn = id => id switch
