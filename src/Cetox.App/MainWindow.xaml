@@ -46,7 +46,7 @@
     </Border>
     <!-- The update message (inbox 46): one line with the version, What's new, Update and restart, Later. Buttons keep
          their normal size; the notes open in a small box with its own scroll bar, at most about 8 lines high. -->
-    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x8}" Visibility="Collapsed"
+    <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Background="{DynamicResource NeutralSoft}" Padding="{StaticResource Around20x8}" Visibility="Collapsed"
             AutomationProperties.AutomationId="UpdateBanner">
       <StackPanel>
         <DockPanel>

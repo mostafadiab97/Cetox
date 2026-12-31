@@ -40,7 +40,7 @@ public partial class StartupPage : UserControl
             TableColumns.Trim(column, path);
         TableColumns.Share(List, (ColName, 3, 130), (ColPublisher, 2, 90), (ColProgram, 4, 140)); // review U-03
         var t = Texts.Current;
-        Heading.Text = t.StartupHeading;
+        Heading.Text = t.NavStartup; // as in the menu (review F-13)
         Intro.Text = t.StartupIntro;
         Note.Text = t.StartupListNote;
         OpenWindows.Content = t.StartupOpenWindows;
@@ -87,7 +87,7 @@ public partial class StartupPage : UserControl
             .OrderByDescending(i => i.Enabled).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Select(i => new Row(i,
                 i.Description is { } d && !d.Equals(i.Name, StringComparison.OrdinalIgnoreCase) ? $"{i.Name} ({d})" : i.Name,
-                i.Publisher ?? (i.Source == StartupSource.StoreApp ? "" : t.Unknown),
+                i.Publisher ?? (i.Source == StartupSource.StoreApp ? "" : t.StateUnknown),
                 i.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers,
                 !i.StateKnown ? t.StateUnknown : i.Enabled ? t.StateOn : t.StateOff,
                 ProgramText(t, i)))

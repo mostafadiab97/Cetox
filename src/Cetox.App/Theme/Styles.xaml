@@ -5,7 +5,8 @@
      light, dark and high contrast. Pages use these keys and never write a colour or size themselves. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:app="clr-namespace:Cetox.App">
+                    xmlns:app="clr-namespace:Cetox.App"
+                    xmlns:system="clr-namespace:System;assembly=System.Runtime">
   <ResourceDictionary.MergedDictionaries>
     <ResourceDictionary Source="Tokens.xaml" />
   </ResourceDictionary.MergedDictionaries>
@@ -15,7 +16,7 @@
     <Setter Property="Control.Template">
       <Setter.Value>
         <ControlTemplate>
-          <Border Margin="-3" BorderThickness="2" CornerRadius="{StaticResource PillRadius}" BorderBrush="{DynamicResource Focus}" />
+          <Border Margin="-3" BorderThickness="2" CornerRadius="{StaticResource FocusRadius}" BorderBrush="{DynamicResource Focus}" />
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -82,6 +83,12 @@
     <Setter Property="Foreground" Value="{DynamicResource Ink}" />
     <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <!-- A name in a tile: up to two lines, the whole of it as a hint (review U-17). -->
+  <Style x:Key="TileName" TargetType="TextBlock" BasedOn="{StaticResource FigureStyle}">
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="MaxHeight" Value="44" />
+    <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
   </Style>
   <Style x:Key="WarnStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStyle}">
     <Setter Property="Foreground" Value="{DynamicResource Attention}" />
@@ -679,24 +686,81 @@
     </Setter>
   </Style>
 
-  <!-- Thin scroll bars: a thumb only, no track or arrows (the owner's choice in his earlier project). -->
+  <!-- Boxes that scroll: as Windows draws them, without its light square where the two bars meet (review U-10). -->
+  <Style TargetType="ScrollViewer">
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ScrollViewer">
+          <Grid Background="{TemplateBinding Background}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}" Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}" CanContentScroll="{TemplateBinding CanContentScroll}" />
+            <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                       Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                       Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" AutomationProperties.AutomationId="VerticalScrollBar" />
+            <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{TemplateBinding ScrollableWidth}"
+                       ViewportSize="{TemplateBinding ViewportWidth}" Value="{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                       Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}" AutomationProperties.AutomationId="HorizontalScrollBar" />
+          </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Thin scroll bars: a thumb only, no track or arrows (the owner's choice in his earlier project). The thumb is drawn 6
+       wide in a bar of 12, is never shorter than 32, and a click beside it moves one page (review U-20). -->
+  <Style x:Key="ScrollPage" TargetType="app:ScrollPage">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="IsTabStop" Value="False" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="app:ScrollPage">
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="ThinThumb" TargetType="Thumb">
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Thumb">
-          <Border Background="{DynamicResource Muted}" CornerRadius="3" Opacity="0.5" />
+          <Border Background="Transparent">
+            <Border x:Name="Bar" Background="{DynamicResource Muted}" CornerRadius="3" Opacity="0.75" Margin="2,0" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Tag" Value="Across">
+              <Setter TargetName="Bar" Property="Margin" Value="0,2" />
+            </Trigger>
+          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
   </Style>
   <Style TargetType="ScrollBar">
-    <Setter Property="Width" Value="8" />
-    <Setter Property="MinWidth" Value="8" />
+    <Setter Property="Width" Value="12" />
+    <Setter Property="MinWidth" Value="12" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ScrollBar">
           <Track x:Name="PART_Track" IsDirectionReversed="True" Margin="1">
+            <Track.Resources>
+              <!-- The shortest thumb is half of this. -->
+              <system:Double x:Key="{x:Static SystemParameters.VerticalScrollBarButtonHeightKey}">64</system:Double>
+            </Track.Resources>
+            <Track.DecreaseRepeatButton>
+              <app:ScrollPage Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollPage}" />
+            </Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton>
+              <app:ScrollPage Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollPage}" />
+            </Track.IncreaseRepeatButton>
             <Track.Thumb>
               <Thumb Style="{StaticResource ThinThumb}" />
             </Track.Thumb>
@@ -708,14 +772,23 @@
       <Trigger Property="Orientation" Value="Horizontal">
         <Setter Property="Width" Value="Auto" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Height" Value="8" />
-        <Setter Property="MinHeight" Value="8" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="MinHeight" Value="12" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ScrollBar">
               <Track x:Name="PART_Track" IsDirectionReversed="False" Margin="1">
+                <Track.Resources>
+                  <system:Double x:Key="{x:Static SystemParameters.HorizontalScrollBarButtonWidthKey}">64</system:Double>
+                </Track.Resources>
+                <Track.DecreaseRepeatButton>
+                  <app:ScrollPage Command="ScrollBar.PageLeftCommand" Style="{StaticResource ScrollPage}" />
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                  <app:ScrollPage Command="ScrollBar.PageRightCommand" Style="{StaticResource ScrollPage}" />
+                </Track.IncreaseRepeatButton>
                 <Track.Thumb>
-                  <Thumb Style="{StaticResource ThinThumb}" />
+                  <Thumb Style="{StaticResource ThinThumb}" Tag="Across" />
                 </Track.Thumb>
               </Track>
             </ControlTemplate>
@@ -901,7 +974,7 @@
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
           <Grid>
-            <Border Cursor="Hand" x:Name="Box" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardLine}" BorderThickness="1"
+            <Border Cursor="Hand" x:Name="Box" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Button2Line}" BorderThickness="1"
                     CornerRadius="{StaticResource ButtonRadius}">
               <Path HorizontalAlignment="Right" Margin="0,0,14,0" Width="10" Height="10" Stretch="Uniform" StrokeThickness="2"
                     Stroke="{DynamicResource Ink}" Data="M6,9 L12,15 L18,9" />
@@ -959,7 +1032,8 @@
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
-              <Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}" />
+              <Setter TargetName="Row" Property="Background" Value="{DynamicResource NavSelected}" />
+              <Setter Property="Foreground" Value="{DynamicResource OnNavSelected}" />
               <Setter TargetName="Edge" Property="BorderBrush" Value="{DynamicResource StateEdge}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
@@ -1054,6 +1128,19 @@
     <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
     <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
+    <Setter Property="app:RowTick.WithSpace" Value="True" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{StaticResource CardRadius}" Padding="4">
+            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+              <ItemsPresenter />
+            </ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
     <Setter Property="ItemContainerStyle">
       <Setter.Value>
         <Style TargetType="ListBoxItem">

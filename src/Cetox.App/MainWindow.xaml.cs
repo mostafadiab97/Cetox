@@ -50,6 +50,7 @@ public partial class MainWindow : Window
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;
+        PreviewKeyDown += OnAgainKey;
         Loaded += (_, _) => LiveRegions.Watch(this); // results are read out by screen readers (inbox 67)
         Loaded += async (_, _) => await OnLoadedAsync();
     }
@@ -63,6 +64,24 @@ public partial class MainWindow : Window
         var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
         tab.Header = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
         AutomationProperties.SetName(tab, text);
+    }
+
+    /// <summary>The button of the open page that looks, scans or refreshes; null on pages without one.</summary>
+    private Button? AgainButton =>
+        Nav.SelectedItem == TabOverview ? Overview.LookAgainButton
+        : Nav.SelectedItem == TabSpace ? Space.ScanButton
+        : Nav.SelectedItem == TabCleanup ? Cleanup.LookButton
+        : Nav.SelectedItem == TabRunning ? Running.RefreshButton
+        : Nav.SelectedItem == TabStatus ? Status.RefreshButton
+        : null;
+
+    /// <summary>F5 presses that button (WND-11), only while the user could: it is on screen and on.</summary>
+    private void OnAgainKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.F5) return;
+        e.Handled = true;
+        if (e.IsRepeat || HelpPopup.IsOpen || AgainButton is not { IsVisible: true, IsEnabled: true } button) return;
+        ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(button)).Invoke();
     }
 
     public void OpenSpaceAndScan(string folder)
@@ -161,7 +180,7 @@ public partial class MainWindow : Window
         var t = Texts.Current;
         var page = Nav.SelectedItem is TabItem tab ? tab.Name.Replace("Tab", "", StringComparison.Ordinal) : "Overview";
         HelpHeading.Text = Nav.SelectedItem is TabItem shown ? AutomationProperties.GetName(shown) : t.HelpButton;
-        HelpText.Text = t.HelpFor(page);
+        HelpText.Text = t.HelpFor(page) + (AgainButton?.Content is string again ? " " + t.HelpAgainKey(again) : "");
         HelpClose.Content = t.HelpClose;
         HelpPopup.IsOpen = true;
         HelpClose.Focus();

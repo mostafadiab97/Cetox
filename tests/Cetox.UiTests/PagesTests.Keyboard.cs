@@ -41,10 +41,13 @@ public sealed partial class PagesTests
             {
                 Find(window, tab).AsTabItem().Select();
                 Find(window, "HelpButton").AsButton().Invoke();
-                WaitUntil(() => TextOf(Find(window, "HelpText")).Length > 0, 10);
-                var text = TextOf(Find(window, "HelpText"));
-                Find(window, "HelpClose").AsButton().Invoke();
-                WaitUntil(() => Seen(window, "HelpText") is null, 10);
+                // The help is a small window of its own.
+                AutomationElement? Shown() => _app!.GetAllTopLevelWindows(_automation).SelectMany(w => w.FindAllDescendants(cf => cf.ByAutomationId("HelpText")))
+                    .Concat(_automation.GetDesktop().FindAllDescendants(cf => cf.ByAutomationId("HelpText"))).FirstOrDefault();
+                WaitUntil(() => Shown() is { } h && TextOf(h).Length > 0, 10);
+                var text = TextOf(Shown()!);
+                Keyboard.Type(VirtualKeyShort.ESCAPE);
+                WaitUntil(() => Shown() is null, 10);
                 return text;
             }
             Assert.Contains("F5", Help("TabCleanup"), StringComparison.Ordinal);

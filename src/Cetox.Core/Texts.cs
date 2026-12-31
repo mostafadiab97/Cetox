@@ -97,6 +97,9 @@ public sealed record TextSet
     public required string HelpButton { get; init; }
     public required string HelpClose { get; init; }
     public required Func<string, string> HelpFor { get; init; }
+
+    /// <summary>WND-11: said in the help of a page whose button F5 presses.</summary>
+    public required Func<string, string> HelpAgainKey { get; init; }
     public required Func<string, string> UnexpectedError { get; init; }
     public required Func<long, string> UnreadableNote { get; init; }
     public required Func<string, string> CloudOnlyNote { get; init; }
@@ -135,7 +138,6 @@ public sealed record TextSet
     public required string StartupUndo { get; init; }
     public required string AppClose { get; init; }
     public required Func<string, string> AppCloseName { get; init; }
-    public required string AppNoWindow { get; init; }
     public required Func<string, int, int, string> AppClosed { get; init; }
     public required string AppStartAgain { get; init; }
     public required Func<string, string> AppCloseNotLogged { get; init; }
@@ -888,6 +890,7 @@ public static class Texts
         StatusReadFailed = reason => $"Could not read Windows status: {reason}. Press Look again to try again.",
         HelpButton = "Help for this page",
         HelpClose = "Close",
+        HelpAgainKey = button => $"The F5 key does the same as \"{button}\".",
         HelpFor = page => page switch
         {
             "Overview" => "A short look at this PC: memory, the heaviest app, startup apps, Windows and your drives. Cards under \"Worth a look\" say what may need you and open the page about it. Looking changes nothing.",
@@ -932,7 +935,7 @@ public static class Texts
         },
 
         StartupHeading = "Programs that start when you sign in",
-        StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch, so you can also undo it in Windows. It takes effect the next time you sign in; nothing is deleted.",
+        StartupIntro = "Programs that start when you sign in. Tick programs and turn them off or on at startup. This uses Windows' own switch, so you can also undo it in Windows. It takes effect the next time you sign in; nothing is deleted.",
         ColumnName = "Name",
         ColumnPublisher = "Publisher",
         ColumnStartsFor = "Starts for",
@@ -956,7 +959,6 @@ public static class Texts
         StartupUndo = "Undo",
         AppClose = "Close",
         AppCloseName = app => E($"Close {app}"),
-        AppNoWindow = "No window",
         AppClosed = (app, asked, open) => asked == 0
             ? E($"{app} has no window Cetox can ask to close. Quit it from its icon near the clock, or turn it off on Startup apps. Cetox never ends a program by force.")
             : open == 0 ? E($"{app} closed.")
@@ -999,7 +1001,7 @@ public static class Texts
         StartupSummary = (on, total) => E($"{on} of {total} start automatically."),
 
         RunningHeading = "Programs using the most memory and processor now",
-        RunningIntro = "Memory is the program's own (private) memory. Processor is its share of the whole PC over one second.",
+        RunningIntro = "The programs using the most memory and processor now. A program with a window can be closed here. Memory is the program's own (private) memory. Processor is its share of the whole PC over one second.",
         Refresh = "Refresh",
         Measuring = "Measuring for one second…",
         ColumnApp = "Program",

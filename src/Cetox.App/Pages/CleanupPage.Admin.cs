@@ -186,7 +186,7 @@ public partial class CleanupPage
         Dictionary<string, long>? binBefore = null; // the same account's bin: the helper refuses another's
         ShowReview(ReviewState.Work);
         WorkStop.Visibility = Visibility.Collapsed; // the helper's batch is short and cannot be stopped from here
-        WorkBar.IsIndeterminate = true;
+        WorkBar.Visibility = Visibility.Collapsed; // nothing to measure; a moving bar has no place in the theme and looked full (second review U-15)
         WorkText.Text = _adminDrivers ? t.AdminWaiting : t.AdminWorking;
         App.State.Busy++;
         AdminBridge.BatchRun run;
@@ -211,7 +211,7 @@ public partial class CleanupPage
         {
             App.State.Busy--;
             EndAdminSession(); // one list, one batch
-            WorkBar.IsIndeterminate = false;
+            WorkBar.Visibility = Visibility.Visible;
         }
         if (run.Result is null && AdminBridge.NothingRan(run.Problem))
         {

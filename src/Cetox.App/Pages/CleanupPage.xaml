@@ -300,7 +300,10 @@
     </Grid>
 
     <!-- The review, the progress and the result share this area; the page behind is hidden meanwhile. -->
-    <Grid x:Name="ReviewView" KeyDown="OnReviewKey" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
+    <Grid x:Name="ReviewView" KeyDown="OnReviewKey" Margin="{StaticResource PagePadding}" Visibility="Collapsed">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+      </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -310,9 +313,9 @@
       <TextBlock x:Name="ReviewHeading" Grid.Row="0" Style="{StaticResource TitleStyle}" />
       <StackPanel x:Name="ReviewTop" Grid.Row="1" SizeChanged="OnReviewSize">
       <DockPanel Margin="{StaticResource Space0_4_0_8}">
-        <Button x:Name="SaveListButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
+        <Button x:Name="SaveListButton" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
                 AutomationProperties.AutomationId="SaveList" />
-        <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="{StaticResource Right8}"
+        <Button x:Name="CopyReportButton" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="{StaticResource Right8}"
                 Visibility="Collapsed" AutomationProperties.AutomationId="CopyReport" />
         <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource Right12}"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewSummary" />
