@@ -90,7 +90,7 @@ public partial class StartupPage : UserControl
             .OrderByDescending(i => i.Enabled).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .Select(i => new Row(i,
                 i.Description is { } d && !d.Equals(i.Name, StringComparison.OrdinalIgnoreCase) ? $"{i.Name} ({d})" : i.Name,
-                i.Publisher ?? (i.Source == StartupSource.StoreApp ? "" : t.StateUnknown),
+                i.Publisher ?? t.StateUnknown,
                 i.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers,
                 !i.StateKnown ? t.StateUnknown : i.Enabled ? t.StateOn : t.StateOff,
                 ProgramText(t, i)))

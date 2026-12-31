@@ -104,10 +104,15 @@ public sealed partial class PagesTests
         List<AutomationElement> rows = [];
         WaitUntil(() =>
         {
-            rows = [.. Find(window, "FolderTree").FindAllDescendants(cf => cf.ByControlType(ControlType.TreeItem))];
-            var closed = rows.Where(r => r.Patterns.ExpandCollapse.PatternOrDefault?.ExpandCollapseState.ValueOrDefault == ExpandCollapseState.Collapsed).ToList();
-            foreach (var r in closed) r.Patterns.ExpandCollapse.Pattern.Expand();
-            return rows.Count > 0 && closed.Count == 0;
+            // The tree makes new rows while folders open: a row read at that moment is gone. Read all of them again.
+            try
+            {
+                rows = [.. Find(window, "FolderTree").FindAllDescendants(cf => cf.ByControlType(ControlType.TreeItem))];
+                var closed = rows.Where(r => r.Patterns.ExpandCollapse.PatternOrDefault?.ExpandCollapseState.ValueOrDefault == ExpandCollapseState.Collapsed).ToList();
+                foreach (var r in closed) r.Patterns.ExpandCollapse.Pattern.Expand();
+                return rows.Count > 0 && closed.Count == 0;
+            }
+            catch (Exception e) when (e is COMException or FlaUIException) { return false; }
         }, 30);
         return rows;
     }
