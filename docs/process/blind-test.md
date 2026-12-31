@@ -16,6 +16,16 @@ knows the code repeat its mistakes.
 - Nothing else of the Cetox repository: no `src/`, no `tests/`, no reviews, no change log, no issues, no commits. Anything seen by
   accident is written into the report.
 
+## This round: 0.16.0
+
+- Installer: `Cetox-win-Setup.exe` from https://github.com/<owner>/cetox/releases/tag/v0.16.0. User notes: `docs/release-notes/0.16.0.md`.
+- Not in 0.16.0, so not a fault: CHK, MAP, APP-03 and WND-10. Already known: Startup apps does not follow a change made in Task Manager
+  until it looks again.
+- Write the plan and the first part of the report before the long tests, and commit often: a session can end early.
+- GitHub's Windows minutes of a private repository are limited and count double. Bundle tests in few runs, stop a run that hangs
+  (`timeout-minutes`), and stay under 300 real minutes in all; say so if that is not enough.
+- Actions only from GitHub itself (`actions/...`), pinned to a commit; packages only with permissive licences. No secrets are needed.
+
 ## Order of work
 
 1. The ten "must never happen" entries, each tried in at least three ways, one of them as fast as a quick person clicks.
