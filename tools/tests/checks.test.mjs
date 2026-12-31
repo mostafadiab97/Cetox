@@ -112,3 +112,8 @@ test('notices: an allowed licence passes, others and missing texts fail', () => 
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': `Proprietary. All rights reserved.\nParts of it: ${grant}` }).code, 1)
   assert.equal(notices('<license type="file">LICENSE.txt</license>', { 'LICENSE.txt': 'Proprietary. All rights reserved.', 'THIRD-PARTY-NOTICES.txt': 'Permission is hereby granted, free of charge, to' }).code, 1)
 })
+
+test('every safety rule that is broken on purpose is still in the code as written there', () => {
+  const r = spawnSync(process.execPath, [join(tools, 'break-rules.mjs'), 'check'], { encoding: 'utf8', cwd: join(tools, '..') })
+  assert.equal(r.status, 0, r.stdout + r.stderr)
+})

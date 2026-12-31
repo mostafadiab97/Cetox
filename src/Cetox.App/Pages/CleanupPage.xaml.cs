@@ -855,8 +855,8 @@ public partial class CleanupPage : UserControl
     /// <summary>Why a copy has no tick box, in plain words (from the safety guard's reason).</summary>
     private static string WhyNotText(TextSet t, string why) => why switch
     {
-        "file is in a protected folder" => t.CopyProtected,
-        "folder is or holds one of your main folders" => t.CopyIsMainFolder,
+        Reasons.ProtectedFolder => t.CopyProtected,
+        Reasons.MainFolder => t.CopyIsMainFolder,
         _ => t.CopyNotRemovable(why),
     };
 
@@ -1465,7 +1465,7 @@ public partial class CleanupPage : UserControl
 
     /// <summary>The result line of a restore or removal; "nothing done" when the log line could not be written first.</summary>
     private static string Said(IReadOnlyList<FileResult> results, Func<int, int, string> text) =>
-        results.Count > 0 && results.All(r => r is { Outcome: Outcome.Stopped, Reason: "log" })
+        results.Count > 0 && results.All(r => r is { Outcome: Outcome.Stopped, Reason: Reasons.Log })
             ? Texts.Current.NotStartedLog
             : text(results.Count(r => r.Outcome == Outcome.Done), results.Count(r => r.Outcome != Outcome.Done));
 
@@ -1549,7 +1549,7 @@ public partial class CleanupPage : UserControl
             .Where(x => !problemsOnly || x.f.Outcome != Outcome.Done)
             .OrderBy(x => x.f.Outcome == Outcome.Done)
             .Select(x => $"{(x.f.Outcome == Outcome.Done ? t.WayName(result.Way) : BatchResult.LeftWord(t, x.f))}   {x.f.Path}"
-                + (x.Folder ? "\\   (" + t.EmptyFolder + ")" : "") + (x.f.Reason is { } r ? "   (" + r + ")" : ""))
+                + (x.Folder ? "\\   (" + t.EmptyFolder + ")" : "") + (x.f.Reason is { } r ? "   (" + t.ReasonWords(r) + ")" : ""))
             .ToList();
 
     private void OnShowWhich(object sender, RoutedEventArgs e)
@@ -1794,7 +1794,7 @@ public partial class CleanupPage : UserControl
                 return t.StartupLogLine(l.Time, l.Type == "startup-on", names);
             }
             var results = l.Results ?? [];
-            var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : l.Note ?? "";
+            var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : t.ReasonWords(l.Note ?? "");
             if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
             var done = results.Count(r => r.Outcome == Outcome.Done);
             var why = ActionLogFormat.WhyLeft(t, results, File.Exists);

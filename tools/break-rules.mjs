@@ -1,6 +1,7 @@
 // Tests for the tests (inbox 112, D-079): breaks one safety rule at a time in the source, runs the tests, and puts the
 // file back. A fault no test notices is a gap: "NOT NOTICED". Run it in a clean copy only; it refuses changed files.
 //   node tools/break-rules.mjs core|windows [--only <text>] [-- <test command>]
+//   node tools/break-rules.mjs check      only looks whether every rule is still in the code as written here (quick)
 // On GitHub: run the workflow "ci" by hand on a branch with "faults" ticked (Windows; about 25 minutes).
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -44,7 +45,7 @@ const FAULTS = [
   ['windows', 'WAY-04', 'a bin the user switched off counts as there', BIN, 'if (off || capacity <= 0', 'if (capacity <= 0'],
   ['windows', 'HLD-03', '"leave it held" restores anyway', HOLD, 'if (conflict == RestoreConflict.Skip)', 'if (conflict == RestoreConflict.Skip && f.Size < 0)'],
   ['windows', 'HLD-02', 'a held file without a fingerprint is put back', HOLD, 'if (f.Sha256 is null)', 'if (f.Sha256 is null && f.Size < 0)'],
-  ['windows', 'ACT-01', 'a restore runs without its log line', HOLD, 'return Untouched(m, Outcome.Stopped, "log");', '_ = m.Files;'],
+  ['windows', 'ACT-01', 'a restore runs without its log line', HOLD, 'return Untouched(m, Outcome.Stopped, Reasons.Log);', '_ = m.Files;'],
   ['windows', 'HLD-09', 'a batch starts although its list was not written', HOLD, 'return !ListNotWritten;', 'return true;'],
   ['windows', 'HLD-07', 'a batch whose list could not be read back starts', HOLD, 'if (m.TooLarge(', 'if (m.Files.Count < 0 && m.TooLarge('],
   ['windows', 'HLD-10', 'a holding folder open to other accounts is used', HOLD, 'return "the account\'s holding folder is open to other accounts";', '_ = rule.InheritanceFlags;'],
@@ -57,6 +58,12 @@ const FAULTS = [
 const args = process.argv.slice(2)
 const split = args.indexOf('--')
 const own = split >= 0 ? args.slice(split + 1) : null
+if (args[0] === 'check') {
+  const gone = FAULTS.filter(([, , , file, from]) => readFileSync(file, 'utf8').split(from).length !== 2)
+  for (const [, id, what, file] of gone) console.error(`✗ ${id} ${what}: not found once in ${file}`)
+  console.log(`${FAULTS.length - gone.length} of ${FAULTS.length} rules are in the code as written here.`)
+  process.exit(gone.length ? 1 : 0)
+}
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].toLowerCase() : ''
 const group = args[0]
 const faults = FAULTS.filter((f) => f[0] === group && (f[1] + ' ' + f[2]).toLowerCase().includes(only))

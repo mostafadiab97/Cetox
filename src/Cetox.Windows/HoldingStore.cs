@@ -473,9 +473,9 @@ public sealed class HoldingStore
     {
         ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
-            return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
+            return Untouched(batch, Outcome.Failed, Reasons.BatchNotFound);
         if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
-            return Untouched(m, Outcome.Stopped, "log");
+            return Untouched(m, Outcome.Stopped, Reasons.Log);
         var times = PartTimes.Start();
         var before = (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase);
         var results = new List<FileResult>();
@@ -487,25 +487,25 @@ public sealed class HoldingStore
             var target = f.Original;
             if (File.Exists(target) || Directory.Exists(target))
             {
-                if (conflict == RestoreConflict.Skip) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.SkippedChanged, "a newer file has that name")); progress?.Report(results.Count); continue; }
+                if (conflict == RestoreConflict.Skip) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.SkippedChanged, Reasons.NewerFile)); progress?.Report(results.Count); continue; }
                 target = RestoreNames.Free(f.Original, p => File.Exists(p) || Directory.Exists(p));
             }
             if (f.Sha256 is null)
             {
                 stay.Add(f);
-                results.Add(new(f.Original, f.Size, Outcome.Failed, "Cetox has no fingerprint of this copy, so it does not put it back"));
+                results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.NoFingerprint));
                 progress?.Report(results.Count);
                 continue;
             }
             var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
             using var source = FileActions.Open(held, f.Size, null, read: true, out var fail, out var facts);
             var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256, stop);
-            if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : "restored as " + Path.GetFileName(target), target));
+            if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : Reasons.With(Reasons.RestoredAs, Path.GetFileName(target)), target));
             else
             {
                 stay.Add(f);
                 results.Add(new(f.Original, f.Size, r.Kind switch { ActKind.InUse => Outcome.SkippedInUse, ActKind.Stopped => Outcome.Stopped, _ => Outcome.Failed },
-                    r.Kind == ActKind.Gone ? r.Reason ?? "the held copy is missing" : r.Reason));
+                    r.Kind == ActKind.Gone ? r.Reason ?? Reasons.HeldMissing : r.Reason));
             }
             progress?.Report(results.Count);
         }
@@ -520,7 +520,7 @@ public sealed class HoldingStore
             }
         PutDatesBack(m, before, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
         using (PartTimes.Time("list")) Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
-        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
+        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteRestored));
         Diag.Info("restore", $"{m.BatchId}: {times.Finish()}");
         Summary("restore", m.BatchId, results);
         return results;
@@ -534,15 +534,15 @@ public sealed class HoldingStore
         var results = new List<FileResult>();
         foreach (var batch in batches)
         {
-            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, "Stop was pressed before this batch")); continue; }
+            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, Reasons.StopBeforeBatch)); continue; }
             if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             {
-                results.AddRange(Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area"));
+                results.AddRange(Untouched(batch, Outcome.Failed, Reasons.BatchNotFound));
                 continue;
             }
             if (!_log.Append(ActionLogFormat.Note("remove-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
             {
-                results.AddRange(Untouched(m, Outcome.Stopped, "log"));
+                results.AddRange(Untouched(m, Outcome.Stopped, Reasons.Log));
                 continue;
             }
             var stay = new List<HeldEntry>();
@@ -553,18 +553,18 @@ public sealed class HoldingStore
                 var path = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 using var held = FileActions.Open(path, f.Size, null, read: false, out var fail, out _);
                 var r = held is null ? fail : FileActions.DeleteOpened(held);
-                if (r.Kind == ActKind.Done) mine.Add(new(f.Original, f.Size, Outcome.Done, "removed from the holding area"));
-                else if (r.Kind == ActKind.Gone && r.Reason is null) mine.Add(new(f.Original, f.Size, Outcome.Done, "was already gone from the holding area"));
+                if (r.Kind == ActKind.Done) mine.Add(new(f.Original, f.Size, Outcome.Done, Reasons.RemovedFromHolding));
+                else if (r.Kind == ActKind.Gone && r.Reason is null) mine.Add(new(f.Original, f.Size, Outcome.Done, Reasons.GoneFromHolding));
                 else
                 {
                     stay.Add(f);
                     mine.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed,
-                        r.Kind == ActKind.Gone ? "the held copy changed since Cetox put it there; left alone" : r.Reason));
+                        r.Kind == ActKind.Gone ? Reasons.HeldChanged : r.Reason));
                 }
                 progress?.Report(results.Count + mine.Count);
             }
             Keep(m, stay);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), "removed from the holding area"));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), Reasons.RemovedFromHolding));
             Summary("holding remove", m.BatchId, mine);
             results.AddRange(mine);
         }
@@ -669,9 +669,9 @@ public sealed class HoldingStore
             }
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
-                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = "Cetox stopped while copying it; what was copied is kept as " + rest } : r).ToList();
+                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = Reasons.With(Reasons.CopyKeptAs, rest) } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: true);
-            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
+            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), Reasons.NoteBatch));
             found.Add((started.Batch, results));
         }
         // A batch that ended but whose list stayed "holding" (the list could not be saved at the end, review 0.5, 1).
@@ -685,10 +685,10 @@ public sealed class HoldingStore
                 SettleDuplicate(held, f.Original);
                 return File.Exists(held)
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
-                    : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
+                    : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? Reasons.NotMoved : Reasons.NotInHolding);
             }).ToList();
             Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: true);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "the holding list was set right at start"));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteListSetRight));
             found.Add((m.BatchId, results));
         }
         var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
@@ -713,13 +713,13 @@ public sealed class HoldingStore
                         stillHeld = File.Exists(held);
                     }
                     if (stillHeld) stay.Add(f);
-                    else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
-                    else results.Add(new(f.Original, f.Size, Outcome.Failed, "the held copy is missing")); // never dropped without a word
+                    else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? Reasons.RestoredBeforeStop : Reasons.RemovedBeforeStop));
+                    else results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.HeldMissing)); // never dropped without a word
                 }
                 Keep(m, stay);
             }
             _log.Append(ActionLogFormat.Reconciled(note.Batch, results, _clock(),
-                restoring ? "Cetox stopped during a restore; worked out from the disk" : "Cetox stopped during a removal; worked out from the disk"));
+                restoring ? Reasons.NoteRestore : Reasons.NoteRemoval));
             if (results.Count > 0) found.Add((note.Batch, results));
         }
         return found;

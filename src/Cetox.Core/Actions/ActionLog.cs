@@ -67,9 +67,9 @@ public static class ActionLogFormat
 
         // Windows' messages often name the file ("Access to the path 'C:\…\a.tmp' is denied."): the quoted part is
         // dropped, so the same reason is counted once for all files (short review 0.5.1, 1).
-        static string Short(string? reason, string none)
+        string Short(string? reason, string none)
         {
-            var r = QuotedPart.Replace((reason ?? none).ReplaceLineEndings(" "), "'…'").Trim();
+            var r = QuotedPart.Replace((reason is null ? none : t.ReasonWords(reason)).ReplaceLineEndings(" "), "'…'").Trim();
             return r.Length <= 80 ? r : r[..77] + "...";
         }
     }
@@ -154,12 +154,12 @@ public static class ActionLogFormat
         {
             var there = exists(f.Path);
             if (started.Way == RemoveWay.HoldingArea && heldPathOf(f.Path) is { } held && exists(held) == true)
-                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, there == true ? "held; a file with the same name is there again" : null, held));
+                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, there == true ? Reasons.HeldNameTaken : null, held));
             else results.Add(there switch
             {
-                true => new FileResult(f.Path, f.Size, Outcome.Stopped, "Cetox stopped before this file"),
-                false => new FileResult(f.Path, f.Size, Outcome.Done, "removed before Cetox stopped"),
-                null => new FileResult(f.Path, f.Size, Outcome.Failed, "Cetox stopped, and Windows does not let it see whether this file is still there"),
+                true => new FileResult(f.Path, f.Size, Outcome.Stopped, Reasons.StoppedBeforeFile),
+                false => new FileResult(f.Path, f.Size, Outcome.Done, Reasons.RemovedBeforeStop),
+                null => new FileResult(f.Path, f.Size, Outcome.Failed, Reasons.StoppedNotSeen),
             });
         }
         return results;
