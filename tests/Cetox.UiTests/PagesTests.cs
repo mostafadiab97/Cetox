@@ -344,6 +344,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupBack").AsButton().Invoke();
             Looked(window);
             Find(window, "ShowLog").AsButton().Invoke();
+            LogShown(window);
             var log = TextOf(Find(window, "LogText"));
             output.WriteLine("log:\n" + log);
             Assert.Contains("Holding area", log, StringComparison.Ordinal);
@@ -443,6 +444,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Find(window, "CleanupBack").AsButton().Invoke();
             Looked(window);
             Find(window, "ShowLog").AsButton().Invoke();
+            LogShown(window);
             Assert.Contains("Deleted permanently", TextOf(Find(window, "LogText")), StringComparison.Ordinal);
             foreach (var p in problems) output.WriteLine(p);
             Assert.True(problems.Count == 0, $"{problems.Count} accessibility error(s):\n" + string.Join("\n", problems));
@@ -1236,6 +1238,10 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         Assert.Equal("0", summary.Groups[2].Value);
         try { File.Delete(file); } catch (IOException) { }
     }
+
+    /// <summary>The log is read in the background since 0.16.0 (review S-04); until then the page says that it is being read.</summary>
+    private static void LogShown(Window window) =>
+        WaitUntil(() => TextOf(Find(window, "LogText")) is { Length: > 0 } said && said != Cetox.Core.Texts.English.LogReading, 30);
 
     /// <summary>Waits for a look that started by itself (after "Back" from a result).</summary>
     private static void Looked(Window window)

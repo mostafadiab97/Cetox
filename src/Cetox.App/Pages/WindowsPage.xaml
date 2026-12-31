@@ -5,26 +5,26 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="860" HorizontalAlignment="Left">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,4,0,16" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Space0_4_0_16}" />
       <ItemsControl x:Name="Cards" Focusable="False" AutomationProperties.AutomationId="WindowsCards">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12" AutomationProperties.Name="{Binding Spoken}">
+            <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below12}" AutomationProperties.Name="{Binding Spoken}">
               <StackPanel>
                 <DockPanel>
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource StrongStyle}" Margin="12,0,0,0" />
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding State}" Style="{StaticResource StrongStyle}" Margin="{StaticResource Left12}" />
                   <TextBlock Text="{Binding Name}" Style="{StaticResource StrongStyle}" />
                 </DockPanel>
-                <TextBlock Text="{Binding Explain}" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                <TextBlock Text="{Binding Cost}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                <WrapPanel Margin="0,10,0,0">
+                <TextBlock Text="{Binding Explain}" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Above4}" />
+                <TextBlock Text="{Binding Cost}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Above4}" />
+                <WrapPanel Margin="{StaticResource Above10}">
                   <Button Content="{Binding ActionLabel}" Visibility="{Binding ActionVisibility}" Click="OnAction" Style="{StaticResource SecondaryButton}"
                           AutomationProperties.AutomationId="{Binding ActionId}" />
                   <Button Content="{Binding UndoLabel}" Visibility="{Binding UndoVisibility}" Click="OnUndo" Style="{StaticResource SecondaryButton}"
-                          Margin="8,0,0,0" AutomationProperties.AutomationId="{Binding UndoId}" />
+                          Margin="{StaticResource Left8}" AutomationProperties.AutomationId="{Binding UndoId}" />
                 </WrapPanel>
                 <TextBlock Text="{Binding Note}" Visibility="{Binding NoteVisibility}" Style="{StaticResource SmallStyle}" TextWrapping="Wrap"
-                           Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+                           Margin="{StaticResource Above8}" AutomationProperties.LiveSetting="Polite" />
               </StackPanel>
             </Border>
           </DataTemplate>

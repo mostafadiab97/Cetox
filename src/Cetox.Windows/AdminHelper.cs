@@ -130,13 +130,13 @@ public static class AdminHelper
             // administrator's bin, out of the user's reach, so program leftovers are not moved that way (D-056).
             if (plan!.Way == RemoveWay.RecycleBin && otherAccount)
             {
-                Send("refused", "program leftovers go to the Recycle Bin of the account that moves them; an administrator can clean them while signed in");
+                Send("refused", Reasons.LeftoversOtherBin);
                 return 3;
             }
             if (plan.Way == RemoveWay.RecycleBin && plan.Files.GroupBy(f => f.Path[..2], StringComparer.OrdinalIgnoreCase)
                     .Any(g => !ShellRecycleBin.Fits(g.Key, g.Sum(f => f.Size), g.Max(f => f.Size))))
             {
-                Send("refused", "the Recycle Bin is too small for these files");
+                Send("refused", Reasons.BinTooSmall);
                 return 3;
             }
             // The allow-list above decided which files; the guard still checks each one again just before acting, and
@@ -157,14 +157,14 @@ public static class AdminHelper
     private static IReadOnlyList<Cetox.Core.Startup.StartupOutcome> Startup(byte[] bytes, string hash, IActionLog log, DateTimeOffset now, out string? refusal)
     {
         refusal = null;
-        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = "the plan was changed after your approval"; return []; }
-        if (AdminProtocol.From<Cetox.Core.Startup.StartupJob>(bytes) is not { Items.Count: > 0 } job) { refusal = "the plan could not be read"; return []; }
+        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = Reasons.PlanChanged; return []; }
+        if (AdminProtocol.From<Cetox.Core.Startup.StartupJob>(bytes) is not { Items.Count: > 0 } job) { refusal = Reasons.PlanUnread; return []; }
         var all = StartupProbe.Read().Where(i => i.Scope == Cetox.Core.Startup.StartupScope.AllUsers && i.Key is not null).ToList();
         var items = new List<Cetox.Core.Startup.StartupItem>();
         foreach (var r in job.Items)
         {
             var found = all.FirstOrDefault(i => i.Key == r.Key && i.Source == r.Source && i.Wow32 == r.Wow32);
-            if (found is null) { refusal = "an entry is not on this PC's list of startup apps for everyone"; return []; }
+            if (found is null) { refusal = Reasons.NotStartupEntry; return []; }
             items.Add(found);
         }
         return StartupSwitch.Apply(items, job.On, log, now, localMachine: Microsoft.Win32.Registry.LocalMachine)
@@ -176,12 +176,12 @@ public static class AdminHelper
     private static IReadOnlyList<OldDrivers.Outcome> Drivers(byte[] bytes, string hash, IActionLog log, DateTimeOffset now, out string? refusal)
     {
         refusal = null;
-        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = "the plan was changed after your approval"; return []; }
-        if (AdminProtocol.From<List<string>>(bytes) is not { Count: > 0 } infs || !infs.All(OldDrivers.IsPublishedName)) { refusal = "the plan could not be read"; return []; }
+        if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = Reasons.PlanChanged; return []; }
+        if (AdminProtocol.From<List<string>>(bytes) is not { Count: > 0 } infs || !infs.All(OldDrivers.IsPublishedName)) { refusal = Reasons.PlanUnread; return []; }
         HashSet<string> old;
         try { old = DriverStore.Old().Select(p => p.Inf).ToHashSet(StringComparer.OrdinalIgnoreCase); }
         catch (IOException ex) { refusal = ex.Message; return []; } // not known which are unused: none goes
-        if (infs.FirstOrDefault(i => !old.Contains(i)) is { } stranger) { refusal = $"{stranger} is not an old driver on this PC"; return []; }
+        if (infs.FirstOrDefault(i => !old.Contains(i)) is { } stranger) { refusal = Reasons.With(Reasons.NotOldDriver, stranger); return []; }
         if (!log.Append(ActionLogFormat.Note("driver-remove", "drivers-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), now, infs)))
             return infs.Select(i => new OldDrivers.Outcome(i, false, "log", false)).ToList();
         return infs.Select(i => DriverStore.Remove(i, out var restart) is { } why ? new OldDrivers.Outcome(i, false, why, false) : new OldDrivers.Outcome(i, true, null, restart)).ToList();
@@ -247,7 +247,7 @@ public static class AdminBridge
     public static Task<ListResult> OpenAsync(CancellationToken cancel) => Task.Run(async () =>
     {
         var (link, problem) = await Connect([AdminHelper.CleanArg, "{pipe}"], cancel);
-        if (link is null) return new ListResult(null, problem ?? "the administrator helper did not start");
+        if (link is null) return new ListResult(null, problem ?? Reasons.HelperNotStarted);
         var leftOut = 0;
         try
         {
@@ -258,14 +258,14 @@ public static class AdminBridge
                 if (m?.T == "left-out" && int.TryParse(m.Data, out var n)) leftOut = n;
                 if (m?.T != "list") continue;
                 if (AdminProtocol.FilesFrom(m.Data) is { } files) return new ListResult(new AdminSession(link, files, leftOut), null);
-                problem = "the list could not be read";
+                problem = Reasons.ListUnread;
                 break;
             }
         }
         catch (IOException) { }
         catch { link.Dispose(); throw; }
         link.Dispose();
-        return new ListResult(null, problem ?? "the administrator helper stopped");
+        return new ListResult(null, problem ?? Reasons.HelperStopped);
     }, cancel);
 
     /// <summary>Entries of all users turned off or on through the helper (one prompt). The log line is written here
@@ -298,9 +298,9 @@ public static class AdminBridge
                         return null;
                 }
             }
-            return "the administrator helper stopped";
+            return Reasons.HelperStopped;
         }, cancel);
-        return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
+        return (outcomes, problem ?? (outcomes is null ? Reasons.ResultUnread : null));
     }, cancel);
 
     /// <summary>Old drivers removed through the helper (one prompt); its log line is written here first.</summary>
@@ -334,14 +334,14 @@ public static class AdminBridge
                             return null;
                     }
                 }
-                return "the administrator helper stopped";
+                return Reasons.HelperStopped;
             }, cancel);
             // What really happened, per package (review D-07). A closing line that cannot be written is said.
             if (outcomes is not null && batch is not null && !log.Append(OldDrivers.Closing(batch, outcomes, DateTimeOffset.Now)))
                 problem ??= Cetox.Core.Texts.Current.AdminLogNotClosed;
             Cetox.Core.Diagnostics.Diag.Info("admin", $"old drivers: {outcomes?.Count(o => o.Done) ?? 0} removed, {outcomes?.Count(o => !o.Done) ?? 0} not"
                 + (problem is null ? "" : "; " + problem));
-            return (outcomes, problem ?? (outcomes is null ? "the result could not be read" : null));
+            return (outcomes, problem ?? (outcomes is null ? Reasons.ResultUnread : null));
         }, cancel);
 
     /// <summary>
@@ -368,7 +368,7 @@ public static class AdminBridge
         using (link)
         {
             try { problem = await talk(link.Reader, link.Writer); }
-            catch (IOException) { problem = "the administrator helper stopped"; }
+            catch (IOException) { problem = Reasons.HelperStopped; }
             await link.WaitForExit();
             return problem;
         }
@@ -378,8 +378,8 @@ public static class AdminBridge
     private static async Task<(AdminLink? Link, string? Problem)> Connect(string[] args, CancellationToken cancel)
     {
         var exe = Environment.ProcessPath;
-        if (exe is null || !File.Exists(exe)) return (null, "Cetox's own program file was not found");
-        if (LongPaths.InTemp(exe)) return (null, "Cetox runs from the temporary folder; it never asks for administrator rights from there"); // L-01
+        if (exe is null || !File.Exists(exe)) return (null, Reasons.NoProgramFile);
+        if (LongPaths.InTemp(exe)) return (null, Reasons.RunsFromTemp); // L-01
         var name = "cetox-admin-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         using var me = WindowsIdentity.GetCurrent();
         args = [.. args, me.User!.Value];
@@ -408,7 +408,7 @@ public static class AdminBridge
                 Cetox.Core.Diagnostics.Diag.Problem("admin", "Windows did not start the administrator helper", ex);
                 return (null, BlockedPrefix + ex.Message);
             }
-            if (helper is null) return (null, "Windows did not start the administrator helper");
+            if (helper is null) return (null, Reasons.HelperNotStartedByWindows);
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             limit.CancelAfter(TimeSpan.FromMinutes(2));
             var connect = server.WaitForConnectionAsync(limit.Token);
@@ -416,15 +416,15 @@ public static class AdminBridge
             try
             {
                 if (await Task.WhenAny(connect, exited) != connect || !connect.IsCompletedSuccessfully)
-                    return (null, HelperExit(helper) ?? "the administrator helper did not answer");
+                    return (null, HelperExit(helper) ?? Reasons.HelperSilent);
             }
             catch (OperationCanceledException)
             {
-                return (null, "the administrator helper did not answer");
+                return (null, Reasons.HelperSilent);
             }
             // The one that connected must be the program just started, not another program of this user that was quicker
             // and would answer with a list or log lines of its own (second review, pipe client).
-            if (!ClientIs(server, helper)) return (null, "another program answered instead of the administrator helper");
+            if (!ClientIs(server, helper)) return (null, Reasons.HelperStranger);
             handedOver = true;
             return (new AdminLink(server, helper), null);
         }
@@ -455,8 +455,8 @@ public static class AdminBridge
         {
             return helper.HasExited ? helper.ExitCode switch
             {
-                4 => "the helper did not get administrator rights",
-                5 => "the helper's command line was refused",
+                4 => Reasons.HelperNoRights,
+                5 => Reasons.HelperBadCommand,
                 _ => null,
             } : null;
         }
@@ -559,13 +559,13 @@ public sealed class AdminSession : IDisposable
         }
         catch (IOException) { } // the helper has ended: said below
         await _link.WaitForExit();
-        if (!ended) problem = started is null && _link.Expired ? Cetox.Core.Texts.Current.AdminListExpired : "the administrator helper stopped";
+        if (!ended) problem = started is null && _link.Expired ? Cetox.Core.Texts.Current.AdminListExpired : Reasons.HelperStopped;
         if (finished?.Results is { } results)
             return new AdminBridge.BatchRun(new BatchResult(plan.Id, plan.Way, results.Select(r => new FileResult(r.Path, r.Size, r.Outcome, r.Reason, r.Held)).ToList(),
                 Started: true, LogComplete: true), problem);
-        if (started is null) return new AdminBridge.BatchRun(null, problem ?? "the administrator helper did nothing");
-        var unknown = plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Failed, "the administrator helper stopped; not known whether removed")).ToList();
-        var closed = log.Append(ActionLogFormat.Reconciled(plan.Id, unknown, DateTimeOffset.Now, "admin-helper-stopped"));
+        if (started is null) return new AdminBridge.BatchRun(null, problem ?? Reasons.HelperIdle);
+        var unknown = plan.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Failed, Reasons.HelperStoppedUnknown)).ToList();
+        var closed = log.Append(ActionLogFormat.Reconciled(plan.Id, unknown, DateTimeOffset.Now, Reasons.NoteHelperStopped));
         return new AdminBridge.BatchRun(new BatchResult(plan.Id, plan.Way, unknown, Started: true, LogComplete: closed), problem);
     });
 

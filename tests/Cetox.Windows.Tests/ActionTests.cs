@@ -352,7 +352,7 @@ public sealed class ActionTests : IDisposable
         Assert.True(CreateHardLinkW(other, a, IntPtr.Zero));
         var r = Assert.Single(Run(Plan(RemoveWay.Permanent, a)).Files);
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("hard link", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("hard link", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(a) && File.Exists(other));
     }
 
@@ -588,7 +588,7 @@ public sealed class ActionTests : IDisposable
         File.WriteAllBytes(held, new byte[64]); // same size, other bytes
         var r = Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth));
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("not the file Cetox put there", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("not the file Cetox put there", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.False(File.Exists(a));
         Assert.True(File.Exists(held));
         Assert.Empty(Directory.GetFiles(_place, "*.cetox-partial"));
@@ -644,7 +644,7 @@ public sealed class ActionTests : IDisposable
         File.SetLastWriteTimeUtc(a, planned.ChangedUtc.AddHours(hours));
         var actions = new FileActions(new ShellRecycleBin());
         foreach (var act in new Func<PlannedFile, ActResult>[] { actions.Delete, actions.Recycle })
-            Assert.Equal((ActKind.Gone, "changed since the review"), (act(planned).Kind, act(planned).Reason));
+            Assert.Equal((ActKind.Gone, "changed since the review"), (act(planned).Kind, Cetox.Core.Texts.English.ReasonWords(act(planned).Reason!)));
         Assert.True(File.Exists(a));
     }
 
@@ -691,7 +691,7 @@ public sealed class ActionTests : IDisposable
         var store = Store();
         var r = Assert.Single(store.Restore(store.Batches().Single(b => b.BatchId == plan.Id), RestoreConflict.KeepBoth));
         Assert.Equal(Outcome.Failed, r.Outcome);
-        Assert.Contains("no fingerprint", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("no fingerprint", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.False(File.Exists(a));
         Assert.True(File.Exists(result.Files[0].HeldAt));
     }
@@ -897,7 +897,7 @@ public sealed class ActionTests : IDisposable
         File.Delete(result.Files[0].HeldAt!);
         File.AppendAllText(result.Files[1].HeldAt!, "more");
         var removed = store.Remove([store.Batches().Single(m => m.BatchId == plan.Id)]);
-        Assert.Equal((Outcome.Done, "was already gone from the holding area"), (removed[0].Outcome, removed[0].Reason));
+        Assert.Equal((Outcome.Done, "was already gone from the holding area"), (removed[0].Outcome, Cetox.Core.Texts.English.ReasonWords(removed[0].Reason!)));
         Assert.Equal(Outcome.Failed, removed[1].Outcome);
         Assert.True(File.Exists(result.Files[1].HeldAt!));
         Assert.Equal(b, Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files).Original);
@@ -934,7 +934,7 @@ public sealed class ActionTests : IDisposable
         using (var direct = FileActions.Open(file, 10, null, read: false, out _, out _)) Assert.NotNull(direct);
         using var linked = FileActions.Open(Path.Join(via, "f.bin"), 10, null, read: false, out var fail, out _);
         Assert.Null(linked);
-        Assert.Contains("real place", fail.Reason, StringComparison.Ordinal);
+        Assert.Contains("real place", Cetox.Core.Texts.English.ReasonWords(fail.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(file));
     }
 
@@ -1098,7 +1098,7 @@ public sealed class ActionTests : IDisposable
         File.Delete(b);
         var results = Store().Reconcile().Single(r => r.Batch == plan.Id).Results;
         Assert.Equal([Outcome.Done, Outcome.Failed], results.Select(r => r.Outcome).ToArray());
-        Assert.Contains(".cetox-incomplete", results[1].Reason, StringComparison.Ordinal);
+        Assert.Contains(".cetox-incomplete", Cetox.Core.Texts.English.ReasonWords(results[1].Reason!), StringComparison.Ordinal);
         var later = Store(); // Cetox started again
         Assert.Empty(later.Reconcile());
         Assert.All(later.Restore(later.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
@@ -1303,7 +1303,7 @@ public sealed class ActionTests : IDisposable
         Assert.True(a.Length >= 260);
         var r = new FileActions(new ShellRecycleBin()).Recycle(Planned(a));
         Assert.Equal(ActKind.Failed, r.Kind);
-        Assert.Contains("too long", r.Reason, StringComparison.Ordinal);
+        Assert.Contains("too long", Cetox.Core.Texts.English.ReasonWords(r.Reason!), StringComparison.Ordinal);
         Assert.True(File.Exists(a));
     }
 

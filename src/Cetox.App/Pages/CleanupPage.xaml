@@ -14,61 +14,61 @@
       <!-- The bottom margin grows by the bar's height while the bar is shown, so the last card scrolls fully above it. -->
       <StackPanel x:Name="MainContent" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
         <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-        <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,4" />
-        <TextBlock x:Name="ActNote" Style="{StaticResource SmallStyle}" Margin="0,0,0,16" />
+        <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Rows4}" />
+        <TextBlock x:Name="ActNote" Style="{StaticResource SmallStyle}" Margin="{StaticResource Below16}" />
 
         <!-- Held batches past their days (Q36 A): listed, removed only after the click. -->
-        <Border x:Name="ExpiredCard" Style="{StaticResource CardStyle}" Margin="0,0,0,16" Visibility="Collapsed">
+        <Border x:Name="ExpiredCard" Style="{StaticResource CardStyle}" Margin="{StaticResource Below16}" Visibility="Collapsed">
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
               <Button x:Name="ExpiredRemove" Style="{StaticResource SecondaryButton}" Click="OnExpiredRemove" AutomationProperties.AutomationId="ExpiredRemove" />
             </StackPanel>
-            <TextBlock x:Name="ExpiredText" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
+            <TextBlock x:Name="ExpiredText" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="{StaticResource Right16}" />
           </DockPanel>
         </Border>
-        <TextBlock x:Name="ReconciledNote" Style="{StaticResource WarnStyle}" Margin="0,0,0,12" TextWrapping="Wrap" Visibility="Collapsed"
+        <TextBlock x:Name="ReconciledNote" Style="{StaticResource WarnStyle}" Margin="{StaticResource Below12}" TextWrapping="Wrap" Visibility="Collapsed"
                    AutomationProperties.AutomationId="ReconciledNote" />
         <!-- Holding area (FR-12): batches with Restore and Remove now, the restore choice, and the log. At the top of the page
              (owner, inbox 21): what Cetox holds for the user comes first; keyboard and screen-reader order follow. -->
         <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,0,0,0" />
-        <TextBlock x:Name="HoldingExplain" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" />
-        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+        <TextBlock x:Name="HoldingExplain" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" />
+        <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
           <StackPanel>
             <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
-            <TextBlock x:Name="HoldingNotice" Style="{StaticResource WarnStyle}" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,8"
+            <TextBlock x:Name="HoldingNotice" Style="{StaticResource WarnStyle}" Visibility="Collapsed" TextWrapping="Wrap" Margin="{StaticResource Below8}"
                        AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingNotice" />
-            <Button x:Name="HoldingForget" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,0,0,8"
+            <Button x:Name="HoldingForget" Style="{StaticResource SecondaryButton}" Visibility="Collapsed" HorizontalAlignment="Left" Margin="{StaticResource Below8}"
                     Click="OnForgetBatches" AutomationProperties.AutomationId="HoldingForget" />
-            <DockPanel x:Name="ConflictRow" Margin="0,0,0,10">
+            <DockPanel x:Name="ConflictRow" Margin="{StaticResource Below10}">
               <ComboBox x:Name="ConflictChoice" DockPanel.Dock="Right" MinWidth="260" AutomationProperties.AutomationId="RestoreConflict" />
-              <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
+              <TextBlock x:Name="ConflictLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
             </DockPanel>
             <ItemsControl x:Name="HeldList" Focusable="False" AutomationProperties.AutomationId="HeldList">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Margin="0,6" AutomationProperties.Name="{Binding Line}">
+                  <StackPanel Margin="{StaticResource Rows6}" AutomationProperties.Name="{Binding Line}">
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="{Binding FilesText}" Style="{StaticResource SecondaryButton}" Click="OnHeldFiles" Margin="0,0,8,0"
+                        <Button Content="{Binding FilesText}" Style="{StaticResource SecondaryButton}" Click="OnHeldFiles" Margin="{StaticResource Right8}"
                                 AutomationProperties.Name="{Binding FilesName}" AutomationProperties.AutomationId="HeldFiles" />
                         <Button Content="{Binding RestoreText}" Style="{StaticResource SecondaryButton}" Click="OnRestoreHeld"
                                 AutomationProperties.Name="{Binding RestoreName}" AutomationProperties.AutomationId="HeldRestore" />
-                        <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="8,0,0,0"
+                        <Button Content="{Binding RemoveText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeld" Margin="{StaticResource Left8}"
                                 AutomationProperties.Name="{Binding RemoveName}" AutomationProperties.AutomationId="HeldRemove" />
                       </StackPanel>
                       <TextBlock Text="{Binding Line}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
                     </DockPanel>
-                    <DockPanel Visibility="{Binding ConfirmVisibility}" Margin="0,8,0,0">
+                    <DockPanel Visibility="{Binding ConfirmVisibility}" Margin="{StaticResource Above8}">
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="{Binding RemoveYesText}" Style="{StaticResource PrimaryButton}" Click="OnRemoveHeldYes"
                                 AutomationProperties.Name="{Binding RemoveYesName}" AutomationProperties.AutomationId="HeldRemoveYes" />
-                        <Button Content="{Binding KeepText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeldNo" Margin="8,0,0,0"
+                        <Button Content="{Binding KeepText}" Style="{StaticResource SecondaryButton}" Click="OnRemoveHeldNo" Margin="{StaticResource Left8}"
                                 AutomationProperties.Name="{Binding KeepName}" />
                       </StackPanel>
                       <TextBlock Text="{Binding ConfirmText}" Style="{StaticResource WarnStyle}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                     <!-- The batch's files (review D-03): tick to restore only some; shown before removing for good. -->
-                    <StackPanel Visibility="{Binding FilesVisibility}" Margin="0,8,0,0">
+                    <StackPanel Visibility="{Binding FilesVisibility}" Margin="{StaticResource Above8}">
                       <ListBox ItemsSource="{Binding Files}" Style="{StaticResource ReadList}" MaxHeight="240"
                                VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                AutomationProperties.Name="{Binding FilesListName}" AutomationProperties.AutomationId="HeldFileList">
@@ -81,72 +81,72 @@
                         </ListBox.ItemTemplate>
                       </ListBox>
                       <Button Content="{Binding RestoreSelectedText}" IsEnabled="{Binding AnyTicked}" Style="{StaticResource SecondaryButton}"
-                              Click="OnRestoreSelected" HorizontalAlignment="Left" Margin="0,8,0,0"
+                              Click="OnRestoreSelected" HorizontalAlignment="Left" Margin="{StaticResource Above8}"
                               AutomationProperties.Name="{Binding RestoreSelectedName}" AutomationProperties.AutomationId="HeldRestoreSelected" />
                     </StackPanel>
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+            <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" Margin="{StaticResource Above8}" TextWrapping="Wrap"
                        AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingResult" />
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-              <Button x:Name="HoldStop" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OnWorkStop" Visibility="Collapsed"
+            <StackPanel Orientation="Horizontal" Margin="{StaticResource Above12}">
+              <Button x:Name="HoldStop" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Right8}" Click="OnWorkStop" Visibility="Collapsed"
                       AutomationProperties.AutomationId="HoldStop" />
               <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" Click="OnShowLog"
                       AutomationProperties.AutomationId="ShowLog" />
               <!-- Owner's 0.5.1 note (inbox 26): the log as plain text, newest first, paths masked like the report. -->
-              <Button x:Name="CopyLog" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OnCopyLog" Visibility="Collapsed"
+              <Button x:Name="CopyLog" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left8}" Click="OnCopyLog" Visibility="Collapsed"
                       AutomationProperties.AutomationId="CopyLog" />
             </StackPanel>
-            <TextBlock x:Name="LogCopied" Style="{StaticResource SmallStyle}" Margin="0,6,0,0" Visibility="Collapsed"
+            <TextBlock x:Name="LogCopied" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above6}" Visibility="Collapsed"
                        AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="LogCopied" />
             <!-- Scrolls both ways; long lines are never cut. -->
             <TextBox x:Name="LogText" Style="{StaticResource SelectableText}" FontFamily="{StaticResource MonoFont}" FontSize="{StaticResource SmallSize}"
-                     TextWrapping="NoWrap" Margin="0,8,0,0" Visibility="Collapsed" MaxHeight="260"
+                     TextWrapping="NoWrap" Margin="{StaticResource Above8}" Visibility="Collapsed" MaxHeight="260"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      AutomationProperties.AutomationId="LogText" />
-            <TextBlock x:Name="LogStays" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"
+            <TextBlock x:Name="LogStays" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Above6}" Visibility="Collapsed"
                        AutomationProperties.AutomationId="LogStays" />
           </StackPanel>
         </Border>
 
 
-        <WrapPanel Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Orientation="Horizontal" Margin="{StaticResource Below12}">
           <Button x:Name="LookButton" Style="{StaticResource PrimaryButton}" Click="OnLook" AutomationProperties.AutomationId="CleanupLook" />
           <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="CleanupStop" />
           <Button x:Name="TickAllSafe" Style="{StaticResource SecondaryButton}" Click="OnTickAllSafe" Visibility="Collapsed" AutomationProperties.AutomationId="TickAllSafe" />
         </WrapPanel>
-        <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"
+        <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Margin="{StaticResource Below12}" AutomationProperties.LiveSetting="Polite"
                  AutomationProperties.AutomationId="CleanupStatus" />
-        <UniformGrid x:Name="Tiles" Rows="1" Columns="4" Margin="0,0,0,20" Visibility="Collapsed">
-          <Border Style="{StaticResource TileStyle}" Margin="0,0,10,0">
+        <UniformGrid x:Name="Tiles" Rows="1" Columns="4" Margin="{StaticResource Below20}" Visibility="Collapsed">
+          <Border Style="{StaticResource TileStyle}" Margin="{StaticResource Right10}">
             <StackPanel>
               <TextBlock x:Name="SafeLabel" Style="{StaticResource SmallStyle}" />
-              <TextBlock x:Name="SafeFigure" Style="{StaticResource FigureStyle}" FontSize="18" AutomationProperties.AutomationId="SafeTotal" />
+              <TextBlock x:Name="SafeFigure" Style="{StaticResource FigureStyle}" FontSize="{StaticResource SectionSize}" AutomationProperties.AutomationId="SafeTotal" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
+          <Border Style="{StaticResource TileStyle}" Margin="{StaticResource Sides5}">
             <StackPanel>
               <TextBlock x:Name="CheckLabel" Style="{StaticResource SmallStyle}" />
-              <TextBlock x:Name="CheckFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+              <TextBlock x:Name="CheckFigure" Style="{StaticResource FigureStyle}" FontSize="{StaticResource SectionSize}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource TileStyle}" Margin="5,0,5,0">
+          <Border Style="{StaticResource TileStyle}" Margin="{StaticResource Sides5}">
             <StackPanel>
               <TextBlock x:Name="YoursLabel" Style="{StaticResource SmallStyle}" />
-              <TextBlock x:Name="YoursFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+              <TextBlock x:Name="YoursFigure" Style="{StaticResource FigureStyle}" FontSize="{StaticResource SectionSize}" />
             </StackPanel>
           </Border>
-          <Border Style="{StaticResource TileStyle}" Margin="10,0,0,0">
+          <Border Style="{StaticResource TileStyle}" Margin="{StaticResource Left10}">
             <StackPanel>
               <TextBlock x:Name="AdminLabel" Style="{StaticResource SmallStyle}" />
-              <TextBlock x:Name="AdminFigure" Style="{StaticResource FigureStyle}" FontSize="18" />
+              <TextBlock x:Name="AdminFigure" Style="{StaticResource FigureStyle}" FontSize="{StaticResource SectionSize}" />
             </StackPanel>
           </Border>
         </UniformGrid>
         <!-- Review R-05: the user's folders on a network or substituted drive, named in one line. -->
-        <TextBlock x:Name="AwayNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
+        <TextBlock x:Name="AwayNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Below12}" Visibility="Collapsed"
                    AutomationProperties.AutomationId="AwayNote" />
         <ItemsControl x:Name="Groups" Focusable="False" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupGroups">
           <ItemsControl.ItemTemplate>
@@ -154,38 +154,38 @@
               <StackPanel Margin="{StaticResource SectionGap}">
                 <DockPanel>
                   <Button DockPanel.Dock="Right" Content="{Binding NoteText}" Visibility="{Binding NoteVisibility}" Style="{StaticResource SecondaryButton}"
-                          Margin="0,0,0,8" VerticalAlignment="Bottom" Click="OnCopyNoteForIt" AutomationProperties.AutomationId="CopyNoteForIt" />
+                          Margin="{StaticResource Below8}" VerticalAlignment="Bottom" Click="OnCopyNoteForIt" AutomationProperties.AutomationId="CopyNoteForIt" />
                   <TextBlock Text="{Binding Name}" Style="{StaticResource SectionLabel}" VerticalAlignment="Bottom" />
                 </DockPanel>
-                <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
+                <Border Style="{StaticResource CardStyle}" Padding="{StaticResource Around18x4}">
                   <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate>
-                        <DockPanel Margin="0,12" AutomationProperties.Name="{Binding Spoken}">
+                        <DockPanel Margin="{StaticResource Rows12}" AutomationProperties.Name="{Binding Spoken}">
                           <!-- Tick box only on Safe places that hold something (Q34 A). -->
                           <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Ticked, Mode=TwoWay}" Visibility="{Binding TickVisibility}"
-                                    VerticalAlignment="Top" Margin="0,6,12,0" Checked="OnTick" Unchecked="OnTick"
+                                    VerticalAlignment="Top" Margin="{StaticResource Space0_6_12_0}" Checked="OnTick" Unchecked="OnTick"
                                     AutomationProperties.Name="{Binding TickName}" AutomationProperties.AutomationId="{Binding TickId}" />
-                          <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="0,0,14,0"
+                          <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Width="32" Height="32" CornerRadius="16" Margin="{StaticResource Right14}"
                                   VerticalAlignment="Top">
                             <Path Style="{StaticResource IconStyle}" Width="14" Height="14" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
                           </Border>
-                          <StackPanel DockPanel.Dock="Right" Margin="16,0,0,0" MinWidth="110">
+                          <StackPanel DockPanel.Dock="Right" Margin="{StaticResource Left16}" MinWidth="110">
                             <TextBlock Text="{Binding SizeText}" Style="{StaticResource StrongStyle}" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
                             <TextBlock Text="{Binding RiskWord}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold" Foreground="{Binding IconBrush}"
                                        TextAlignment="Right" />
                           </StackPanel>
                           <StackPanel>
                             <TextBlock Text="{Binding Name}" Style="{StaticResource StrongStyle}" />
-                            <TextBlock Text="{Binding Explain}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,2,0,0" />
-                            <TextBlock Text="{Binding Loss}" Style="{StaticResource SmallStyle}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Explain}" Style="{StaticResource BodyStyle}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Above2}" />
+                            <TextBlock Text="{Binding Loss}" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above4}" />
                             <TextBox Text="{Binding Detail, Mode=OneWay}" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}"
-                                     TextWrapping="NoWrap" Margin="0,6,0,0" />
+                                     TextWrapping="NoWrap" Margin="{StaticResource Above6}" />
                             <!-- A place without a tick box says why (review F-01). -->
                             <TextBlock Text="{Binding WhyNoTick}" Visibility="{Binding WhyVisibility}" Style="{StaticResource SmallStyle}" FontWeight="SemiBold"
-                                       TextWrapping="Wrap" Margin="0,6,0,0" />
+                                       TextWrapping="Wrap" Margin="{StaticResource Above6}" />
                             <Button Content="{Binding ActionLabel}" Visibility="{Binding ActionVisibility}" Click="OnRowAction" HorizontalAlignment="Left"
-                                    Style="{StaticResource SecondaryButton}" Margin="0,8,0,0" AutomationProperties.Name="{Binding ActionName}" />
+                                    Style="{StaticResource SecondaryButton}" Margin="{StaticResource Above8}" AutomationProperties.Name="{Binding ActionName}" />
                           </StackPanel>
                         </DockPanel>
                       </DataTemplate>
@@ -206,18 +206,18 @@
     <!-- Solid, never see-through (owner, item 52; review U-05): it floats over text, so it keeps the solid card colour
          in every mode, as floating things must (Styles.xaml). Its sides line up with the cards (page padding). -->
     <Border x:Name="SelectionBar" Grid.RowSpan="2" VerticalAlignment="Bottom" Style="{StaticResource CardStyle}" Background="{DynamicResource Card}"
-            Effect="{DynamicResource FloatShadow}" Margin="40,0,40,12" MaxWidth="980" Visibility="Collapsed" SizeChanged="OnSelectionBarSize" IsVisibleChanged="OnSelectionBarShown"
+            Effect="{DynamicResource FloatShadow}" Margin="{StaticResource Space40_0_40_12}" MaxWidth="980" Visibility="Collapsed" SizeChanged="OnSelectionBarSize" IsVisibleChanged="OnSelectionBarShown"
             AutomationProperties.AutomationId="SelectionBar">
       <StackPanel>
-        <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,0,10"
+        <ScrollViewer x:Name="SelectedScroll" MaxHeight="180" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="{StaticResource Below10}"
                       Visibility="{Binding Visibility, ElementName=SelectedList}">
         <ItemsControl x:Name="SelectedList" Visibility="Collapsed" Focusable="False" AutomationProperties.AutomationId="SelectedList">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <DockPanel Margin="0,2,0,2">
+              <DockPanel Margin="{StaticResource Rows2}">
                 <Button DockPanel.Dock="Right" Content="{Binding UntickLabel}" Click="OnUntickFromBar" Style="{StaticResource SecondaryButton}"
                         AutomationProperties.Name="{Binding UntickName}" AutomationProperties.AutomationId="{Binding UntickId}" />
-                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource SmallStyle}" Margin="12,0,12,0" VerticalAlignment="Center" />
+                <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Style="{StaticResource SmallStyle}" Margin="{StaticResource Sides12}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Name}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </DockPanel>
             </DataTemplate>
@@ -227,7 +227,7 @@
         <DockPanel>
           <Button x:Name="ReviewButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnReview" IsEnabled="False"
                   AutomationProperties.AutomationId="CleanupReview" />
-          <Button x:Name="SelectedToggle" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToggleSelected" Margin="0,0,8,0"
+          <Button x:Name="SelectedToggle" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToggleSelected" Margin="{StaticResource Right8}"
                   IsEnabled="False" AutomationProperties.AutomationId="SelectedToggle" />
           <TextBlock x:Name="TickedText" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
                      AutomationProperties.AutomationId="TickedText" />
@@ -245,19 +245,19 @@
       </Grid.RowDefinitions>
       <TextBlock x:Name="ReviewHeading" Grid.Row="0" Style="{StaticResource TitleStyle}" />
       <StackPanel x:Name="ReviewTop" Grid.Row="1" SizeChanged="OnReviewSize">
-      <DockPanel Margin="0,4,0,8">
+      <DockPanel Margin="{StaticResource Space0_4_0_8}">
         <Button x:Name="SaveListButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
                 AutomationProperties.AutomationId="SaveList" />
-        <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="0,0,8,0"
+        <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="{StaticResource Right8}"
                 Visibility="Collapsed" AutomationProperties.AutomationId="CopyReport" />
-        <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+        <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource Right12}"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewSummary" />
       </DockPanel>
       <!-- The result (review U-08): what happened first, in a card right under "Done"; the files left alone follow in a
            list only as tall as its rows. -->
-      <Border x:Name="ResultPanel" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Visibility="Collapsed">
+      <Border x:Name="ResultPanel" Style="{StaticResource CardStyle}" Margin="{StaticResource Below12}" Visibility="Collapsed">
         <DockPanel>
-          <Border x:Name="ResultChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="0,0,16,0" VerticalAlignment="Top">
+          <Border x:Name="ResultChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="{StaticResource Right16}" VerticalAlignment="Top">
             <Path x:Name="ResultIcon" Style="{StaticResource IconStyle}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Fine}" />
           </Border>
           <TextBox x:Name="ResultText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
@@ -273,17 +273,17 @@
           <DataTemplate>
             <DockPanel>
               <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Ticked, Mode=OneWay}" Visibility="{Binding TickVisibility}"
-                        Checked="OnReviewTick" Unchecked="OnReviewTick" Margin="0,0,6,0" VerticalAlignment="Center"
+                        Checked="OnReviewTick" Unchecked="OnReviewTick" Margin="{StaticResource Right6}" VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding TickName}" />
               <TextBlock DockPanel.Dock="Left" Text="{Binding StaysLabel}" Visibility="{Binding StaysVisibility}" FontWeight="SemiBold"
-                         Margin="0,0,6,0" VerticalAlignment="Center" />
+                         Margin="{StaticResource Right6}" VerticalAlignment="Center" />
               <TextBlock DockPanel.Dock="Right" Text="{Binding WhyNot}" Visibility="{Binding WhyNotVisibility}" Style="{StaticResource SmallStyle}"
-                         Margin="8,0,0,0" VerticalAlignment="Center" />
+                         Margin="{StaticResource Left8}" VerticalAlignment="Center" />
               <Button DockPanel.Dock="Right" Content="{Binding KeepLabel}" Visibility="{Binding KeepVisibility}" Click="OnKeepThis"
-                      Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding KeepName}" />
+                      Style="{StaticResource SecondaryButton}" Padding="{StaticResource Sides8}" Margin="{StaticResource Left8}" AutomationProperties.Name="{Binding KeepName}" />
               <!-- D-076: a copied or leftover folder shows its files on one click; also with the arrow keys Right and Left. -->
               <Button DockPanel.Dock="Right" Content="{Binding FoldLabel}" Visibility="{Binding FoldVisibility}" Click="OnFold"
-                      Style="{StaticResource SecondaryButton}" Padding="8,0" Margin="8,0,0,0" AutomationProperties.Name="{Binding FoldName}" />
+                      Style="{StaticResource SecondaryButton}" Padding="{StaticResource Sides8}" Margin="{StaticResource Left8}" AutomationProperties.Name="{Binding FoldName}" />
               <TextBlock ToolTip="{Binding FullPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                 <Run Text="{Binding Shown, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding Where, Mode=OneWay}" Foreground="{DynamicResource Muted}" /><Run Text="{Binding TickedInside, Mode=OneWay}" />
               </TextBlock>
@@ -292,7 +292,7 @@
         </ListBox.ItemTemplate>
       </ListBox>
 
-      <StackPanel Grid.Row="3" Margin="0,12,0,0">
+      <StackPanel Grid.Row="3" Margin="{StaticResource Above12}">
         <!-- The way (FR-11, P-001): one pre-selected (Q35 A, Q39 A), unavailable ways say why. -->
         <!-- In a small window this part scrolls, so the buttons under it always stay in view (FitReview). -->
         <ScrollViewer x:Name="WayScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -301,7 +301,7 @@
           <Border x:Name="WarnCard" Style="{StaticResource WarnCardStyle}" Visibility="Collapsed">
             <DockPanel>
               <Path DockPanel.Dock="Left" Style="{StaticResource IconStyle}" Data="{StaticResource IconWarning}" Stroke="{DynamicResource Attention}"
-                    Margin="0,1,12,0" VerticalAlignment="Top" />
+                    Margin="{StaticResource Space0_1_12_0}" VerticalAlignment="Top" />
               <TextBlock x:Name="WarnText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewWarning" />
             </DockPanel>
@@ -309,48 +309,48 @@
           <Border x:Name="AppsCard" Style="{StaticResource WarnCardStyle}" Visibility="Collapsed">
             <DockPanel>
               <Path DockPanel.Dock="Left" Style="{StaticResource IconStyle}" Data="{StaticResource IconWarning}" Stroke="{DynamicResource Attention}"
-                    Margin="0,1,12,0" VerticalAlignment="Top" />
+                    Margin="{StaticResource Space0_1_12_0}" VerticalAlignment="Top" />
               <TextBlock x:Name="AppsOpen" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center"
                          AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="AppsOpen" />
             </DockPanel>
           </Border>
           <TextBlock x:Name="WayHeading" Style="{StaticResource SectionLabel}" />
-          <TextBlock x:Name="WhyText" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="WayWhy" />
+          <TextBlock x:Name="WhyText" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" AutomationProperties.AutomationId="WayWhy" />
           <StackPanel x:Name="WayGroup" AutomationProperties.AutomationId="WayGroup">
-            <RadioButton x:Name="WayHolding" GroupName="Way" Checked="OnWay" Margin="0,0,0,8" AutomationProperties.AutomationId="WayHolding">
+            <RadioButton x:Name="WayHolding" GroupName="Way" Checked="OnWay" Margin="{StaticResource Below8}" AutomationProperties.AutomationId="WayHolding">
               <TextBlock x:Name="WayHoldingText" TextWrapping="Wrap" />
             </RadioButton>
-            <DockPanel x:Name="DriveRow" Margin="30,0,0,8" Visibility="Collapsed">
+            <DockPanel x:Name="DriveRow" Margin="{StaticResource Space30_0_0_8}" Visibility="Collapsed">
               <ComboBox x:Name="DriveChoice" DockPanel.Dock="Left" MinWidth="90" SelectionChanged="OnDrive" AutomationProperties.AutomationId="HoldingDrive" />
-              <TextBlock x:Name="DriveLabel" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" Margin="10,0,0,0" />
+              <TextBlock x:Name="DriveLabel" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" Margin="{StaticResource Left10}" />
             </DockPanel>
-            <RadioButton x:Name="WayRecycle" GroupName="Way" Checked="OnWay" Margin="0,0,0,8" AutomationProperties.AutomationId="WayRecycle">
+            <RadioButton x:Name="WayRecycle" GroupName="Way" Checked="OnWay" Margin="{StaticResource Below8}" AutomationProperties.AutomationId="WayRecycle">
               <TextBlock x:Name="WayRecycleText" TextWrapping="Wrap" />
             </RadioButton>
-            <RadioButton x:Name="WayPermanent" GroupName="Way" Checked="OnWay" Margin="0,0,0,8" AutomationProperties.AutomationId="WayPermanent">
+            <RadioButton x:Name="WayPermanent" GroupName="Way" Checked="OnWay" Margin="{StaticResource Below8}" AutomationProperties.AutomationId="WayPermanent">
               <TextBlock x:Name="WayPermanentText" TextWrapping="Wrap" />
             </RadioButton>
           </StackPanel>
-          <CheckBox x:Name="RememberWay" Margin="0,4,0,8" AutomationProperties.AutomationId="RememberWay" />
-          <TextBlock x:Name="LeftoversNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"
+          <CheckBox x:Name="RememberWay" Margin="{StaticResource Space0_4_0_8}" AutomationProperties.AutomationId="RememberWay" />
+          <TextBlock x:Name="LeftoversNote" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" Visibility="Collapsed"
                      AutomationProperties.AutomationId="LeftoversNote" />
         </StackPanel>
         </ScrollViewer>
 
         <!-- While it runs. -->
         <StackPanel x:Name="WorkPanel" Visibility="Collapsed">
-          <ProgressBar x:Name="WorkBar" Style="{StaticResource BarStyle}" Margin="0,0,0,8" AutomationProperties.AutomationId="WorkBar" />
+          <ProgressBar x:Name="WorkBar" Style="{StaticResource BarStyle}" Margin="{StaticResource Below8}" AutomationProperties.AutomationId="WorkBar" />
           <TextBlock x:Name="WorkText" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
 
-        <WrapPanel x:Name="ActRow" Margin="0,8,0,0" SizeChanged="OnReviewSize">
+        <WrapPanel x:Name="ActRow" Margin="{StaticResource Above8}" SizeChanged="OnReviewSize">
           <Button x:Name="ActButton" Style="{StaticResource PrimaryButton}" Click="OnAct" AutomationProperties.AutomationId="CleanupAct" />
           <Button x:Name="WorkStop" Style="{StaticResource SecondaryButton}" Click="OnWorkStop" Visibility="Collapsed" AutomationProperties.AutomationId="CleanupWorkStop" />
           <Button x:Name="ShowWhichButton" Style="{StaticResource SecondaryButton}" Click="OnShowWhich" Visibility="Collapsed" AutomationProperties.AutomationId="ShowWhich" />
-          <Button x:Name="UndoButton" Style="{StaticResource SecondaryButton}" Click="OnUndo" Visibility="Collapsed" Margin="8,0,0,0" AutomationProperties.AutomationId="RestoreBatch" />
+          <Button x:Name="UndoButton" Style="{StaticResource SecondaryButton}" Click="OnUndo" Visibility="Collapsed" Margin="{StaticResource Left8}" AutomationProperties.AutomationId="RestoreBatch" />
           <!-- After a Recycle Bin run (second review F-04): the space comes free only when the bin is emptied. -->
-          <Button x:Name="OpenBinButton" Style="{StaticResource SecondaryButton}" Click="OnOpenBin" Visibility="Collapsed" Margin="8,0,0,0" AutomationProperties.AutomationId="OpenRecycleBin" />
-          <Button x:Name="BackButton" Style="{StaticResource SecondaryButton}" Click="OnBack" Margin="8,0,0,0" AutomationProperties.AutomationId="CleanupBack" />
+          <Button x:Name="OpenBinButton" Style="{StaticResource SecondaryButton}" Click="OnOpenBin" Visibility="Collapsed" Margin="{StaticResource Left8}" AutomationProperties.AutomationId="OpenRecycleBin" />
+          <Button x:Name="BackButton" Style="{StaticResource SecondaryButton}" Click="OnBack" Margin="{StaticResource Left8}" AutomationProperties.AutomationId="CleanupBack" />
         </WrapPanel>
       </StackPanel>
     </Grid>

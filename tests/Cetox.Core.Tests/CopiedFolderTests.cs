@@ -208,7 +208,7 @@ public sealed class FolderChoiceTests
     public void A_copy_in_OneDrive_says_why_and_can_only_stay()
     {
         var choice = new FolderChoice(Group(Downloads + @"\Trip", OneDrive + @"\Documents\Trip"), Guard.Refuse, Guard.RefuseFolder);
-        Assert.Equal("file is in a protected folder", choice.WhyNot(OneDrive + @"\Documents\Trip"));
+        Assert.Equal("file is in a protected folder", Texts.English.ReasonWords(choice.WhyNot(OneDrive + @"\Documents\Trip")!));
         Assert.Empty(choice.Offer(OneDrive + @"\Documents\Trip"));
         Assert.True(choice.Keep(OneDrive + @"\Documents\Trip"));
         Assert.Equal(Rel.Length, choice.Offer(Downloads + @"\Trip").Count);
@@ -220,8 +220,8 @@ public sealed class FolderChoiceTests
         // Documents moved into a data folder that is itself under Downloads: removing "Documents" would remove a main folder.
         var docs = Downloads + @"\Data\Documents";
         var guard = new SafetyGuard([OneDrive], [User], personal: [Downloads, docs]);
-        Assert.Equal("folder is or holds one of your main folders", guard.RefuseFolder(new PlannedFile(docs, 0, DateTime.UtcNow, "duplicates", Downloads, UserChose: true)));
-        Assert.Equal("folder is or holds one of your main folders", guard.RefuseFolder(new PlannedFile(Downloads + @"\Data", 0, DateTime.UtcNow, "duplicates", Downloads, UserChose: true)));
+        Assert.Equal("folder is or holds one of your main folders", Texts.English.ReasonWords(guard.RefuseFolder(new PlannedFile(docs, 0, DateTime.UtcNow, "duplicates", Downloads, UserChose: true))!));
+        Assert.Equal("folder is or holds one of your main folders", Texts.English.ReasonWords(guard.RefuseFolder(new PlannedFile(Downloads + @"\Data", 0, DateTime.UtcNow, "duplicates", Downloads, UserChose: true))!));
         Assert.Null(guard.RefuseFolder(new PlannedFile(Downloads + @"\Trip", 0, DateTime.UtcNow, "duplicates", Downloads, UserChose: true)));
     }
 

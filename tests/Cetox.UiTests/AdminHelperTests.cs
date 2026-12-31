@@ -264,7 +264,7 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             {
                 var mixed = Clean(exe, l => Plan(Of(l, a), stranger));
                 Assert.Equal(3, mixed.ExitCode);
-                Assert.Equal("a file is not on the list made for this review", Refusal(mixed));
+                Assert.Equal("a file is not on the list made for this review", Cetox.Core.Texts.English.ReasonWords(Refusal(mixed)!));
             }
             Assert.Equal(3, Clean(exe, l => Plan(Of(l, a) with { Size = 1 })).ExitCode);
             Assert.True(File.Exists(a) && File.Exists(victim));

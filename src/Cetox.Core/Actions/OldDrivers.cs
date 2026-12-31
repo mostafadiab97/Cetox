@@ -30,6 +30,17 @@ public static class OldDrivers
         ActionLogFormat.Reconciled(batch, outcomes.Select(o => new FileResult(o.Inf, 0, o.Done ? Actions.Outcome.Done : Actions.Outcome.Failed, o.Why)).ToList(),
             now, ClosingNote);
 
+    /// <summary>The result sheet's view of what the helper did: every planned package ends with one outcome, also one the
+    /// helper did not speak of.</summary>
+    public static BatchResult Result(CleanupPlan plan, IReadOnlyList<Outcome> outcomes, string? problem) => new(plan.Id, plan.Way,
+        plan.Files.Select(f =>
+        {
+            var name = f.Path[(f.Path.LastIndexOf('\\') + 1)..];
+            return outcomes.FirstOrDefault(o => o.Inf.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } o
+                ? new FileResult(f.Path, f.Size, o.Done ? Actions.Outcome.Done : Actions.Outcome.Failed, o.Why)
+                : new FileResult(f.Path, f.Size, Actions.Outcome.Failed, problem ?? Reasons.NoAnswerFor);
+        }).ToList(), Started: true, LogComplete: true);
+
     public static IReadOnlyList<DriverPackage> Candidates(IEnumerable<DriverPackage> packages, IReadOnlyCollection<string> inUse)
     {
         var used = new HashSet<string>(inUse, StringComparer.OrdinalIgnoreCase);

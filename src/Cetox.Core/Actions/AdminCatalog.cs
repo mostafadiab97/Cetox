@@ -101,21 +101,41 @@ public static class AdminCatalog
         return list;
     }
 
+    /// <summary>The note for IT: each place, where it is and how big it is, as far as this account can see.</summary>
+    /// <param name="found">What the look found, by place.</param>
+    public static List<string> NoteForIt(TextSet t, IEnumerable<Cleanup.CleanupLocation> places, IReadOnlyList<Cleanup.CleanupItem> found, string windowsFolder)
+    {
+        var lines = new List<string> { t.AdminReportTitle, "" };
+        var tokens = new Dictionary<string, string> { ["Windows"] = windowsFolder };
+        foreach (var place in places)
+        {
+            var admin = Places.FirstOrDefault(p => p.Id == place.Id);
+            var item = found.FirstOrDefault(i => i.Location.Id == place.Id);
+            var size = item is { NotReadable: false } ? SizeFormat.Bytes(item.Bytes) : t.SizeNotReadable;
+            lines.Add($"- {t.PlaceName(place.Id)} ({size})" + (admin?.OlderThan is null ? "" : $", {t.AdminReportOlder}"));
+            if (admin is not null) lines.AddRange(admin.Folders.Concat(admin.Files).Select(f => "    " + Expand(f, tokens)));
+            else lines.AddRange((item?.Entries ?? []).Select(e => "    " + e.Path)); // old drivers, program leftovers: what the look found
+        }
+        lines.Add("");
+        lines.Add(t.AdminReportHow);
+        return lines;
+    }
+
     /// <summary>The folder a single listed file is in (its place's root).</summary>
     public static string Parent(string path) => path[..path.LastIndexOf('\\')];
 
     /// <summary>Null when the administrator helper may remove the file; otherwise why the plan is refused.</summary>
     public static string? Refuse(PlannedFile file, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now)
     {
-        if (Places.FirstOrDefault(p => p.Id == file.PlaceId) is not { } place) return "not a place of the administrator list";
-        if (SafetyGuard.Normal(file.Path) is not { } path || SafetyGuard.Normal(file.Root) is not { } root) return "not a full, plain Windows path";
-        if (file.KeepCopy is not null || file.CopyFolder is not null || file.UserChose) return "not a Windows place's file";
+        if (Places.FirstOrDefault(p => p.Id == file.PlaceId) is not { } place) return Reasons.NotAdminPlace;
+        if (SafetyGuard.Normal(file.Path) is not { } path || SafetyGuard.Normal(file.Root) is not { } root) return Reasons.NotPlainPath;
+        if (file.KeepCopy is not null || file.CopyFolder is not null || file.UserChose) return Reasons.NotWindowsPlace;
         var inFolder = place.Folders.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
             .Any(f => string.Equals(f, root, StringComparison.OrdinalIgnoreCase) && SafetyGuard.Inside(path, root));
         var isFile = place.Files.Select(f => SafetyGuard.Normal(Expand(f, tokens))).OfType<string>()
             .Any(f => string.Equals(f, path, StringComparison.OrdinalIgnoreCase) && string.Equals(Parent(f), root, StringComparison.OrdinalIgnoreCase));
-        if (!inFolder && !isFile) return "not inside a place of the administrator list";
-        if (place.OlderThan is { } age && file.ChangedUtc > (now - age).UtcDateTime) return "changed too recently for this place";
+        if (!inFolder && !isFile) return Reasons.OutsideAdminPlace;
+        if (place.OlderThan is { } age && file.ChangedUtc > (now - age).UtcDateTime) return Reasons.TooRecent;
         return null;
     }
 }
@@ -207,22 +227,22 @@ public static class AdminProtocol
         out CleanupPlan? plan, Func<IReadOnlyCollection<string>>? leftoverFolders = null, Func<string, bool>? inUse = null)
     {
         plan = PlanFrom(bytes);
-        if (plan?.Files is null || plan.Files.Any(f => f?.Path is null || f.Root is null)) return "the plan could not be read";
-        if (!plan.Confirmed) return "the plan was not confirmed";
-        if (plan.Files.Count == 0) return "the plan is empty";
+        if (plan?.Files is null || plan.Files.Any(f => f?.Path is null || f.Root is null)) return Reasons.PlanUnread;
+        if (!plan.Confirmed) return Reasons.PlanNotConfirmed;
+        if (plan.Files.Count == 0) return Reasons.PlanEmpty;
         var own = listed.ToHashSet();
-        if (plan.Files.Any(f => !own.Contains(f))) return "a file is not on the list made for this review";
-        if (plan.Files.Distinct().Count() != plan.Files.Count) return "a file is in the plan twice";
-        if (plan.Files.Any(f => f.KeepCopy is not null || f.CopyFolder is not null)) return "a file with fields that do not belong in this plan";
+        if (plan.Files.Any(f => !own.Contains(f))) return Reasons.PlanNotListed;
+        if (plan.Files.Distinct().Count() != plan.Files.Count) return Reasons.PlanTwice;
+        if (plan.Files.Any(f => f.KeepCopy is not null || f.CopyFolder is not null)) return Reasons.PlanWrongFields;
         var leftovers = plan.Files.Count(f => f.PlaceId == AdminCatalog.ProgramLeftovers);
         if (leftovers > 0)
         {
             if (leftovers != plan.Files.Count) return "Windows' own places and program leftovers are cleaned in separate steps";
-            if (plan.Way != RemoveWay.RecycleBin || plan.HoldingDrive is not null) return "program leftovers only go to the Recycle Bin";
+            if (plan.Way != RemoveWay.RecycleBin || plan.HoldingDrive is not null) return Reasons.LeftoversOnlyBin;
             var found = (leftoverFolders?.Invoke() ?? []).Select(SafetyGuard.Normal).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var f in plan.Files)
                 if (SafetyGuard.Normal(f.Path) is not { } p || SafetyGuard.Normal(f.Root) is not { } r || !found.Contains(r) || !SafetyGuard.Inside(p, r))
-                    return "not inside a leftover folder found on this PC";
+                    return Reasons.NotLeftover;
             return null;
         }
         if (plan.Way != RemoveWay.Permanent || plan.HoldingDrive is not null) return "Windows' own files are only deleted";
@@ -230,7 +250,7 @@ public static class AdminProtocol
             if (AdminCatalog.Refuse(f, tokens, now) is { } why) return why;
         if (inUse is not null && plan.Files.Where(f => f.PlaceId == "windows-temp").Select(SubFolder).OfType<string>()
                 .Distinct(StringComparer.OrdinalIgnoreCase).Any(inUse))
-            return "a program started using one of these folders since the list was made; press Review again";
+            return Reasons.FolderNowInUse;
         return null;
     }
 

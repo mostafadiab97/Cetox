@@ -110,7 +110,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         }
         // Windows' Recycle Bin call takes paths below 260 characters only; it would answer with a bare code (second review D-22).
         if (file.Path.Length >= 260)
-            return new ActResult(ActKind.Failed, "its path is too long for the Recycle Bin (260 characters or more)");
+            return new ActResult(ActKind.Failed, Reasons.PathTooLong);
         using (PartTimes.Time("Windows' Recycle Bin")) return GoneMeanwhile(recycleBin.Recycle(file.Path), file.Path);
     }
 
@@ -218,7 +218,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
             {
                 made = true;
                 // The copy is where it should be: no folder on the way was swapped for a link (second review 0.5, 3).
-                if (!SamePlace(output.SafeFileHandle, partial)) throw new IOException("the target folder is not where it should be, so nothing was copied there");
+                if (!SamePlace(output.SafeFileHandle, partial)) throw new IOException(Reasons.TargetElsewhere);
                 var buffer = new byte[1 << 16];
                 long offset = 0;
                 int read;
@@ -234,16 +234,16 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
                 output.Flush(flushToDisk: true);
                 part.Dispose();
                 hash = sha.GetHashAndReset();
-                if (output.Length != facts.Size) throw new IOException("the copy has a different length");
+                if (output.Length != facts.Size) throw new IOException(Reasons.CopyLength);
             }
             var hex = Convert.ToHexString(hash);
             if (expectedSha256 is not null && !string.Equals(hex, expectedSha256, StringComparison.OrdinalIgnoreCase))
-                throw new IOException("the held copy is not the file Cetox put there, so it was not put back");
+                throw new IOException(Reasons.HeldNotOurs);
             CopyWritten?.Invoke(partial);
             part = PartTimes.Time("read back");
             var same = HashOf(partial, stop).AsSpan().SequenceEqual(hash);
             part.Dispose();
-            if (!same) throw new IOException("the copy differs from the original");
+            if (!same) throw new IOException(Reasons.CopyDiffers);
             File.SetCreationTimeUtc(partial, facts.CreatedUtc);
             File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);
             // Written through: the new name is on the disk before the original is deleted, so a power cut can never
@@ -269,12 +269,12 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         catch (OperationCanceledException)
         {
             if (made) TryDelete(partial);
-            return new ActResult(ActKind.Stopped, "Stop was pressed while this file was being copied");
+            return new ActResult(ActKind.Stopped, Reasons.StopWhileCopying);
         }
         catch (IOException ex) when (IsDiskFull(ex))
         {
             if (made) TryDelete(partial);
-            return new ActResult(ActKind.DiskFull, $"{targetDrive} is full");
+            return new ActResult(ActKind.DiskFull, Reasons.With(Reasons.DriveFull, targetDrive));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -337,7 +337,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         if ((info.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0 || (info.FileAttributes & (uint)FileAttributes.Directory) != 0
             || length != size || (changedUtc is { } expected && changed != expected))
         {
-            fail = new ActResult(ActKind.Gone, "changed since the review");
+            fail = new ActResult(ActKind.Gone, Reasons.Changed);
             handle.Dispose();
             return null;
         }
@@ -351,7 +351,7 @@ public sealed class FileActions(IRecycleBin recycleBin, string? userSid = null, 
         }
         if (info.NumberOfLinks > 1)
         {
-            fail = new ActResult(ActKind.Failed, "it has other names on the disk (hard links), so removing it would free nothing");
+            fail = new ActResult(ActKind.Failed, Reasons.HardLinks);
             handle.Dispose();
             return null;
         }

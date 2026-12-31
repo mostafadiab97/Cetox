@@ -367,13 +367,13 @@ public sealed class RunnerTests
         files.Differs.Add(keep);
         var result = Assert.Single(runner.Run(plan).Files);
         Assert.Equal(Outcome.SkippedGuard, result.Outcome);
-        Assert.Contains("same", result.Reason, StringComparison.Ordinal);
+        Assert.Contains("same", Texts.English.ReasonWords(result.Reason!), StringComparison.Ordinal);
         Assert.Empty(files.Touched);
         files.Differs.Clear();
         files.Unreadable.Add(keep); // could not be compared: also stays, with its own reason
         var unread = Assert.Single(runner.Run(plan).Files);
         Assert.Equal(Outcome.SkippedGuard, unread.Outcome);
-        Assert.Contains("could not be read", unread.Reason, StringComparison.Ordinal);
+        Assert.Contains("could not be read", Texts.English.ReasonWords(unread.Reason!), StringComparison.Ordinal);
         Assert.Empty(files.Touched);
     }
 

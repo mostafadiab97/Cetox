@@ -67,13 +67,42 @@ public static class ActionLogFormat
 
         // Windows' messages often name the file ("Access to the path 'C:\…\a.tmp' is denied."): the quoted part is
         // dropped, so the same reason is counted once for all files (short review 0.5.1, 1).
-        static string Short(string? reason, string none)
+        string Short(string? reason, string none)
         {
-            var r = QuotedPart.Replace((reason ?? none).ReplaceLineEndings(" "), "'…'").Trim();
+            var r = QuotedPart.Replace((reason is null ? none : t.ReasonWords(reason)).ReplaceLineEndings(" "), "'…'").Trim();
             return r.Length <= 80 ? r : r[..77] + "...";
         }
     }
 
+    /// <summary>The log shown inside Cetox (no other program is started, L-01): one line per batch, newest first, at most 200.</summary>
+    /// <param name="log">The log's lines.</param>
+    public static string Summary(TextSet t, IEnumerable<string> log, Func<string, bool> exists)
+    {
+        var lines = Parse(log);
+        var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        // Notes that tell of something the user should know (review D-06, D-07): a recovery that failed, files left in a
+        // holding folder, batches found again, a Recycle Bin that took fewer items, old drivers whose outcome is unknown.
+        var closed = lines.Where(l => l.Type == "reconciled").Select(l => l.Batch).ToHashSet(StringComparer.Ordinal);
+        var shown = lines.Where(l => l.Type is "finished" or "reconciled" or "startup-off" or "startup-on"
+                || ShownNotes.Contains(l.Type) && !(l.Type == OldDrivers.Intention && closed.Contains(l.Batch)))
+            .Reverse().Take(200).Select(l =>
+        {
+            if (ShownNotes.Contains(l.Type))
+                return t.NoteLogLine(l.Time, l.Type, (l.Files ?? []).Select(f => f.Path).ToList());
+            if (l.Type is "startup-off" or "startup-on") // startup apps turned off or on (FR-14): names only, no paths
+            {
+                var names = (l.Files ?? []).Select(f => f.Path).ToList();
+                return t.StartupLogLine(l.Time, l.Type == "startup-on", names);
+            }
+            var results = l.Results ?? [];
+            var what = l.Type == "finished" ? t.WayName(l.Way ?? RemoveWay.Permanent) : t.ReasonWords(l.Note ?? "");
+            if (l.Type == "finished" && started.TryGetValue(l.Batch, out var s) && s.Drive is { } d) what += " " + d;
+            var done = results.Count(r => r.Outcome == Outcome.Done);
+            var why = WhyLeft(t, results, exists);
+            return t.LogLine(l.Time, what, results.Count, string.Create(Texts.EnglishFormat, $"{done:N0} ✓ · {results.Count - done:N0} —") + (why.Length > 0 ? ": " + why : ""));
+        }).ToList();
+        return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);
+    }
     /// <summary>Windows' "not found" messages (error 2 and 3), as stored by Cetox 0.5.</summary>
     private static bool NotFound(string? reason) => reason is not null
         && (reason.Contains("cannot find the path specified", StringComparison.OrdinalIgnoreCase)
@@ -154,12 +183,12 @@ public static class ActionLogFormat
         {
             var there = exists(f.Path);
             if (started.Way == RemoveWay.HoldingArea && heldPathOf(f.Path) is { } held && exists(held) == true)
-                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, there == true ? "held; a file with the same name is there again" : null, held));
+                results.Add(new FileResult(f.Path, f.Size, Outcome.Done, there == true ? Reasons.HeldNameTaken : null, held));
             else results.Add(there switch
             {
-                true => new FileResult(f.Path, f.Size, Outcome.Stopped, "Cetox stopped before this file"),
-                false => new FileResult(f.Path, f.Size, Outcome.Done, "removed before Cetox stopped"),
-                null => new FileResult(f.Path, f.Size, Outcome.Failed, "Cetox stopped, and Windows does not let it see whether this file is still there"),
+                true => new FileResult(f.Path, f.Size, Outcome.Stopped, Reasons.StoppedBeforeFile),
+                false => new FileResult(f.Path, f.Size, Outcome.Done, Reasons.RemovedBeforeStop),
+                null => new FileResult(f.Path, f.Size, Outcome.Failed, Reasons.StoppedNotSeen),
             });
         }
         return results;

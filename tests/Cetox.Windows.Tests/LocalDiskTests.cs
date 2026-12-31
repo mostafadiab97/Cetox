@@ -123,7 +123,7 @@ public sealed class BlockedPromptTests
     {
         Assert.True(AdminBridge.NothingRan(AdminBridge.Declined));
         Assert.True(AdminBridge.NothingRan(AdminBridge.BlockedPrefix + "blocked by group policy"));
-        Assert.False(AdminBridge.NothingRan("the administrator helper did not answer"));
+        Assert.False(AdminBridge.NothingRan(Cetox.Core.Actions.Reasons.HelperSilent));
         Assert.False(AdminBridge.NothingRan(null));
     }
 }

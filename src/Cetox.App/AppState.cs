@@ -169,7 +169,10 @@ public sealed class AppState
     /// <see cref="CollectForReportAsync"/> on a background thread (the log can be several megabytes).</summary>
     private string[] LogForReport() => _reportLog ??= ReadReportLog();
 
-    private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, Pages.CleanupPage.LogSummary(Texts.Current),
+    /// <summary>The log as shown on the Clean up page. Many megabytes at worst: call it off the window's thread.</summary>
+    public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.ReadAll(), File.Exists);
+
+    private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, App.State.LogSummary(Texts.Current),
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);
 
     /// <summary>
