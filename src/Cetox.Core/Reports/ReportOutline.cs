@@ -128,5 +128,5 @@ public static class ReportOutline
     }
 
     private static ReportLine StatusLine(TextSet t, StatusCheck c) =>
-        new(c.Private ? c.Title : $"{c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})"), c.State, HealthReport.StateWord(t, c.State));
+        new(c.Private ? c.Title : HealthReport.Labelled(c.Title, c.Summary) + (c.ReportNote is null ? "" : $" ({c.ReportNote})"), c.State, HealthReport.StateWord(t, c.State));
 }

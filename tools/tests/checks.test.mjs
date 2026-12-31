@@ -1,7 +1,7 @@
 // The privacy check, the antivirus rules and the notices, each run on a small made-up repository.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -65,6 +65,13 @@ for (const [what, files, words, message] of [
   const r = privacy(files, words, message)
   assert.equal(r.code, 1, r.text)
   if (what !== 'a private word in a file name') assert.doesNotMatch(r.text, /zorkblat|жоркблат|zorkmail/i)
+  assert.doesNotMatch(r.text, /\d+ letters|\d+ characters/i, 'the length of a private word helps to guess it') // inbox 123
+})
+
+test('the privacy check holds no private word in any form, and says when it ran without the list (inbox 123)', () => {
+  assert.doesNotMatch(readFileSync(join(tools, 'check-privacy.mjs'), 'utf8'), /['"`][0-9a-f]{16,64}['"`]/)
+  assert.match(privacy({ 'a.md': 'x' }).text, /without the private word list/)
+  assert.doesNotMatch(privacy({ 'a.md': 'x' }, 'zorkblat').text, /without the private word list/)
 })
 
 function rules(path, text) {

@@ -123,6 +123,20 @@ public sealed class StatusTests
         Assert.Contains("can read D:", lines[1].Summary, StringComparison.Ordinal);
     }
 
+    /// <summary>Inbox 124: a label that ends with a drive ("on D:") gets no second colon, in the text and in the PDF.</summary>
+    [Fact]
+    public void A_drive_in_a_label_has_one_colon()
+    {
+        var status = StatusEvaluator.Security(T, new SecurityFacts(true, "2.0", true, OnOff.On, [], true, [new DriveEncryption("D:", OnOff.Off), new DriveEncryption("E:", OnOff.Unknown)])).ToList();
+        var input = new ReportInput("0.16.0", Now, Win("25H2"), [], null, null, null, null, Status: status);
+        foreach (var text in new[] { HealthReport.Build(T, input), string.Join("\n", ReportOutline.Build(T, input).AllText()) })
+        {
+            Assert.DoesNotContain("::", text, StringComparison.Ordinal);
+            foreach (var c in status.Where(c => c.Title.EndsWith(':'))) Assert.Contains($"{c.Title} {c.Summary}", text, StringComparison.Ordinal);
+            Assert.Contains($"{T.CheckTpm}: ", text, StringComparison.Ordinal); // the others keep theirs
+        }
+    }
+
     /// <summary>Review R-02 (inbox 64): a reading that failed is "not known", never "Fine" or "none recorded".</summary>
     [Fact]
     public void Failed_device_and_event_readings_are_not_known_instead_of_fine()

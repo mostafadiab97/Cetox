@@ -198,7 +198,10 @@ public static class HealthReport
     /// state (they name the company).</summary>
     public static string StatusLine(TextSet t, Cetox.Core.Status.StatusCheck c) =>
         c.Private ? $"  [{StateWord(t, c.State)}] {c.Title}"
-        : $"  [{StateWord(t, c.State)}] {c.Title}: {c.Summary}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})");
+        : $"  [{StateWord(t, c.State)}] {Labelled(c.Title, c.Summary)}" + (c.ReportNote is null ? "" : $" ({c.ReportNote})");
+
+    /// <summary>"label: text"; a label that ends with a drive ("on D:") has its colon already (inbox 124).</summary>
+    public static string Labelled(string label, string text) => label.EndsWith(':') ? $"{label} {text}" : $"{label}: {text}";
 
     public static string StateWord(TextSet t, Cetox.Core.Status.CheckState s) => s switch
     {

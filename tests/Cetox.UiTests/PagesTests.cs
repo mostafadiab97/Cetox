@@ -75,7 +75,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             tab!.Select();
             WaitForPage(window, id);
             Capture.Element(window).ToFile(Path.Join(shots, $"{name}-{Array.IndexOf(Tabs, id) + 1}-{id}.png"));
-            problems.AddRange(Scan(_app.ProcessId, $"{name} {id}"));
+            problems.AddRange(Scan(_app.ProcessId, $"{name} {id}", refreshesItself: id == "TabRunning"));
             if (theme == "light" && !solid) // review F-09: every page has its help
             {
                 Find(window, "HelpButton").AsButton().Invoke();
@@ -1197,7 +1197,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.True(notepad.WaitForExit(5000));
             Find(window, "StartAgain").AsButton().Invoke();
             WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
-            var problems = Scan(_app.ProcessId, "running").ToList();
+            var problems = Scan(_app.ProcessId, "running", refreshesItself: true).ToList();
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
         finally
@@ -1493,15 +1493,16 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
         }
     }
 
-    /// <summary>Axe errors on the window. A list that refreshes itself (Running apps) can be caught half rebuilt, which
-    /// Axe reports as an element in a passing state; so when errors are found the scan runs again after a moment and
-    /// only errors found both times count. A real error is there both times.</summary>
-    private static IEnumerable<string> Scan(int processId, string page)
+    /// <summary>Axe errors on the window: an error counts the first time (inbox 122). Only the list on Running apps, which
+    /// rebuilds itself while it is read, can be caught half finished; there (<paramref name="refreshesItself"/>) the scan
+    /// runs again after a moment and only errors found both times count.</summary>
+    private IEnumerable<string> Scan(int processId, string page, bool refreshesItself = false)
     {
         var first = ScanOnce(processId, page);
-        if (first.Count == 0) return first;
+        if (first.Count == 0 || !refreshesItself) return first;
         Thread.Sleep(1500);
         var second = ScanOnce(processId, page).ToHashSet(StringComparer.Ordinal);
+        foreach (var once in first.Where(e => !second.Contains(e))) output.WriteLine("Axe, seen once only: " + once);
         return first.Where(second.Contains).ToList();
     }
 
