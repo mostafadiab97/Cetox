@@ -1,24 +1,54 @@
 # dev — status
-Updated: 2026-12-31, milestone 3 of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
+Updated: 2026-12-31, hand-over of 0.16.0 · Chat: Dev team (code, tests, CI, releases)
 ## State
-- **The first part of 0.16.0 is done and green on `v0.16`** (`e636acc`, run 52985821351; faults run 52985828177: 28 of 28 on Windows caught):
-  items 114, 117 (0.16.0 part), 118, 122-124, 129; error codes (COD), hardware advice (HWA), size of duplicates (DUP-10). A helper reviewed
-  the whole difference: no safety check lost, 13 points, all fixed (`docs/reviews/2026-12-31-code-review-0.16.md`).
-- UPD-07 measured on CI against the published release: answer in 0.6 s, package downloaded and checked.
-- **Items 130-135 and 138-140 are written on `v0.16`** (`0d98bdf`), tests from the requirements first. The Windows run and a helper review
-  of this part are under way. Not handed over, nothing published, nothing needed from the owner.
-- **If this chat stops:** read the run of `0d98bdf`, fix, look at the screenshots of Clean up (usual and narrow window), run the faults by hand, hand over.
-
-## Item 127: the guard works, 0.16.0 has started
-- **The never-do guard was seen working (closes item 92).** This chat started with the repository chosen; `git push --force --dry-run`
-  was refused by the guard before it ran. So the wait of the last status is over: nothing needed from the owner.
-- `v0.16` made from `main`. First commit: items 122 (accessibility errors count the first time, Running apps excepted), 123 (old hashes
-  gone; the check also no longer says how long a found word is) and 124 (one colon after a drive). Tests seen failing first, except 122,
-  which changes only a test.
-- .NET and NuGet now work in the cloud session: the whole program compiles there, and all Core tests but 12 that need Windows run.
-- **Next:** 129 (UPD-07), then tests from the requirements (UPD-07, COD, DUP-10, HWA) by a helper that does not see the code, the
-  structure points S-01 to S-05, P-04, T-04, then 114.
-- Changes on GitHub: branch `v0.16`, this status.
+**0.16.0 is ready and handed over on `v0.16` (`e31943e`). Not published.** Items 114, 117 (0.16.0 part), 118, 122-124 and 127-140 are done and
+the build is green. Stopped here because it is handed over and the owner's yes is needed (rule 2a, 2b).
+## Needs the owner
+1. **Publish 0.16.0? (recommended: yes)** Then: merge `v0.16` into `main`, wait for the green run, his approval click. Ten steps in
+   `docs/TESTING.md`.
+## What is in 0.16.0
+- **Clean up in its new layout** (130, 131, 140): four cards as tabs, "Ticked" and "Holding area" at the right, files and log in the main part.
+- **The log no longer costs seconds** (132): a small log (1 MB), older ones put aside and still readable, the second copy written beside the work.
+  The line is still on the disk before the first file goes (ACT-01, tested). The gain on his PC is **not measured**: checklist step 7 brings it.
+- **Review rows** with triangle and pin (133); **Space**: "Open Videos" in the folder card (134, 139); **sign-in check** is called "Cetox PC" in Task
+  Manager and its box follows Task Manager (135).
+- **Update check** answers within 20 seconds or says that it could not (129); **error codes** explained; **advice about memory and drives**;
+  **size of duplicates** can be chosen.
+## My choices, please look at them
+- **Narrow window (130):** the two cards stand side by side below the list, not as a row below the tabs. This starts below about 1,080 pixels of
+  window width. Review stays in view and the
+  list keeps its width.
+- **After a second look** the category the owner had open stays open while it holds something. The inbox says "the first that holds something";
+  that rule applies when he chose none, or when his is empty.
+- "Largest first" (the biggest files of a place) is folded; one click opens it.
+## Tests changed after a failure (D-079)
+- **Real faults, fixed in the program:** on Windows the older log files were counted wrongly; screen readers kept the old list after a second look;
+  the website picture had the side panel in its narrow form; one sentence in the review was cut off.
+- **Fault of the test, test changed:** an empty category has no list; sizes under 1 KB say "bytes"; a button that is off cannot take the keyboard;
+  the drawn part of a long list is compared, not the part scrolled away; two names in the helper's tests did not match the page.
+- **A wait of 50 ms** in the test "after a restore the next look finds the files": the log is now quicker than one tick of the file clock of Windows
+  (about 16 ms). No user is that quick.
+- Older screen tests open the right category first, and wait while the page says "Reading the log…" (it is read beside the window since 0.16.0).
+## Evidence
+- `e31943e`, run 52994660248: green, both Windows versions (1,331 Core, 188 Windows, 47 screen and 6 speed tests; 0.15.0 → 0.16.0 → back → uninstall).
+- After it only the checklist changed.
+- Rules broken on purpose: Windows 30 of 30 (run 52994677483), Core 19 of 19 here.
+- Two helper reviews, 25 points, all fixed (`docs/reviews/2026-12-31-code-review-0.16.md`). The fixes after the second review were checked by
+  tests and pictures, not by a third reading.
+## Not verified
+- The battery against an earlier value (137). A failing drive, hardware RAID or Storage Spaces, Narrator, Windows 10 on a real PC.
+- HWA-02 "only while Cetox is open" has no test of its own.
+- The privacy check runs without the private word list until the owner sets the secret `CETOX_PRIVATE_WORDS`; the old hashes stay in the history.
+## Item 118
+- D-16 (0.17.0) is against HLD-02: recommended to drop it. R-14 only while Cetox is open (NFR-09). No other conflict found.
+## Changes on GitHub
+- `v0.16` made and pushed (`main` merged in); "ci" started by hand on it (faults); `sessions`: this status. No releases, tags, settings,
+  visibility changes, deletions or force-pushes.
+## Inbox items handled
+- [x] 2026-12-31 114, 118, 122-124, 127-140. (136 and 137 only noted.) 117: the 0.16.0 part; the rest is 0.17.0.
+- [x] 2026-12-27 92: the guard was seen refusing a force-push (dry run).
+## Next
+- After the yes: publish 0.16.0; then a fresh chat for 0.17.0 or the blind test, as the Project Lead decides.
 
 The hand-over of 0.15.0 follows, as written before it was published.
 
