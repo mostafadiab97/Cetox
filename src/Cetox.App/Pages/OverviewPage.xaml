@@ -9,18 +9,18 @@
                 Click="OnLookAgain" AutomationProperties.AutomationId="LookAgain" />
         <StackPanel>
           <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-          <TextBlock x:Name="LookedAt" Style="{StaticResource BodyStyle}" Margin="0,2,0,0" AutomationProperties.AutomationId="LookedAt" />
+          <TextBlock x:Name="LookedAt" Style="{StaticResource BodyStyle}" Margin="{StaticResource Above2}" AutomationProperties.AutomationId="LookedAt" />
         </StackPanel>
       </DockPanel>
 
       <!-- D-071: "How Cetox works" is on About; here only where to start, until the first look of this session. -->
-      <Border x:Name="StartHere" Style="{StaticResource CardStyle}" Margin="0,0,0,20" Visibility="Collapsed" AutomationProperties.AutomationId="StartHere">
+      <Border x:Name="StartHere" Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}" Visibility="Collapsed" AutomationProperties.AutomationId="StartHere">
         <DockPanel>
-          <Button x:Name="StartHereButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="16,0,0,0" VerticalAlignment="Center"
+          <Button x:Name="StartHereButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="{StaticResource Left16}" VerticalAlignment="Center"
                   Click="OnStartHere" AutomationProperties.AutomationId="StartHereButton" />
           <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="StartHereTitle" Style="{StaticResource StrongStyle}" FontSize="15" />
-            <TextBlock x:Name="StartHereDetail" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
+            <TextBlock x:Name="StartHereTitle" Style="{StaticResource StrongStyle}" FontSize="{StaticResource LeadSize}" />
+            <TextBlock x:Name="StartHereDetail" Style="{StaticResource BodyStyle}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Above3}" TextWrapping="Wrap" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -29,18 +29,18 @@
       <ItemsControl x:Name="FindingList" Focusable="False" Margin="{StaticResource SectionGap}" AutomationProperties.AutomationId="Findings">
         <ItemsControl.ItemTemplate>
           <DataTemplate>
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10" AutomationProperties.Name="{Binding Spoken}">
+            <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below10}" AutomationProperties.Name="{Binding Spoken}">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Margin="0,0,16,0">
+                <Border DockPanel.Dock="Left" Style="{Binding ChipStyle}" Margin="{StaticResource Right16}">
                   <Path Style="{StaticResource IconStyle}" Data="{Binding Icon}" Stroke="{Binding IconBrush}" />
                 </Border>
-                <Button DockPanel.Dock="Right" Style="{Binding ButtonStyle}" Content="{Binding Action}" Tag="{Binding}" Margin="16,0,0,0"
+                <Button DockPanel.Dock="Right" Style="{Binding ButtonStyle}" Content="{Binding Action}" Tag="{Binding}" Margin="{StaticResource Left16}"
                         VerticalAlignment="Center" Click="OnFinding" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="{Binding SecondAction}" Tag="{Binding}" Margin="16,0,0,0"
+                <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="{Binding SecondAction}" Tag="{Binding}" Margin="{StaticResource Left16}"
                         VerticalAlignment="Center" Click="OnFindingSecond" Visibility="{Binding SecondVisibility}" />
                 <StackPanel VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" FontSize="15" />
-                  <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyStyle}" FontSize="13" Margin="0,3,0,0" />
+                  <TextBlock Text="{Binding Title}" Style="{StaticResource StrongStyle}" FontSize="{StaticResource LeadSize}" />
+                  <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyStyle}" FontSize="{StaticResource LabelSize}" Margin="{StaticResource Above3}" />
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -49,7 +49,7 @@
       </ItemsControl>
       <Border x:Name="NothingCard" Style="{StaticResource CardStyle}" Margin="{StaticResource SectionGap}" Visibility="Collapsed">
         <DockPanel>
-          <Border x:Name="NothingChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="0,0,16,0">
+          <Border x:Name="NothingChip" DockPanel.Dock="Left" Style="{StaticResource ChipFine}" Margin="{StaticResource Right16}">
             <Path x:Name="NothingIcon" Style="{StaticResource IconStyle}" Data="{StaticResource IconCheck}" Stroke="{DynamicResource Fine}" />
           </Border>
           <TextBlock x:Name="NothingText" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" TextWrapping="Wrap"
@@ -59,47 +59,47 @@
 
       <TextBlock x:Name="GlanceLabel" Style="{StaticResource SectionLabel}" />
       <UniformGrid Rows="1" Columns="4" Margin="{StaticResource SectionGap}">
-        <Button x:Name="MemoryTile" Style="{StaticResource TileButton}" Margin="0,0,10,0" Click="OnRunningTile" AutomationProperties.AutomationId="TileMemory">
+        <Button x:Name="MemoryTile" Style="{StaticResource TileButton}" Margin="{StaticResource Right10}" Click="OnRunningTile" AutomationProperties.AutomationId="TileMemory">
           <StackPanel>
             <TextBlock x:Name="MemoryLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock Margin="0,4,0,6">
+            <TextBlock Margin="{StaticResource Space0_4_0_6}">
               <Run x:Name="MemoryFigure" FontSize="{StaticResource FigureSize}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
               <Run x:Name="MemoryOf" FontSize="{StaticResource LabelSize}" Foreground="{DynamicResource Muted}" />
             </TextBlock>
             <ProgressBar x:Name="MemoryBar" Style="{StaticResource BarStyle}" Height="6" />
           </StackPanel>
         </Button>
-        <Button x:Name="HeaviestTile" Style="{StaticResource TileButton}" Margin="5,0,5,0" Click="OnRunningTile" AutomationProperties.AutomationId="TileHeaviest">
+        <Button x:Name="HeaviestTile" Style="{StaticResource TileButton}" Margin="{StaticResource Sides5}" Click="OnRunningTile" AutomationProperties.AutomationId="TileHeaviest">
           <StackPanel>
             <TextBlock x:Name="HeaviestLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="HeaviestName" Style="{StaticResource FigureStyle}" FontSize="16" Margin="0,4,0,4" />
+            <TextBlock x:Name="HeaviestName" Style="{StaticResource FigureStyle}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
             <TextBlock x:Name="HeaviestDetail" Style="{StaticResource SmallStyle}" />
           </StackPanel>
         </Button>
-        <Button x:Name="StartupTile" Style="{StaticResource TileButton}" Margin="5,0,5,0" Click="OnStartupTile" AutomationProperties.AutomationId="TileStartup">
+        <Button x:Name="StartupTile" Style="{StaticResource TileButton}" Margin="{StaticResource Sides5}" Click="OnStartupTile" AutomationProperties.AutomationId="TileStartup">
           <StackPanel>
             <TextBlock x:Name="StartupLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock Margin="0,4,0,4">
+            <TextBlock Margin="{StaticResource Rows4}">
               <Run x:Name="StartupFigure" FontSize="{StaticResource FigureSize}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" />
               <Run x:Name="StartupOff" FontSize="{StaticResource LabelSize}" Foreground="{DynamicResource Muted}" />
             </TextBlock>
           </StackPanel>
         </Button>
-        <Button x:Name="WindowsTile" Style="{StaticResource TileButton}" Margin="10,0,0,0" Click="OnStatusTile" AutomationProperties.AutomationId="TileWindows">
+        <Button x:Name="WindowsTile" Style="{StaticResource TileButton}" Margin="{StaticResource Left10}" Click="OnStatusTile" AutomationProperties.AutomationId="TileWindows">
           <StackPanel>
             <TextBlock x:Name="WindowsLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="WindowsName" Style="{StaticResource FigureStyle}" FontSize="16" Margin="0,4,0,4" />
+            <TextBlock x:Name="WindowsName" Style="{StaticResource FigureStyle}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
             <TextBlock x:Name="WindowsBuild" Style="{StaticResource SmallStyle}" />
           </StackPanel>
         </Button>
       </UniformGrid>
 
       <TextBlock x:Name="DrivesLabel" Style="{StaticResource SectionLabel}" />
-      <Border Style="{StaticResource CardStyle}" Padding="18,4,18,4">
+      <Border Style="{StaticResource CardStyle}" Padding="{StaticResource Around18x4}">
         <ItemsControl x:Name="DriveList" Focusable="False" AutomationProperties.AutomationId="DriveList">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Grid Margin="0,12" AutomationProperties.Name="{Binding Spoken}">
+              <Grid Margin="{StaticResource Rows12}" AutomationProperties.Name="{Binding Spoken}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="90" />
                   <ColumnDefinition Width="*" />

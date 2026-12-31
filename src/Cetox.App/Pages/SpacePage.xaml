@@ -15,23 +15,23 @@
     </Grid.RowDefinitions>
     <StackPanel x:Name="Top" Grid.Row="0" SizeChanged="OnSizeChanged">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,8" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Space0_4_0_8}" />
       <!-- Review F-05: the way from "what fills the drive" to "what can go". -->
-      <DockPanel Margin="0,0,0,16">
-        <Button x:Name="ToCleanup" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToCleanup" Margin="12,0,0,0"
+      <DockPanel Margin="{StaticResource Below16}">
+        <Button x:Name="ToCleanup" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnToCleanup" Margin="{StaticResource Left12}"
                 AutomationProperties.AutomationId="SpaceToCleanup" />
         <TextBlock x:Name="ToCleanupText" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
       </DockPanel>
       <!-- Command bar: what to scan, then the actions (Task Manager pattern, ui-study.md). -->
-      <WrapPanel Orientation="Horizontal" Margin="0,0,0,16">
-        <ComboBox x:Name="Target" MinWidth="190" Margin="0,0,8,0" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
+      <WrapPanel Orientation="Horizontal" Margin="{StaticResource Below16}">
+        <ComboBox x:Name="Target" MinWidth="190" Margin="{StaticResource Right8}" IsEditable="False" AutomationProperties.AutomationId="ScanTarget" />
         <Button x:Name="ChooseButton" Style="{StaticResource SecondaryButton}" Click="OnChoose" AutomationProperties.AutomationId="ChooseFolder" />
         <Button x:Name="ScanButton" Style="{StaticResource PrimaryButton}" Click="OnScan" AutomationProperties.AutomationId="Scan" />
         <Button x:Name="StopButton" Style="{StaticResource SecondaryButton}" Click="OnStop" IsEnabled="False" AutomationProperties.AutomationId="Stop" />
       </WrapPanel>
       <TextBox x:Name="Status" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}"
                AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ScanStatus" />
-      <TextBox x:Name="Notes" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}" Margin="0,4,0,12"
+      <TextBox x:Name="Notes" Style="{StaticResource SelectableText}" FontSize="{StaticResource SmallSize}" Margin="{StaticResource Space0_4_0_12}"
                AutomationProperties.AutomationId="ScanNotes" />
     </StackPanel>
     <Grid x:Name="Lists" Grid.Row="1" MinHeight="320">
@@ -61,7 +61,7 @@
                     <ColumnDefinition Width="90" />
                   </Grid.ColumnDefinitions>
                   <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="{StaticResource BodySize}" Foreground="{DynamicResource Ink}"
-                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0" />
+                             TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
                   <ProgressBar Grid.Column="1" Style="{StaticResource BarStyle}" Height="6" Value="{Binding SharePercent, Mode=OneWay}"
                                VerticalAlignment="Center" AutomationProperties.Name="{Binding SpokenText}" />
                   <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="{StaticResource BodySize}" Foreground="{DynamicResource Ink}"
@@ -76,14 +76,14 @@
         <DockPanel>
           <TextBlock x:Name="FilesHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
           <Button x:Name="OpenButton" DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
-                  Margin="0,10,0,0" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenFolder" />
+                  Margin="{StaticResource Above10}" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenFolder" />
           <!-- Two lines per file: name and size, then where it is and when it changed. -->
           <ListView x:Name="Files" AutomationProperties.AutomationId="BiggestFiles" ItemContainerStyle="{StaticResource PlainListItem}">
             <ListView.ItemTemplate>
               <DataTemplate>
                 <StackPanel>
                   <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="12,0,0,0" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Margin="{StaticResource Left12}" Typography.NumeralAlignment="Tabular" />
                     <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                   <TextBlock Text="{Binding Detail}" Style="{StaticResource SmallStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
@@ -95,7 +95,7 @@
       </Border>
     </Grid>
       <!-- Space history (0.4, FR-02): free space per day and what grew since the previous scan of the same folder. -->
-      <Grid x:Name="HistoryRow" Grid.Row="2" Margin="0,16,0,0" Visibility="Collapsed">
+      <Grid x:Name="HistoryRow" Grid.Row="2" Margin="{StaticResource Above16}" Visibility="Collapsed">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="16" />
@@ -113,7 +113,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Width="9" Height="{Binding Height}" Margin="0,0,3,0" VerticalAlignment="Bottom" CornerRadius="2" Background="{Binding Brush}"
+                  <Border Width="9" Height="{Binding Height}" Margin="{StaticResource Right3}" VerticalAlignment="Bottom" CornerRadius="2" Background="{Binding Brush}"
                           ToolTip="{Binding Spoken}" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

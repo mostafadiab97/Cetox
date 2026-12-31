@@ -5,19 +5,19 @@
   <DockPanel Margin="{StaticResource PagePadding}">
     <StackPanel DockPanel.Dock="Top">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,16" />
-      <Border Style="{StaticResource TileStyle}" HorizontalAlignment="Left" MinWidth="220" Margin="0,0,0,16">
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Space0_4_0_16}" />
+      <Border Style="{StaticResource TileStyle}" HorizontalAlignment="Left" MinWidth="220" Margin="{StaticResource Below16}">
         <TextBlock x:Name="Summary" Style="{StaticResource StrongStyle}" AutomationProperties.AutomationId="StartupSummary" />
       </Border>
-      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+      <StackPanel Orientation="Horizontal" Margin="{StaticResource Below8}">
         <Button x:Name="TurnOff" Style="{StaticResource PrimaryButton}" IsEnabled="False" Click="OnTurnOff" AutomationProperties.AutomationId="StartupTurnOff" />
-        <Button x:Name="TurnOn" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" IsEnabled="False" Click="OnTurnOn" AutomationProperties.AutomationId="StartupTurnOn" />
-        <Button x:Name="Undo" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Visibility="Collapsed" Click="OnUndo" AutomationProperties.AutomationId="StartupUndo" />
+        <Button x:Name="TurnOn" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left8}" IsEnabled="False" Click="OnTurnOn" AutomationProperties.AutomationId="StartupTurnOn" />
+        <Button x:Name="Undo" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left8}" Visibility="Collapsed" Click="OnUndo" AutomationProperties.AutomationId="StartupUndo" />
       </StackPanel>
-      <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
+      <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below12}" Visibility="Collapsed"
                  AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="StartupResult" />
     </StackPanel>
-    <TextBlock x:Name="Gap" DockPanel.Dock="Bottom" Style="{StaticResource SmallStyle}" Margin="0,10,0,0" />
+    <TextBlock x:Name="Gap" DockPanel.Dock="Bottom" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above10}" />
     <Border Style="{StaticResource CardStyle}">
       <ListView x:Name="List" AutomationProperties.AutomationId="StartupList">
         <ListView.View>

@@ -4,7 +4,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="860" HorizontalAlignment="Left">
       <!-- Banner (D-039): the coconut, the name, the product sentence and the version. -->
-      <Border Style="{StaticResource BannerStyle}" Margin="0,0,0,24">
+      <Border Style="{StaticResource BannerStyle}" Margin="{StaticResource Below24}">
         <Grid>
           <Canvas IsHitTestVisible="False">
             <Ellipse Style="{StaticResource BannerGlowStyle}" />
@@ -24,19 +24,19 @@
       </Border>
       <!-- D-071: the three steps, always here. -->
       <TextBlock x:Name="IntroTitle" Style="{StaticResource SectionLabel}" />
-      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+      <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
         <TextBlock x:Name="IntroSteps" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" LineHeight="26" AutomationProperties.AutomationId="IntroSteps" />
       </Border>
       <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
-      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+      <Border Style="{StaticResource CardStyle}" Margin="{StaticResource Below20}">
         <StackPanel>
-          <CheckBox x:Name="AutoCheck" Margin="0,0,0,12" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
+          <CheckBox x:Name="AutoCheck" Margin="{StaticResource Below12}" Checked="OnAutoChanged" Unchecked="OnAutoChanged" AutomationProperties.AutomationId="AutoCheck" />
           <StackPanel Orientation="Horizontal">
             <Button x:Name="CheckButton" Style="{StaticResource SecondaryButton}" Click="OnCheck" AutomationProperties.AutomationId="CheckUpdates" />
             <TextBlock x:Name="Result" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
           <!-- Review F-09: the website and the notes of every version, opened only on a click. -->
-          <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+          <StackPanel Orientation="Horizontal" Margin="{StaticResource Above12}">
             <Button x:Name="WebsiteButton" Style="{StaticResource SecondaryButton}" Click="OnWebsite" AutomationProperties.AutomationId="Website" />
             <Button x:Name="ReleaseNotesButton" Style="{StaticResource SecondaryButton}" Click="OnReleaseNotes" AutomationProperties.AutomationId="ReleaseNotes" />
             <Button x:Name="LicencesButton" Style="{StaticResource SecondaryButton}" Click="OnLicences" AutomationProperties.AutomationId="Licences" />
@@ -47,42 +47,42 @@
       <TextBlock x:Name="WarningsHeading" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>
-          <DockPanel Margin="0,0,0,12">
+          <DockPanel Margin="{StaticResource Below12}">
             <ComboBox x:Name="WarnLevel" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnWarnLevel" AutomationProperties.AutomationId="WarnLevel" />
-            <TextBlock x:Name="WarnLevelLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock x:Name="WarnLevelLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
           </DockPanel>
           <CheckBox x:Name="SignInCheckBox" Checked="OnSignInCheck" Unchecked="OnSignInCheck" AutomationProperties.AutomationId="CheckAtSignIn" />
-          <TextBlock x:Name="SignInNote" Style="{StaticResource SmallStyle}" Margin="30,4,0,0" />
-          <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock x:Name="SignInNote" Style="{StaticResource SmallStyle}" Margin="{StaticResource Space30_4_0_0}" />
+          <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="{StaticResource Above8}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </Border>
       <!-- 0.5 (Q36 A): how long a batch stays in the holding area before Cetox lists it for removal. -->
-      <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,20,0,0" />
+      <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="{StaticResource Above20}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>
           <DockPanel>
             <ComboBox x:Name="HoldingDays" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnHoldingDays" AutomationProperties.AutomationId="HoldingDays" />
-            <TextBlock x:Name="HoldingDaysLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock x:Name="HoldingDaysLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="{StaticResource Right12}" />
           </DockPanel>
           <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </Border>
       <!-- Inbox 50: the diagnostic log stays on this PC; this button copies it with paths and names hidden. -->
-      <TextBlock x:Name="DiagnosticsHeading" Style="{StaticResource SectionLabel}" Margin="0,20,0,0" />
+      <TextBlock x:Name="DiagnosticsHeading" Style="{StaticResource SectionLabel}" Margin="{StaticResource Above20}" />
       <Border Style="{StaticResource CardStyle}">
         <StackPanel>
-          <TextBlock x:Name="DiagnosticsNote" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="0,0,0,12" />
+          <TextBlock x:Name="DiagnosticsNote" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below12}" />
           <!-- D-063: both ways, the user chooses: copy the log for whoever helps, or report on GitHub (public). -->
           <StackPanel Orientation="Horizontal">
             <Button x:Name="CopyDiagnosticsButton" Style="{StaticResource SecondaryButton}" Click="OnCopyDiagnostics" AutomationProperties.AutomationId="CopyDiagnostics" />
             <Button x:Name="ReportButton" Style="{StaticResource SecondaryButton}" Click="OnReportOnGitHub" AutomationProperties.AutomationId="ReportOnGitHub" />
           </StackPanel>
-          <TextBlock x:Name="GitHubPublic" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
-          <TextBlock x:Name="DiagnosticsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+          <TextBlock x:Name="GitHubPublic" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Above8}" />
+          <TextBlock x:Name="DiagnosticsResult" Style="{StaticResource BodyStyle}" Margin="{StaticResource Above8}" TextWrapping="Wrap"
                      AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="DiagnosticsResult" />
         </StackPanel>
       </Border>
-      <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="0,18,0,0" />
+      <TextBlock x:Name="LooksOnly" Style="{StaticResource SmallStyle}" Margin="{StaticResource Above18}" />
     </StackPanel>
   </ScrollViewer>
 </UserControl>

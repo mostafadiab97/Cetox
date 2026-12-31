@@ -4,18 +4,18 @@
   <!-- Running apps: what is heavy right now, one row per program with a memory bar (D-029). -->
   <DockPanel Margin="{StaticResource PagePadding}">
     <StackPanel DockPanel.Dock="Top">
-      <DockPanel Margin="0,0,0,4">
+      <DockPanel Margin="{StaticResource Below4}">
         <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="0" VerticalAlignment="Center"
                 Click="OnRefresh" AutomationProperties.AutomationId="RefreshRunning" />
         <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
       </DockPanel>
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" />
-      <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Below12}" />
+      <TextBlock x:Name="Status" Style="{StaticResource BodyStyle}" Margin="{StaticResource Below12}" AutomationProperties.LiveSetting="Polite" />
       <!-- Closing an app (FR-14, Q44 A): the result, and "Start again" for the app that closed. -->
-      <StackPanel x:Name="ClosePanel" Orientation="Horizontal" Margin="0,0,0,12" Visibility="Collapsed">
+      <StackPanel x:Name="ClosePanel" Orientation="Horizontal" Margin="{StaticResource Below12}" Visibility="Collapsed">
         <TextBlock x:Name="CloseResult" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" MaxWidth="640" VerticalAlignment="Center"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CloseResult" />
-        <Button x:Name="StartAgain" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0" Visibility="Collapsed" Click="OnStartAgain"
+        <Button x:Name="StartAgain" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Left12}" Visibility="Collapsed" Click="OnStartAgain"
                 AutomationProperties.AutomationId="StartAgain" />
       </StackPanel>
     </StackPanel>
@@ -28,7 +28,7 @@
               <GridViewColumn.CellTemplate>
                 <DataTemplate>
                   <Grid>
-                    <Button Content="{Binding CloseLabel}" Style="{StaticResource SecondaryButton}" Margin="0" Padding="12,0"
+                    <Button Content="{Binding CloseLabel}" Style="{StaticResource SecondaryButton}" Margin="0" Padding="{StaticResource Sides12}"
                             Visibility="{Binding CloseVisibility}" Click="OnClose" Tag="{Binding}"
                             AutomationProperties.Name="{Binding CloseName}" AutomationProperties.AutomationId="{Binding CloseId}" />
                     <TextBlock Text="{Binding NoWindow}" Visibility="{Binding NoWindowVisibility}" Style="{StaticResource SmallStyle}" VerticalAlignment="Center" />
@@ -42,7 +42,7 @@
                   <DockPanel Width="170">
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Memory}" Width="70" TextAlignment="Right" Typography.NumeralAlignment="Tabular" />
                     <ProgressBar Style="{StaticResource BarStyle}" Height="6" Value="{Binding MemoryShare, Mode=OneWay}" VerticalAlignment="Center"
-                                 Margin="0,0,10,0" AutomationProperties.Name="{Binding Memory}" />
+                                 Margin="{StaticResource Right10}" AutomationProperties.Name="{Binding Memory}" />
                   </DockPanel>
                 </DataTemplate>
               </GridViewColumn.CellTemplate>

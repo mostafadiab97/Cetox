@@ -12,20 +12,20 @@
     </Grid.RowDefinitions>
     <StackPanel Grid.Row="0">
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
-      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="0,4,0,16" />
+      <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" Margin="{StaticResource Space0_4_0_16}" />
       <!-- Wraps in a small window, so no choice is ever cut off at the edge. -->
-      <WrapPanel Margin="0,0,0,12">
+      <WrapPanel Margin="{StaticResource Below12}">
         <Button x:Name="CopyButton" Style="{StaticResource PrimaryButton}" Click="OnCopy" AutomationProperties.AutomationId="CopyReport" />
-        <Button x:Name="PdfButton" Style="{StaticResource SecondaryButton}" Click="OnSavePdf" Margin="8,0,0,0" AutomationProperties.AutomationId="SavePdf" />
-        <CheckBox x:Name="HideNames" VerticalAlignment="Center" Margin="8,8,16,4" Checked="OnHideNames" Unchecked="OnHideNames"
+        <Button x:Name="PdfButton" Style="{StaticResource SecondaryButton}" Click="OnSavePdf" Margin="{StaticResource Left8}" AutomationProperties.AutomationId="SavePdf" />
+        <CheckBox x:Name="HideNames" VerticalAlignment="Center" Margin="{StaticResource Space8_8_16_4}" Checked="OnHideNames" Unchecked="OnHideNames"
                   AutomationProperties.AutomationId="HideFileNames" />
-        <CheckBox x:Name="PcName" VerticalAlignment="Center" Margin="8,8,16,4" Checked="OnHideNames" Unchecked="OnHideNames"
+        <CheckBox x:Name="PcName" VerticalAlignment="Center" Margin="{StaticResource Space8_8_16_4}" Checked="OnHideNames" Unchecked="OnHideNames"
                   AutomationProperties.AutomationId="IncludePcName" />
         <TextBlock x:Name="Notice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
       </WrapPanel>
     </StackPanel>
     <TextBox x:Name="Text" Grid.Row="1" Style="{StaticResource ReportBox}" AutomationProperties.AutomationId="ReportText" />
-    <StackPanel Grid.Row="2" Margin="0,20,0,10">
+    <StackPanel Grid.Row="2" Margin="{StaticResource Space0_20_0_10}">
       <TextBlock x:Name="SelfTestHeading" Style="{StaticResource SectionLabel}" />
       <StackPanel Orientation="Horizontal">
         <Button x:Name="SelfTestButton" Style="{StaticResource SecondaryButton}" Click="OnSelfTest" AutomationProperties.AutomationId="RunSelfTest" />
