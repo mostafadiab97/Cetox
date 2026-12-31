@@ -225,6 +225,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WND-07 | work with the keyboard alone, with a visible focus | v0.13.0 | T |
 | WND-08 | show numbers and dates in English format whatever the region | v0.13.0 | T |
 | WND-09 | keep "How Cetox works" on About, one line per step | D-071 | O |
+| WND-10 | show a blinking text cursor only where the user can type; text that can only be copied shows none | owner's message, 2026-12-31 | O |
 
 ## New before 1.0 (D-081): not built yet, tests come first
 
