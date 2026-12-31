@@ -226,6 +226,8 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WND-08 | show numbers and dates in English format whatever the region | v0.13.0 | T |
 | WND-09 | keep "How Cetox works" on About, one line per step | D-071 | O |
 | WND-10 | show a blinking text cursor only where the user can type; text that can only be copied shows none | owner's message, 2026-12-31 | O |
+| WND-11 | do the same with F5 as with the page's own button Look, Look again, Scan or Refresh, and say so in the page's help; nothing where the button is not there or off | review U-19 | T |
+| WND-12 | tick and untick the row the keyboard is on with the space bar, in every list with tick boxes | second review U-17 | T |
 
 ## New before 1.0 (D-081): not built yet, tests come first
 
