@@ -107,6 +107,15 @@ public sealed record TextSet
     public required string ColumnFile { get; init; }
     public required string ColumnModified { get; init; }
     public required string BiggestFilesHeading { get; init; }
+    /// <summary>The two views of the folders on Space (MAP-01, MAP-02).</summary>
+    public required string SpaceView { get; init; }
+    public required string SpaceViewList { get; init; }
+    public required string SpaceViewMap { get; init; }
+    public required string MapUp { get; init; }
+    public required string MapHint { get; init; }
+    public required string MapEmpty { get; init; }
+    /// <summary>All folders too small for an area of their own.</summary>
+    public required Func<int, string> MapSmallFolders { get; init; }
     /// <summary>The Space page's one line after a scan (review U-02: the four tiles folded into it).</summary>
     public required Func<string, long, long, double, string> ScanDoneSize { get; init; }
     public required string FolderTreeHeading { get; init; }
@@ -147,7 +156,14 @@ public sealed record TextSet
     public required string StateOn { get; init; }
     public required string StateOff { get; init; }
     public required string FileMissing { get; init; }
-    public required string StartupNotListedYet { get; init; }
+    /// <summary>Under the list: what Windows' own page is for, and what is not listed (APP-03).</summary>
+    public required string StartupListNote { get; init; }
+    public required string StartupOpenWindows { get; init; }
+    public required string StartupReading { get; init; }
+    /// <summary>What an entry is, for the Program column and the reports; null for ordinary programs.</summary>
+    public required Func<Cetox.Core.Startup.StartupSource, string?> StartupKind { get; init; }
+    /// <summary>A source that could not be read is said, never shown as "none" (NEV-06).</summary>
+    public required Func<IReadOnlyList<Cetox.Core.Startup.StartupSource>, string> StartupUnread { get; init; }
     public required Func<int, int, string> StartupSummary { get; init; }
 
     // Running apps
@@ -894,6 +910,13 @@ public static class Texts
         ColumnModified = "Last changed",
         ScanDoneSize = (size, files, folders, seconds) => E($"Done: {size} in {Files(files)} and {Many(folders, "folder")}, {seconds:0.0} seconds."),
         BiggestFilesHeading = "Biggest files",
+        SpaceView = "View",
+        SpaceViewList = "List",
+        SpaceViewMap = "Map",
+        MapUp = "Up",
+        MapHint = "The bigger the area, the bigger the folder. Click a folder to open it, or use the arrow keys, Enter and Backspace.",
+        MapEmpty = "Nothing here takes any space.",
+        MapSmallFolders = n => n == 1 ? "1 small folder" : E($"{n:N0} smaller folders"),
         FolderTreeHeading = "Folders, biggest first",
         OwnFiles = "(files directly in this folder)",
         LinkNotFollowed = "link to another place, not followed",
@@ -907,7 +930,7 @@ public static class Texts
         },
 
         StartupHeading = "Programs that start when you sign in",
-        StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. It takes effect the next time you sign in; nothing is deleted.",
+        StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch, so you can also undo it in Windows. It takes effect the next time you sign in; nothing is deleted.",
         ColumnName = "Name",
         ColumnPublisher = "Publisher",
         ColumnStartsFor = "Starts for",
@@ -952,7 +975,22 @@ public static class Texts
         StateOn = "On",
         StateOff = "Off",
         FileMissing = "program file not found",
-        StartupNotListedYet = "Not listed yet: Store apps and scheduled tasks that start at sign-in.",
+        StartupListNote = "Store apps can only be turned off or on in Windows' own settings; the button opens them. Not listed: Windows' own scheduled tasks, and tasks this account may not see.",
+        StartupOpenWindows = "Open Windows' startup settings",
+        StartupReading = "Reading the startup list…",
+        StartupKind = source => source switch
+        {
+            Cetox.Core.Startup.StartupSource.StoreApp => "Store app",
+            Cetox.Core.Startup.StartupSource.ScheduledTask => "Scheduled task",
+            _ => null,
+        },
+        StartupUnread = sources => "Could not be read: " + string.Join(", ", sources.Distinct().Select(x => x switch
+        {
+            Cetox.Core.Startup.StartupSource.StoreApp => "Store apps",
+            Cetox.Core.Startup.StartupSource.ScheduledTask => "scheduled tasks",
+            Cetox.Core.Startup.StartupSource.StartupFolder => "a Startup folder",
+            _ => "a list in the registry",
+        })) + ". There may be more entries than shown.",
         StartupSummary = (on, total) => E($"{on} of {total} start automatically."),
 
         RunningHeading = "Programs using the most memory and processor now",
@@ -1352,7 +1390,7 @@ public static class Texts
         PlacesBack = "Back to the places",
         LogHeading = "What Cetox did",
         HeldFilesButton = "Files",
-        HeldMore = more => E($"{more:N0} more"),
+        HeldMore = more => more == 1 ? "1 more batch" : E($"{more:N0} more batches"),
         DaysLeft = days => days <= 0 ? "Its days are over: Cetox asks before it goes for good." : E($"{Many(days, "day")} left"),
         KeepThisCopyHint = "Keep this one; the other copies can then be ticked",
         CleanupLook = "Look",
@@ -1388,17 +1426,17 @@ public static class Texts
         },
         CleanupPlaces = new Dictionary<string, CleanupText>
         {
-            ["user-temp"] = new("Temporary files", "Files programs left in your temp folder, older than one day.", "Nothing: programs make new ones when needed."),
+            ["user-temp"] = new("Temporary files", "Files programs left in your temp folder, older than one day.", "Nothing is lost; programs make new ones when needed."),
             ["error-reports"] = new("Error reports and crash dumps", "Reports Windows kept after programs crashed.", "Nothing you use; IT may want recent ones."),
             ["thumbnails"] = new("Picture previews", "Small previews Explorer keeps of your pictures and videos.", "Folders show previews a little slower once."),
-            ["internet-cache"] = new("Windows internet cache", "Files kept by Windows' own web components.", "Nothing: downloaded again when needed."),
+            ["internet-cache"] = new("Windows internet cache", "Files kept by Windows' own web components.", "Nothing is lost; it is downloaded again when needed."),
             ["chrome-cache"] = new("Google Chrome cache", "Copies of web pages Chrome keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
             ["edge-cache"] = new("Microsoft Edge cache", "Copies of web pages Edge keeps to load sites faster. Passwords, sign-ins, history and favourites are not part of it.", "Sites load a little slower the first time."),
             ["firefox-cache"] = new("Firefox cache", "Copies of web pages Firefox keeps to load sites faster. Passwords, sign-ins, history and bookmarks are not part of it.", "Sites load a little slower the first time."),
             ["teams-web-cache"] = new("Microsoft Teams web cache", "Pages and pictures the new Teams keeps, like a browser does.", "Teams loads pictures again once; files in use while Teams runs are left alone."),
             ["teams-cache"] = new("Microsoft Teams (classic) cache", "Files classic Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
-            ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing: VS Code rebuilds them."),
-            ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing: loaded again when needed."),
+            ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing is lost; VS Code rebuilds them."),
+            ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing is lost; they are loaded again when needed."),
             ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Offline songs must be downloaded again."),
             ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) are in there too."),
             ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again; a project that points at a specific package needs it re-installed."),

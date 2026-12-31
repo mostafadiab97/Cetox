@@ -42,7 +42,7 @@ public partial class StartupPage : UserControl
         var t = Texts.Current;
         Heading.Text = t.StartupHeading;
         Intro.Text = t.StartupIntro;
-        Gap.Text = t.StartupNotListedYet;
+        Gap.Text = t.StartupListNote;
         ColChoose.Header = t.ColumnChoose;
         ColName.Header = t.ColumnName;
         ColPublisher.Header = t.ColumnPublisher;
