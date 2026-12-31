@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The one place for the version: milestone = minor, fix = patch. A version without a suffix publishes a release on main; "-dev" never does. -->
-    <Version>0.14.0</Version>
+    <Version>0.15.0</Version>
     <Product>Cetox</Product>
     <Company>The Cetox authors</Company>
     <Copyright>The Cetox authors</Copyright>
@@ -10,5 +10,11 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <!-- Every library, also the ones a library brings along, in exactly the version and content of packages.lock.json
+         (review X-04): a changed one stops the build on CI instead of slipping into a release. To change a version, edit
+         it in the project file and take the new lock file from the build log (docs/PITFALLS.md). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
   </PropertyGroup>
 </Project>

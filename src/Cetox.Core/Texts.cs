@@ -168,6 +168,8 @@ public sealed record TextSet
     public required string RunSelfTest { get; init; }
     public required string CopySelfTest { get; init; }
     public required string HideFileNames { get; init; }
+    public required string Licences { get; init; }
+    public required string LicencesMissing { get; init; }
     public required Func<string, string> HiddenFileName { get; init; }
     public required string HiddenFileNameNoType { get; init; }
     public required string CopyResults { get; init; }
@@ -789,6 +791,8 @@ public static class Texts
         RunSelfTest = "Run self-test",
         CopySelfTest = "Copy self-test results",
         HideFileNames = "Hide file, folder and server names (show only the kind of file)",
+        Licences = "Licences",
+        LicencesMissing = "The licence file is not beside this Cetox. It is part of every download on the Releases page.",
         HiddenFileName = ext => E($"({ext} file)"),
         HiddenFileNameNoType = "(file)",
         CopyResults = "Copy results",

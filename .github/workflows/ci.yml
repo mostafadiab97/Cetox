@@ -36,8 +36,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 50 # the privacy check reads the newest commit messages too
 
       - name: Privacy and no-scripts checks
+        env:
+          CETOX_PRIVATE_WORDS: ${{ secrets.CETOX_PRIVATE_WORDS }} # the owner's list, never in a file (review X-07)
         run: |
           node tools/check-privacy.mjs
           node tools/check-no-scripts.mjs
@@ -51,6 +55,10 @@ jobs:
 
       - name: Build
         run: dotnet build Cetox.sln $BUILD_PROPS
+
+      - name: Lock files into the log
+        if: always()
+        run: for f in $(git ls-files -mo '*packages.lock.json'); do echo "LOCK $f $(base64 -w0 "$f")"; done
 
       - name: Unit and Windows tests
         run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
@@ -71,7 +79,9 @@ jobs:
         run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Publish (self-contained folder, win-x64)
-        run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
+        run: |
+          dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
+          node tools/third-party-notices.mjs out/Cetox # the libraries' licences travel with the program (review X-11)
 
       - name: End-to-end runs of the built exe (report and self-test)
         run: |
@@ -140,6 +150,7 @@ jobs:
           dotnet tool install -g vpk --version "$VPK_VERSION"
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
+          unzip -l "releases/Cetox-$ver-full.nupkg" | grep -q "THIRD-PARTY-NOTICES.txt" || { echo "::error::the package lacks THIRD-PARTY-NOTICES.txt"; exit 1; }
 
       # Review R-07: what a user does with it. Install the newest published version, update it with the package just
       # built, go back to the published one, uninstall. Checked each time: the version that is there, and that it starts.
@@ -177,7 +188,7 @@ jobs:
         with:
           name: releases
           path: releases
-          retention-days: 1
+          retention-days: 7 # the release job waits for the owner's click, which may take days (review T-06)
 
   # Second review R-12: the same tests on the older Windows Server (the base of Windows 10 21H2), beside the newest.
   older-windows:
@@ -227,6 +238,9 @@ jobs:
             vpk upload github --repoUrl "https://github.com/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish --targetCommitish "$GITHUB_SHA" \
               --releaseName "Cetox $VER" --tag "v$VER" --outputDir releases
             gh release edit "v$VER" --notes-file "docs/release-notes/$VER.md" # the user notes, never the CHANGELOG (inbox 45)
+            # The tag must name the commit these files were built from, also when main moved on meanwhile (review X-12).
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VER" --jq .sha)
+            [ "$tagged" = "$GITHUB_SHA" ] || { echo "::error::tag v$VER names $tagged, built from $GITHUB_SHA"; exit 1; }
           else
             echo "v$VER already released: checking its files"
           fi
