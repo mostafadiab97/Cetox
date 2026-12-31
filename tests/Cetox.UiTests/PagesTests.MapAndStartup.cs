@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using Cetox.Core;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Exceptions;
 using FlaUI.Core.Input;
@@ -484,6 +485,108 @@ public sealed partial class PagesTests
             try { _app?.Close(); } catch (InvalidOperationException) { }
             RemoveTask(name);
         }
+    }
+
+    /// <summary>Review R-10: an error before the window is shown ends Cetox with an error code; no hidden Cetox stays, and
+    /// the check at sign-in shows no box of its own.</summary>
+    [ScreenFact]
+    public void An_error_before_the_window_leaves_no_hidden_Cetox()
+    {
+        var start = new ProcessStartInfo(Screen.Exe!);
+        foreach (var a in new[] { "--watch", "--test-start-error" }) start.ArgumentList.Add(a);
+        start.Environment["CETOX_UI_TEST"] = "1";
+        using var cetox = Process.Start(start)!;
+        try
+        {
+            Assert.True(cetox.WaitForExit(30_000), "Cetox still runs without a window");
+            Assert.Equal(2, cetox.ExitCode);
+        }
+        finally
+        {
+            if (!cetox.HasExited) cetox.Kill(); // the one this test started
+        }
+    }
+
+    // ---- No text cursor where nothing can be typed (WND-10, inbox 145) ----
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThread
+    {
+        public int Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetGUIThreadInfo(uint thread, ref GuiThread info);
+
+    /// <summary>Whether the program in front has a text cursor now, as Windows tells screen readers and magnifiers.</summary>
+    private static bool TextCursor()
+    {
+        var info = new GuiThread { Size = Marshal.SizeOf<GuiThread>() };
+        Assert.True(GetGUIThreadInfo(0, ref info));
+        return info.Caret != IntPtr.Zero;
+    }
+
+    /// <summary>How many points around the element have the colour of the focus ring (Light theme).</summary>
+    private static int RingPoints(AutomationElement element)
+    {
+        var at = element.BoundingRectangle;
+        at.Inflate(6, 6);
+        using var picture = Capture.Rectangle(at).Bitmap;
+        var ring = ColorTranslator.FromHtml("#1A6BC9");
+        var count = 0;
+        for (var x = 0; x < picture.Width; x++)
+            for (var y = 0; y < picture.Height; y++)
+                if (picture.GetPixel(x, y) is var c && Math.Abs(c.R - ring.R) + Math.Abs(c.G - ring.G) + Math.Abs(c.B - ring.B) < 12) count++;
+        return count;
+    }
+
+    // Requirement: WND-10
+    [ScreenFact]
+    public void WND_10_text_that_can_only_be_copied_shows_no_text_cursor()
+    {
+        var window = OpenAt("TabStatus");
+        var box = Find(window, "ErrorCodeBox").AsTextBox();
+        box.Text = "0x80070005";
+        Find(window, "ExplainErrorCode").AsButton().Invoke();
+        WaitUntil(() => CodeAnswer(window).Contains("0x80070005", StringComparison.Ordinal), 5);
+
+        // The box to type in has one: this shows that the test can see a text cursor.
+        box.Click();
+        WaitUntil(TextCursor, 5);
+
+        var answer = Find(window, "ErrorCodeAnswer");
+        answer.Click();
+        WaitUntil(() => answer.Properties.HasKeyboardFocus.Value, 5);
+        Thread.Sleep(300); // a cursor would come within this time
+        Assert.False(TextCursor(), "a click puts a text cursor into the answer");
+        var before = RingPoints(answer);
+
+        // With the keyboard: a ring, still no cursor.
+        Keyboard.TypeSimultaneously(VirtualKeyShort.SHIFT, VirtualKeyShort.TAB);
+        WaitUntil(() => !answer.Properties.HasKeyboardFocus.Value, 5);
+        Keyboard.Type(VirtualKeyShort.TAB);
+        WaitUntil(() => answer.Properties.HasKeyboardFocus.Value, 5);
+        Thread.Sleep(300);
+        Assert.False(TextCursor(), "Tab puts a text cursor into the answer");
+        var ring = RingPoints(answer);
+        Assert.True(ring > before + 100, $"no focus ring: {before} points of its colour before, {ring} with the keyboard on it");
+        Shoot(window, "light-52-Copy-only-text-focus");
+
+        // It can still be selected and copied, and is read by its text.
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        WaitUntil(() => answer.Patterns.Text.Pattern.GetSelection().Any(r => r.GetText(-1).Contains("0x80070005", StringComparison.Ordinal)), 5);
+        Assert.Contains("0x80070005", answer.Name, StringComparison.Ordinal);
+
+        // The report's box too.
+        Find(window, "TabReport").AsTabItem().Select();
+        var report = Find(window, "ReportText");
+        report.Click();
+        WaitUntil(() => report.Properties.HasKeyboardFocus.Value, 5);
+        Thread.Sleep(300);
+        Assert.False(TextCursor(), "a click puts a text cursor into the report");
     }
 
     // ---- Nothing goes on after Cetox was closed ----

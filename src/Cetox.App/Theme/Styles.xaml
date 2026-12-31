@@ -88,10 +88,11 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- Text the user may want to copy (scan summary, results): looks like body text, can be selected with the mouse
-       or keyboard and copied with Ctrl+C (owner, 0.1.0 test 3). -->
+       or keyboard and copied with Ctrl+C (owner, 0.1.0 test 3). No text cursor, since nothing can be typed; the
+       keyboard gets the ring instead (WND-10). -->
   <Style x:Key="SelectableText" TargetType="TextBox">
     <Setter Property="IsReadOnly" Value="True" />
-    <Setter Property="IsReadOnlyCaretVisible" Value="True" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingBox}" />
     <Setter Property="AutomationProperties.Name" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />

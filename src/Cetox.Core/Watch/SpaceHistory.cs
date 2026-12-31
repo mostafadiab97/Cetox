@@ -70,7 +70,7 @@ public sealed class SpaceHistory
             Points.RemoveAll(p => p.Day == today && p.Drive.Equals(d.Name, StringComparison.OrdinalIgnoreCase));
             Points.Add(new DrivePoint(today, d.Name, free, total));
         }
-        Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept));
+        Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept) || p.Day > today); // later than today: the clock was wrong (review R-14)
     }
 
     /// <summary>Folders whose scans are kept; the oldest folder's scans go first.</summary>

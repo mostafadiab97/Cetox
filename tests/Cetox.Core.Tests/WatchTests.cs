@@ -6,6 +6,23 @@ using Xunit;
 
 namespace Cetox.Core.Tests;
 
+public sealed class SpaceHistoryClockTests
+{
+    /// <summary>Review R-14: the PC's clock was wrong once. A day later than today is dropped at the next note, so it cannot
+    /// distort "dropped in 7 days"; today and the days before stay.</summary>
+    // Requirement: SPC-03
+    [Fact]
+    public void A_day_in_the_future_is_dropped_at_the_next_note()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 31, 12, 0, 0)));
+        var history = new Cetox.Core.Watch.SpaceHistory();
+        history.Record([new DriveFacts("C:", 1000, 500)], now.AddDays(-1));
+        history.Record([new DriveFacts("C:", 1000, 100)], now.AddDays(30));
+        history.Record([new DriveFacts("C:", 1000, 400)], now);
+        Assert.Equal([500L, 400L], history.Points.OrderBy(p => p.Day).Select(p => p.Free));
+    }
+}
+
 public sealed class WatchTests : IDisposable
 {
     private static readonly TextSet T = Texts.English;

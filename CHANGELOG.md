@@ -13,6 +13,11 @@ that could not be read is named, also in both reports.
 
 **Words (inbox 144):** "1 more batch"; no second colon after "If removed:".
 
+**From the owner's 0.16.0 test:** text that can only be copied no longer shows a blinking text cursor; the keyboard gets a ring there (WND-10).
+
+**Small faults (close-out plan group 8):** an error before the window appeared left an unseen Cetox running: it now says so and ends (R-10);
+free space is noted each day also when Cetox stays open over midnight, and a day noted while the PC's clock was wrong is dropped (R-14).
+
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
 0.15.0 was published from `main` on 2026-12-31. The owner's test: all ten steps passed; notes: "Check for updates" was slow (UPD-07), and the points below.

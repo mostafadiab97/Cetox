@@ -44,6 +44,7 @@ public partial class App : Application
     /// "--scan &lt;folder&gt;" adds a space scan of that folder: to the report, or, with the window, opens the Space page and scans.
     /// "--theme light|dark" forces a colour mode and "--solid" turns the glass look off (tests and screenshots).
     /// </summary>
+    /// <remarks>Until <see cref="_shown"/> an unexpected error ends Cetox (review R-10).</remarks>
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -66,7 +67,11 @@ public partial class App : Application
             ev.Handled = true;
             Cetox.Core.Diagnostics.Diag.Problem("crash", "shown and kept open", ev.Exception);
             CrashLog.ForCurrentUser().Write(ev.Exception, AppState.AppVersion, closing: false);
+            // Before the window is there, the program would go on unseen until sign-out (review R-10): it says what happened
+            // and ends. The check at sign-in, which nobody started by hand, ends without a box; the next start says it.
+            if (!_shown && e.Args.Contains("--watch")) { Shutdown(2); return; }
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!_shown) Shutdown(2);
         };
         TaskScheduler.UnobservedTaskException += (_, ev) =>
         {
@@ -117,6 +122,8 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        if (Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1" && args.Contains("--test-start-error"))
+            throw new InvalidOperationException("made by a test: an error before the window");
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
         if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
         // One Cetox window per account (review R-08). A later start hands over to the first and ends; "--watch" with a
@@ -161,6 +168,7 @@ public partial class App : Application
         if (State.SignInDrive is not null)
             main.ContentRendered += (_, _) => Cetox.Core.Diagnostics.Diag.Info("sign-in", $"window shown {SinceStart():0.0} s after Cetox began{AfterDesktop()}");
         main.Show();
+        _shown = true;
         main.Closed += (_, _) => _instance.Dispose(); // the next Cetox may start at once, even while this one ends
         _instance.Listen(folder => _ = Dispatcher.InvokeAsync(() =>
         {
@@ -182,6 +190,9 @@ public partial class App : Application
             await RecoverAsync();
         } // the Example PC never touches the real holding area (review 0.10, 2)
     }
+
+    /// <summary>The window has been shown: from now on an unexpected error keeps it open.</summary>
+    private bool _shown;
 
     private static double SinceStart()
     {

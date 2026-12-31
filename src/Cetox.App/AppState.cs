@@ -132,6 +132,7 @@ public sealed class AppState
     {
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
         ReloadHistory();
+        _drivesNoted = DateOnly.FromDateTime(DateTime.Now);
         History.Record(drives, DateTimeOffset.Now);
         History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
         _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
@@ -140,14 +141,21 @@ public sealed class AppState
     public static MemoryFacts? MemoryNow() => App.Pc.Memory() is { } m ? new MemoryFacts(m.Total, m.Available) : null;
 
     private System.Windows.Threading.DispatcherTimer? _memoryTimer;
+    private DateOnly? _drivesNoted;
 
     /// <summary>HWA-02: memory is measured every ten minutes while the window is open, never after it closed.</summary>
     public void KeepMeasuringMemory()
     {
         if (ExamplePc.Active || _memoryTimer is not null) return;
         _memoryTimer = new() { Interval = TimeSpan.FromMinutes(10) };
-        _memoryTimer.Tick += (_, _) =>
+        _memoryTimer.Tick += async (_, _) =>
         {
+            if (_drivesNoted != DateOnly.FromDateTime(DateTime.Now)) // open over midnight: the new day gets its free space too (review R-14)
+            {
+                try { RecordNow(await Task.Run(App.Pc.Drives)); }
+                catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("history", "drives not noted", ex); }
+                return;
+            }
             ReloadHistory();
             History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
             _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed;
