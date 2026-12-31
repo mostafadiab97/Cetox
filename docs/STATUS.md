@@ -1,9 +1,9 @@
 # Status
 
-- **Current version:** 0.15.0 (published 2026-12-31). **0.16.0** (structure, documents, update check, error codes, hardware advice, new layout of Clean up) is on `v0.16`,
-  waiting for the owner's yes to publish. Released before: 0.14.0 (2026-12-31), 0.13.0 (2026-12-27), 0.12.0 (2026-12-21),
-  0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
-- **Owner's last report (2026-12-31):** all ten steps of 0.15.0 passed; the update check is slow and more notes (inbox 130-140), all in 0.16.0.
+- **Current version:** 0.16.0 (published 2026-12-31). **0.17.0** is in work on `v0.17`: map on Space, Store apps and scheduled tasks in Startup apps, and the
+  polish of group 8 are built; the "Check first" places (CHK) follow after the blind test. Released before: 0.15.0 (2026-12-31), 0.14.0 (2026-12-31),
+  0.13.0 (2026-12-27), 0.12.0 (2026-12-21), 0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
+- **Owner's last report (2026-12-31):** a blinking text cursor in text that can only be copied (inbox 145, fixed on `v0.17`); the rest of his 0.16.0 test is open.
 - **Whole-project review of 0.11.0:** 99 findings, each assigned to 0.12.0–0.17.0; 1.0.0 follows when all are closed
   (D-062).
 - **Phase:** actions (0.5+).
@@ -14,6 +14,5 @@
   on every copy, the categories and side panel of Clean up (Light and Dark, narrow), the one-line update banner with a made-up offer,
   the diagnostic copy without user or PC name, startup off/on, closing an app, Windows temp through the real helper, the helper's
   refusals, entries for everyone, a Program Files leftover, Windows settings, website pictures (Axe.Windows 0 errors).
-- **Not yet in place:** the standard-account prompt and driver removal are tested on the test PC only (checklist); Store-app and
-  scheduled-task startup entries (0.17.0).
-- **Next:** owner's yes → publish 0.16.0 → owner runs its checklist (10 steps); the blind test of 0.15.0 → 0.17.0.
+- **Not yet in place:** the standard-account prompt and driver removal are tested on the test PC only (checklist); "Check first" places (CHK).
+- **Next:** the owner's 0.16.0 checklist (10 steps); the blind test; then CHK, the review and the checklist of 0.17.0.
