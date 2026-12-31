@@ -69,6 +69,12 @@ strict accessibility with automatic check failing the build; unit + end-to-end +
 data; CI on Windows for every push to main; `[skip ci]` on docs-only pushes; auto-update and roll-back with
 checked downloads; in-product self-test with "Copy results"; caches versioned; logs without personal data.
 
+**Independent tests (D-079):** what Cetox must do stands in `docs/design/requirements.md`; a test names its entry (`NEV-05`).
+A new feature gets its entry first, then tests from a fresh helper that sees the entry and the names of the parts but not the
+code, committed (and seen failing) before the code. A test changed to get past a failure is reported as a possible fault with
+its cause; a wait is added only after asking whether a quick user could meet the same. Finished versions get a blind test
+(`docs/process/blind-test.md`).
+
 ## Release loop
 Branch per version → freeze → helper review → bump version (milestone = minor, fix = patch) → update
 `docs/TESTING.md` (≤5 steps; ≤10 grouped), `CHANGELOG.md`, `docs/STATUS.md`, roadmap → run everything → merge → CI green →

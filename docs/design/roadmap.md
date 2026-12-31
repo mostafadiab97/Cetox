@@ -18,6 +18,17 @@ comes first, every action afterwards.** Versions 0.1 to 0.4 only look; nothing o
 | 0.10 | Arabic (postponed, D-046) | Arabic translation, right-to-left check (text and layout prepared from 0.0.1) | Translation job, not a rebuild |
 | 1.0 | Ready to share | Polish, user guide, installer, update and roll-back; decision on a public release | After real use by colleagues |
 
+**The way to 1.0 (D-062, D-079, D-081; 2026-12-31).** Each version: requirements first, then tests, then code.
+
+| Version | Contents | Why in this order |
+| --- | --- | --- |
+| 0.15.0 | Security hardening, the test gaps of 2026-12-31 | In work |
+| Blind test | Another model tests the published 0.15.0 without the code (`docs/process/blind-test.md`) | Finds what our own tests repeat |
+| 0.16.0 | Structure and documents (group 7), faults of the blind test, error-code box, smallest size for duplicates, hardware advice | Splitting Clean up first makes the next step safer; the advice needs days of measuring, so it starts early |
+| 0.17.0 | "Check first" places and old downloads, map view, polish (group 8) | New kinds of removal only on the tidied and blind-tested base |
+| Second blind test | The same test on 0.17.0, its faults fixed in 0.17.x | The removal of new places is new risk |
+| 1.0.0 | Number and user notes only, public straight away (D-062) | |
+
 Replaces the order of D-012/D-015: the status checks move from 0.1 to 0.2, and the error-code box from 0.3-with-actions
 to 0.3-look-only. All of them still come before any action.
 
