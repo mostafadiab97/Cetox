@@ -55,12 +55,17 @@ public sealed class UpdateFlow(IUpdateFeed feed, string runningVersion, Func<IDi
         Offer = null;
         var limit = checkLimit ?? CheckLimit;
         using var told = new CancellationTokenSource();
-        // On a thread of its own: looking up a proxy or a name can hold the caller, and the window would stand still.
-        var asked = Task.Run(() => feed.FindAsync(told.Token));
+        // On a thread of its own: looking up a proxy or a name can hold the caller, and the window would stand still. Not a
+        // shared worker thread: while a look or scan keeps those busy, the question would wait and its time run out.
+        var asked = Task.Factory.StartNew(() => feed.FindAsync(told.Token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap();
         try
         {
             // The answer of this question only: one that comes after the limit is dropped, never quietly made an offer.
             return Offer = await asked.WaitAsync(limit).ConfigureAwait(true);
+        }
+        catch (TimeoutException) when (asked.IsCompletedSuccessfully)
+        {
+            return Offer = await asked.ConfigureAwait(true); // the answer came in the same moment
         }
         catch (TimeoutException) when (!asked.IsCompleted)
         {
