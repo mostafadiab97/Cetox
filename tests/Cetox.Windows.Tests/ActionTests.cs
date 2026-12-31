@@ -123,6 +123,9 @@ public sealed class ActionTests : IDisposable
         Assert.True(store.Begin(plan));
         Assert.True(store.Finish(Run(plan), HoldDrive, plan.Made));
         Directory.Delete(In("gone"));
+        // Windows' file clock ticks up to every 16 ms; the program must come in a later tick than the end of the batch to be
+        // told apart. No user is that quick; it showed only once the log no longer took longer than a tick (ACT-10).
+        Thread.Sleep(50);
         File.WriteAllText(In(@"used\new.txt"), "a program is here");
         File.Delete(In(@"used\new.txt"));
 

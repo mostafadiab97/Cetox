@@ -114,6 +114,7 @@ public sealed record TextSet
     public required string LinkNotFollowed { get; init; }
     public required string NotComplete { get; init; }
     public required string OpenFolder { get; init; }
+    public required Func<string, string> OpenFolderNamed { get; init; }
 
     // Startup
     public required string StartupHeading { get; init; }
@@ -895,6 +896,12 @@ public static class Texts
         LinkNotFollowed = "link to another place, not followed",
         NotComplete = "not complete",
         OpenFolder = "Open folder",
+        OpenFolderNamed = path =>
+        {
+            var name = path.TrimEnd('\\', '/').Split('\\', '/')[^1];
+            if (name.Length == 0 || name.EndsWith(':')) name = path; // a drive: "D:\"
+            return "Open " + (name.Length <= 36 ? name : name[..(char.IsHighSurrogate(name[34]) ? 34 : 35)].TrimEnd() + "…"); // no sign is cut in half
+        },
 
         StartupHeading = "Programs that start when you sign in",
         StartupIntro = "Tick programs and turn them off or on at startup. This uses Windows' own switch (the same as Settings → Apps → Startup), so you can also undo it there. It takes effect the next time you sign in; nothing is deleted.",

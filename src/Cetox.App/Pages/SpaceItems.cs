@@ -7,7 +7,7 @@ namespace Cetox.App.Pages;
 
 /// <summary>A folder row in the tree. Children are created when the row is first opened, so a tree of 100,000
 /// folders stays light.</summary>
-public sealed class FolderItem
+public sealed class FolderItem : System.ComponentModel.INotifyPropertyChanged
 {
     private static readonly FolderItem Placeholder = new();
     private readonly SpaceNode? _node;
@@ -17,6 +17,16 @@ public sealed class FolderItem
 
     /// <summary>Open in the tree. Set before the tree is shown (the top folder starts open); the tree writes it back.</summary>
     public bool IsExpanded { get; set; }
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    public bool IsSelected
+    {
+        get => _selected;
+        set { _selected = value; PropertyChanged?.Invoke(this, new(nameof(IsSelected))); }
+    }
+
+    private bool _selected;
 
     public FolderItem(SpaceNode node)
     {

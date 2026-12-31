@@ -34,7 +34,7 @@ public partial class SpacePage : UserControl
         StopButton.Content = t.Stop;
         TreeHeading.Text = t.FolderTreeHeading;
         FilesHeading.Text = t.BiggestFilesHeading;
-        OpenButton.Content = t.OpenFolder;
+        ShowChosen(null);
         AutomationProperties.SetName(Target, t.ColumnFolder);
         AutomationProperties.SetName(Tree, t.FolderTreeHeading);
         AutomationProperties.SetName(Files, t.BiggestFilesHeading);
@@ -189,13 +189,47 @@ public partial class SpacePage : UserControl
         HistoryRow.Visibility = Visibility.Visible;
     }
 
+    /// <summary>The folder the button opens: of the row selected last, in the tree or in the biggest files (SPC-07).</summary>
+    private string? _chosen;
+
+    private void OnTreeSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>
+        Choose(Tree.SelectedItem is FolderItem { Node: { } n } ? n.FullPath : null, () => Files.SelectedItem = null);
+
+    private void OnFileSelected(object sender, SelectionChangedEventArgs e) =>
+        Choose((Files.SelectedItem as FileRow)?.Folder, Unselect);
+
+    private bool _choosing;
+
+    /// <summary>One selection on the page: a row chosen in one list clears the other, so choosing the same row again counts too.</summary>
+    private void Choose(string? folder, Action clearOther)
+    {
+        if (_choosing) return;
+        _choosing = true;
+        if (folder is not null) clearOther();
+        _choosing = false;
+        ShowChosen(folder);
+    }
+
+    private void Unselect()
+    {
+        if (Tree.SelectedItem is FolderItem item) item.IsSelected = false;
+    }
+
+    private void ShowChosen(string? folder)
+    {
+        _chosen = folder;
+        OpenText.Text = folder is null ? Texts.Current.OpenFolder : Texts.Current.OpenFolderNamed(folder); // text, not content: "_" is no access key here
+        OpenButton.IsEnabled = folder is not null;
+        OpenButton.ToolTip = folder;
+        AutomationProperties.SetName(OpenButton, OpenText.Text);
+        AutomationProperties.SetHelpText(OpenButton, folder ?? "");
+    }
+
     /// <summary>Opens the folder of the selected file or tree row in Explorer (the Shell opens it; Cetox starts no
     /// command window, L-01).</summary>
     private void OnOpenFolder(object sender, RoutedEventArgs e)
     {
-        var folder = Files.SelectedItem is FileRow f ? f.Folder
-            : Tree.SelectedItem is FolderItem { Node: { } n } ? n.FullPath : null;
-        if (folder is null) return;
+        if (_chosen is not { } folder) return;
         try
         {
             if (!FolderOpener.Open(folder)) Status.Text = Texts.Current.OpenFolderGone; // Explorer itself, never the bare path through the shell (review X-06)

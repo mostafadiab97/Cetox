@@ -45,14 +45,17 @@
           <TextBlock x:Name="TreeHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
           <!-- It opens the folder chosen in this tree, so it stands in this card (inbox 134). -->
           <Button x:Name="OpenButton" DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
-                  Margin="{StaticResource Above10}" Click="OnOpenFolder" AutomationProperties.AutomationId="OpenFolder" />
+                  Margin="{StaticResource Above10}" Click="OnOpenFolder" IsEnabled="False" AutomationProperties.AutomationId="OpenFolder">
+            <TextBlock x:Name="OpenText" />
+          </Button>
           <TreeView x:Name="Tree" AutomationProperties.AutomationId="FolderTree" VirtualizingPanel.IsVirtualizing="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                    TreeViewItem.Expanded="OnExpanded">
+                    TreeViewItem.Expanded="OnExpanded" SelectedItemChanged="OnTreeSelected">
             <TreeView.ItemContainerStyle>
               <Style TargetType="TreeViewItem" BasedOn="{StaticResource FolderTreeItem}">
                 <Setter Property="AutomationProperties.Name" Value="{Binding SpokenText}" />
                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
               </Style>
             </TreeView.ItemContainerStyle>
             <TreeView.ItemTemplate>
@@ -79,7 +82,7 @@
         <DockPanel>
           <TextBlock x:Name="FilesHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
           <!-- Two lines per file: name and size, then where it is and when it changed. -->
-          <ListView x:Name="Files" AutomationProperties.AutomationId="BiggestFiles" ItemContainerStyle="{StaticResource PlainListItem}">
+          <ListView x:Name="Files" SelectionChanged="OnFileSelected" AutomationProperties.AutomationId="BiggestFiles" ItemContainerStyle="{StaticResource PlainListItem}">
             <ListView.ItemTemplate>
               <DataTemplate>
                 <StackPanel>

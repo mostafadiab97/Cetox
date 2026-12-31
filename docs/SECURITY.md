@@ -41,7 +41,7 @@ says how releases are made, what the update checks, what it does not check yet, 
 ## What stays on your PC after uninstalling
 
 - The settings (`%APPDATA%\Cetox`), files still held (`<drive>:\Cetox Holding`) and a copy of the action log
-  (`%LOCALAPPDATA%\Cetox history`), so a new installation can still show and restore what Cetox did. The log holds the
+  (`%LOCALAPPDATA%\Cetox history`, with older files `actions.log.1`, `.2`, …), so a new installation can still show and restore what Cetox did. The log holds the
   full paths of the files Cetox removed, on this PC only. Delete these folders to remove them; restore held files first.
 
 ## Files that tools run by themselves

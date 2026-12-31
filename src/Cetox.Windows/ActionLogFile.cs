@@ -257,7 +257,8 @@ public class ActionLogFile(string path) : IActionLog
         var folder = System.IO.Path.GetDirectoryName(path)!;
         if (!Directory.Exists(folder)) return [];
         var name = System.IO.Path.GetFileName(path) + ".";
-        return Directory.EnumerateFiles(folder, name + "*").Select(f => System.IO.Path.GetFileName(f)[name.Length..])
+        return Directory.EnumerateFiles(folder, name + "*").Select(f => System.IO.Path.GetFileName(f))
+            .Where(f => f.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Select(f => f[name.Length..]) // on Windows "actions.log.*" finds "actions.log" too
             .Select(n => int.TryParse(n, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) ? number : 0)
             .Where(n => n > 0).Order().ToList();
     }

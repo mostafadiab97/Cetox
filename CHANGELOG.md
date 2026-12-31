@@ -4,7 +4,7 @@ Newest first. Each version lists what changed and the owner's feedback on the pr
 
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
-0.15.0 was published from `main` on 2026-12-31. The owner's report before this version: "Check for updates" was slow (UPD-07).
+0.15.0 was published from `main` on 2026-12-31. The owner's test: all ten steps passed; notes: "Check for updates" was slow (UPD-07), and the points below.
 
 **Update check (UPD-07):** one question to the newest release instead of one to each of the last ten; 20 seconds in all, then "could not
 check"; "Checking…" from the click on, also after the first start's "Yes"; a click while the check at start still runs waits for its
@@ -17,6 +17,14 @@ and by the sign-in check. The smallest size of single duplicates is chosen on Cl
 **Structure (close-out plan group 7, second review S-06):** reasons are keys in code and log, their words stand in the text file; the Clean
 up page's rules stand in Core with tests and the page is three files; log and free space read off the window's thread; progress ten times
 a second; font sizes and spaces have names in the theme; the Example PC is a set of stand-in readers chosen once at start.
+
+**Clean up in a new layout (D-084, LOK-12 to LOK-15, HLD-11):** four categories as cards that are tabs; the places of one below; at the right what is
+ticked with Review, and the holding area; explanations in the help. In a narrow window the two cards stand below the list.
+
+**From the owner's 0.15.0 test (all ten steps passed):** a log line cost seconds because the log could grow to 20 MB: it is now put aside at 1 MB (older
+files stay readable, 40 MB in all) and its second copy is written in the background (ACT-10); a small triangle and a pin in the review rows
+(REV-08); no line is cut off; "Open Videos" on Space (SPC-07); "Cetox PC" in Task Manager and in Cetox, and the box on About follows
+Windows while Cetox is open (SPC-06).
 
 **Small faults found on the way:** a damaged number in the settings file cost all settings; errors of background tasks nobody waited
 for left no line in the diagnostic log.

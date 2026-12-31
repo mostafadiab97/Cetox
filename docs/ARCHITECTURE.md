@@ -94,9 +94,10 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
     source exists, renamed into place when the source is gone and the copy is complete.
   - *One window at a time* (`ActionLock`): a file opened without sharing in `%LOCALAPPDATA%\Cetox`; batches,
     restores, removals and recovery take it. The window does not close while Cetox works on files.
-  - *Log* (`ActionLogFile`): `%LOCALAPPDATA%\Cetox\actions.log`, JSON lines, flushed per line, 20 MB then one old
-    file kept; full paths on this PC only, never in the report (Q37 A). A second copy in `%LOCALAPPDATA%\Cetox
-    history` gets every line too, because uninstalling and Setup over an existing Cetox empty the first folder;
+  - *Log* (`ActionLogFile`): `%LOCALAPPDATA%\Cetox\actions.log`, JSON lines, flushed per line. Past 1 MB it is put aside
+    as `actions.log.1`, `.2`, … (highest = newest; 40 MB in all), never with an unfinished batch in it: an antivirus program reads the
+    whole file for every line (ACT-10). Full paths on this PC only, never in the report (Q37 A). A second copy in `%LOCALAPPDATA%\Cetox
+    history` follows in the background, because uninstalling and Setup over an existing Cetox empty the first folder;
     `KeepHistory` brings the lines back at start, before recovery. The copy never decides whether an action may run.
   - *Review words* (`Core/Actions/ReviewWords.cs`, D-068): the holding area's line and the warning card. What changes
     the user's choice gets the card (`WarnCardStyle`); explanations stay ordinary text.
@@ -128,7 +129,7 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Reasons** (`Core/Actions/Reasons.cs`): why a file stayed is a key in the code and the log ("hard-links"); its words stand in `Texts.cs`
   (`ReasonWords`). Sentences in logs of 0.15 and older are shown as they are.
 - **What the Clean up page says and decides** (`Core/Actions/ResultLines.cs`, `WayJudgement`, `Core/Throttled.cs`): rules in Core with tests; the
-  page is three files (`CleanupPage.xaml.cs` look and review, `.Admin.cs`, `.Holding.cs`).
+  page has one view of places that moves to the open category's tab (`CleanupTabs`), a side panel, and `FitSide` for narrow windows; it is three files (`CleanupPage.xaml.cs` look and review, `.Admin.cs`, `.Holding.cs`).
 - **Error codes** (`Core/Errors/ErrorCodes.cs`, words in `Texts.ErrorCodeWords`): reads the code out of what was typed; a list inside Cetox,
   nothing goes online; a code that is not in the list is called unknown.
 - **Hardware advice** (`Core/Hardware/HardwareAdvisor.cs`): pure rules. Memory from days measured while Cetox is open or by the sign-in check
