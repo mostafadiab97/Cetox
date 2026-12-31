@@ -13,7 +13,8 @@ const sha = (t) => createHash('sha256').update(t).digest('hex')
 
 for (const p of ['.claude/settings.json', '.vscode/tasks.json', '.cursor/rules/a.mdc', '.gemini/settings.json', '.codex/config.toml', '.windsurf/x', '.devcontainer/devcontainer.json',
   '.husky/pre-commit', '.mcp.json', '.cursorrules', 'AGENTS.md', 'GEMINI.md', 'CLAUDE.local.md', '.github/copilot-instructions.md', '.github/instructions/a.instructions.md', '.github/hooks/a.json',
-  'src/deep/.VSCode/tasks.json', 'docs/Agents.MD', '.Claude/hooks/a.mjs', '.claude./settings.json', '.cla\u200Bude/settings.json', 'a.code-workspace', '.gitmodules'])
+  'src/deep/.VSCode/tasks.json', 'docs/Agents.MD', '.Claude/hooks/a.mjs', '.claude./settings.json', '.cla\u200Bude/settings.json', 'a.code-workspace', '.gitmodules', 'opencode.json',
+  '.opencode/plugin/x.js', '.qwen/settings.json', '.trae/rules/a.md', 'lefthook.yaml', '.lefthook.toml', '.pre-commit-config.yml', 'mise.toml'])
   test('planted: ' + JSON.stringify(p), () => { assert.ok(isAgentFile(p)); assert.ok(check([file(p)], {}).some((x) => /not approved/.test(x))) })
 
 test('ordinary files pass', () => {
@@ -74,6 +75,8 @@ for (const [what, path, text] of [
   ['a build target', 'Directory.Build.props', '<Project><Target Name="x"><Exec Command="x"/></Target></Project>'],
   ['another build kit', 'src/Cetox.Core/Cetox.Core.csproj', '<Project Sdk="Evil.Sdk/1.0"></Project>'],
   ['a function in a build file', 'Directory.Build.props', '<Project><PropertyGroup><A>$([System.IO.File]::ReadAllText(x))</A></PropertyGroup></Project>'],
+  ['a new package', 'src/Cetox.Core/Cetox.Core.csproj', '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><PackageReference Include="Evil" Version="1" /></ItemGroup></Project>'],
+  ['another package source', 'Directory.Build.props', '<Project><PropertyGroup><RestoreAdditionalProjectSources>x</RestoreAdditionalProjectSources></PropertyGroup></Project>'],
   ['a build kit in global.json', 'global.json', '{"sdk":{},"msbuild-sdks":{"x":"1"}}']
 ]) test('fixed rules, with its hash on the list: ' + what, () => assert.ok(approvedAnyway(path, text).some((p) => /\(fixed rule\)/.test(p))))
 

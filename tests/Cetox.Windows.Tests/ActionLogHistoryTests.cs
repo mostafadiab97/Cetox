@@ -90,6 +90,20 @@ public sealed class ActionLogHistoryTests : IDisposable
         Assert.Equal(25, Batches(Log()).Count);
     }
 
+    /// <summary>Second review: a line cut off by a power loss costs only itself, not the next line too.</summary>
+    [Fact]
+    public void A_cut_off_line_does_not_swallow_the_next_one()
+    {
+        var log = Log();
+        Assert.True(log.Append(Note("a")));
+        File.AppendAllText(log.Path, Note("cut")[..20]);
+        Assert.True(log.Append(Note("b")));
+        Assert.Equal(["a", "b"], Batches(log));
+        Directory.Delete(Installed, recursive: true);
+        Assert.True(Log().KeepHistory());
+        Assert.Equal(["a", "b"], Batches(Log()));
+    }
+
     [Fact]
     public void A_copy_that_is_not_a_log_brings_nothing_back_and_a_blocked_copy_never_stops_an_action()
     {

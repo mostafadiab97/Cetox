@@ -28,7 +28,7 @@ env:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     outputs:
       version: ${{ steps.pack.outputs.version }}
     defaults:
@@ -55,11 +55,20 @@ jobs:
       - name: Unit and Windows tests
         run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
 
+      # Second review R-12: Windows in other regions writes numbers, dates and years differently (ar-SA and th-TH also use
+      # another calendar). The same tests must hold there.
+      - name: Core tests with German, Arabic and Thai regional settings
+        run: |
+          for c in de-DE ar-SA th-TH; do
+            echo "== $c"
+            CETOX_CULTURE=$c dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category!=Performance" -- RunConfiguration.TreatNoTestsAsError=true
+          done
+
       - name: Performance test (alone)
-        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|generated|Passed!|Failed!|error"
+        run: dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Performance test of the 0.5 file operations (alone, C to D)
-        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" | grep -E "PERF|Passed!|Failed!|error"
+        run: dotnet test tests/Cetox.Windows.Tests -c Release --no-build --filter "Category=Performance" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Publish (self-contained folder, win-x64)
         run: dotnet publish src/Cetox.App/Cetox.App.csproj $BUILD_PROPS -o out/Cetox
@@ -80,7 +89,10 @@ jobs:
           done
           timeout 180 ./out/Cetox/Cetox.exe --selftest selftest.txt
           cat selftest.txt
-          ! grep -q "failed" selftest.txt
+          if grep -q "failed" selftest.txt; then echo "::error::a self-test check failed"; exit 1; fi
+          # The other way round (second review T-07): a check that fails must be reported and give exit code 1.
+          code=0; CETOX_UI_TEST=1 CETOX_TEST_SELFTEST_FAIL=1 timeout 180 ./out/Cetox/Cetox.exe --selftest selftest-bad.txt || code=$?
+          [ "$code" = 1 ] && grep -q "failed.*A check that must fail" selftest-bad.txt || { echo "::error::a failing self-test check was not reported (exit code $code)"; cat selftest-bad.txt; exit 1; }
           # The PDF report (inbox 42): it is written and is a PDF; printed once so its look can be checked.
           timeout 180 ./out/Cetox/Cetox.exe --report-pdf report.pdf --hide-names
           [ "$(head -c 4 report.pdf)" = "%PDF" ] || { echo "::error::report.pdf is not a PDF"; exit 1; }
@@ -94,13 +106,14 @@ jobs:
         # About 7 minutes on the runner (1.2 million files), so only on main and by hand, not on every branch push.
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
-          timeout 900 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
+          timeout 600 ./out/Cetox/Cetox.exe --report scan-c.txt --scan 'C:\'
           grep -E "Space scan of|Done:|could not be read" scan-c.txt
 
       - name: Pages, screenshots and accessibility (Axe.Windows)
         timeout-minutes: 20 # a hung screen test fails instead of blocking the runner
         env:
           CETOX_EXE: ${{ github.workspace }}\out\Cetox\Cetox.exe
+          CETOX_SCREEN: required # nothing is skipped here: a missing program fails every test (review T-01)
           CETOX_SCREENSHOTS: ${{ github.workspace }}\e2e-out
           # A mid-sized folder: the runner's disk is sometimes very slow for minutes (seen 2026-12-10), which made
           # scans of all of Program Files flaky; the behaviour checked is the same.
@@ -128,6 +141,36 @@ jobs:
           vpk pack --packId Cetox --packVersion "$ver" --packDir out/Cetox --mainExe Cetox.exe --packTitle "Cetox PC" --icon src/Cetox.App/Assets/cetox.ico --releaseNotes release-notes.md --outputDir releases
           ls -la releases
 
+      # Review R-07: what a user does with it. Install the newest published version, update it with the package just
+      # built, go back to the published one, uninstall. Checked each time: the version that is there, and that it starts.
+      - name: Install, update, go back, uninstall
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.pack.outputs.version }}
+        timeout-minutes: 8
+        run: |
+          home="$(cygpath -u "$LOCALAPPDATA")/Cetox"
+          [ ! -e "$home/current" ] || { echo "::error::Cetox is installed already"; exit 1; }
+          tag=$(gh release view --json tagName --jq .tagName); old="${tag#v}"
+          mkdir published && gh release download "$tag" --dir published --pattern 'Cetox-win-Setup.exe' --pattern '*-full.nupkg'
+          mkdir try && cp "releases/Cetox-$VER-full.nupkg" try/ # a copy: the updater deletes a package it cannot apply
+          stop() { taskkill //IM Cetox.exe //F >/dev/null 2>&1 || true; sleep 2; }
+          check() { # $1 = version expected, $2 = when
+            stop
+            [ -f "$home/current/Cetox.exe" ] || { echo "::error::$2: Cetox.exe is missing"; exit 1; }
+            is=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$home/current/sq.version" | head -1)
+            [ "$is" = "$1" ] || { echo "::error::$2: version $is, expected $1"; exit 1; }
+            timeout 120 "$home/current/Cetox.exe" --selftest after.txt || { echo "::error::$2: the self-test fails"; cat after.txt; exit 1; }
+            echo "INSTALL $2: $is works"
+          }
+          timeout 120 published/Cetox-win-Setup.exe --silent; sleep 5; check "$old" "installed"
+          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "try/Cetox-$VER-full.nupkg")"; sleep 3; check "$VER" "updated"
+          timeout 120 "$home/Update.exe" --silent apply --norestart --package "$(cygpath -aw "published/Cetox-$old-full.nupkg")"; sleep 3; check "$old" "went back"
+          stop
+          timeout 120 "$home/Update.exe" --silent uninstall; sleep 5
+          [ ! -e "$home/current/Cetox.exe" ] || { echo "::error::uninstalled, but Cetox.exe is still there"; exit 1; }
+          echo "INSTALL uninstalled"
+
       - name: Keep the installer for the release job (main, release versions only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(steps.pack.outputs.version, '-')
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
@@ -136,8 +179,23 @@ jobs:
           path: releases
           retention-days: 1
 
+  # Second review R-12: the same tests on the older Windows Server (the base of Windows 10 21H2), beside the newest.
+  older-windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Cetox.sln $BUILD_PROPS
+      - run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance"
+
   release:
-    needs: build
+    needs: [build, older-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(needs.build.outputs.version, '-')
     # GitHub waits for the owner's approval click before this job runs (D-048; the owner created the environment
     # "release" with himself as required reviewer, confirmed 2026-12-12).

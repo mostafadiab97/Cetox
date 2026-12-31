@@ -38,5 +38,5 @@ Each item traces to a decision (D-, O-, P-) in decisions.md or a gap (G-) in ana
 | NFR-05 | Only free, permissive-licence dependencies | D-010 |
 | NFR-06 | Accessible (keyboard, screen reader, contrast, light/dark), checked automatically | G-10 |
 | NFR-07 | English first; all text in one file per language; right-to-left ready | O-007 |
-| NFR-08 | Scan ~1 million files on a ~500 GB SSD fast (target set after first measurement) | D-011 |
+| NFR-08 | Scan ~1 million files on a ~500 GB SSD fast. Target: at most 10 minutes on the CI machine (1.2 million files took about 7); CI fails above it on `main` | D-011 |
 | NFR-09 | No ads, no scare messages, no upsell, no background work unless the user turns it on | D-003 |

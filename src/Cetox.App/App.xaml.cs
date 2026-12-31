@@ -123,6 +123,7 @@ public partial class App : Application
         }
         if (watching)
         {
+            Cetox.Core.Diagnostics.Diag.Info("sign-in", $"check started{AfterDesktop()}; Cetox itself began {SinceStart():0.0} s before this line");
             var drives = WindowsProbe.ReadDrives();
             State.RecordDrives(drives);
             // Only the Windows drive opens the window: a full USB backup disk is no reason to pop up at every sign-in.
@@ -144,6 +145,8 @@ public partial class App : Application
         if (uiTest && Array.IndexOf(args, "--test-sign-in") >= 0) State.SignInDrive = new("C:", 237L << 30, 12L << 30); // screen tests: the notice
         var main = new MainWindow();
         MainWindow = main;
+        if (State.SignInDrive is not null)
+            main.ContentRendered += (_, _) => Cetox.Core.Diagnostics.Diag.Info("sign-in", $"window shown {SinceStart():0.0} s after Cetox began{AfterDesktop()}");
         main.Show();
         main.Closed += (_, _) => _instance.Dispose(); // the next Cetox may start at once, even while this one ends
         _instance.Listen(folder => _ = Dispatcher.InvokeAsync(() =>
@@ -165,6 +168,25 @@ public partial class App : Application
             _ = Task.Run(() => LogReserve.Make()); // room for the log on a full drive later (review D-05)
             await RecoverAsync();
         } // the Example PC never touches the real holding area (review 0.10, 2)
+    }
+
+    private static double SinceStart()
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        return (DateTime.Now - me.StartTime).TotalSeconds;
+    }
+
+    /// <summary>Item 93: how long after the desktop appeared (Explorer's start in this session), so Windows' own delay for
+    /// startup programs and Cetox's share can be told apart in the diagnostic log.</summary>
+    private static string AfterDesktop()
+    {
+        try
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            var began = System.Diagnostics.Process.GetProcessesByName("explorer").Where(p => p.SessionId == me.SessionId).Select(p => p.StartTime).DefaultIfEmpty().Min();
+            return began == default ? "" : string.Create(Cetox.Core.Texts.EnglishFormat, $", {(DateTime.Now - began).TotalSeconds:0} s after the desktop appeared");
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return ""; }
     }
 
     /// <summary>

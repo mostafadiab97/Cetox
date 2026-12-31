@@ -11,7 +11,7 @@ namespace Cetox.UiTests;
 /// The administrator helper of the real program file (FR-16, 0.9 plan section 6), talked to like the Cetox window does.
 /// The CI runner is an administrator without a prompt, so the helper is started directly. Refusals: a plan changed
 /// after approval, a file outside the fixed list, a link inside Windows' temporary folder, no log line. Only files and
-/// folders this test makes are touched. Skipped (passes) without CETOX_EXE.
+/// folders this test makes are touched. Skipped by name without CETOX_EXE.
 /// </summary>
 [Collection("Cetox app")]
 public sealed class AdminHelperTests(ITestOutputHelper output)
@@ -77,11 +77,11 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
 
     /// <summary>An entry for all users (FR-14 through the helper): turned off and on with Windows' own switch under
     /// HKLM; a job naming an entry that is not on the PC's list is refused. Only the test's own entry is touched.</summary>
-    [Fact]
+    [ScreenFact]
     public void The_helper_turns_an_entry_for_everyone_off_and_on()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         const string run = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string approved = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
         var name = "QzvCetoxTestEveryone" + Guid.NewGuid().ToString("N")[..6];
@@ -119,11 +119,11 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
 
     /// <summary>Program Files leftovers (Q46 A): the helper finds the folder itself, moves its files to the Recycle Bin
     /// only, and refuses a folder it did not find (here: Common Files) or any other way.</summary>
-    [Fact]
+    [ScreenFact]
     public void The_helper_moves_a_program_leftover_to_the_Recycle_Bin_only()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var folder = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "QzvGoneTool" + Guid.NewGuid().ToString("N")[..6]);
         var old = DateTime.UtcNow.AddDays(-400);
         try
@@ -177,11 +177,11 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
+    [ScreenFact]
     public void The_helper_lists_deletes_exactly_the_approved_files_and_refuses_anything_else()
     {
         var exe = Environment.GetEnvironmentVariable("CETOX_EXE");
-        if (string.IsNullOrEmpty(exe)) return;
+        Assert.False(string.IsNullOrEmpty(exe), "CETOX_EXE is not set");
         var id = Guid.NewGuid().ToString("N")[..8];
         // Not named after a running program (such as Cetox itself): such a sub-folder is left alone as in use (Q49 A).
         var folder = Path.Join(WinTemp, "qzv-admin-test-" + id);

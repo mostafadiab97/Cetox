@@ -86,6 +86,7 @@ public sealed class Updater
         public void ApplyAndRestart(UpdateOffer offer)
         {
             if (_info is null) throw new InvalidOperationException("Nothing was offered.");
+            if (System.Windows.Application.Current?.MainWindow is { } window) window.Dispatcher.Invoke(() => WindowPlacing.Remember(window)); // no window is closed here
             Manager.ApplyUpdatesAndRestart(_info);
         }
     }

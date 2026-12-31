@@ -213,7 +213,10 @@ public sealed class HoldingStore
         ListNotWritten = TooManyFiles = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
-            plan.Files.Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
+            // A file whose path is not plain (a folder really named like a short name, "backup~1") is left out: the safety
+            // guard refuses that one file with its reason, and the rest of the batch runs (second review, short names).
+            plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal))
+                .Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays);
         if (m.Problem() is not null) return false;
         if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
         {
@@ -424,18 +427,20 @@ public sealed class HoldingStore
 
     /// <summary>Moves a batch's files back. Each file ends with one result; files not restored stay held and listed.
     /// Works from Cetox's own list of the batch as it is now, never from the copy passed in.</summary>
-    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null)
+    public IReadOnlyList<FileResult> Restore(HoldingManifest batch, RestoreConflict conflict, IReadOnlySet<string>? only = null, IProgress<int>? progress = null,
+        CancellationToken stop = default)
     {
         ListSaved = true;
         if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             return Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area");
-        if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
+        if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
             return Untouched(m, Outcome.Stopped, "log");
         var results = new List<FileResult>();
         var stay = new List<HeldEntry>();
         foreach (var f in m.Files)
         {
             if (only is not null && !only.Contains(f.Original)) { stay.Add(f); continue; }
+            if (stop.IsCancellationRequested) { stay.Add(f); results.Add(new(f.Original, f.Size, Outcome.Stopped)); continue; } // stays held
             var target = f.Original;
             if (File.Exists(target) || Directory.Exists(target))
             {
@@ -451,25 +456,26 @@ public sealed class HoldingStore
             }
             var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
             using var source = FileActions.Open(held, f.Size, null, read: true, out var fail, out var facts);
-            var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256);
+            var r = source is null ? fail : FileActions.MoveChecked(source, facts, target, Path.GetPathRoot(target)?.TrimEnd('\\') ?? target, f.Sha256, stop);
             if (r.Kind == ActKind.Done) results.Add(new(f.Original, f.Size, Outcome.Done, target == f.Original ? null : "restored as " + Path.GetFileName(target), target));
             else
             {
                 stay.Add(f);
-                results.Add(new(f.Original, f.Size, r.Kind == ActKind.InUse ? Outcome.SkippedInUse : Outcome.Failed,
+                results.Add(new(f.Original, f.Size, r.Kind switch { ActKind.InUse => Outcome.SkippedInUse, ActKind.Stopped => Outcome.Stopped, _ => Outcome.Failed },
                     r.Kind == ActKind.Gone ? r.Reason ?? "the held copy is missing" : r.Reason));
             }
             progress?.Report(results.Count);
         }
         // Empty folders the batch removed (copied folders, inbox 49) come back with a full restore; making an empty
         // folder can never overwrite anything.
-        if (only is null)
+        var stopped = stop.IsCancellationRequested && stay.Count > 0;
+        if (only is null && !stopped)
             foreach (var d in m.Folders ?? [])
             {
                 try { Directory.CreateDirectory(d); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(d, 0, Outcome.Failed, ex.Message)); }
             }
-        Keep(only is null ? m with { Folders = null } : m, stay);
+        Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
         _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), "restored"));
         Summary("restore", m.BatchId, results);
         return results;
@@ -477,12 +483,13 @@ public sealed class HoldingStore
 
     /// <summary>Deletes the held copies of the given batches (the user clicked "Remove" or confirmed the expired list).
     /// A copy that is not there any more is reported as such; a copy that changed is left alone.</summary>
-    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null)
+    public IReadOnlyList<FileResult> Remove(IEnumerable<HoldingManifest> batches, IProgress<int>? progress = null, CancellationToken stop = default)
     {
         ListSaved = true;
         var results = new List<FileResult>();
         foreach (var batch in batches)
         {
+            if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, "Stop was pressed before this batch")); continue; }
             if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
             {
                 results.AddRange(Untouched(batch, Outcome.Failed, "Cetox could not find this batch in its holding area"));
@@ -497,6 +504,7 @@ public sealed class HoldingStore
             var mine = new List<FileResult>();
             foreach (var f in m.Files)
             {
+                if (stop.IsCancellationRequested) { stay.Add(f); mine.Add(new(f.Original, f.Size, Outcome.Stopped)); continue; }
                 var path = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 using var held = FileActions.Open(path, f.Size, null, read: false, out var fail, out _);
                 var r = held is null ? fail : FileActions.DeleteOpened(held);
@@ -540,7 +548,8 @@ public sealed class HoldingStore
 
     /// <summary>A batch with no file held any more: its list always goes (second review 0.5, finding 2). Its folder goes
     /// too unless something other than Cetox's own copy of the list and partial copies is still in it; such leftovers
-    /// stay where they are and are written to the log, never deleted unseen.</summary>
+    /// stay where they are and are written to the log, never deleted unseen. A partial copy that recovery kept because its
+    /// original is gone is such a leftover: it may be the only copy (second review D-23).</summary>
     private void Drop(string drive, string batchId)
     {
         // The copy beside the files goes first, so a later reinstall can never bring the batch back (review 0.12, 4).
@@ -565,7 +574,8 @@ public sealed class HoldingStore
             foreach (var file in Directory.EnumerateFiles(folder, "*", options))
             {
                 var name = Path.GetFileName(file);
-                var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase);
+                var own = name.StartsWith("manifest.json", StringComparison.OrdinalIgnoreCase) && string.Equals(Path.GetDirectoryName(file), folder, StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith(".cetox-partial", StringComparison.OrdinalIgnoreCase);
                 if (!own) { left.Add(file); continue; }
                 try { File.Delete(file); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { left.Add(file); }
@@ -594,6 +604,7 @@ public sealed class HoldingStore
         {
             var holding = started.Way == RemoveWay.HoldingArea && started.Drive is not null;
             string? drive = null;
+            var incomplete = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (holding)
             {
                 // Where the batch is now. A holding drive that cannot be reached (locked, not yet mounted, new letter not
@@ -603,12 +614,16 @@ public sealed class HoldingStore
                 foreach (var f in started.Files ?? [])
                 {
                     var held = FileActions.HeldPath(drive, _sid, started.Batch, f.Path);
-                    SettlePartial(held, f.Size, sourceExists: File.Exists(f.Path));
+                    if (SettlePartial(held, f.Size, Seen(f.Path)) is { } left) incomplete[f.Path] = left;
                     SettleDuplicate(held, f.Path);
                 }
+                // Said and logged at once, and under a name of its own, so no later step takes it for Cetox's own rest
+                // (helper review 0.14, 1).
+                if (incomplete.Count > 0) _log.Append(ActionLogFormat.Note("holding-leftovers", started.Batch, _clock(), incomplete.Values));
             }
-            var results = ActionLogFormat.Reconcile(started, File.Exists, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
-                .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) } : r).ToList();
+            var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
+                .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
+                    : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = "Cetox stopped while copying it; what was copied is kept as " + rest } : r).ToList();
             if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time);
             _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), "Cetox stopped during this batch; worked out from the disk"));
             found.Add((started.Batch, results));
@@ -622,7 +637,7 @@ public sealed class HoldingStore
             {
                 var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                 SettleDuplicate(held, f.Original);
-                return !File.Exists(f.Original) && File.Exists(held)
+                return File.Exists(held)
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? "not moved" : "not in the holding area");
             }).ToList();
@@ -643,10 +658,17 @@ public sealed class HoldingStore
                 foreach (var f in m.Files)
                 {
                     var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
-                    var stillHeld = File.Exists(held);
-                    if (restoring && stillHeld && named.Contains(f.Original)) SettleRestorePartials(f.Original, partials);
+                    if (Seen(held) is not { } stillHeld) { stay.Add(f); continue; } // cannot be seen now: it stays on the list
+                    if (restoring && stillHeld && named.Contains(f.Original))
+                    {
+                        SettleRestorePartials(f.Original, partials);
+                        // Back in its place, only the held copy was not deleted yet: restored, not both (second review D-24).
+                        SettleRestored(held, f);
+                        stillHeld = File.Exists(held);
+                    }
                     if (stillHeld) stay.Add(f);
                     else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? "restored before Cetox stopped" : "removed before Cetox stopped"));
+                    else results.Add(new(f.Original, f.Size, Outcome.Failed, "the held copy is missing")); // never dropped without a word
                 }
                 Keep(m, stay);
             }
@@ -674,19 +696,52 @@ public sealed class HoldingStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>Whether a file is there; null when Windows does not let Cetox see it or its drive is away.</summary>
+    private static bool? Seen(string path)
+    {
+        try { return (File.GetAttributes(path) & FileAttributes.Directory) == 0; }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return Path.GetPathRoot(path) is { Length: > 0 } root && DriveIsThere(root) ? false : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
+    }
+
+    /// <summary>A cut-off restore that had already put the file back, under its own name or as "name (restored)": the held
+    /// copy goes when that file holds exactly the same.</summary>
+    private static void SettleRestored(string held, HeldEntry f)
+    {
+        try
+        {
+            if (Path.GetDirectoryName(f.Original) is not { } folder || !Directory.Exists(folder)) return;
+            foreach (var back in Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(f.Original) + "*").Where(p => RestoreNames.IsNameFor(f.Original, p)))
+            {
+                SettleDuplicate(held, back);
+                if (!File.Exists(held)) return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     /// <summary>A partial copy left in the holding folder: deleted while the original still exists; kept and named
-    /// properly when the original is gone and the copy is complete (the rename did not reach the disk); otherwise left
-    /// for the user to see.</summary>
-    private static void SettlePartial(string held, long size, bool sourceExists)
+    /// properly when the original is gone and the copy is complete (the rename did not reach the disk). Otherwise, also when
+    /// Windows does not let Cetox see the original, it may be all there is: it stays as "name.cetox-incomplete".</summary>
+    /// <returns>The path of a copy that stays for the user to see; null when nothing is left to say.</returns>
+    private static string? SettlePartial(string held, long size, bool? sourceExists)
     {
         var partial = held + ".cetox-partial";
         try
         {
-            if (!File.Exists(partial) || IsLink(partial)) return;
-            if (sourceExists) File.Delete(partial);
-            else if (!File.Exists(held) && new FileInfo(partial).Length == size) File.Move(partial, held);
+            if (File.Exists(held + ".cetox-incomplete")) return held + ".cetox-incomplete"; // recovery itself was cut off
+            if (!File.Exists(partial) || IsLink(partial)) return null;
+            if (sourceExists == true || File.Exists(held)) { File.Delete(partial); return null; } // the file itself is there, or held complete
+            if (sourceExists == false && new FileInfo(partial).Length == size) { File.Move(partial, held); return null; }
+            File.Move(partial, held + ".cetox-incomplete");
+            return held + ".cetox-incomplete";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diag.Problem("recovery", "a partial copy could not be settled: " + Diag.P(partial), ex);
+            return File.Exists(partial) && sourceExists != true ? partial : null;
+        }
     }
 
     /// <summary>Partial copies a cut-off restore left next to the original (called only while the held copy still
@@ -899,9 +954,16 @@ public sealed class ActionLogFile(string path) : IActionLog
             }
             // Unbuffered: a write that fails leaves nothing pending, so trimming back really trims (review 0.12, 8).
             var bytes = Encoding.UTF8.GetBytes(line.ReplaceLineEndings(" ") + "\n");
-            using (var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.Read, bufferSize: 1))
+            using (var stream = new FileStream(Path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, bufferSize: 1))
             {
                 var start = stream.Length;
+                // A line cut off by a power loss has no end: without this the next line would be glued to it and lost too.
+                if (start > 0)
+                {
+                    stream.Seek(-1, SeekOrigin.End);
+                    if (stream.ReadByte() != '\n') bytes = [(byte)'\n', .. bytes];
+                }
+                stream.Seek(0, SeekOrigin.End);
                 try
                 {
                     stream.Write(bytes);

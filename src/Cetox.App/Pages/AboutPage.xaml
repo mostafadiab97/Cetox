@@ -22,6 +22,11 @@
           </DockPanel>
         </Grid>
       </Border>
+      <!-- D-071: the three steps, always here. -->
+      <TextBlock x:Name="IntroTitle" Style="{StaticResource SectionLabel}" />
+      <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
+        <TextBlock x:Name="IntroSteps" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" LineHeight="26" AutomationProperties.AutomationId="IntroSteps" />
+      </Border>
       <TextBlock x:Name="UpdatesHeading" Style="{StaticResource SectionLabel}" />
       <Border Style="{StaticResource CardStyle}" Margin="0,0,0,20">
         <StackPanel>
@@ -46,13 +51,19 @@
             <TextBlock x:Name="WarnLevelLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,12,0" />
           </DockPanel>
           <CheckBox x:Name="SignInCheckBox" Checked="OnSignInCheck" Unchecked="OnSignInCheck" AutomationProperties.AutomationId="CheckAtSignIn" />
-          <!-- 0.5 (Q36 A): how long a batch stays in the holding area before Cetox lists it for removal. -->
-          <DockPanel Margin="0,16,0,0">
-            <ComboBox x:Name="HoldingDays" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnHoldingDays" AutomationProperties.AutomationId="HoldingDays" />
-            <TextBlock x:Name="HoldingDaysLabel" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
-          </DockPanel>
           <TextBlock x:Name="SignInNote" Style="{StaticResource SmallStyle}" Margin="30,4,0,0" />
           <TextBlock x:Name="WarningsResult" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </Border>
+      <!-- 0.5 (Q36 A): how long a batch stays in the holding area before Cetox lists it for removal. -->
+      <TextBlock x:Name="HoldingHeading" Style="{StaticResource SectionLabel}" Margin="0,20,0,0" />
+      <Border Style="{StaticResource CardStyle}">
+        <StackPanel>
+          <DockPanel>
+            <ComboBox x:Name="HoldingDays" DockPanel.Dock="Right" MinWidth="100" SelectionChanged="OnHoldingDays" AutomationProperties.AutomationId="HoldingDays" />
+            <TextBlock x:Name="HoldingDaysLabel" Style="{StaticResource BodyStyle}" Foreground="{DynamicResource Ink}" VerticalAlignment="Center" Margin="0,0,12,0" />
+          </DockPanel>
+          <TextBlock x:Name="HoldingResult" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </Border>
       <!-- Inbox 50: the diagnostic log stays on this PC; this button copies it with paths and names hidden. -->

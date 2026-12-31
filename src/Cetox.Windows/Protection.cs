@@ -37,6 +37,14 @@ public static class Protection
         // The user's own folders are protected unless the user ticked the very file (FR-15); see SafetyGuard.
         var personal = UserKnownFolders.Select(KnownFolder).OfType<string>().ToList();
         trees.AddRange(new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).OfType<string>());
+        // The registry too: a program started from a service or an old session may have no OneDrive variables (second review).
+        var (oneDrive, known) = OneDriveFolders(profile);
+        trees.AddRange(oneDrive);
+        if (!known) // set up, but its folder cannot be found: the user's own folders may be in it, so nothing there may go
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("guard", "OneDrive is set up but its folder is not known; the user's own folders are not touched");
+            trees.AddRange(personal);
+        }
         if (CleanupProbe.SandboxTokens is { } sandbox) trees.Add(Path.Join(sandbox["UserProfile"], "OneDrive")); // screen tests: more protection only
         trees.AddRange(new[]
         {
@@ -50,6 +58,28 @@ public static class Protection
         var users = Path.GetDirectoryName(profile);
         var neverARoot = new[] { profile, local, roaming, users, Path.Join(profile, "AppData"), Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments) };
         return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0), personal);
+    }
+
+    /// <summary>The OneDrive folders of this user: each account's "UserFolder" and the "OneDrive…" folders in the
+    /// profile. False when an account is signed in and neither gives a folder.</summary>
+    public static (IReadOnlyList<string> Folders, bool Known) OneDriveFolders(string profile, string key = @"Software\Microsoft\OneDrive\Accounts")
+    {
+        var folders = new List<string>();
+        var known = true;
+        try { folders.AddRange(Directory.GetDirectories(profile, "OneDrive*")); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            using var accounts = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(key);
+            foreach (var name in accounts?.GetSubKeyNames() ?? [])
+            {
+                using var account = accounts!.OpenSubKey(name);
+                if (account?.GetValue("UserFolder") is string { Length: > 3 } folder) folders.Add(folder);
+                else if (account?.GetValue("UserEmail") is string { Length: > 0 } && folders.Count == 0) known = false;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { known = folders.Count > 0; }
+        return (folders, known || folders.Count > 0);
     }
 
     public static string? KnownFolder(Guid id)

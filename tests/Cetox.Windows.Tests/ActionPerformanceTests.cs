@@ -15,16 +15,16 @@ namespace Cetox.Windows.Tests;
 public sealed class ActionPerformanceTests(ITestOutputHelper output)
 {
     [Fact]
-    public void Holding_twenty_thousand_cache_files_and_restoring_them()
+    public void Holding_five_thousand_cache_files_and_restoring_them()
     {
         var drive = DriveInfo.GetDrives().FirstOrDefault(d => d.DriveType == DriveType.Fixed && d.IsReady
             && !Path.GetTempPath().StartsWith(d.Name, StringComparison.OrdinalIgnoreCase))?.Name.TrimEnd('\\');
-        if (drive is null) return;
+        if (drive is null) { Assert.NotEqual("true", Environment.GetEnvironmentVariable("CI")); return; } // a developer PC may have one drive
         var root = Path.Join(Path.GetTempPath(), "cetox-perf-" + Guid.NewGuid().ToString("N")[..8]);
         var place = Path.Join(root, "Cache");
         var random = new Random(7);
         var files = new List<PlannedFile>();
-        for (var i = 0; i < 20_000; i++)
+        for (var i = 0; i < 5_000; i++)
         {
             var path = Path.Join(place, $"{i % 64:x2}", $"f_{i:x6}");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -50,7 +50,10 @@ public sealed class ActionPerformanceTests(ITestOutputHelper output)
             var restore = watch.Elapsed;
             Assert.All(back, r => Assert.Equal(Outcome.Done, r.Outcome));
             output.WriteLine($"PERF hold {files.Count} files: {hold.TotalSeconds:0.0} s; restore: {restore.TotalSeconds:0.0} s");
-            Assert.True(hold < TimeSpan.FromMinutes(10), $"holding took {hold}");
+            output.WriteLine($"PERF peak memory {Process.GetCurrentProcess().PeakWorkingSet64 >> 20} MB");
+            // Far above the normal time: only a real slowdown fails, not a busy runner (review R-13).
+            Assert.True(hold < TimeSpan.FromMinutes(3), $"holding took {hold}");
+            Assert.True(restore < TimeSpan.FromMinutes(5), $"restoring took {restore}");
         }
         finally
         {

@@ -16,20 +16,24 @@ public sealed class AppCloserTests : IDisposable
         foreach (var p in _started)
             using (p)
                 try { if (!p.HasExited) p.Kill(); } catch (InvalidOperationException) { } // the test cleans up; Cetox never does this
-        foreach (var p in Process.GetProcessesByName("notepad"))
+        // Only when the test began with no Notepad open: any there now was started by it, never the user's own (O T-09).
+        foreach (var p in _started.Count == 0 ? [] : Process.GetProcessesByName("notepad"))
             using (p)
-                try { if (p.StartTime > DateTime.Now.AddMinutes(-5)) p.Kill(); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                try { p.Kill(); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         try { File.Delete(_logFile); } catch (IOException) { }
     }
+
+    /// <summary>A developer PC may lack what the test needs; on CI that is a failure, never a silent pass (T-01).</summary>
+    private static void NotOnCi(string why) => Assert.False(Environment.GetEnvironmentVariable("CI") == "true", why);
 
     [Fact]
     public async Task An_app_with_a_window_is_asked_to_close_and_closes_and_starts_again()
     {
-        if (!File.Exists(Notepad) || Process.GetProcessesByName("notepad").Length > 0) return;
+        if (!File.Exists(Notepad) || Process.GetProcessesByName("notepad").Length > 0) { NotOnCi("no Notepad, or one is open already"); return; }
         var p = Process.Start(Notepad);
         _started.Add(p);
         for (var i = 0; i < 40 && p.MainWindowHandle == IntPtr.Zero; i++) { await Task.Delay(250); p.Refresh(); }
-        if (p.MainWindowHandle == IntPtr.Zero) return; // no desktop on this machine
+        if (p.MainWindowHandle == IntPtr.Zero) { NotOnCi("no desktop"); return; }
         var log = new ActionLogFile(_logFile);
         var result = await AppCloser.CloseAsync("notepad", log, TimeSpan.FromSeconds(10));
         Assert.True(result.Logged);

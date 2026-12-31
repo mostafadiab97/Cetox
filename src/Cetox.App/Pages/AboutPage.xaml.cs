@@ -27,6 +27,8 @@ public partial class AboutPage : UserControl
         WebsiteButton.Content = t.Website;
         ReleaseNotesButton.Content = t.ReleaseNotes;
         Version.Text = t.VersionLine(AppState.AppVersion);
+        IntroTitle.Text = t.IntroTitle;
+        IntroSteps.Text = t.IntroSteps;
         UpdatesHeading.Text = t.UpdatesHeading;
         AutoCheck.Content = t.AutoCheck;
         CheckButton.Content = t.CheckForUpdates;
@@ -40,6 +42,7 @@ public partial class AboutPage : UserControl
         foreach (var p in Cetox.Core.Watch.SpaceWarning.Choices) WarnLevel.Items.Add(new ComboBoxItem { Content = t.WarnLevelChoice(p), Tag = p });
         WarnLevel.SelectedIndex = Array.IndexOf(Cetox.Core.Watch.SpaceWarning.Choices, App.State.WarnPercent);
         SignInCheckBox.IsChecked = Cetox.Windows.SignInCheck.IsOn();
+        HoldingHeading.Text = t.HoldingHeading;
         HoldingDaysLabel.Text = t.HoldingDaysLabel;
         System.Windows.Automation.AutomationProperties.SetName(HoldingDays, t.HoldingDaysLabel);
         foreach (var d in DayChoices) HoldingDays.Items.Add(new ComboBoxItem { Content = t.HoldingDaysChoice(d), Tag = d });
@@ -96,7 +99,7 @@ public partial class AboutPage : UserControl
         var store = App.State.Settings;
         var settings = store.Load();
         settings.HoldingDays = days;
-        WarningsResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved; // never fail silently
+        HoldingResult.Text = store.Save(settings) ? "" : Texts.Current.SettingsNotSaved; // never fail silently
         App.State.NotifyHolding();
     }
 

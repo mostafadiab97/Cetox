@@ -43,6 +43,7 @@ public static class CleanupProbe
         {
             cancel.ThrowIfCancellationRequested();
             CleanupItem item;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 item = loc.Scanner switch
@@ -63,7 +64,7 @@ public static class CleanupProbe
                 Diag.Problem("look", $"{loc.Id}: not readable", ex);
                 item = new CleanupItem(loc, 0, 0, [], NotReadable: true); // never stop the whole look for one place
             }
-            Diag.Info("look", $"{loc.Id}: {item.Files:N0} files, {item.Bytes:N0} bytes" + (item.NotReadable ? ", not readable" : ""));
+            Diag.Info("look", $"{loc.Id}: {item.Files:N0} files, {item.Bytes:N0} bytes, {watch.ElapsedMilliseconds:N0} ms" + (item.NotReadable ? ", not readable" : ""));
             list.Add(item);
             progress?.Report(item);
         }
@@ -169,22 +170,22 @@ public static class CleanupProbe
 
     private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.BigOldFiles(UserFolders(), BigFileMin, BigFileUntouched, now, cancel);
-        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.Changed)).ToList());
+        var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel);
+        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList());
     }
 
     private static CleanupItem Duplicates(CleanupLocation loc, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.FindDuplicates(UserFolders(), DuplicateMin, CopiedFolderMin, cancel);
+        var found = DuplicateCache.Find(UserFolders(), DuplicateMin, CopiedFolderMin, fresh: true, cancel);
         var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();
-        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries);
+        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached);
     }
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel);
+        var found = CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths());
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
     }
 
@@ -241,7 +242,10 @@ public static class CleanupProbe
             using var packages = Registry.CurrentUser.OpenSubKey(@"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages");
             names.UnionWith(CleanupMeasurer.StorePackageNames(packages?.GetSubKeyNames() ?? []));
         }
-        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            throw new IOException("The list of Store apps could not be read, so no folder is called a leftover.", ex);
+        }
         foreach (var (hive, view) in new[] { (RegistryHive.CurrentUser, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32) })
         {
             try
@@ -256,6 +260,8 @@ public static class CleanupProbe
             }
             catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
             {
+                // A list read only in part would call an installed program's folder a leftover (second review).
+                throw new IOException("The list of installed programs could not be read, so no folder is called a leftover.", ex);
             }
         }
         return names;

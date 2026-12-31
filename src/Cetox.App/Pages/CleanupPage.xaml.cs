@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using Cetox.Core;
 using Cetox.Core.Actions;
@@ -238,6 +239,11 @@ public partial class CleanupPage : UserControl
         AutomationProperties.SetName(DriveChoice, t.HoldingDriveLabel);
         BackButton.Content = t.Back;
         WorkStop.Content = t.Stop;
+        HoldStop.Content = t.Stop;
+        TickAllSafe.Content = t.TickAllSafe;
+        OpenBinButton.Content = t.WindowsWayButton(WindowsWay.RecycleBin);
+        // A key held down never presses the button that just got the focus (Review, then Back, then Review …).
+        PreviewKeyDown += (_, e) => { if (e.IsRepeat && e.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is Button) e.Handled = true; };
         ShowWhichButton.Content = t.ShowWhich;
         UndoButton.Content = t.RestoreBatch;
         AutomationProperties.SetName(ResultText, t.ResultHeading);
@@ -305,6 +311,7 @@ public partial class CleanupPage : UserControl
             if (_cancel == mine)
             {
                 LookButton.IsEnabled = true;
+                if (StopButton.IsKeyboardFocused) LookButton.Focus(); // a button that is turned off loses the focus
                 StopButton.IsEnabled = false;
                 _cancel = null;
                 App.State.SetCleanup(found, stopped: found.Count < CleanupCatalog.All.Count);
@@ -358,6 +365,7 @@ public partial class CleanupPage : UserControl
         }));
         if (detail.Length == 0) // never an empty block (inbox 38)
             detail = i.NotReadable ? t.PlaceNotReadable : i.IsEmpty ? t.NothingFoundIn(i.Location.Id) : "";
+        if (i.LimitReached) detail = t.DuplicateLimit + (detail.Length > 0 ? Environment.NewLine + detail : "");
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
         // A place that holds something but has no tick box says why, and opens Windows' own way where there is one
@@ -365,7 +373,7 @@ public partial class CleanupPage : UserControl
         var why = !canTick && !i.IsEmpty && !i.NotReadable && CleanupWays.WhyNot(i.Location) is { } key ? t.NoTickWhy(key) : "";
         var way = why.Length > 0 ? CleanupWays.Way(i.Location) : WindowsWay.None;
         var row = new Row(i, words.Name, words.Explain, t.IfRemoved + words.Loss, size, t.RiskWord(i.Location.Risk), detail,
-            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, t.TickPlace(words.Name))
+            (Style)FindResource(chip), (Geometry)FindResource(icon), (Brush)FindResource(brush), canTick, $"{t.TickPlace(words.Name)}, {size}, {t.RiskWord(i.Location.Risk)}")
         {
             Ticked = canTick && ticked.Contains(i.Location.Id),
             ActionLabel = way == WindowsWay.None ? null : i.Location.Id == "windows-old" ? t.OpenStorageSettings : t.WindowsWayButton(way),
@@ -379,6 +387,15 @@ public partial class CleanupPage : UserControl
 
     private void OnTick(object sender, RoutedEventArgs e) => UpdateTicked();
 
+    private static bool IsSafeTick(Row r) => r.CanTick && r.Item.Location.Risk == CleanupRisk.Safe && !AdminCatalog.Has(r.Item.Location.Id);
+
+    /// <summary>Second review F-13: every Safe place at once; nothing else is ticked or unticked, and nothing is removed.</summary>
+    private void OnTickAllSafe(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _rows.Where(IsSafeTick)) r.Ticked = true;
+        UpdateTicked();
+    }
+
     private void UpdateTicked()
     {
         var t = Texts.Current;
@@ -386,6 +403,8 @@ public partial class CleanupPage : UserControl
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
         SelectedList.ItemsSource = ticked;
+        TickAllSafe.Visibility = _rows.Any(IsSafeTick) ? Visibility.Visible : Visibility.Collapsed;
+        TickAllSafe.IsEnabled = _rows.Any(r => IsSafeTick(r) && !r.Ticked) || TickAllSafe.IsKeyboardFocused;
         SelectedToggle.IsEnabled = ticked.Count > 0;
         if (ticked.Count == 0) SelectedList.Visibility = Visibility.Collapsed;
         SelectedToggle.Content = SelectedList.Visibility == Visibility.Visible ? t.HideSelected : t.ShowSelected;
@@ -460,6 +479,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
+            if (mine != _review) return; // an older review's failure never covers a newer list
             ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
@@ -517,6 +537,7 @@ public partial class CleanupPage : UserControl
             rows.AddRange(mine.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
             if (place.Scanner == CleanupCatalog.Duplicates)
             {
+                if (yours.LimitReached) rows.Add(new ReviewRow("   " + t.DuplicateLimit));
                 // Copied folders first (inbox 49): one row per copy, one tick box for all its files; the copy that stays
                 // and "Keep this one" as for single files.
                 foreach (var g in yours.CopiedFolders)
@@ -604,7 +625,7 @@ public partial class CleanupPage : UserControl
         if (mine != _review) return;
         if (found.Files is null)
         {
-            if (found.Problem == AdminBridge.Declined) ShowAdminReport(t);
+            if (AdminBridge.NothingRan(found.Problem)) ShowAdminReport(t, found.Problem);
             else
             {
                 Cetox.Core.Diagnostics.Diag.Problem("admin", "listing: " + (found.Problem ?? "no reason given"));
@@ -668,7 +689,7 @@ public partial class CleanupPage : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
-            ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
+            if (mine == _review) ReviewSummary.Text = t.ReviewFailed(ex.Message); // never fail silently
             return;
         }
         if (mine != _review) return;
@@ -715,10 +736,10 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>No at Windows' prompt (D-056): nothing changed, and the note for IT to copy.</summary>
-    private void ShowAdminReport(TextSet t)
+    private void ShowAdminReport(TextSet t, string? problem)
     {
         ShowReview(state: "report");
-        ReviewSummary.Text = t.AdminDeclined + " " + t.AdminReportIntro;
+        ReviewSummary.Text = (problem == AdminBridge.Declined ? t.AdminDeclined : t.AdminBlocked((problem ?? "")[Math.Min(AdminBridge.BlockedPrefix.Length, problem?.Length ?? 0)..])) + " " + t.AdminReportIntro;
         ReviewList.ItemsSource = AdminReport(t, _adminPlaces).Select(l => new ReviewRow(l)).ToList();
     }
 
@@ -1025,8 +1046,35 @@ public partial class CleanupPage : UserControl
         ActButton.IsEnabled = ChosenWay is RemoveWay.RecycleBin or RemoveWay.Permanent || (ChosenWay == RemoveWay.HoldingArea && HoldDrive is not null);
     }
 
+    /// <summary>Second review U-08: when the page swaps, the focus goes to what comes next, so the keyboard and a screen
+    /// reader go on there. Only when this page had the focus: it is never taken from elsewhere.</summary>
+    private void FocusNext(UIElement next)
+    {
+        if (!IsKeyboardFocusWithin && Keyboard.FocusedElement is not (null or Window)) return;
+        _ = Dispatcher.InvokeAsync(() => { if (next.IsVisible && next.IsEnabled) Keyboard.Focus(next); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Esc is Back, wherever Back is on screen (never while files are worked on).</summary>
+    private void OnReviewKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !BackButton.IsVisible || !BackButton.IsEnabled) return;
+        e.Handled = true;
+        OnBack(sender, e);
+    }
+
+    private void OnOpenBin(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
+            ReviewSummary.Text = Texts.Current.OpenWayFailed(ex.Message);
+        }
+    }
+
     private void ShowReview(string state)
     {
+        FocusNext(state switch { "review" => ReviewList, "work" => WorkStop, "result" => ShowWhichButton, _ => BackButton });
         if (MainView.Visibility == Visibility.Visible) _mainOffset = MainView.VerticalOffset;
         MainView.Visibility = Visibility.Collapsed;
         SelectionBar.Visibility = Visibility.Collapsed;
@@ -1049,6 +1097,8 @@ public partial class CleanupPage : UserControl
         ReviewList.Visibility = result && ReviewList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ShowWhichButton.Visibility = state == "result" ? Visibility.Visible : Visibility.Collapsed;
         UndoButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.HoldingArea } r && r.Count(Outcome.Done) > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        OpenBinButton.Visibility = state == "result" && _lastResult is { Way: RemoveWay.RecycleBin } b && b.Count(Outcome.Done) > 0
             ? Visibility.Visible : Visibility.Collapsed;
         if (review) UpdateAct();
     }
@@ -1081,6 +1131,7 @@ public partial class CleanupPage : UserControl
         // Back to the same place in the list, with the same ticks (inbox 41); after the layout of the shown list.
         var offset = _mainOffset;
         _ = Dispatcher.InvokeAsync(() => MainView.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+        FocusNext(after ? StopButton : ReviewButton.IsEnabled ? ReviewButton : LookButton);
         if (after) await LookAsync(); // the sizes changed: look again
     }
 
@@ -1150,7 +1201,7 @@ public partial class CleanupPage : UserControl
                             : holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
                         return null;
                     }
-                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner)), App.State.ActionLog, Protection.Guard());
+                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
                     var r = runner.Run(plan, stop, progress);
                     if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
                     if (binBefore is not null && BinShortfall(binBefore, r.Count(Outcome.Done)) is > 0 and var missing)
@@ -1221,9 +1272,9 @@ public partial class CleanupPage : UserControl
             App.State.Busy--;
             WorkBar.IsIndeterminate = false;
         }
-        if (run.Result is null && run.Problem == AdminBridge.Declined)
+        if (run.Result is null && AdminBridge.NothingRan(run.Problem))
         {
-            ShowAdminReport(t); // nothing changed; the note for IT
+            ShowAdminReport(t, run.Problem); // nothing changed; the note for IT
             return;
         }
         if (run.Problem is { } said) Cetox.Core.Diagnostics.Diag.Info("admin", "batch: " + said);
@@ -1262,7 +1313,9 @@ public partial class CleanupPage : UserControl
     /// window's thread. A reporter made on a background thread updated the window from there, and Windows ended Cetox
     /// (owner's 0.5.0 test, step 9; fixed in 0.5.1).
     /// </summary>
-    private static async Task<IReadOnlyList<FileResult>?> Locked(Func<IProgress<int>, IReadOnlyList<FileResult>> work, Action<int> report, Action<string> say)
+    /// <param name="stopButton">Shown while the work runs; it stops between two files or inside a big one, and what is
+    /// left stays held (review P-03).</param>
+    private async Task<IReadOnlyList<FileResult>?> Locked(Button stopButton, Func<IProgress<int>, CancellationToken, IReadOnlyList<FileResult>> work, Action<int> report, Action<string> say)
     {
         using var gate = ActionLock.TryTake();
         if (gate is null)
@@ -1271,9 +1324,18 @@ public partial class CleanupPage : UserControl
             return null;
         }
         var progress = new Progress<int>(report); // on the window's thread: see above
+        using var stop = new CancellationTokenSource();
+        _work = stop;
+        stopButton.IsEnabled = true;
+        stopButton.Visibility = Visibility.Visible;
         App.State.Busy++;
-        try { return await Task.Run(() => work(progress)); }
-        finally { App.State.Busy--; }
+        try { return await Task.Run(() => work(progress, stop.Token)); }
+        finally
+        {
+            App.State.Busy--;
+            _work = null;
+            stopButton.Visibility = Visibility.Collapsed;
+        }
     }
 
     /// <summary>The result line of a restore or removal; "nothing done" when the log line could not be written first.</summary>
@@ -1369,6 +1431,19 @@ public partial class CleanupPage : UserControl
     private async void OnUndo(object sender, RoutedEventArgs e)
     {
         if (_lastResult is not { } result) return;
+        // Off before the first wait: neither a second click nor Esc can come between (helper review 0.14, 5).
+        UndoButton.IsEnabled = false;
+        BackButton.IsEnabled = false;
+        try { await UndoAsync(result); }
+        finally
+        {
+            UndoButton.IsEnabled = true;
+            BackButton.IsEnabled = true;
+        }
+    }
+
+    private async Task UndoAsync(BatchResult result)
+    {
         var before = ResultText.Text;
         var batch = (await Task.Run(() => App.State.Holding.Batches())).FirstOrDefault(m => m.BatchId == result.BatchId);
         if (batch is null)
@@ -1377,12 +1452,8 @@ public partial class CleanupPage : UserControl
             return;
         }
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
-        UndoButton.IsEnabled = false;
-        BackButton.IsEnabled = false;
-        var back = await Locked(progress => App.State.Holding.Restore(batch, conflict, progress: progress),
+        var back = await Locked(WorkStop, (progress, stop) => App.State.Holding.Restore(batch, conflict, progress: progress, stop: stop),
             n => ResultText.Text = before + Environment.NewLine + Texts.Current.Working(n, batch.Files.Count), say => ResultText.Text = before + Environment.NewLine + say);
-        UndoButton.IsEnabled = true;
-        BackButton.IsEnabled = true;
         if (back is null) return;
         ResultText.Text = before + Environment.NewLine + Said(back, Texts.Current.RestoredResult);
         UndoButton.Visibility = Visibility.Collapsed;
@@ -1430,7 +1501,8 @@ public partial class CleanupPage : UserControl
         if (App.State.Reconciled is { Count: > 0 } found)
         {
             var all = found.SelectMany(f => f.Results).ToList();
-            ReconciledNote.Text = t.Reconciled(DateTimeOffset.Now, all.Count(r => r.Outcome == Outcome.Done), all.Count(r => r.Outcome != Outcome.Done));
+            ReconciledNote.Text = t.Reconciled(DateTimeOffset.Now, all.Count(r => r.Outcome == Outcome.Done),
+                all.Count(r => r.Outcome is not (Outcome.Done or Outcome.Failed)), all.Count(r => r.Outcome == Outcome.Failed));
             ReconciledNote.Visibility = Visibility.Visible;
             App.State.Reconciled = []; // shown once
         }
@@ -1470,7 +1542,7 @@ public partial class CleanupPage : UserControl
         ExpiredRemove.IsEnabled = false;
         var total = listed.Sum(b => b.Files.Count);
         IReadOnlyList<FileResult>? removed;
-        try { removed = await Locked(progress => App.State.Holding.Remove(listed, progress), Working(total), say => HoldingResult.Text = say); }
+        try { removed = await Locked(HoldStop, (progress, stop) => App.State.Holding.Remove(listed, progress, stop), Working(total), say => HoldingResult.Text = say); }
         finally { ExpiredRemove.IsEnabled = true; } // also after an error (short review 0.5.1)
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1488,7 +1560,7 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? back;
-        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, progress: progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        try { back = await Locked(HoldStop, (progress, stop) => App.State.Holding.Restore(row.Batch, conflict, progress: progress, stop: stop), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1516,7 +1588,7 @@ public partial class CleanupPage : UserControl
         var conflict = ConflictChoice.SelectedItem is ComboBoxItem { Tag: RestoreConflict c } ? c : RestoreConflict.KeepBoth;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? back;
-        try { back = await Locked(progress => App.State.Holding.Restore(row.Batch, conflict, only, progress), Working(only.Count), say => HoldingResult.Text = say); }
+        try { back = await Locked(HoldStop, (progress, stop) => App.State.Holding.Restore(row.Batch, conflict, only, progress, stop), Working(only.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (back is null) return;
         HoldingResult.Text = Said(back, Texts.Current.RestoredResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();
@@ -1533,7 +1605,7 @@ public partial class CleanupPage : UserControl
         if (RowOf(sender) is not { } row) return;
         HeldList.IsEnabled = false;
         IReadOnlyList<FileResult>? removed;
-        try { removed = await Locked(progress => App.State.Holding.Remove([row.Batch], progress), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
+        try { removed = await Locked(HoldStop, (progress, stop) => App.State.Holding.Remove([row.Batch], progress, stop), Working(row.Batch.Files.Count), say => HoldingResult.Text = say); }
         finally { HeldList.IsEnabled = true; }
         if (removed is null) return;
         HoldingResult.Text = Said(removed, Texts.Current.RemovedResult) + (App.State.Holding.ListSaved ? "" : Texts.Current.ListNotSaved) + ReserveNote();

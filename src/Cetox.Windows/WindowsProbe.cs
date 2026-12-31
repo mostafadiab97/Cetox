@@ -89,7 +89,10 @@ public static class WindowsProbe
             try
             {
                 if (d.DriveType != DriveType.Fixed || !d.IsReady) continue;
-                list.Add(new DriveFacts(d.Name.TrimEnd('\\'), d.TotalSize, d.AvailableFreeSpace));
+                // Screen tests only: a made-up free space, so no test depends on how full the machine is (second review T-06).
+                var free = Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1"
+                    && int.TryParse(Environment.GetEnvironmentVariable("CETOX_TEST_FREE_PERCENT"), out var percent) ? d.TotalSize / 100 * percent : d.AvailableFreeSpace;
+                list.Add(new DriveFacts(d.Name.TrimEnd('\\'), d.TotalSize, free));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

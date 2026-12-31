@@ -21,8 +21,16 @@ public sealed class AppSettings
     /// <summary>Days a batch stays in the holding area before Cetox lists it for removal (Q36 A); null = 7.</summary>
     public int? HoldingDays { get; set; }
 
-    /// <summary>The three steps on Overview were closed with "Got it" (review F-09); null = still shown.</summary>
-    public bool? IntroSeen { get; set; }
+    /// <summary>Where the window was last closed (Q65 A), one line of <see cref="Cetox.Core.Watch.WindowPlace"/>. Kept as it is
+    /// found: a damaged value must never cost the user the other choices in this file.</summary>
+    public JsonElement? WindowPlace { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LastWindowPlace
+    {
+        get => WindowPlace is { ValueKind: JsonValueKind.String } e ? e.GetString() : null;
+        set => WindowPlace = value is null ? null : JsonSerializer.SerializeToElement(value);
+    }
 
     /// <summary>"Remind me in 7 days" (Q61 A): until then the sign-in check does not open Cetox; null = not asked.</summary>
     public DateTimeOffset? SignInQuietUntil { get; set; }
@@ -50,13 +58,20 @@ public sealed class SettingsStore(string folder)
     /// choices in the unread file are not overwritten with empty ones (review 0.1, finding 8).</summary>
     public bool ReadFailed { get; private set; }
 
+    private ((DateTime, long) Stamp, string Text)? _read;
+
     public AppSettings Load()
     {
         ReadFailed = false;
         try
         {
-            if (!File.Exists(FilePath)) return new AppSettings();
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new AppSettings();
+            var file = new FileInfo(FilePath);
+            if (!file.Exists) return new AppSettings();
+            // The text is read again only when the file changed (second review, UI-thread reads): the pages ask for one
+            // setting at a time. Each caller still gets its own copy, so nobody changes another's.
+            var stamp = (file.LastWriteTimeUtc, file.Length);
+            if (_read is not { } read || read.Stamp != stamp) _read = read = (stamp, File.ReadAllText(FilePath));
+            return JsonSerializer.Deserialize<AppSettings>(read.Text, Json) ?? new AppSettings();
         }
         catch (JsonException)
         {
@@ -89,6 +104,7 @@ public sealed class SettingsStore(string folder)
                 try
                 {
                     File.Move(temp, FilePath, overwrite: true);
+                    _read = null;
                     return true;
                 }
                 catch (IOException) when (attempt < 5)

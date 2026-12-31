@@ -85,3 +85,45 @@ public sealed class RecycleOnlyTheListedFileTests
         }
     }
 }
+
+/// <summary>Second review: OneDrive's folders come from the registry too, and "set up, folder unknown" is noticed.</summary>
+public sealed class OneDriveFoldersTests : IDisposable
+{
+    private const string Key = @"Software\CetoxTests\OneDriveAccounts";
+    private readonly string _profile = Directory.CreateTempSubdirectory("cetox-onedrive-").FullName;
+
+    public void Dispose()
+    {
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(Key, throwOnMissingSubKey: false);
+        Directory.Delete(_profile, recursive: true);
+    }
+
+    [Fact]
+    public void Folders_come_from_the_accounts_and_the_profile()
+    {
+        Assert.True(Protection.OneDriveFolders(_profile, Key).Known); // no account: nothing to know
+        using (var account = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key + @"\Business1"))
+        {
+            account.SetValue("UserEmail", "someone@example.com");
+            Assert.False(Protection.OneDriveFolders(_profile, Key).Known);
+            account.SetValue("UserFolder", @"E:\Work\OneDrive - Example");
+        }
+        var (folders, known) = Protection.OneDriveFolders(_profile, Key);
+        Assert.True(known);
+        Assert.Contains(@"E:\Work\OneDrive - Example", folders);
+        Directory.CreateDirectory(Path.Join(_profile, "OneDrive"));
+        Assert.Contains(Path.Join(_profile, "OneDrive"), Protection.OneDriveFolders(_profile, Key).Folders);
+    }
+}
+
+public sealed class BlockedPromptTests
+{
+    [Fact]
+    public void A_blocked_prompt_counts_as_nothing_changed_and_a_later_problem_does_not()
+    {
+        Assert.True(AdminBridge.NothingRan(AdminBridge.Declined));
+        Assert.True(AdminBridge.NothingRan(AdminBridge.BlockedPrefix + "blocked by group policy"));
+        Assert.False(AdminBridge.NothingRan("the administrator helper did not answer"));
+        Assert.False(AdminBridge.NothingRan(null));
+    }
+}

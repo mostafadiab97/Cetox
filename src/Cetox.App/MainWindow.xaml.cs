@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         MinHeight = Math.Min(MinHeight, area.Height);
         Width = Math.Min(Width, area.Width);
         Height = Math.Min(Height, area.Height);
+        WindowPlacing.Attach(this);
         var t = Texts.Current;
         Title = $"{t.AppTitle} {AppState.AppVersion}";
         Nav.Tag = t.AppTitle;

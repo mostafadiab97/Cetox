@@ -24,6 +24,9 @@ public static class SelfTest
             Run("Startup list", () => $"{StartupProbe.Read().Count} items"),
             Run("Space scan (test folder)", () => ScanTestFolder(dataFolder)),
         };
+        // CI proves that a failing check is reported as one (second review T-07); never outside the screen tests.
+        if (Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1" && Environment.GetEnvironmentVariable("CETOX_TEST_SELFTEST_FAIL") == "1")
+            results.Add(Run("A check that must fail", () => throw new InvalidOperationException("on purpose")));
         var watch = Stopwatch.StartNew();
         try
         {

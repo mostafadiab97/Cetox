@@ -12,7 +12,8 @@ namespace Cetox.Windows;
 public static class YourFilesPlanner
 {
     /// <param name="Folders">Copied folders (inbox 49): one tick box per copy for all its files.</param>
-    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups, IReadOnlyList<CopiedFolderGroup>? Folders = null)
+    /// <param name="LimitReached">The duplicate search stopped at its reading limit; there may be more.</param>
+    public sealed record Result(IReadOnlyList<PlannedFile> Files, IReadOnlyList<DuplicateGroup> Groups, IReadOnlyList<CopiedFolderGroup>? Folders = null, bool LimitReached = false)
     {
         public IReadOnlyList<CopiedFolderGroup> CopiedFolders => Folders ?? [];
     }
@@ -25,6 +26,16 @@ public static class YourFilesPlanner
         : new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos }
             .Select(Environment.GetFolderPath).Where(p => p.Length > 0).ToList();
 
+    private static string RootFor(IReadOnlyList<string> roots, string path) =>
+        roots.Where(r => SafetyGuard.Inside(path, r)).OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(path)!;
+
+    /// <summary>The big old files the review offers. Look counts the same list, so its total is what can be chosen: files
+    /// in OneDrive are left out of both (they have their own line, with Windows' own way; second review).</summary>
+    public static IReadOnlyList<PlannedFile> BigOld(CleanupLocation loc, IReadOnlyList<string> roots, DateTimeOffset now, SafetyGuard guard, CancellationToken cancel) =>
+        CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel)
+            .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, RootFor(roots, f.Path), UserChose: true))
+            .Where(f => guard.Refuse(f) is null).ToList();
+
     public static Result Plan(IEnumerable<CleanupLocation> places, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
         CancellationToken cancel = default, IReadOnlyList<string>? userFolders = null, IReadOnlyCollection<string>? installed = null,
         IReadOnlyList<string>? mainFolders = null)
@@ -33,7 +44,8 @@ public static class YourFilesPlanner
         var files = new List<PlannedFile>();
         var groups = new List<DuplicateGroup>();
         var folders = new List<CopiedFolderGroup>();
-        string RootOf(string path) => roots.Where(r => SafetyGuard.Inside(path, r)).OrderByDescending(r => r.Length).FirstOrDefault() ?? Path.GetDirectoryName(path)!;
+        var limit = false;
+        string RootOf(string path) => RootFor(roots, path);
         void Offer(PlannedFile f)
         {
             if (guard.Refuse(f) is null) files.Add(f); // never offer what would be refused anyway
@@ -44,12 +56,12 @@ public static class YourFilesPlanner
             switch (loc.Scanner)
             {
                 case CleanupCatalog.BigOldFiles:
-                    foreach (var (path, size, changed) in CleanupMeasurer.BigOldFiles(roots, CleanupProbe.BigFileMin, CleanupProbe.BigFileUntouched, now, cancel))
-                        Offer(new PlannedFile(path, size, changed, loc.Id, RootOf(path), UserChose: true));
+                    files.AddRange(BigOld(loc, roots, now, guard, cancel));
                     break;
                 case CleanupCatalog.Duplicates:
                     var main = mainFolders ?? MainFolders();
-                    var found = CleanupMeasurer.FindDuplicates(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, cancel);
+                    var found = DuplicateCache.Find(roots, CleanupProbe.DuplicateMin, CleanupProbe.CopiedFolderMin, fresh: false, cancel);
+                    limit = found.LimitReached;
                     foreach (var set in found.Files)
                     {
                         var keeper = DuplicateRules.Keeper(set.Paths, Changed, main);
@@ -77,14 +89,14 @@ public static class YourFilesPlanner
                     break;
                 case CleanupCatalog.Leftovers:
                     foreach (var (folder, _) in CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], installed ?? CleanupProbe.ProgramsStillThere(),
-                                 CleanupProbe.LeftoverMin, CleanupProbe.LeftoverUntouched, now, cancel))
+                                 CleanupProbe.LeftoverMin, CleanupProbe.LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths()))
                         CleanupMeasurer.Walk(folder, null, null, cancel, (p, s, t) => Offer(new PlannedFile(p, s, t, loc.Id, folder, UserChose: true)));
                     break;
             }
         }
         Cetox.Core.Diagnostics.Diag.Info("review", $"your files: {files.Count:N0} offered, {groups.Count} duplicate groups, {folders.Count} copied folders"
             + (folders.Count > 0 ? " (" + string.Join("; ", folders.Select(g => $"{g.Folders.Count} copies of {g.Files.Count:N0} files, keeps {Cetox.Core.Diagnostics.Diag.P(g.Keeper)}")) + ")" : ""));
-        return new Result(files, groups, folders);
+        return new Result(files, groups, folders, limit);
     }
 
     private static DateTime Changed(string path)

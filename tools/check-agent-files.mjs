@@ -14,10 +14,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const FOLDERS = new Set(['.claude', '.claude-plugin', '.vscode', '.vs', '.cursor', '.gemini', '.codex', '.windsurf', '.devcontainer', '.husky',
-  '.idea', '.zed', '.fleet', '.githooks', '.continue', '.roo', '.kiro', '.cline', '.clinerules', '.amazonq', '.augment', '.junie', '.agents', '.aider'])
+  '.idea', '.zed', '.fleet', '.githooks', '.continue', '.roo', '.kiro', '.cline', '.clinerules', '.amazonq', '.augment', '.junie', '.agents', '.aider', '.opencode', '.qwen', '.trae', '.goose', '.crush'])
 const FILES = new Set(['.mcp.json', 'mcp.json', '.cursorrules', '.windsurfrules', '.clinerules', '.roorules', '.goosehints', '.devcontainer.json',
   'agents.md', 'agents.override.md', 'agent.md', 'gemini.md', 'claude.local.md', 'copilot-instructions.md', '.envrc', '.gitmodules',
-  '.pre-commit-config.yaml', 'lefthook.yml', '.lefthook.yml', '.aider.conf.yml'])
+  '.pre-commit-config.yaml', ...['lefthook', '.lefthook'].flatMap((n) => ['.yml', '.yaml', '.toml', '.json'].map((e) => n + e)), '.pre-commit-config.yml',
+  '.aider.conf.yml', 'opencode.json', 'opencode.jsonc', 'crush.json', 'mise.toml', '.mise.toml', 'qwen.md'])
 const ENDINGS = ['.code-workspace', '.instructions.md', '.prompt.md', '.chatmode.md', '.agent.md']
 const GITHUB = new Set(['instructions', 'prompts', 'chatmodes', 'agents', 'hooks', 'skills', 'copilot'])
 
@@ -31,7 +32,10 @@ const BUILD_FILES = new Set(['Directory.Build.props', 'src/Cetox.App/Cetox.App.c
   'tests/Cetox.Core.Tests/Cetox.Core.Tests.csproj', 'tests/Cetox.UiTests/Cetox.UiTests.csproj', 'tests/Cetox.Windows.Tests/Cetox.Windows.Tests.csproj'])
 const BUILD_ENDING = /\.(\w*proj|props|targets|tasks|pubxml|user|rsp)$/
 /** Parts of a build file that run something, load other build files, or hide what they say. */
-const BUILD_RUNS = /<\s*(Target|Exec|UsingTask|Import|Sdk|\w*BuildEvent|RunCommand|\w*Targets\w*|\w*Tool(Path|Exe)|CustomBefore\w*|CustomAfter\w*|Analyzer|!DOCTYPE|!ENTITY)\b|\$\(\[|InitialTargets|\0/i
+const BUILD_RUNS = /<\s*(Target|Exec|UsingTask|Import|Sdk|\w*BuildEvent|RunCommand|\w*Targets\w*|\w*Tool(Path|Exe)|CustomBefore\w*|CustomAfter\w*|Analyzer|!DOCTYPE|!ENTITY)\b|\$\(\[|InitialTargets|Restore\w*Sources?\w*|\0/i
+/** The packages our project files use. A package can bring steps of its own into the build, so a new one is a new name here. */
+const PACKAGES = new Set(['Axe.Windows', 'FlaUI.UIA3', 'Microsoft.NET.Test.Sdk', 'PDFsharp-MigraDoc', 'System.Diagnostics.EventLog', 'System.Management',
+  'System.Security.Cryptography.Pkcs', 'Velopack', 'xunit', 'xunit.runner.visualstudio'])
 /** Manifests of package managers and tools that can run something when packages are installed or restored: none is used here. */
 const INSTALLERS = new Set(['package.json', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock', '.yarnrc', '.yarnrc.yml', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.pnpmfile.cjs',
   'bunfig.toml', '.npmrc', 'binding.gyp', 'nuget.config', 'packages.config', 'dotnet-tools.json', 'setup.py', 'setup.cfg', 'pyproject.toml', 'conftest.py', 'cargo.toml', 'build.rs', 'gemfile', 'composer.json'])
@@ -76,6 +80,8 @@ function fixedProblems(f, approved) {
     if (!BUILD_FILES.has(f.path)) return ['a build file that is not one of ours']
     const text = f.read().toString('utf8')
     if (BUILD_RUNS.test(text)) return ['it runs or loads something during the build']
+    const refs = text.match(/<\s*\w*Package\w*\b[^>]*/g) ?? []
+    if (refs.some((r) => !PACKAGES.has(/^<PackageReference\s+Include="([^"]+)"/.exec(r)?.[1]))) return ['a package we do not use']
     if ((text.match(/\bSdk\s*=\s*("[^"]*"|'[^']*')/g) ?? []).some((x) => !/^Sdk="Microsoft\.NET\.Sdk"$/.test(x))) return ['another build kit than Microsoft.NET.Sdk']
   }
   return []

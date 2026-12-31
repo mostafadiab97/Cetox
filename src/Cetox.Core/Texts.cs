@@ -212,7 +212,9 @@ public sealed record TextSet
     public required string ReportOnGitHub { get; init; }
     public required string IntroTitle { get; init; }
     public required string IntroSteps { get; init; }
-    public required string IntroDone { get; init; }
+    public required string StartHereTitle { get; init; }
+    public required string StartHereDetail { get; init; }
+    public required string StartHereAction { get; init; }
     public required string HoldingExplain { get; init; }
     public required Func<string, string> LookFailed { get; init; }
     public required Func<string, string> ReviewFailed { get; init; }
@@ -381,6 +383,7 @@ public sealed record TextSet
     public required Func<Cleanup.WindowsWay, string> WindowsWayButton { get; init; }
     public required Func<Cleanup.WindowsWay, string, string> WindowsWayName { get; init; }
     public required Func<string, string> TickPlace { get; init; }
+    public required string TickAllSafe { get; init; }
     public required string ReviewButton { get; init; }
     public required Func<int, string, string> TickedSummary { get; init; }
     public required string NothingTicked { get; init; }
@@ -417,6 +420,9 @@ public sealed record TextSet
     public required string CopyStays { get; init; }
     public required Func<string, string> NothingFoundIn { get; init; }
     public required string PlaceNotReadable { get; init; }
+    /// <summary>Review P-02: the duplicate search stopped at its reading limit.</summary>
+    public required string DuplicateLimit { get; init; }
+    public required string DuplicateLimitShort { get; init; }
     public required string CopyProtected { get; init; }
     public required Func<string, string> CopyNotRemovable { get; init; }
     public required Func<int, string, string> DuplicateGroupLine { get; init; }
@@ -437,6 +443,7 @@ public sealed record TextSet
     public required string AdminSeparate { get; init; }
     public required string AdminListing { get; init; }
     public required string AdminDeclined { get; init; }
+    public required Func<string, string> AdminBlocked { get; init; }
     public required Func<string, string> AdminFailed { get; init; }
     public required string AdminWayWhy { get; init; }
     public required string AdminLeftoversWhy { get; init; }
@@ -520,7 +527,7 @@ public sealed record TextSet
     public required string LogEmpty { get; init; }
     public required Func<Cetox.Core.Actions.RemoveWay, string> WayName { get; init; }
     public required Func<DateTimeOffset, string, int, string, string> LogLine { get; init; }
-    public required Func<DateTimeOffset, int, int, string> Reconciled { get; init; }
+    public required Func<DateTimeOffset, int, int, int, string> Reconciled { get; init; }
     public required string HoldingDaysLabel { get; init; }
     public required Func<int, string> HoldingDaysChoice { get; init; }
     public required Func<int, string> FindingHeldTitle { get; init; }
@@ -647,7 +654,7 @@ public static class Texts
         ScanDrive = drive => E($"See what fills {drive}"),
         FindingLowSpaceTitle = (drive, free, total, pct) => E($"{drive} has {free} free of {total} ({pct:0.0}%)"),
         FindingLowSpaceDetail = level => level <= 10 ? E($"Below {level}% free, Windows updates can fail and the PC can slow down.") : E($"Below your warning level of {level}% free."),
-        FindingStartupTitle = n => E($"{n} programs start when you sign in"),
+        FindingStartupTitle = n => n == 1 ? "1 program starts when you sign in" : E($"{n} programs start when you sign in"),
         FindingStartupDetail = "Each one adds a little to the sign-in time. Turn off the ones you don't need on Startup apps; you can turn them on again there.",
         ReviewAction = "Review",
         NothingToLookAt = "Nothing to look at right now.",
@@ -673,8 +680,8 @@ public static class Texts
         ChooseFolder = "Choose a folder…",
         Scan = "Scan",
         Stop = "Stop",
-        ScanRunning = (files, size) => E($"Scanning… {files:N0} files, {size} so far"),
-        ScanDone = (files, folders, seconds) => E($"Done: {files:N0} files in {folders:N0} folders, {seconds:0.0} seconds."),
+        ScanRunning = (files, size) => E($"Scanning… {Files(files)}, {size} so far"),
+        ScanDone = (files, folders, seconds) => E($"Done: {Files(files)} in {Many(folders, "folder")}, {seconds:0.0} seconds."),
         ScanStopped = "Stopped. The sizes shown cover only what was scanned.",
         ScanFailed = reason => E($"The scan stopped with an error: {reason}"),
         OpenFolderFailed = reason => E($"The folder could not be opened: {reason}"),
@@ -686,7 +693,7 @@ public static class Texts
         {
             "Overview" => "A short look at this PC: memory, the heaviest app, startup apps, Windows and your drives. Cards under \"Worth a look\" say what may need you and open the page about it. Looking changes nothing.",
             "Space" => "Pick a drive or folder and press Scan: Cetox adds up folder sizes, biggest first, and lists the biggest files. It opens no file and removes nothing. To free space, Open Clean up.",
-            "Cleanup" => "Look measures the places that usually fill a PC. Tick places and press Review: you see every file before anything happens, then choose how: the holding area (you can bring files back for some days), the Recycle Bin, or for good. A place without a tick box says why, and where Windows can do it.",
+            "Cleanup" => "Look measures the places that usually fill a PC. Tick places and press Review: you see every file before anything happens, and you decide what happens to those files: keep them in the holding area for some days (you can bring them back), send them to the Recycle Bin, or delete them for good. A place without a tick box says why, and where Windows can do it.",
             "Startup" => "Programs that start when you sign in. Tick some and turn them off or on at startup with Windows' own switch; nothing is deleted. Undo puts the last change back. It takes effect the next time you sign in.",
             "Running" => "Programs using the most memory and processor right now. A program with a window can be asked to close, as if you closed it yourself; Cetox never ends a program by force.",
             "Windows" => "Windows settings that make a PC feel heavy, each with what it does. Changes use Windows' own documented switches, and each can be set back the same way.",
@@ -696,7 +703,7 @@ public static class Texts
             _ => "",
         },
         UnexpectedError = reason => E($"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you, or About → Report on GitHub opens a public page for a report."),
-        UnreadableNote = count => E($"{count:N0} folders could not be read (often system folders that need admin rights). Their size is not included."),
+        UnreadableNote = count => E($"{Many(count, "folder")} could not be read (often system folders that need admin rights). {(count == 1 ? "Its" : "Their")} size is not included."),
         CloudOnlyNote = size => E($"{size} of cloud files appear here but take no space on this drive (online-only)."),
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",
         ColumnFolder = "Folder",
@@ -704,7 +711,7 @@ public static class Texts
         ColumnShare = "Share",
         ColumnFile = "File",
         ColumnModified = "Last changed",
-        ScanDoneSize = (size, files, folders, seconds) => E($"Done: {size} in {files:N0} files and {folders:N0} folders, {seconds:0.0} seconds."),
+        ScanDoneSize = (size, files, folders, seconds) => E($"Done: {size} in {Files(files)} and {Many(folders, "folder")}, {seconds:0.0} seconds."),
         BiggestFilesHeading = "Biggest files",
         FolderTreeHeading = "Folders, biggest first",
         OwnFiles = "(files directly in this folder)",
@@ -826,12 +833,16 @@ public static class Texts
         WhatsNew = "What's new",
         NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
         InCopiedFolder = "(in the copied folder above)",
-        NotStartedTooMany = n => E($"Nothing was removed: {n:N0} files are too many for one holding batch, because Cetox could not keep their list safely. Choose the Recycle Bin, or tick fewer places at a time (one place alone can be too large)."),
+        NotStartedTooMany = n => E($"Nothing was removed: {Files(n)} are too many for one holding batch, because Cetox could not keep their list safely. Choose the Recycle Bin, or tick fewer places at a time (one place alone can be too large)."),
         ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
         ReportOnGitHub = "Report on GitHub",
         IntroTitle = "How Cetox works",
-        IntroSteps = "1. Look: Cetox measures and lists; this changes nothing.  2. Review: you see every file before anything happens to it.  3. Choose how: hold them for a few days, the Recycle Bin, or for good. Nothing changes before step 3.",
-        IntroDone = "Got it",
+        IntroSteps = "1. Look: Cetox measures what could be cleaned. This changes nothing.\n"
+            + "2. Review: you see every file before anything happens to it.\n"
+            + "3. Remove: you decide what happens to those files: keep them in the holding area for some days, send them to the Recycle Bin, or delete them for good. Until you press that button, nothing changes.",
+        StartHereTitle = "Start here: see what could be cleaned",
+        StartHereDetail = "Look only measures. You see every file before anything is removed.",
+        StartHereAction = "Look now",
         HoldingExplain = "Files you chose to hold wait here, in the holding area on one of your drives, for a few days, so you can bring them back. After that Cetox asks before they go for good.",
         LookFailed = reason => E($"Cetox could not finish looking: {reason}. Press Look to try again; nothing was changed."),
         ReviewFailed = reason => E($"Cetox could not list the files to review: {reason}. Press Back, then Review to try again; nothing was changed."),
@@ -913,7 +924,7 @@ public static class Texts
         RestartPending = "Windows waits for a restart to finish installing updates.",
         NoRestartPending = "No restart is waiting.",
         CheckUptime = "Time since the last restart",
-        Uptime = (days, hours) => days == 0 ? E($"{hours} hours.") : E($"{days} days, {hours} hours."),
+        Uptime = (days, hours) => days == 0 ? E($"{Many(hours, "hour")}.") : E($"{Many(days, "day")}, {Many(hours, "hour")}."),
         UptimeAdvice = "A restart every few days lets updates finish and clears memory.",
         CheckDisks = "Disks",
         CheckDisk = name => E($"Disk: {name}"),
@@ -1059,7 +1070,7 @@ public static class Texts
             ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "Check first: a program may still use it."),
         },
         SizeNotReadable = "Size not readable without administrator rights.",
-        FileCountText = n => n == 1 ? "1 file" : E($"{n:N0} files"),
+        FileCountText = n => Files(n),
         CopiesLine = (copies, size) => E($"{copies} copies of {size} each"),
         ChangedOn = d => E($"changed {d:d MMM yyyy}"),
         FindingCleanupTitle = size => E($"About {size} could be cleaned safely"),
@@ -1072,7 +1083,7 @@ public static class Texts
         HoldingTempNotEncrypted = drive => E($"Drive {drive} is not encrypted: these temporary files come from an encrypted drive and would lie there unencrypted while held."),
         RecycleKeepsThem = "The Recycle Bin keeps them on their own drive.",
         LogStays = @"This log stays on this PC when you uninstall Cetox, in %LOCALAPPDATA%\Cetox history, so a new installation still shows it. Delete that folder to remove it.",
-        WayHoldingEmpty = (drive, days) => E($"Holding area on drive {drive} — you can restore everything for {days} days."),
+        WayHoldingEmpty = (drive, days) => E($"Holding area on drive {drive} — you can restore everything for {Many(days, "day")}."),
         HoldingNotEncrypted = drive => E($"Drive {drive} is not encrypted: your files from an encrypted drive would lie there unencrypted while held."),
         HideFiles = "Hide files",
         RestoreSelected = "Restore selected",
@@ -1120,6 +1131,7 @@ public static class Texts
         CleanupActNote = "Places with a tick box can be removed: tick them and press Review. Nothing is removed before you have seen the list and chosen how. A place without a tick box says why, and where Windows can do it.",
         TickPlace = name => E($"Clean {name}"),
         ReviewButton = "Review…",
+        TickAllSafe = "Tick all Safe places",
         TickedSummary = (places, size) => E($"{places} selected · {size}"),
         NothingTicked = "Nothing selected yet: tick the places to clean.",
         ExamplePcLabel = "Example PC",
@@ -1153,12 +1165,14 @@ public static class Texts
         UntickName = name => E($"Untick {name}"),
         ReviewHeading = "Review before anything is removed",
         ReviewListing = "Listing the files…",
-        ReviewSummary = (files, size, places) => E($"{files:N0} files, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone."),
+        ReviewSummary = (files, size, places) => E($"{Files(files)}, {size}, in {places} {(places == 1 ? "place" : "places")}. Only these files are touched; files that change before then are left alone."),
         ReviewNothing = "These places hold no files that can be removed now.",
         ReviewChoose = what => E($"Choose {what}"),
         KeepThisCopy = "Keep this one",
         KeepThisCopyName = path => E($"Keep this copy instead: {path}"),
         CopyStays = "stays",
+        DuplicateLimit = "Cetox stopped comparing after reading 20 GB, so there may be more duplicates. Clean some of these, then look again.",
+        DuplicateLimitShort = "not everything was compared (20 GB read)",
         PlaceNotReadable = "Cetox could not look inside this place (Windows did not allow it). Nothing was changed.",
         NothingFoundIn = id => id switch
         {
@@ -1172,7 +1186,7 @@ public static class Texts
         CopyProtected = "never removed: in OneDrive or a Windows or program folder",
         CopyNotRemovable = why => E($"never removed: {why}"),
         DuplicateGroupLine = (copies, size) => E($"{copies} identical copies, {size} each:"),
-        CopiedFolderLine = (copies, files, size) => E($"Copied folder: {copies} identical copies, {files:N0} files and {size} each. One tick takes the whole copy; its folders go too once they are empty:"),
+        CopiedFolderLine = (copies, files, size) => E($"Copied folder: {copies} identical copies, {Files(files)} and {size} each. One tick takes the whole copy; its folders go too once they are empty:"),
         DiagnosticsHeading = "When something goes wrong",
         DiagnosticsNote = "Cetox keeps a diagnostic log on this PC: what it looked at, what it decided and why, and any error, for the last 7 days. It never leaves this PC by itself. Copy it to send it to whoever helps you: paths are shortened, and file names, your user name and the PC name are hidden in the copy.",
         CopyDiagnostics = "Copy diagnostic log",
@@ -1183,7 +1197,7 @@ public static class Texts
         CopyIsMainFolder = "never removed: it is or holds one of your main folders",
         EmptyFolder = "empty folder",
         CopiedFolderResult = (folder, done, total, emptied, notEmptied, why) =>
-            E($"Copied folder {folder}: {done:N0} of {total:N0} files removed")
+            E($"Copied folder {folder}: {done:N0} of {Files(total)} removed")
             + (emptied > 0 ? E($", and {emptied:N0} empty {(emptied == 1 ? "folder" : "folders")}") : "") + "."
             + (why.Length > 0 ? E($" Not removed: {why}. Those files and their folders stay.") : "")
             + (notEmptied > 0 ? E($" {notEmptied:N0} empty {(notEmptied == 1 ? "folder" : "folders")} could not be removed (see Show which).") : ""),
@@ -1198,7 +1212,8 @@ public static class Texts
         AdminLeftoversNoRoom = "The Recycle Bin is too small for all of these. Tick fewer folders after emptying the Recycle Bin, or make it bigger; leftovers are never deleted for good.",
         AdminLeftoversWhy = "Program leftovers only go to the Recycle Bin, so you can put a folder back if it still belonged to something.",
         ActAdminRecycle = size => E($"Move {size} to the Recycle Bin (Windows will ask)"),
-        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password.",
+        AdminListing = "Windows asks for administrator rights to list these files (on a standard account: an administrator's name and password). Cetox never sees a password. Nothing is removed yet: you see the list first, and Windows asks once more before anything goes.",
+        AdminBlocked = why => $"Windows did not let Cetox ask for administrator rights ({why.TrimEnd('.')}). On a company PC this is usually a rule set by IT. Nothing was changed.",
         AdminDeclined = "You said no at Windows' prompt. Nothing was changed.",
         AdminFailed = why => E($"The administrator step did not finish: {why}. Nothing else was changed."),
         AdminWayWhy = "Windows' own files are only deleted for good, as Windows' own Disk Cleanup does. Moving them elsewhere first could be misused to reach other files.",
@@ -1218,8 +1233,8 @@ public static class Texts
         ListSaved = file => E($"List saved: {file}"),
         WayHeading = "How to remove them",
         WayHolding = (drive, freed, days) => freed.Length == 0
-            ? E($"Holding area on drive {drive} — the files are on {drive} already, so this frees no space until they are removed for good; you can restore everything for {days} days.")
-            : E($"Holding area on drive {drive} — the space on {freed} comes free now, and you can restore everything for {days} days."),
+            ? E($"Holding area on drive {drive} — the files are on {drive} already, so this frees no space until they are removed for good; you can restore everything for {Many(days, "day")}.")
+            : E($"Holding area on drive {drive} — the space on {freed} comes free now, and you can restore everything for {Many(days, "day")}."),
         WayHoldingNone = "Holding area: no other fixed drive has room for this batch.",
         WayRecycle = "Recycle Bin: you can restore from Windows' Recycle Bin; the space comes free when the bin is emptied.",
         WayRecycleNone = "Recycle Bin: it has no room for this batch, so Windows would delete part of it for good.",
@@ -1235,11 +1250,11 @@ public static class Texts
         ActPermanent = size => E($"Delete {size} permanently"),
         ActChoose = "Choose a way first",
         Back = "Back",
-        Working = (done, total) => E($"Working: {done:N0} of {total:N0} files…"),
+        Working = (done, total) => E($"Working: {done:N0} of {Files(total)}…"),
         ResultHeading = "Done",
-        ResultHeld = (n, size, drive) => E($"Moved {n:N0} files ({size}) to the holding area on drive {drive}."),
-        ResultRecycled = (n, size) => E($"In the Recycle Bin: {n:N0} files, {size}. To undo, open the Recycle Bin and choose Restore."),
-        ResultDeleted = (n, size) => E($"Deleted: {n:N0} files, {size}."),
+        ResultHeld = (n, size, drive) => E($"Moved {Files(n)} ({size}) to the holding area on drive {drive}."),
+        ResultRecycled = (n, size) => E($"In the Recycle Bin: {Files(n)}, {size}. To undo, open the Recycle Bin and choose Restore. The space comes free when the Recycle Bin is emptied."),
+        ResultDeleted = (n, size) => E($"Deleted: {Files(n)}, {size}."),
         ResultLeft = (o, n) => o switch
         {
             Cetox.Core.Actions.Outcome.SkippedChanged => E($"Changed since the review, left alone: {n:N0}"),
@@ -1269,18 +1284,18 @@ public static class Texts
         NotStartedHolding = drive => E($"Nothing was removed: Cetox could not prepare the holding area on {drive}."),
         HoldingHeading = "Holding area",
         HoldingEmpty = "Nothing is in the holding area.",
-        HoldingBatchLine = (made, drive, files, size) => E($"{made.ToLocalTime():d MMM, HH:mm} · {drive} · {files:N0} files · {size}"),
+        HoldingBatchLine = (made, drive, files, size) => E($"{made.ToLocalTime():d MMM, HH:mm} · {drive} · {Files(files)} · {size}"),
         Restore = "Restore",
         RemoveNow = "Remove now",
-        RemoveConfirm = (files, size) => E($"Remove {files:N0} files ({size}) for good?"),
+        RemoveConfirm = (files, size) => E($"Remove {Files(files)} ({size}) for good?"),
         RemoveYes = "Remove for good",
         Keep = "Keep",
         RestoreConflictLabel = "When a new file has the same name",
         RestoreKeepBoth = "Keep both (restored copy renamed)",
         RestoreSkip = "Leave that file held",
-        RestoredResult = (done, left) => left == 0 ? E($"Restored: {done:N0} files.") : E($"Restored: {done:N0} files. Still held: {left:N0} (see the reasons in the log)."),
-        RemovedResult = (done, left) => left == 0 ? E($"Removed for good: {done:N0} files.") : E($"Removed for good: {done:N0} files. Still held: {left:N0}."),
-        ExpiredCard = (batches, size, days) => E($"{(batches == 1 ? "1 batch" : E($"{batches} batches"))} in the holding area {(batches == 1 ? "is" : "are")} older than {days} days ({size})."),
+        RestoredResult = (done, left) => left == 0 ? E($"Restored: {Files(done)}.") : E($"Restored: {Files(done)}. Still held: {left:N0} (see the reasons in the log)."),
+        RemovedResult = (done, left) => left == 0 ? E($"Removed for good: {Files(done)}.") : E($"Removed for good: {Files(done)}. Still held: {left:N0}."),
+        ExpiredCard = (batches, size, days) => E($"{(batches == 1 ? "1 batch" : E($"{batches} batches"))} in the holding area {(batches == 1 ? "is" : "are")} older than {Many(days, "day")} ({size})."),
         RemoveExpired = "Remove them",
         ShowLog = "Show log",
         HideLog = "Hide log",
@@ -1291,12 +1306,12 @@ public static class Texts
             Cetox.Core.Actions.RemoveWay.RecycleBin => "Recycle Bin",
             _ => "Deleted permanently",
         },
-        LogLine = (time, what, files, outcome) => E($"{time.ToLocalTime():d MMM yyyy, HH:mm} · {what} · {files:N0} files · {outcome}"),
-        Reconciled = (time, done, left) => E($"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {done:N0} files were removed, {left:N0} were left alone. The log has the details."),
+        LogLine = (time, what, files, outcome) => E($"{time.ToLocalTime():d MMM yyyy, HH:mm} · {what} · {Files(files)} · {outcome}"),
+        Reconciled = (time, done, left, unknown) => E($"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {Files(done)} removed, {left:N0} left alone{(unknown == 0 ? "" : E($", {unknown:N0} not known (Cetox cannot look into their folder)"))}. The log has the details."),
         HoldingDaysLabel = "Keep files in the holding area for",
         HoldingDaysChoice = d => d == 1 ? "1 day" : E($"{d} days"),
         FindingHeldTitle = batches => batches == 1 ? "1 batch in the holding area is due" : E($"{batches} batches in the holding area are due"),
-        FindingHeldDetail = (size, days) => E($"Kept for {days} days: {size}. Review them on Clean up and remove them with one click."),
+        FindingHeldDetail = (size, days) => E($"Kept for {Many(days, "day")}: {size}. Review them on Clean up and remove them with one click."),
         FindingDropTitle = (drive, lost) => E($"{drive} lost {lost} of free space in a week"),
         FindingDropDetail = "At this pace the drive fills up soon. A scan shows what grew.",
         HistoryHeading = drive => E($"Free space on {drive}, last 30 days"),
@@ -1339,6 +1354,11 @@ public static class Texts
         InternetFine = "Reachable.",
         InternetFailed = reason => E($"Not reachable: {reason}"),
     };
+
+    /// <summary>"1 file", "18,600 files" (inbox 83).</summary>
+    private static string Many(long count, string one) => E($"{count:N0} {one}{(count == 1 ? "" : "s")}");
+
+    private static string Files(long count) => Many(count, "file");
 
     private static string Times(int count) => count == 1 ? "once" : E($"{count} times");
 

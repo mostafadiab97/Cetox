@@ -60,7 +60,7 @@ public sealed class WindowsSwitchesTests : IDisposable
     public void Animations_round_trip_on_this_PC_and_are_put_back()
     {
         var before = WindowsSwitches.Animations();
-        if (before.On is not { } was) return; // Windows did not answer: nothing to test here
+        if (before.On is not { } was) { Assert.NotEqual("true", Environment.GetEnvironmentVariable("CI")); return; } // Windows did not answer: nothing to test here
         try
         {
             Assert.Null(WindowsSwitches.SetAnimations(!was, _log, Now));
@@ -77,7 +77,7 @@ public sealed class WindowsSwitchesTests : IDisposable
     [Fact]
     public void Every_animation_value_is_switched_and_put_back_exactly()
     {
-        if (WindowsSwitches.ReadAnimations() is not { } before) return; // Windows did not answer: nothing to test here
+        if (WindowsSwitches.ReadAnimations() is not { } before) { Assert.NotEqual("true", Environment.GetEnvironmentVariable("CI")); return; } // Windows did not answer: nothing to test here
         try
         {
             Assert.Null(WindowsSwitches.SetAnimations(false, _log, Now));

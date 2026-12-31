@@ -766,6 +766,276 @@ public sealed class ActionTests : IDisposable
         Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
     }
 
+    private string HeldByHand(CleanupPlan plan, string original, string from, string suffix = "")
+    {
+        var held = FileActions.HeldPath(HoldDrive!, Sid, plan.Id, original);
+        Directory.CreateDirectory(Path.GetDirectoryName(held)!);
+        File.Copy(from, held + suffix);
+        return held;
+    }
+
+    [Fact]
+    public void After_a_crash_a_held_file_stays_restorable_when_its_program_made_a_new_one()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("again.bin", 2048, 50);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        HeldByHand(plan, a, a);
+        File.WriteAllText(a, "a new one, made while Cetox was gone");
+        Assert.Contains(store.Reconcile(), r => r.Batch == plan.Id);
+        var batch = Assert.Single(store.Batches(), m => m.BatchId == plan.Id);
+        Assert.Equal(Outcome.Done, Assert.Single(store.Restore(batch, RestoreConflict.KeepBoth)).Outcome);
+        Assert.Equal(hash, Hash(Path.Join(_place, "again (restored).bin")));
+        Assert.Equal("a new one, made while Cetox was gone", File.ReadAllText(a));
+    }
+
+    [Fact]
+    public void A_partial_copy_that_may_be_the_only_one_is_never_cleaned_away()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("only.bin", 2048, 51);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        var half = Make("half.bin", 1000, 52); // not the listed size, so recovery cannot take it as the file
+        var held = HeldByHand(plan, a, half, ".cetox-partial");
+        File.Delete(a);
+        store.Reconcile();
+        Assert.True(File.Exists(held + ".cetox-incomplete"));
+        Assert.Contains(_log.ReadAll(), l => l.Contains("holding-leftovers", StringComparison.Ordinal));
+    }
+
+    /// <summary>Helper review 0.14, 1: the incomplete copy also survives a later start and the end of its batch, and the
+    /// result says so instead of "removed".</summary>
+    [Fact]
+    public void An_incomplete_copy_survives_the_restore_of_the_rest_of_its_batch()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("whole.bin", 2048, 59);
+        var b = Make("cut.bin", 2048, 61);
+        var plan = Plan(RemoveWay.HoldingArea, a, b);
+        Assert.True(Store().Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        HeldByHand(plan, a, a);
+        var held = HeldByHand(plan, b, Make("half2.bin", 1000, 62), ".cetox-partial");
+        File.Delete(a);
+        File.Delete(b);
+        var results = Store().Reconcile().Single(r => r.Batch == plan.Id).Results;
+        Assert.Equal([Outcome.Done, Outcome.Failed], results.Select(r => r.Outcome).ToArray());
+        Assert.Contains(".cetox-incomplete", results[1].Reason, StringComparison.Ordinal);
+        var later = Store(); // Cetox started again
+        Assert.Empty(later.Reconcile());
+        Assert.All(later.Restore(later.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.True(File.Exists(a));
+        Assert.True(File.Exists(held + ".cetox-incomplete"));
+    }
+
+    [Fact]
+    public void A_held_copy_missing_after_a_cut_off_restore_is_said_not_dropped()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("asked.bin", 500, 63);
+        var b = Make("other.bin", 500, 64);
+        var (plan, result, store) = HoldNow(a, b);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, [a])); // only a was asked for
+        File.Delete(result.Files[1].HeldAt!);
+        var said = store.Reconcile().Single(r => r.Batch == plan.Id).Results;
+        Assert.Equal(Outcome.Failed, Assert.Single(said).Outcome);
+        Assert.Equal(a, Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files).Original);
+    }
+
+    [Theory]
+    [InlineData("late.bin")]
+    [InlineData("late (restored).bin")]
+    public void A_file_already_back_when_a_restore_was_cut_off_is_not_held_too(string backAs)
+    {
+        if (HoldDrive is null) return;
+        var a = Make("late.bin", 2048, 53);
+        var hash = Hash(a);
+        var (plan, result, store) = HoldNow(a);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, [a]));
+        if (backAs != "late.bin") File.WriteAllText(a, "newer");
+        File.Copy(result.Files[0].HeldAt!, Path.Join(_place, backAs)); // back, but the held copy was not deleted yet
+        Assert.Contains(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal(hash, Hash(Path.Join(_place, backAs)));
+        Assert.DoesNotContain(store.Batches(), m => m.BatchId == plan.Id);
+    }
+
+    /// <summary>Presses Stop after the given number of files, on the working thread itself.</summary>
+    private sealed class StopAfter(int files) : IProgress<int>, IDisposable
+    {
+        private readonly CancellationTokenSource _stop = new();
+        public CancellationToken Token => _stop.Token;
+        public void Report(int value) { if (value >= files) _stop.Cancel(); }
+        public void Dispose() => _stop.Dispose();
+    }
+
+    [Fact]
+    public void A_stopped_restore_or_removal_leaves_the_rest_held_and_can_go_on_later()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 6).Select(i => Make($"stop{i}.bin", 500, 60 + i)).ToArray();
+        var (plan, _, store) = HoldNow(files);
+        HoldingManifest Batch() => store.Batches().Single(m => m.BatchId == plan.Id);
+        using (var stop = new StopAfter(2))
+        {
+            var back = store.Restore(Batch(), RestoreConflict.KeepBoth, progress: stop, stop: stop.Token);
+            Assert.Equal(2, back.Count(r => r.Outcome == Outcome.Done));
+            Assert.Equal(4, back.Count(r => r.Outcome == Outcome.Stopped));
+        }
+        Assert.Equal(4, Batch().Files.Count);
+        using (var stop = new StopAfter(1))
+        {
+            var gone = store.Remove([Batch()], stop, stop.Token);
+            Assert.Equal(1, gone.Count(r => r.Outcome == Outcome.Done));
+        }
+        Assert.Equal(3, Batch().Files.Count);
+        Assert.All(store.Restore(Batch(), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.Equal(5, files.Count(File.Exists));
+        Assert.Empty(ActionLogFormat.Unfinished(_log.ReadAll()));
+    }
+
+    [Fact]
+    public void Stop_works_inside_a_big_file_and_leaves_the_original()
+    {
+        if (HoldDrive is null) return;
+        var a = Make("big.bin", 3_000_000, 57);
+        var hash = Hash(a);
+        var plan = Plan(RemoveWay.HoldingArea, a);
+        Assert.True(Store().Begin(plan));
+        using var stop = new CancellationTokenSource();
+        stop.Cancel();
+        var r = new FileActions(new ShellRecycleBin(), stop: stop.Token).Hold(plan.Files[0], plan.Id, HoldDrive);
+        Assert.Equal(ActKind.Stopped, r.Kind);
+        Assert.Equal(hash, Hash(a));
+        Assert.False(File.Exists(FileActions.HeldPath(HoldDrive, Sid, plan.Id, a) + ".cetox-partial"));
+    }
+
+    [Theory] // second review R-12: names in other scripts, and one with an emoji and a combining mark
+    [InlineData("Документы")]
+    [InlineData("المستندات")]
+    [InlineData("เอกสาร")]
+    [InlineData("書類")]
+    [InlineData("Übergröße é 📁")]
+    public void Names_in_every_script_are_held_and_come_back(string folder)
+    {
+        if (HoldDrive is null) return;
+        var a = Make(Path.Join(folder, folder + ".bin"), 700, 58);
+        var hash = Hash(a);
+        var (plan, result, store) = HoldNow(a);
+        Assert.Equal(Outcome.Done, Assert.Single(result.Files).Outcome);
+        Assert.False(File.Exists(a));
+        Assert.Equal(Outcome.Done, Assert.Single(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth)).Outcome);
+        Assert.Equal(hash, Hash(a));
+        Assert.Contains(ActionLogFormat.Parse(_log.ReadAll()), l => (l.Files ?? []).Any(f => f.Path == a));
+    }
+
+    /// <summary>Review D-09: a file only kept in the cloud is never counted or listed, so it is never downloaded.</summary>
+    [Fact]
+    public void A_cloud_only_file_is_not_looked_at()
+    {
+        var here = Make("here.bin", 100, 1);
+        var cloud = Make("cloud.bin", 100, 2);
+        File.SetAttributes(cloud, FileAttributes.Offline);
+        var seen = new List<string>();
+        Cetox.Core.Cleanup.CleanupMeasurer.Walk(Path.GetDirectoryName(here)!, null, null, CancellationToken.None, (p, _, _) => seen.Add(p));
+        Assert.Contains(here, seen);
+        Assert.DoesNotContain(cloud, seen);
+    }
+
+    /// <summary>Review D-09: past its limit the log is put aside, with its second copy, and a new one begins; never while
+    /// a batch is unfinished.</summary>
+    [Fact]
+    public void A_full_log_is_put_aside_but_never_with_an_unfinished_batch_in_it()
+    {
+        var path = Path.Join(_root, "rotate", "actions.log");
+        var log = new ActionLogFile(path) { HistoryPath = Path.Join(_root, "rotate-copy", "actions.log") };
+        var plan = Plan(RemoveWay.Permanent, Make("r.bin", 10));
+        Assert.True(log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now)));
+        var filler = ActionLogFormat.Note("test", "-", DateTimeOffset.Now, [new string('x', 1 << 20)]);
+        for (var i = 0; i < 21; i++) Assert.True(log.Append(filler));
+        Assert.True(new FileInfo(path).Length > ActionLogFile.Limit);
+        Assert.False(File.Exists(path + ".1"), "an unfinished batch is still in it");
+        Assert.True(log.Append(ActionLogFormat.Finished(new BatchResult(plan.Id, plan.Way, [new(plan.Files[0].Path, 10, Outcome.Done)], Started: true, LogComplete: true), DateTimeOffset.Now)));
+        Assert.True(log.Append(ActionLogFormat.Note("test", "-", DateTimeOffset.Now, ["new log"])));
+        Assert.True(File.Exists(path + ".1") && File.Exists(log.HistoryPath + ".1"));
+        Assert.Single(log.ReadAll());
+    }
+
+    /// <summary>Review D-09 (L-04): a holding drive that really is full, a small virtual disk made for this test (CI only: it
+    /// needs an administrator). The file that does not fit stays, no half copy is left, and the rest is not touched.</summary>
+    [Fact]
+    public void A_drive_that_is_really_full_leaves_every_file_where_it_was()
+    {
+        if (Environment.GetEnvironmentVariable("CI") != "true") return; // needs an administrator
+        var letter = Enumerable.Range('R', 8).Select(c => (char)c).First(c => !Directory.Exists(c + @":\"));
+        var disk = Path.Join(_root, "small.vhd");
+        void Diskpart(params string[] lines)
+        {
+            var script = Path.Join(_root, "disk.txt");
+            File.WriteAllLines(script, lines);
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("diskpart", ["/s", script]) { RedirectStandardOutput = true })!;
+            var said = p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            Assert.True(p.ExitCode == 0, said);
+        }
+        Directory.CreateDirectory(_root);
+        Diskpart($"create vdisk file=\"{disk}\" maximum=40 type=fixed", $"select vdisk file=\"{disk}\"", "attach vdisk", "create partition primary",
+            "format fs=ntfs quick", $"assign letter={letter}");
+        try
+        {
+            var small = Make("small.bin", 1_000_000, 70);
+            var big = Make("big.bin", 60_000_000, 71);
+            var after = Make("after.bin", 1000, 72);
+            var plan = new CleanupPlan(CleanupPlan.NewId(DateTimeOffset.Now), RemoveWay.HoldingArea, letter + ":", [Planned(small), Planned(big), Planned(after)], DateTimeOffset.Now, Confirmed: true);
+            var store = Store();
+            Assert.True(store.Begin(plan));
+            var result = Run(plan);
+            Assert.Equal([Outcome.Done, Outcome.SkippedNoRoom, Outcome.SkippedNoRoom], result.Files.Select(f => f.Outcome).ToArray());
+            Assert.True(File.Exists(big) && File.Exists(after));
+            Assert.Empty(Directory.GetFiles(HoldingStore.BatchFolder(letter + ":", Sid, plan.Id), "*.cetox-partial", SearchOption.AllDirectories));
+            Assert.True(store.Finish(result, letter + ":", plan.Made));
+            Assert.All(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+            Assert.True(File.Exists(small));
+        }
+        finally
+        {
+            Diskpart($"select vdisk file=\"{disk}\"", "detach vdisk");
+        }
+    }
+
+    [Fact]
+    public void One_folder_named_like_a_short_name_does_not_stop_the_batch()
+    {
+        if (HoldDrive is null) return;
+        var odd = Make(@"backup~1\odd.bin", 100, 54);
+        var a = Make("plain.bin", 100, 55);
+        var plan = Plan(RemoveWay.HoldingArea, odd, a);
+        var store = Store();
+        Assert.True(store.Begin(plan));
+        var result = Run(plan);
+        Assert.Equal([Outcome.SkippedGuard, Outcome.Done], result.Files.Select(f => f.Outcome).ToArray());
+        Assert.True(store.Finish(result, HoldDrive, plan.Made));
+        Assert.True(File.Exists(odd));
+        Assert.Single(store.Batches().Single(m => m.BatchId == plan.Id).Files);
+    }
+
+    [Fact]
+    public void A_path_too_long_for_the_Recycle_Bin_says_so()
+    {
+        var a = Make(Path.Join(new string('d', 120), new string('e', 120), "long.bin"), 100, 56);
+        Assert.True(a.Length >= 260);
+        var r = new FileActions(new ShellRecycleBin()).Recycle(Planned(a));
+        Assert.Equal(ActKind.Failed, r.Kind);
+        Assert.Contains("too long", r.Reason, StringComparison.Ordinal);
+        Assert.True(File.Exists(a));
+    }
+
     [Fact]
     public void An_account_folder_open_to_other_accounts_is_refused()
     {

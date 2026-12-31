@@ -152,7 +152,9 @@ public static class AdminHelper
         refusal = null;
         if (!string.Equals(AdminProtocol.Hash(bytes), hash, StringComparison.OrdinalIgnoreCase)) { refusal = "the plan was changed after your approval"; return []; }
         if (AdminProtocol.From<List<string>>(bytes) is not { Count: > 0 } infs || !infs.All(OldDrivers.IsPublishedName)) { refusal = "the plan could not be read"; return []; }
-        var old = DriverStore.Old().Select(p => p.Inf).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> old;
+        try { old = DriverStore.Old().Select(p => p.Inf).ToHashSet(StringComparer.OrdinalIgnoreCase); }
+        catch (IOException ex) { refusal = ex.Message; return []; } // not known which are unused: none goes
         if (infs.FirstOrDefault(i => !old.Contains(i)) is { } stranger) { refusal = $"{stranger} is not an old driver on this PC"; return []; }
         if (!log.Append(ActionLogFormat.Note("driver-remove", "drivers-" + now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture), now, infs)))
             return infs.Select(i => new OldDrivers.Outcome(i, false, "log", false)).ToList();
@@ -193,6 +195,12 @@ public static class AdminBridge
 {
     /// <summary>The answer when the user said no at Windows' prompt (ERROR_CANCELLED).</summary>
     public const string Declined = "declined";
+
+    /// <summary>Windows refused to start the helper: nothing was changed, and the note for IT is the way on.</summary>
+    public const string BlockedPrefix = "Windows did not allow it: ";
+
+    /// <summary>No at the prompt, or the prompt was not allowed at all: either way nothing ran.</summary>
+    public static bool NothingRan(string? problem) => problem == Declined || problem?.StartsWith(BlockedPrefix, StringComparison.Ordinal) == true;
 
     /// <summary>This account can approve Windows' prompt itself (an administrator, elevated or not).</summary>
     public static bool CanElevate()
@@ -380,6 +388,12 @@ public static class AdminBridge
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             return Declined;
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // A company rule, Smart App Control or an antivirus program refused the start (second review).
+            Cetox.Core.Diagnostics.Diag.Problem("admin", "Windows did not start the administrator helper", ex);
+            return BlockedPrefix + ex.Message;
         }
         if (helper is null) return "Windows did not start the administrator helper";
         using (helper)
