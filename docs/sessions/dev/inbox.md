@@ -2,6 +2,19 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2026-12-31, 21:15 — 0.16.0 passed all ten steps
+
+- [ ] **146. Startup apps does not follow Task Manager (step 10).** The box on About does (SPC-06), the list on Startup apps still showed the old
+  state. Read it again when the page or the window comes to the front, without losing the selection. New entry APP-05 beside your
+  APP-04, test first. For 0.17.0.
+- [ ] **147. ACT-10 is met on his PC:** holding 11 files 0.57 s in all, log 26 ms for 2 lines (before: 9.4 s); restore 0.14 s, log 34 ms. Update check
+  1.0 and 1.3 s; offline it says so at once. Thank you, that was the right cause.
+- [ ] **148. Your question: CHK after the blind test (D-086).** It runs on 0.16.0 next. Do item 146 and the open review points until then; faults
+  arrive here.
+- [ ] **149. Confirmed:** tasks of Windows itself are not listed and never switched. One line on the page says so. WND-11, WND-12 and APP-04 are fine.
+- [ ] **150. Narrow window, small polish:** in his picture the cards "Ticked" and "Holding area" have different heights and take a third of the
+  window. Same height, and as low as their content allows.
+
 ## 2026-12-31, 19:30 — 0.16.0 is out; first note of the owner
 
 - [ ] **145. A blinking text cursor in "Looked at 19:25. Nothing was changed." (WND-10), for 0.17.0.** The style `SelectableText` sets
