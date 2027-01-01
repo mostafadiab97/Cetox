@@ -101,7 +101,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | WAY-01 | pre-select the holding area on a fixed drive other than the Windows drive when one has room | D-040 | O |
 | WAY-02 | otherwise pre-select the Recycle Bin and say why | D-040 | O |
-| WAY-03 | never pre-select or remember "delete permanently"; when nothing safe fits, select nothing and explain | D-044, v0.5.0 | O |
+| WAY-03 | never pre-select or remember "delete permanently"; when nothing safe fits, select nothing and explain; this also holds for administrator places, where it can be the only way | D-044, D-088, v0.5.0 | O |
 | WAY-04 | offer the Recycle Bin only when the files fit next to what is in it already | v0.5.0 | T |
 | WAY-05 | judge the ways on what is ticked now, again at every tick | v0.13.0 | T |
 | WAY-06 | warn with a warning icon when files from an encrypted drive would be held on an unencrypted one; the user's own files: Recycle Bin pre-selected; temporary files: holding area stays selected | D-060, D-068 | O |
