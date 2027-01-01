@@ -199,11 +199,7 @@ public sealed partial class PagesTests
         var old = outer.LastWriteTimeUtc;
         var info = Directory.CreateDirectory(closed);
         foreach (var d in new[] { info, outer }) { d.CreationTimeUtc = old; d.LastWriteTimeUtc = old; }
-        var rule = new System.Security.AccessControl.FileSystemAccessRule(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.WorldSid, null),
-            System.Security.AccessControl.FileSystemRights.ListDirectory, System.Security.AccessControl.AccessControlType.Deny);
-        var acl = info.GetAccessControl();
-        acl.AddAccessRule(rule);
-        info.SetAccessControl(acl);
+        var locked = new Cetox.Tests.LockedFolder(closed);
         try
         {
             var window = OpenCleanup(sandbox);
@@ -221,8 +217,7 @@ public sealed partial class PagesTests
         finally
         {
             Closed();
-            acl.RemoveAccessRule(rule);
-            info.SetAccessControl(acl);
+            locked.Dispose();
             RemoveSandbox(sandbox);
         }
     }
@@ -343,6 +338,62 @@ public sealed partial class PagesTests
             using var k = Registry.CurrentUser.CreateSubKey(key);
             if (before is null) k.DeleteValue(value, throwOnMissingValue: false);
             else k.SetValue(value, before);
+        }
+    }
+
+    /// <summary>163: a tip setting the organization set (the rule of this test's own account): said, and no button.</summary>
+    // Requirement: WIN-03
+    [ScreenFact]
+    public void WIN_03_a_setting_of_the_organization_has_no_button()
+    {
+        const string key = @"Software\Policies\Microsoft\Windows\CloudContent", value = "DisableSoftLanding";
+        object? before;
+        using (var k = Registry.CurrentUser.CreateSubKey(key)) { before = k.GetValue(value); k.SetValue(value, 1, RegistryValueKind.DWord); }
+        try
+        {
+            var window = StartIn("light", true);
+            Find(window, "TabWindows").AsTabItem().Select();
+            Find(window, "Switch-PowerMode", 20);
+            Assert.Null(Seen(window, "Switch-Tips"));
+            Assert.Contains(Find(window, "WindowsCards").FindAllDescendants(cf => cf.ByControlType(ControlType.Text)), e => e.Name == Cetox.Core.Texts.English.SwitchLocked);
+        }
+        finally
+        {
+            Closed();
+            using var k = Registry.CurrentUser.CreateSubKey(key);
+            if (before is null) k.DeleteValue(value, throwOnMissingValue: false);
+            else k.SetValue(value, before);
+        }
+    }
+
+    /// <summary>163: a folder a removed program left behind is offered, and nothing of it is ticked by Cetox.</summary>
+    // Requirement: DUP-08, NEV-02
+    [ScreenFact]
+    public void DUP_08_a_leftover_is_offered_and_not_ticked()
+    {
+        var (sandbox, _) = OldTempFiles(1, 100);
+        var folder = Path.Join(sandbox, "AppData", "Roaming", "Qzvgonetool");
+        var file = Path.Join(folder, "data.bin");
+        Directory.CreateDirectory(folder);
+        using (var f = File.Create(file)) f.SetLength(101L << 20);
+        var old = DateTime.UtcNow.AddDays(-400);
+        File.SetCreationTimeUtc(file, old);
+        File.SetLastWriteTimeUtc(file, old);
+        Directory.SetCreationTimeUtc(folder, old);
+        Directory.SetLastWriteTimeUtc(folder, old);
+        try
+        {
+            var window = CleanupIn("light", sandbox);
+            Look(window);
+            Tick(window, "Tick-leftovers");
+            Find(window, "CleanupReview").AsButton().Invoke();
+            WaitUntil(() => Find(window, "ReviewList").FindAllChildren().Any(i => (i.Name ?? "").Contains("Qzvgonetool", StringComparison.Ordinal)), 120);
+            Assert.False(Find(window, "CleanupAct").IsEnabled, "nothing is ticked by Cetox");
+        }
+        finally
+        {
+            Closed();
+            RemoveSandbox(sandbox);
         }
     }
 

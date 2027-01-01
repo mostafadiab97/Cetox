@@ -15,26 +15,13 @@ public sealed class BlindTestFaultTests : IDisposable
 {
     private readonly string _root = Path.Join(Path.GetTempPath(), "cetox blind " + Guid.NewGuid().ToString("N")[..8]); // with a space
     private readonly string _hivePath = @"Software\CetoxTests\" + Guid.NewGuid().ToString("N");
-    private readonly List<string> _closed = [];
-    private static readonly SecurityIdentifier Everyone = new(WellKnownSidType.WorldSid, null);
 
     public BlindTestFaultTests() => Directory.CreateDirectory(_root);
 
     public void Dispose()
     {
-        foreach (var f in _closed) Access(f, deny: false);
         try { Directory.Delete(_root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         Registry.CurrentUser.DeleteSubKeyTree(_hivePath, throwOnMissingSubKey: false);
-    }
-
-    private void Access(string folder, bool deny)
-    {
-        var info = new DirectoryInfo(folder);
-        var acl = info.GetAccessControl();
-        var rule = new FileSystemAccessRule(Everyone, FileSystemRights.ListDirectory, AccessControlType.Deny);
-        if (deny) { acl.AddAccessRule(rule); _closed.Add(folder); }
-        else acl.RemoveAccessRule(rule);
-        info.SetAccessControl(acl);
     }
 
     private string Old(string name)
@@ -64,7 +51,7 @@ public sealed class BlindTestFaultTests : IDisposable
         Old(@"closed\b.tmp");
         Old(@"closed\deep\inside\c.tmp");
         Quiet();
-        Access(Path.Join(_root, @"closed\deep"), deny: true);
+        using var locked = new Cetox.Tests.LockedFolder(Path.Join(_root, @"closed\deep"));
         var place = new CleanupLocation("t", CleanupGroup.Temporary, CleanupRisk.Safe, ["{Temp}"], OlderThan: TimeSpan.FromDays(1), QuietSubfolders: true);
         var tokens = new Dictionary<string, string> { ["Temp"] = _root };
         var look = CleanupMeasurer.Measure(place, tokens, DateTimeOffset.Now);
@@ -81,7 +68,7 @@ public sealed class BlindTestFaultTests : IDisposable
     {
         Old(@"cache\a.tmp");
         Old(@"cache\closed\b.tmp");
-        Access(Path.Join(_root, @"cache\closed"), deny: true);
+        using var locked = new Cetox.Tests.LockedFolder(Path.Join(_root, @"cache\closed"));
         var place = new CleanupLocation("t", CleanupGroup.Apps, CleanupRisk.Safe, ["{Temp}"]);
         var look = CleanupMeasurer.Measure(place, new Dictionary<string, string> { ["Temp"] = _root }, DateTimeOffset.Now);
         Assert.Equal((1, 1, false), (look.Files, look.FoldersNotRead, look.NotReadable));

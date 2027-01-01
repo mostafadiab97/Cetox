@@ -76,6 +76,8 @@ GitHub sessions and remove unknown keys and tokens, then restore the file from a
   yourself; the diagnostic copy shortens paths and hides your file names, your user name and the PC name
   (names inside Windows' and programs' own folders stay readable, so that a problem can be found).
 - It never removes a file you have not seen listed and approved, and it logs every file it removes.
+- A file that changed after the list was made stays. Cetox notices this by size and changed date: a program that writes other
+  content of the same size and sets the old date again is not noticed. (The content of duplicates is compared again.)
 
 ## The administrator helper (0.9.0)
 
