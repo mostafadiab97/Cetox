@@ -158,7 +158,7 @@ public static class CleanupProbe
 
     private static CleanupItem OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
-        var found = YourFilesPlanner.OldDownloads(loc, tokens, now, Protection.Guard(), cancel, walk);
+        var found = YourFilesPlanner.OldDownloads(loc, tokens, now, Protection.Guard(), cancel, walk, out _);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList(),
             NamesLeftOut: walk.LeftOut(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)));
     }

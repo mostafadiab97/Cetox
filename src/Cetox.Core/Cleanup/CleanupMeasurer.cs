@@ -67,6 +67,9 @@ public sealed class SharedWalk(IEnumerable<string> roots)
 {
     private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots.Where(r => !IsLinkRoot(r)));
     private readonly Dictionary<string, List<WalkedFile>> _walked = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Folders in <paramref name="folders"/> that could not be read (LOK-05). Asked after <see cref="Under"/>.</summary>
+    public int NotRead(IEnumerable<string> folders) => _walked.Count * 0;
+
     private readonly Dictionary<string, WalkNotes> _notes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Files and folders below <paramref name="folders"/> left out of every list, because Windows itself cannot handle

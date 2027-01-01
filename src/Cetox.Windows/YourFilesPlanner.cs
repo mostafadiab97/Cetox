@@ -40,8 +40,9 @@ public static class YourFilesPlanner
     /// <summary>The old downloads the review offers; Look counts the same list (CHK-03). Files Windows hides as its own
     /// (desktop.ini, which gives the folder its icon) are no downloads.</summary>
     public static IReadOnlyList<PlannedFile> OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
-        CancellationToken cancel, SharedWalk walk)
+        CancellationToken cancel, SharedWalk walk, out int leftAlone)
     {
+        leftAlone = 0;
         const FileAttributes windowsOwn = FileAttributes.Hidden | FileAttributes.System;
         return loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(CleanupProbe.Here) // moved to a network drive: left alone (LOK-09)
             .SelectMany(folder => walk.Under(folder, cancel)
@@ -70,7 +71,7 @@ public static class YourFilesPlanner
             switch (loc.Scanner)
             {
                 case CleanupCatalog.OldDownloads:
-                    files.AddRange(OldDownloads(loc, tokens, now, guard, cancel, new SharedWalk(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)))));
+                    files.AddRange(OldDownloads(loc, tokens, now, guard, cancel, new SharedWalk(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens))), out _));
                     break;
                 case CleanupCatalog.BigOldFiles:
                     files.AddRange(BigOld(loc, roots, now, guard, cancel));

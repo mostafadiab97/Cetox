@@ -189,6 +189,46 @@ public sealed class ActionTests : IDisposable
         Assert.Equal(old, Directory.GetLastWriteTimeUtc(Path.Join(_place, "both")), TimeSpan.FromSeconds(2));
     }
 
+    /// <summary>Review part 2, 5: the power cut comes while the first file of a folder is being copied back: only a partial copy is
+    /// there. It goes, and the folder keeps the date that says "touched by Cetox only".</summary>
+    // Requirement: LOK-08
+    [Fact]
+    public void After_a_hard_end_inside_one_file_of_a_restore_the_folder_is_not_taken_for_used()
+    {
+        if (HoldDrive is null) return;
+        var (files, _) = OldFolders(@"cut\a.bin", @"cut\b.bin");
+        var (plan, _, store) = HoldNow([.. files]);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, files));
+        Thread.Sleep(4000); // the restore begins later than the cleaning ended
+        File.WriteAllBytes(files[0] + ".cetox-partial", [1, 2, 3]); // then "power cut"
+
+        store = Store(); // the next start
+        store.Reconcile();
+        Assert.False(File.Exists(files[0] + ".cetox-partial"));
+        Assert.All(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.False(FolderInUse("cut"), "touched by Cetox only");
+    }
+
+    /// <summary>Review part 2, 8: during a cut-off restore a held file vanished for another reason (an antivirus): it is not back in
+    /// its place, so Cetox does not say so.</summary>
+    // Requirement: NEV-06, HLD-02
+    [Fact]
+    public void A_held_file_that_vanished_is_not_called_restored()
+    {
+        if (HoldDrive is null) return;
+        var (files, _) = OldFolders(@"gone\a.bin", @"gone\b.bin");
+        var (plan, result, store) = HoldNow([.. files]);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, files));
+        var held = result.Files.Single(f => f.Path == files[0]).HeldAt!;
+        File.SetAttributes(held, FileAttributes.Normal);
+        File.Delete(held);
+
+        store = Store();
+        var found = Assert.Single(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.Equal((Outcome.Failed, Reasons.HeldMissing), found.Results.Where(r => r.Path == files[0]).Select(r => (r.Outcome, r.Reason!)).Single());
+        Assert.Equal(1, found.Held);
+    }
+
     private bool FolderInUse(string name) => Cetox.Core.Cleanup.TempRules.InUse(Path.Join(_place, name), DateTimeOffset.Now, []);
 
     /// <summary>Files five days old, in folders five days old.</summary>

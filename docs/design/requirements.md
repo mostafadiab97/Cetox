@@ -232,7 +232,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WND-11 | do the same with F5 as with the page's own button Look, Look again, Scan or Refresh, and say so in the page's help; nothing where the button is not there or off | review U-19 | T |
 | WND-12 | tick and untick the row the keyboard is on with the space bar, in every list with tick boxes | second review U-17 | T |
 
-## New before 1.0 (D-081): tests come first; CHK is not built yet
+## New before 1.0 (D-081): tests come first
 
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |

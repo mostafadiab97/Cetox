@@ -213,7 +213,8 @@ public sealed class CheckFirstTests : IDisposable
         Make(@"Downloads\OneDrive\cloud.pdf", 400);
         Make(@"Documents\letter.docx", 400);
         var secret = Make(@"Elsewhere\own.txt", 400);
-        try { Directory.CreateSymbolicLink(Path.Join(Downloads, "link"), Path.GetDirectoryName(secret)!); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { Directory.CreateSymbolicLink(Path.Join(Downloads, "link"), Path.GetDirectoryName(secret)!); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && Environment.GetEnvironmentVariable("CI") is null) { } // a PC without the right to make links
 
         var guard = Guard(Path.Join(Downloads, "OneDrive"));
         var files = OldDownloads(guard);

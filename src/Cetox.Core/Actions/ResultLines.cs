@@ -36,7 +36,8 @@ public static class ResultLines
     }
 
     /// <summary>The heading of the result sheet.</summary>
-    public static string Heading(TextSet t, BatchResult? result, string? notStarted) =>
+    /// <param name="brokeOff">An error ended the cleaning on the way: files may have gone before it.</param>
+    public static string Heading(TextSet t, BatchResult? result, string? notStarted, bool brokeOff = false) =>
         notStarted is not null || result is null or { Started: false } ? t.ResultHeadingNothing
         : result.Count(Outcome.Stopped) > 0 ? t.ResultHeadingStopped
         : result.Files.Count > 0 && result.Count(Outcome.Done) == 0 ? t.ResultHeadingNothing

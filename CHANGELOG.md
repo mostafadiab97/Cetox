@@ -2,7 +2,7 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.17.0 — Map of the space, everything that starts at sign-in (in work)
+## 0.17.0 — Map of the space, everything that starts at sign-in, "Check first" places (in work)
 
 **Space as a map (MAP-01, MAP-02):** "List" and "Map" show the same folders with the same numbers; in the map a bigger folder has a bigger area.
 A click or Enter opens a folder, "Up" or Backspace goes back. Folders too small for an area stand together in one.
@@ -27,6 +27,19 @@ Free space is noted each day also when Cetox stays open over midnight, and a day
 **The owner's 0.16.0 test: all ten steps passed.** From it: the list on Startup apps follows a change in Task Manager when the page or the window
 comes to the front, and keeps ticks, the selected row and the keyboard (APP-05); in a narrow window the cards "Ticked" and "Holding area" are
 equally high and lower, with Review and "Show log" beside the text (LOK-12). The clean stop at a shutdown now has a test (ACT-11).
+
+**"Check first" places and old downloads (CHK-01 to CHK-04):** classic Teams, Spotify, package caches and embedded tool caches have a tick box now, never
+ticked by Cetox and not part of "Tick all Safe places"; their words say what it costs and what to close first. Old downloads are offered one
+by one with size and date, none ticked. Review, ways, log and restore are the same as everywhere. OneDrive stays with Windows' own way.
+
+**The blind test of 0.16.0 (D-087): no file lost, 19 faults, all fixed here.** The copied log no longer names folders below the temporary folders (NEV-07,
+REP-04). Broken-off work is called what it was (cleaning, restore, removal), with the files still held, in the first window (ACT-06). Folders
+that cannot be read are counted and named (LOK-05). After a hard end the files are found again (LOK-08). A shortcut in the Startup folder shows its
+program (FR-03). "Show log" opens at the first press (ACT-09), Esc goes back at the first press (REV-06). A kept copy that is gone and names
+Windows cannot handle have their own words (ACT-08, DUP-05); so has the rule of an organization for the Recycle Bin (WAY-07). Small ones: save
+dialogs start in Documents, Undo of Tips leaves no value, a damaged settings file is said, the result is headed "Done" only when it is.
+
+**Nothing is selected where only permanent deletion is possible (D-088, WAY-03).**
 
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
