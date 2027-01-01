@@ -41,6 +41,9 @@ dialogs start in Documents, Undo of Tips leaves no value, a damaged settings fil
 
 **Nothing is selected where only permanent deletion is possible (D-088, WAY-03).**
 
+**Helper review, part 2 (`docs/reviews/2027-01-01-code-review-0.17-part-2.md`):** fourteen points, none high, all fixed: files that may be gone are no longer called
+"left alone", closed folders in Documents and Downloads are counted, a clock set years back does not cost the history.
+
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
 0.15.0 was published from `main` on 2026-12-31. The owner's test: all ten steps passed; notes: "Check for updates" was slow (UPD-07), and the points below.
