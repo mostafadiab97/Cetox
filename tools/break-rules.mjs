@@ -30,6 +30,8 @@ const FAULTS = [
   ['core', 'DUP-05', 'a duplicate goes although the kept copy could not be read', RUN, 'if (equal is null)', 'if (equal is null && f.Size < 0)'],
   ['core', 'ADM-04', 'the helper takes files it did not list', ADMIN, 'plan.Files.Any(f => !own.Contains(f))', 'plan.Files.All(f => !own.Contains(f) && f.Size < 0)'],
   ['core', 'LOK-08', 'a folder used since the batch gets its old date', core + 'Actions/Holding.cs', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : was', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : ChangedUtc'],
+  ['core', 'NEV-07', 'names below a temporary folder show in the copied log', core + 'Diagnostics/DiagnosticLog.cs', 'keep = Math.Min(keep, temp + 1);', 'keep = Math.Min(keep, temp + 3);'],
+  ['core', 'DUP-05', 'a kept copy that is gone is called a fault of Cetox', core + 'Actions/Models.cs', 'if (Files.Count(f => f.KeptCopy) is var kept and > 0)', 'if (Files.Count(f => f.KeptCopy) is var kept and < 0)'],
 
   ['core', 'APP-03', 'a Store app gets a tick box', core + 'Startup/StartupItem.cs', ' && Source != StartupSource.StoreApp', ''],
   ['core', 'APP-03', 'tasks of Windows itself are listed', core + 'Startup/SignInTask.cs', 'path.StartsWith(WindowsFolder', 'path.EndsWith(WindowsFolder'],
@@ -40,6 +42,11 @@ const FAULTS = [
   ['core', 'APP-04', 'advice to keep a program with a trusted name in a wrong place', core + 'Startup/StartupHelp.cs', '? help : null;', '? help : help;'],
   ['core', 'NEV-06', 'an unknown state of a Store app is shown as off', core + 'Startup/StoreStartup.cs', '_ => null }', '_ => false }'],
 
+  ['windows', 'LOK-05', 'a folder that could not be read is not counted', core + 'Cleanup/CleanupCatalog.cs', 'return unread ? FolderUse.NotReadable : FolderUse.Quiet;', 'return FolderUse.Quiet;'],
+  ['windows', 'ACT-08', 'a name Windows cannot handle is listed', core + 'Cleanup/CleanupMeasurer.cs', 'if (!PlainName(e.Name))', 'if (!PlainName(e.Name) && dir.Length == 0)'],
+  ['windows', 'LOK-08', 'after a hard end a date a program left is taken for Cetox\'s own', HOLD, 'now <= mirror + SameMove)', 'now >= mirror - SameMove)'],
+  ['windows', 'LOK-08', 'after a hard end Cetox does not know its own folder dates', HOLD, 'now <= mirror + SameMove)', 'now < mirror - SameMove - SameMove)'],
+  ['windows', 'NEV-06', 'a shortcut that says no program is called missing', win + 'StartupProbe.cs', 'StartupSource.StartupFolder, enabled, null, null, FileExists: true)', 'StartupSource.StartupFolder, enabled, null, null, FileExists: false)'],
   ['windows', 'ACT-03', 'a file that is only online is opened', FILES, 'if (FileFacts.OnlineOnly((FileAttributes)info.FileAttributes))', 'if (size < 0)'],
   ['windows', 'ACT-07', 'a place that is linked elsewhere is planned', PLAN, 'if (elsewhere?.Invoke(folder) == true) continue;', 'if (elsewhere?.Invoke(folder) == true && list.Count < 0) continue;'],
   ['windows', 'NEV-08', 'an online-only copy is downloaded to compare it', FILES, 'if (FileFacts.IsCloudOnly(kept) || FileFacts.IsCloudOnly(other)) return null;', 'if (kept.Length == 0) return null;'],

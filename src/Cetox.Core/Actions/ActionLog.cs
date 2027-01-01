@@ -40,7 +40,7 @@ public static class ActionLogFormat
     /// <summary>
     /// Why files were not done, for the log shown in Cetox (owner's 0.5.0 test, inbox 20): a count per reason in a
     /// fixed order, e.g. "in use by another program 18,600 · changed since the review 100 · Windows refused 9 (Access
-    /// is denied. ×9)". For "Windows refused" the two most frequent messages are named. Empty when every file was done.
+    /// is denied. ×9)". For "Windows refused" and "left alone by Cetox" the most frequent reasons are named (two and three). Empty when every file was done.
     /// </summary>
     /// <param name="exists">For lines written before 0.9: a file Windows "could not find" is counted as already gone only
     /// when it really is not there now (a too-long path gives the same message while the file is still there).</param>
@@ -50,20 +50,22 @@ public static class ActionLogFormat
             .Select(r => r.Outcome == Outcome.Failed && exists is not null && NotFound(r.Reason) && !exists(r.Path) ? r with { Outcome = Outcome.SkippedGone } : r)
             .ToList();
         var parts = new List<string>();
-        foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
+        foreach (var (these, outcome) in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done)
+                     .SelectMany(o => left.Where(r => r.Outcome == o).GroupBy(Own).OrderBy(g => g.Key).Select(g => (g.ToList(), o))))
         {
-            var these = left.Where(r => r.Outcome == o).ToList();
-            if (these.Count == 0) continue;
-            var part = t.LogLeft(o, these.Count);
-            if (o == Outcome.Failed)
+            var own = Own(these[0]);
+            var part = !own ? t.LogLeft(outcome, these.Count) : outcome == Outcome.Failed ? t.LogLeftByCetox(these.Count) : t.LogLeftKept(these.Count);
+            if (outcome == Outcome.Failed)
             {
-                var top = these.GroupBy(r => Short(r.Reason, t.LogNoReason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(2)
+                var top = these.GroupBy(r => Short(r.Reason, t.LogNoReason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(own ? 3 : 2)
                     .Select(g => string.Create(Texts.EnglishFormat, $"{g.Key} ×{g.Count():N0}"));
                 part += " (" + string.Join("; ", top) + ")";
             }
             parts.Add(part);
         }
         return string.Join(" · ", parts);
+
+        static bool Own(ResultLine r) => new FileResult(r.Path, r.Size, r.Outcome, r.Reason) is { KeptCopy: true } or { ByCetox: true };
 
         // Windows' messages often name the file ("Access to the path 'C:\…\a.tmp' is denied."): the quoted part is
         // dropped, so the same reason is counted once for all files (short review 0.5.1, 1).

@@ -151,8 +151,16 @@ public static class DiagnosticMask
 
     private static readonly Regex Sid = new(@"S-1-(5-21|12-1)(-\d+)+", RegexOptions.CultureInvariant);
 
-    /// <summary>Folders whose names describe Windows or programs, not the user: kept.</summary>
-    private static readonly string[] SystemTops = ["Windows", "Program Files", "Program Files (x86)", "ProgramData", "$Recycle.Bin", "Cetox Holding"];
+    /// <summary>Folders whose names describe Windows or programs, not the user: kept whole, down to a temporary folder.</summary>
+    private static readonly string[] SystemTops = ["Windows", "Program Files", "Program Files (x86)"];
+
+    /// <summary>Anyone may name what lies in these: nothing below them shows (inbox 151).</summary>
+    private static readonly string[] TemporaryFolders = ["Temp", "Tmp"];
+
+    /// <summary>Makers (and Windows' own collections) whose folder in AppData or ProgramData holds one folder per program. Below any
+    /// other program's folder the next name can already be the user's ("Notes\\Letters to Anna").</summary>
+    private static readonly string[] Makers = ["Microsoft", "Packages", "Programs", "Google", "Mozilla", "Adobe", "Apple", "Apple Computer", "NVIDIA",
+        "NVIDIA Corporation", "Intel", "AMD", "JetBrains", "BraveSoftware", "Opera Software", "Oracle", "Autodesk", "Dell", "HP", "Lenovo", "Cetox"];
 
     public static string Mask(TextSet t, string text, string? userProfile, string? userName, string? machineName)
     {
@@ -199,19 +207,24 @@ public static class DiagnosticMask
         int keep;
         var inProfile = parts[0] == "%USERPROFILE%" || (parts.Count > 2 && parts[1].Equals("Users", StringComparison.OrdinalIgnoreCase));
         var top = parts[0] == "%USERPROFILE%" ? 1 : inProfile ? 3 : 1;
-        // AppData: its own level (Local, Roaming), then two program names ("Google\\Chrome"); deeper names can be the
-        // user's (a mail profile, an e-mail address).
-        if (inProfile && parts.Count > top && parts[top].Equals("AppData", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, top + 4);
+        var whole = false;
+        // A program's folder, and under a known maker the program's own ("Google\\Chrome"); deeper names can be the user's (a
+        // mail profile, an e-mail address).
+        int Programs(int first) => Math.Min(parts.Count, parts.Count > first && Makers.Contains(parts[first], StringComparer.OrdinalIgnoreCase) ? first + 2 : first + 1);
+        if (inProfile && parts.Count > top && parts[top].Equals("AppData", StringComparison.OrdinalIgnoreCase)) keep = Programs(top + 2); // after Local, LocalLow, Roaming
         else if (inProfile) keep = Math.Min(parts.Count, parts.Count > top && KnownInProfile(parts[top]) ? top + 1 : top);
         else if (parts[1].Equals("Cetox Holding", StringComparison.OrdinalIgnoreCase)) keep = Math.Min(parts.Count, 4); // drive, account, batch
-        else if (SystemTops.Any(s => s.Equals(parts[1], StringComparison.OrdinalIgnoreCase))) keep = parts.Count;
+        else if (parts[1].Equals("ProgramData", StringComparison.OrdinalIgnoreCase)) keep = Programs(2);
+        else if (parts[1].Equals("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) (keep, whole) = (Math.Min(parts.Count, 4), true); // drive, bin, account, "$R…"; a deleted folder's files keep their names
+        else if (SystemTops.Contains(parts[1], StringComparer.OrdinalIgnoreCase)) (keep, whole) = (parts.Count, true);
         else keep = 1;
+        if (parts.FindIndex(1, p => TemporaryFolders.Contains(p, StringComparer.OrdinalIgnoreCase)) is > 0 and var temp) keep = Math.Min(keep, temp + 1);
         var last = parts[^1];
         var file = !folder && IsFile(last);
         var shown = parts.Take(Math.Min(keep, file && keep == parts.Count ? parts.Count - 1 : keep)).ToList();
         var folderCount = parts.Count - (file ? 1 : 0);
         if (shown.Count < folderCount) shown.Add("…");
-        if (file) shown.Add(keep == parts.Count && !inProfile ? last : PathPrivacy.HiddenName(t, last));
+        if (file) shown.Add(keep == parts.Count && whole ? last : PathPrivacy.HiddenName(t, last));
         return string.Join('\\', shown) + trailing;
     }
 

@@ -101,12 +101,13 @@ public static class HealthReport
             sb.AppendLine(t.CleanupReportHeading);
             if (input.CleanupStopped) sb.AppendLine(t.CleanupReportStopped);
             if (input.DuplicatesLeftOut) sb.AppendLine(Texts.EnglishFormat, $"  {t.DuplicatesNotLookedAt}");
-            foreach (var item in cleanup.Where(i => !i.IsEmpty || i.Linked > 0).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
+            foreach (var item in cleanup.Where(i => !i.IsEmpty || i.Linked > 0 || i.FoldersNotRead > 0).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
                 var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)}){(item.LimitReached ? "; " + t.DuplicateLimitShort : "")}";
                 sb.AppendLine(Texts.EnglishFormat, $"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
                 if (item.Linked > 0) sb.AppendLine(Texts.EnglishFormat, $"      {t.LinkedPlace(item.Linked)}");
+                if (item.FoldersNotRead > 0) sb.AppendLine(Texts.EnglishFormat, $"      {t.FoldersNotRead(item.FoldersNotRead)}");
                 if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
                 {

@@ -94,7 +94,7 @@ public static class ReportOutline
             var cards = new List<ReportCard>();
             if (input.CleanupStopped) cards.Add(new ReportCard(null, [new ReportLine(t.CleanupReportStopped, CheckState.Attention)]));
             if (input.DuplicatesLeftOut) cards.Add(new ReportCard(null, [new ReportLine(t.DuplicatesNotLookedAt)]));
-            foreach (var item in cleanup.Where(i => !i.IsEmpty || i.Linked > 0).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
+            foreach (var item in cleanup.Where(i => !i.IsEmpty || i.Linked > 0 || i.FoldersNotRead > 0).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
                 var lines = new List<ReportLine>
@@ -104,6 +104,7 @@ public static class ReportOutline
                         item.NotReadable ? null : SizeFormat.Bytes(item.Bytes)),
                 };
                 if (item.Linked > 0) lines.Add(new(t.LinkedPlace(item.Linked)));
+                if (item.FoldersNotRead > 0) lines.Add(new(t.FoldersNotRead(item.FoldersNotRead)));
                 if (item.Location.Group == Cleanup.CleanupGroup.YourFiles)
                     lines.AddRange(item.Entries.Where(e => e.Size is not null).Take(5).Select(e => new ReportLine(
                         PathPrivacy.Shown(t, e.Path, input.UserProfile, input.HideFileNames, folder: PathPrivacy.ListsFolders(item.Location)),

@@ -17,6 +17,21 @@ public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
 
+/// <summary>What a walk left alone.</summary>
+public sealed class WalkNotes
+{
+    /// <summary>Sub-folders a program may still use.</summary>
+    public int InUse { get; set; }
+
+    /// <summary>Folders that could not be read.</summary>
+    public int NotRead { get; set; }
+
+    /// <summary>Files and folders whose name Windows itself cannot handle.</summary>
+    public int OddNames => OddPaths.Count;
+
+    public List<string> OddPaths { get; } = [];
+}
+
 /// <summary>A copied folder (owner's 0.10.0 test, inbox 49): two or more folders holding the same files under the same
 /// names and sub-folders, with the same contents (SHA-256 of every file). <see cref="Files"/> are the paths relative to
 /// each folder, <see cref="Size"/> the bytes of one copy.</summary>
@@ -52,6 +67,15 @@ public sealed class SharedWalk(IEnumerable<string> roots)
 {
     private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots.Where(r => !IsLinkRoot(r)));
     private readonly Dictionary<string, List<WalkedFile>> _walked = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, WalkNotes> _notes = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Files and folders below <paramref name="folders"/> left out of every list, because Windows itself cannot handle
+    /// their names (ACT-08). Asked after <see cref="Under"/>.</summary>
+    public int LeftOut(IEnumerable<string> folders) => CleanupMeasurer.OuterRoots(folders).Sum(f =>
+    {
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(f));
+        return _notes.Values.Sum(n => n.OddPaths.Count(p => Inside(p, path)));
+    });
 
     /// <summary>Before the first folder was read: a file changed after this may differ from what the walk saw.</summary>
     public DateTime Started { get; } = DateTime.UtcNow;
@@ -70,7 +94,7 @@ public sealed class SharedWalk(IEnumerable<string> roots)
         if (!_walked.TryGetValue(root, out var files))
         {
             files = [];
-            CleanupMeasurer.WalkFiles(root, cancel, files.Add); // kept only when it finished: Stop throws
+            CleanupMeasurer.WalkFiles(root, cancel, files.Add, notes: _notes[root] = new WalkNotes()); // kept only when it finished: Stop throws
             _walked[root] = files;
         }
         return Same(root, path) ? files : files.Where(f => Inside(f.Path, path));
@@ -110,8 +134,8 @@ public static class CleanupMeasurer
         var files = 0;
         var found = new List<CleanupEntry>();
         var unreadable = false;
-        var busy = 0; // sub-folders left alone as in use: said on the page, so nothing seems lost (inbox 105)
-        var rule = QuietRule(loc, now, running);
+        var notes = new WalkNotes(); // what was left alone: said on the page, so nothing seems lost (inbox 105, 153)
+        var rule = QuietRule(loc, now, running, notes);
         foreach (var pattern in loc.Paths)
         {
             foreach (var path in CleanupCatalog.Expand(pattern, tokens))
@@ -125,28 +149,39 @@ public static class CleanupMeasurer
                     continue;
                 }
                 var (b, f, denied) = Walk(path, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel,
-                    skipSubfolder: rule is null ? null : folder => { var inUse = rule(folder); if (inUse) busy++; return inUse; });
+                    skipSubfolder: rule, notes: notes);
                 bytes += b;
                 files += f;
                 unreadable |= denied && f == 0;
             }
         }
-        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: busy, Linked: linked);
+        return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: notes.InUse, Linked: linked, FoldersNotRead: notes.NotRead, NamesLeftOut: notes.OddNames);
     }
 
-    /// <summary>Sum of files under a folder. Returns whether the folder itself could not be opened.</summary>
     /// <summary>The rule for a place's direct sub-folders, or null when the place has none.</summary>
-    public static Func<string, bool>? QuietRule(CleanupLocation loc, DateTimeOffset now, IReadOnlyCollection<string>? running) =>
-        loc.QuietSubfolders ? folder => TempRules.InUse(folder, now, running ?? []) : null;
+    /// <param name="notes">Counts the sub-folders left alone, and why.</param>
+    public static Func<string, bool>? QuietRule(CleanupLocation loc, DateTimeOffset now, IReadOnlyCollection<string>? running, WalkNotes? notes = null) =>
+        !loc.QuietSubfolders ? null : folder =>
+        {
+            var use = TempRules.Look(folder, now, running ?? []);
+            if (use == FolderUse.InUse && notes is not null) notes.InUse++;
+            if (use == FolderUse.NotReadable && notes is not null) notes.NotRead++;
+            return use != FolderUse.Quiet;
+        };
 
+    /// <summary>Whether Windows itself can handle a name: it cuts a dot or a space at the end, so the name would stand for
+    /// another file than it looks (ACT-08).</summary>
+    public static bool PlainName(string name) => !name.EndsWith('.') && !name.EndsWith(' ');
+
+    /// <summary>Sum of files under a folder. Returns whether the folder itself could not be opened.</summary>
     /// <param name="skipSubfolder">A direct sub-folder of <paramref name="root"/> for which it says true is not walked.</param>
     public static (long Bytes, int Files, bool Denied) Walk(string root, string? pattern, DateTimeOffset? olderThan, CancellationToken cancel,
-        Action<string, long, DateTime>? each = null, Func<string, bool>? skipSubfolder = null) =>
-        WalkFiles(root, cancel, each is null ? null : f => each(f.Path, f.Size, f.Changed), pattern, olderThan, skipSubfolder);
+        Action<string, long, DateTime>? each = null, Func<string, bool>? skipSubfolder = null, WalkNotes? notes = null) =>
+        WalkFiles(root, cancel, each is null ? null : f => each(f.Path, f.Size, f.Changed), pattern, olderThan, skipSubfolder, notes);
 
     /// <summary>The walk itself; <paramref name="each"/> also gets the attributes.</summary>
     internal static (long Bytes, int Files, bool Denied) WalkFiles(string root, CancellationToken cancel, Action<WalkedFile>? each,
-        string? pattern = null, DateTimeOffset? olderThan = null, Func<string, bool>? skipSubfolder = null)
+        string? pattern = null, DateTimeOffset? olderThan = null, Func<string, bool>? skipSubfolder = null, WalkNotes? notes = null)
     {
         long bytes = 0;
         var files = 0;
@@ -169,6 +204,7 @@ public static class CleanupMeasurer
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
             {
                 if (dir == root) denied = true;
+                else if (notes is not null) notes.NotRead++;
                 if (unread++ < 20) Diagnostics.Diag.Problem("walk", "not read " + Diagnostics.Diag.P(dir), ex); // the first ones, then a count
                 continue;
             }
@@ -176,6 +212,11 @@ public static class CleanupMeasurer
             {
                 if (e is FileInfo && (e.Attributes & CloudOnly) != 0) continue; // before the link check, which opens the file (second review)
                 if ((e.Attributes & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(e.FullName, e is DirectoryInfo)) continue;
+                if (!PlainName(e.Name))
+                {
+                    if (notes is not null && (e is DirectoryInfo || pattern is null || FileSystemName(e.Name, pattern))) notes.OddPaths.Add(e.FullName);
+                    continue;
+                }
                 if (e is DirectoryInfo)
                 {
                     if (dir == root && skipSubfolder is not null && skipSubfolder(e.FullName)) continue; // a tool is using it

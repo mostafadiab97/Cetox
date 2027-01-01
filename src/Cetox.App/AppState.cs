@@ -62,7 +62,14 @@ public sealed class AppState
     }
 
     /// <summary>Batches Cetox stopped in the middle of, worked out at start (shown once on Clean up).</summary>
-    public IReadOnlyList<(string Batch, IReadOnlyList<Cetox.Core.Actions.FileResult> Results)> Reconciled { get; set; } = [];
+    public IReadOnlyList<Cetox.Core.Actions.BrokenOff> Reconciled { get; set; } = [];
+
+    /// <summary>What the first window after a start has to say, whatever page it shows (inbox 152, 160).</summary>
+    public event Action<IReadOnlyList<string>, bool>? StartNotice;
+
+    /// <param name="aboutCleaning">The notice gets a button that opens Clean up.</param>
+    public void NotifyStart(IReadOnlyList<string> lines, bool aboutCleaning) => StartNotice?.Invoke(lines, aboutCleaning);
+
 
     /// <summary>An update is downloading and holds the action lock (review 0.12, 2): cleaning says that, not "another window".</summary>
     public bool UpdateDownloading { get; set; }

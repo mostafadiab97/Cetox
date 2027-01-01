@@ -4,6 +4,9 @@ using Microsoft.Win32;
 
 namespace Cetox.Windows;
 
+/// <summary>Why Windows' Recycle Bin is off.</summary>
+public enum BinOff { Rule, Setting }
+
 /// <summary>
 /// Windows' Recycle Bin, used the way Explorer uses it: the shell's delete with "allow undo" (SHFileOperation,
 /// documented). The Recycle Bin can turn a delete into a permanent one (a file too big for it, a drive without one,
@@ -82,6 +85,14 @@ public sealed class ShellRecycleBin(IntPtr owner = default) : IRecycleBin
         {
             return null;
         }
+    }
+
+    /// <summary>Why a drive's Recycle Bin is off: a rule of the organization, its own settings, or null when it is on (WAY-07).</summary>
+    public static BinOff? Off(string drive)
+    {
+        var root = drive.TrimEnd('\\') + "\\";
+        try { return SwitchedOffByPolicy() ? BinOff.Rule : Setting(root, 0).Off ? BinOff.Setting : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return null; }
     }
 
     /// <summary>The number of items in a drive's Recycle Bin, or null when Windows does not say. Compared before and

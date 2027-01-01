@@ -141,7 +141,7 @@ public sealed class BlindTestFaultTests : IDisposable
         ];
         var why = ActionLogFormat.WhyLeft(T, lines);
         foreach (var key in new[] { Reasons.HeldChanged, Reasons.NoFingerprint, Reasons.HeldMissing })
-            Assert.Contains(T.ReasonWords(key)[..30], why, StringComparison.Ordinal);
+            Assert.Contains(T.ReasonWords(key), why, StringComparison.Ordinal);
         Assert.Contains("Windows refused 1 (Access is denied.", why, StringComparison.Ordinal); // only the one Windows refused
         Assert.DoesNotContain("Windows refused 4", why, StringComparison.Ordinal);
         var sheet = new BatchResult("b", RemoveWay.HoldingArea, lines.Select(l => new FileResult(l.Path, 1, l.Outcome, l.Reason)).ToList(), true, true).LeftLines(T).ToList();

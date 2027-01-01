@@ -67,8 +67,12 @@ public static class StartupProbe
                 var fileName = Path.GetFileName(file);
                 if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
                 var enabled = StartupCommand.IsEnabled(approved?.GetValue(fileName) as byte[]);
-                // A shortcut (.lnk) is shown as itself: its target needs the Shell to resolve, which 0.1 does not do.
-                items.Add(Describe(Path.GetFileNameWithoutExtension(file), file, scope, StartupSource.StartupFolder, enabled) with { Key = fileName });
+                // The file itself is what Windows opens: its path is never read as a command (a space would cut it, inbox 155). Of
+                // a shortcut the program it opens counts; one that says no program is "not known", never "not found".
+                var shortcut = fileName.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase);
+                var program = shortcut ? Shortcut.Target(file) : file;
+                var item = new StartupItem(Path.GetFileNameWithoutExtension(file), file, program, scope, StartupSource.StartupFolder, enabled, null, null, FileExists: true);
+                items.Add((program is null ? item : WithFileFacts(item)) with { Key = fileName });
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
@@ -80,7 +84,16 @@ public static class StartupProbe
 
     private static StartupItem Describe(string name, string command, StartupScope scope, StartupSource source, bool enabled)
     {
-        var exe = StartupCommand.ExecutablePath(Environment.ExpandEnvironmentVariables(command));
+        var full = Environment.ExpandEnvironmentVariables(command).Trim();
+        var exe = StartupCommand.ExecutablePath(full);
+        // Without quotes and without ".exe" a space can be a part of the path or its end. Windows tries one after the other, and so
+        // does Cetox; when none is there, the program is not known, and that is said instead of "not found" (inbox 155).
+        if (exe is not null && !full.StartsWith('"') && exe.Length < full.Length && !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            && Path.IsPathFullyQualified(exe) && !File.Exists(exe))
+        {
+            exe = Enumerable.Range(exe.Length + 1, full.Length - exe.Length).Where(i => i == full.Length || full[i] == ' ').Select(i => full[..i]).FirstOrDefault(File.Exists);
+            if (exe is null) return new StartupItem(name, command, null, scope, source, enabled, null, null, FileExists: true);
+        }
         return WithFileFacts(new StartupItem(name, command, exe, scope, source, enabled, null, null, FileExists: false));
     }
 
@@ -95,7 +108,7 @@ public static class StartupProbe
             try
             {
                 // A bare name ("tool.exe") is found by Windows itself: Cetox does not call it missing.
-                exists = !Path.IsPathFullyQualified(exe) || File.Exists(exe);
+                exists = !Path.IsPathFullyQualified(exe) || File.Exists(exe) || item.Source == StartupSource.StartupFolder && Directory.Exists(exe);
                 if (exists && Path.IsPathFullyQualified(exe) && exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && !FileFacts.IsCloudOnly(exe))
                 {
                     var info = FileVersionInfo.GetVersionInfo(exe); // reads the file's version block; runs nothing

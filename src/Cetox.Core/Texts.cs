@@ -516,6 +516,14 @@ public sealed record TextSet
     public required string DuplicateLimit { get; init; }
     public required string DuplicateLimitShort { get; init; }
     public required Func<int, string> FoldersInUse { get; init; }
+    public required Func<int, string> FoldersNotRead { get; init; }
+    public required Func<int, string> NamesLeftOut { get; init; }
+    public required Func<DateTimeOffset, string> CleanupDoneAfter { get; init; }
+    public required string WayRecycleRule { get; init; }
+    public required string WayRecycleOff { get; init; }
+    public required string AdminSelectWay { get; init; }
+    public required string ResultName { get; init; }
+    public required string ProgressName { get; init; }
 
     /// <summary>Review D-17: folders of the place that are really somewhere else.</summary>
     public required Func<int, string> LinkedPlace { get; init; }
@@ -608,6 +616,17 @@ public sealed record TextSet
     public required Func<int, string, string> ResultDeleted { get; init; }
     public required Func<Cetox.Core.Actions.Outcome, int, string> ResultLeft { get; init; }
     public required Func<int, string> ResultLeftElsewhere { get; init; }
+
+    /// <summary>Files of a duplicate left alone because the copy that stays is gone, changed or could not be read.</summary>
+    public required Func<int, string> ResultLeftKept { get; init; }
+
+    /// <summary>Left alone by Cetox itself for a named reason, not refused by Windows; the reasons.</summary>
+    public required Func<int, string, string> ResultLeftByCetox { get; init; }
+    public required Func<int, string> LogLeftKept { get; init; }
+    public required Func<int, string> LogLeftByCetox { get; init; }
+    public required string ResultHeadingStopped { get; init; }
+    public required string ResultHeadingNothing { get; init; }
+    public required Func<string?, string> DeviceNoName { get; init; }
     /// <summary>Review R-05: the user's folders on a network or substituted drive are not looked at.</summary>
     public required Func<string, string> NotLookedAtAway { get; init; }
     public required Func<string, long, string> FreedMeasured { get; init; }
@@ -642,7 +661,11 @@ public sealed record TextSet
     public required string LogEmpty { get; init; }
     public required Func<Cetox.Core.Actions.RemoveWay, string> WayName { get; init; }
     public required Func<DateTimeOffset, string, int, string, string> LogLine { get; init; }
-    public required Func<DateTimeOffset, int, int, int, string> Reconciled { get; init; }
+    /// <summary>Work that was broken off: kind, when it began, done, left alone, not known, still held (inbox 152).</summary>
+    public required Func<Cetox.Core.Actions.BrokenOffKind, DateTimeOffset, int, int, int, int, string> BrokenOffLine { get; init; }
+    public required string StartNoticeClean { get; init; }
+    public required string StartNoticeClose { get; init; }
+    public required string SettingsPutAside { get; init; }
     public required string HoldingDaysLabel { get; init; }
     public required Func<int, string> HoldingDaysChoice { get; init; }
     public required Func<int, string> FindingHeldTitle { get; init; }
@@ -981,7 +1004,7 @@ public static class Texts
         AppCloseNotLogged = app => E($"{app} was not asked to close: Cetox could not write its action log first. Is the disk full?"),
         AppStarted = (app, error) => error switch
         {
-            null => E($"{app} started again."),
+            null => E($"{app} started again. A document that was open in it is not opened again."),
             "log" => E($"{app} was not started: Cetox could not write its action log first."),
             "not-allowed" => E($"{app} was not started: Cetox only starts the app's own program file."),
             _ => E($"{app} was not started: {error}"),
@@ -1178,6 +1201,8 @@ public static class Texts
         CrashCopy = "Copy details",
         CrashCopied = "Copied, with paths shortened and file names, your user name and the PC name hidden. Check it before you send it to anyone.",
         CrashDismiss = "OK",
+        LogLeftKept = n => E($"the copy that stays is gone, changed or not readable {n:N0}"),
+        LogLeftByCetox = n => E($"left alone by Cetox {n:N0}"),
         LogLeft = (o, n) => o switch
         {
             Cetox.Core.Actions.Outcome.SkippedChanged => E($"changed since the review {n:N0}"),
@@ -1327,7 +1352,8 @@ public static class Texts
         CheckDevices = "Devices",
         DevicesFine = "No device reports a problem.",
         DevicesWithProblems = n => n == 1 ? "1 device reports a problem." : E($"{n} devices report a problem."),
-        DeviceProblemLine = (name, code) => E($"{name} (Device Manager code {code})"),
+        DeviceNoName = kind => string.IsNullOrWhiteSpace(kind) ? "A device without a name" : $"A device without a name, kind: {kind}",
+        DeviceProblemLine = (name, code) => E($"{(string.IsNullOrWhiteSpace(name) ? "A device without a name" : name)} (Device Manager code {code})"),
         CheckJoin = "How this PC signs in",
         JoinedDomain = d => E($"Joined to the company network {d}."),
         JoinedEntra = d => E($"Joined to Microsoft Entra ID ({d})."),
@@ -1589,6 +1615,14 @@ public static class Texts
         LinkedPlace = n => n == 1
             ? "This folder is linked to another place or drive. Cetox leaves it alone and does not count it."
             : E($"{n:N0} folders of this place are linked to another place or drive. Cetox leaves them alone and does not count them."),
+        FoldersNotRead = n => E($"{n:N0} {(n == 1 ? "folder" : "folders")} could not be read, left alone and not counted."),
+        NamesLeftOut = n => E($"Not on the list and not touched: {n:N0} {(n == 1 ? "file or folder whose name ends" : "files or folders whose names end")} with a dot or a space. Windows itself cannot handle such names."),
+        CleanupDoneAfter = when => E($"Looked at {when:HH:mm}, after the cleaning."),
+        WayRecycleRule = "Recycle Bin: a rule of your organization switches it off on this PC, so Windows would delete the files for good.",
+        WayRecycleOff = "Recycle Bin: it is switched off in its own settings, so Windows would delete the files for good.",
+        AdminSelectWay = "Select \"Delete permanently\" below if you want that; until then nothing can be deleted.",
+        ResultName = "Result",
+        ProgressName = "Progress",
         FoldersInUse = n => E($"Left alone and not counted: {n:N0} {(n == 1 ? "folder" : "folders")}. A program may still use what is inside (changed in the last day, or named after a running program)."),
         Stopping = "Stopping…",
         StoppingNote = "Stopping: Cetox finishes the file it is working on.",
@@ -1610,7 +1644,7 @@ public static class Texts
         CopyNotRemovable = why => E($"never removed: {EnglishReason(why)}"),
         DuplicateSizeLabel = "Duplicate files: list from",
         DuplicateSizeChoice = mb => E($"{mb} MB"),
-        DuplicatesAbout = mb => E($"Files of {mb} MB or more that are exact copies of each other, and copied folders. To find them Cetox reads the files; it changes nothing."),
+        DuplicatesAbout = mb => E($"Files of {mb} MB or more that are exact copies of each other, and copied folders of 1 MB or more. To find them Cetox reads the files; it changes nothing."),
         DuplicatesOtherSize = mb => E($"The last look used another size. Press \"Look\" again to list files from {mb} MB."),
         NoDuplicatesFrom = mb => E($"No duplicates found: no copied folders, and no files of {mb} MB or more, in your folders."),
         DuplicateGroupLine = (copies, size) => E($"{copies} identical copies, {size} each:"),
@@ -1696,6 +1730,10 @@ public static class Texts
             Cetox.Core.Actions.Outcome.SkippedGone => E($"Already gone (removed by their own program meanwhile): {n:N0}"),
             _ => E($"Windows refused, left alone: {n:N0}"),
         },
+        ResultHeadingStopped = "Stopped",
+        ResultHeadingNothing = "Nothing was removed",
+        ResultLeftKept = n => E($"Not removed, because the copy that stays is gone, has changed or could not be read: {n:N0}"),
+        ResultLeftByCetox = (n, why) => E($"Left alone by Cetox: {n:N0} ({why})"),
         ResultLeftElsewhere = n => E($"Not where the list says (a link, a network folder or a substituted drive), left alone: {n:N0}"),
         NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive or linked to another place (Cetox removes no files there): {folders}",
         FreedMeasured = (drive, delta) => delta >= 0
@@ -1738,7 +1776,22 @@ public static class Texts
             _ => "Deleted permanently",
         },
         LogLine = (time, what, files, outcome) => E($"{time.ToLocalTime():d MMM yyyy, HH:mm} · {what} · {Files(files)} · {outcome}"),
-        Reconciled = (time, done, left, unknown) => E($"Cetox stopped during a cleaning on {time.ToLocalTime():d MMM, HH:mm}: {Files(done)} removed, {left:N0} left alone{(unknown == 0 ? "" : E($", {unknown:N0} not known (Cetox cannot look into their folder)"))}. The log has the details."),
+        BrokenOffLine = (kind, time, done, left, unknown, held) =>
+        {
+            var still = held == 0 ? "nothing is held any more" : held == 1 ? "still held in the holding area: 1 file" : E($"{Files(held)} are still held in the holding area");
+            var open = unknown == 0 ? "" : E($", {unknown:N0} not clear");
+            return kind switch
+            {
+                Cetox.Core.Actions.BrokenOffKind.Restore => E($"Cetox stopped during a restore (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} back in place{open}, {still}. To go on, press Restore on Clean up."),
+                Cetox.Core.Actions.BrokenOffKind.Removal => E($"Cetox stopped while it removed held files for good (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} gone{open}, {still}."),
+                Cetox.Core.Actions.BrokenOffKind.ListSetRight => E($"The list of the cleaning of {time.ToLocalTime():d MMM, HH:mm} could not be saved then and is right now: {still}{open}."),
+                Cetox.Core.Actions.BrokenOffKind.Holding => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {still}, {left:N0} left alone{open}. The log has the details."),
+                _ => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} removed, {left:N0} left alone{open}. The log has the details."),
+            };
+        },
+        StartNoticeClean = "Open Clean up",
+        StartNoticeClose = "OK",
+        SettingsPutAside = "Your settings file was damaged, so Cetox uses its standard settings now. The damaged file is kept beside the new one.",
         HoldingDaysLabel = "Keep files in the holding area for",
         HoldingDaysChoice = d => d == 1 ? "1 day" : E($"{d} days"),
         FindingHeldTitle = batches => batches == 1 ? "1 batch in the holding area is due" : E($"{batches} batches in the holding area are due"),

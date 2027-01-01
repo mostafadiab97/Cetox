@@ -267,6 +267,7 @@ public partial class App : Application
             // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
             State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);
             await Task.Run(State.ActionLog.PutAsideIfLarge); // now, so that no cleaning waits for a large log (ACT-10)
+            if (State.Reconciled.Count > 0) State.NotifyStart(State.Reconciled.Select(r => r.Line(Cetox.Core.Texts.Current)).ToList(), aboutCleaning: true);
             if (State.Reconciled.Count > 0 || State.FoundAgain > 0) State.NotifyHolding();
         }
         catch (Exception ex)

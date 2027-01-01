@@ -25,6 +25,9 @@ public enum CleanupGroup { Temporary, Browsers, Apps, Developer, Cloud, Windows,
 public sealed record CleanupLocation(string Id, CleanupGroup Group, CleanupRisk Risk, IReadOnlyList<string> Paths,
     TimeSpan? OlderThan = null, string? FilePattern = null, string? Scanner = null, bool QuietSubfolders = false);
 
+/// <summary>Whether a sub-folder of a temporary folder may be cleaned (LOK-07).</summary>
+public enum FolderUse { Quiet, InUse, NotReadable }
+
 /// <summary>
 /// Temp files of tools that are still running (inbox 18, Q49 A, D-052). A tool often keeps a whole sub-folder of the
 /// temporary folder ("claude-…", "VSCode…") with old, unlocked files it still needs. Such a sub-folder is left alone
@@ -33,26 +36,36 @@ public sealed record CleanupLocation(string Id, CleanupGroup Group, CleanupRisk 
 /// </summary>
 public static class TempRules
 {
+    /// <summary>Whether the folder is left alone: in use, or not known because something in it cannot be read.</summary>
+    /// <param name="running">Names of running programs (without ".exe").</param>
+    public static bool InUse(string folder, DateTimeOffset now, IReadOnlyCollection<string> running) => Look(folder, now, running) != FolderUse.Quiet;
+
     public static readonly TimeSpan Recent = TimeSpan.FromDays(1);
 
     /// <param name="running">Names of running programs (without ".exe").</param>
-    public static bool InUse(string folder, DateTimeOffset now, IReadOnlyCollection<string> running)
+    public static FolderUse Look(string folder, DateTimeOffset now, IReadOnlyCollection<string> running)
     {
         var name = Path.GetFileName(folder.TrimEnd('\\', '/'));
-        if (running.Any(r => r.Length >= 3 && name.StartsWith(r, StringComparison.OrdinalIgnoreCase))) return true;
+        if (running.Any(r => r.Length >= 3 && name.StartsWith(r, StringComparison.OrdinalIgnoreCase))) return FolderUse.InUse;
         var limit = (now - Recent).UtcDateTime;
-        try
+        var unread = false;
+        var open = new Stack<DirectoryInfo>([new DirectoryInfo(folder)]);
+        while (open.TryPop(out var dir))
         {
-            if (Changed(new DirectoryInfo(folder)) > limit) return true;
-            foreach (var e in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", new EnumerationOptions
-                         { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
-                if (Changed(e) > limit) return true;
-            return false;
+            try
+            {
+                if (Changed(dir) > limit) return FolderUse.InUse;
+                foreach (var e in dir.EnumerateFileSystemInfos("*", new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint }))
+                    if (e is DirectoryInfo sub) open.Push(sub);
+                    else if (Changed(e) > limit) return FolderUse.InUse;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                if (!unread) Diagnostics.Diag.Problem("walk", "not read " + Diagnostics.Diag.P(dir.FullName), ex);
+                unread = true; // what is in it may be in use: the folder is left alone, and said (LOK-05, inbox 153)
+            }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
-        {
-            return true; // cannot be read: left alone
-        }
+        return unread ? FolderUse.NotReadable : FolderUse.Quiet;
     }
 
     private static DateTime Changed(FileSystemInfo e) => e.LastWriteTimeUtc > e.CreationTimeUtc ? e.LastWriteTimeUtc : e.CreationTimeUtc;

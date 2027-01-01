@@ -170,13 +170,15 @@ public static class CleanupProbe
                 files++;
             }
         }
-        return new CleanupItem(loc, bytes, files, entries.OrderByDescending(e => e.Size).Take(20).ToList());
+        return new CleanupItem(loc, bytes, files, entries.OrderByDescending(e => e.Size).Take(20).ToList(),
+            NamesLeftOut: walk.LeftOut(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)));
     }
 
     private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
         var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel, walk);
-        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList());
+        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList(),
+            NamesLeftOut: walk.LeftOut(UserFolders()));
     }
 
     private static CleanupItem Duplicates(CleanupLocation loc, SharedWalk walk, long from, CancellationToken cancel)
@@ -185,7 +187,8 @@ public static class CleanupProbe
         var entries = found.Folders.Select(f => (Extra: f.Extra, Entry: new CleanupEntry(f.Folders[0] + Path.DirectorySeparatorChar, f.Size, null, f.Folders.Count)))
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();
-        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached);
+        return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached,
+            NamesLeftOut: walk.LeftOut(UserFolders()));
     }
 
     internal static IReadOnlyList<string> AppDataHere(IReadOnlyDictionary<string, string> tokens) => new[] { tokens["AppData"], tokens["LocalAppData"] }.Where(Here).ToList();

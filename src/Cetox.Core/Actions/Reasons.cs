@@ -55,6 +55,9 @@ public static class Reasons
     public const string BatchBroken = "batch-broken";
     public const string NoCopyNamed = "no-copy-named";
     public const string HoldingFull = "holding-full";
+    /// <summary>Whether a reason is one of Cetox's own (a key), not a message of Windows.</summary>
+    public static bool IsKey(string? reason) => reason is { Length: > 0 } && Split(reason).Key is { Length: > 0 } key && key.All(c => c is (>= 'a' and <= 'z') or '-');
+
     public const string KeeperGone = "keeper-gone";
     public const string KeeperChanged = "keeper-changed";
     public const string KeeperUnread = "keeper-unread";

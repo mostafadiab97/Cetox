@@ -76,6 +76,13 @@ public sealed record FileResult(string Path, long Size, Outcome Outcome, string?
     /// <summary>The same reason as Cetox 0.15 and older wrote it to the log: a sentence, not a key.</summary>
     private const string OldElsewhereReason = "its real place is not the listed one (a link, a network folder or a substituted drive)";
 
+    /// <summary>A copy left alone because the copy that stays is gone, changed or unreadable: an ordinary thing, unlike a real
+    /// refusal of the safety check, although the log keeps one word for both (an older Cetox reads it; inbox 158).</summary>
+    public bool KeptCopy => Outcome == Outcome.SkippedGuard && Reason is Reasons.KeeperGone or Reasons.KeeperChanged or Reasons.KeeperUnread or Reasons.KeeperDiffers;
+
+    /// <summary>Cetox itself left it alone and says why; Windows refused nothing (inbox 160).</summary>
+    public bool ByCetox => Outcome == Outcome.Failed && Reasons.IsKey(Reason);
+
     public bool Elsewhere => Outcome == Outcome.SkippedChanged && Reason is ElsewhereReason or OldElsewhereReason;
 }
 
@@ -93,15 +100,19 @@ public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<Fi
     {
         foreach (var o in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done))
         {
-            var n = Files.Count(f => f.Outcome == o && !f.Elsewhere);
+            var n = Files.Count(f => f.Outcome == o && !f.Elsewhere && !f.KeptCopy && !f.ByCetox);
             if (n > 0) yield return t.ResultLeft(o, n);
         }
+        if (Files.Count(f => f.KeptCopy) is var kept and > 0) yield return t.ResultLeftKept(kept);
+        if (Files.Where(f => f.ByCetox).ToList() is { Count: > 0 } own)
+            yield return t.ResultLeftByCetox(own.Count, string.Join("; ", own.GroupBy(f => f.Reason!, StringComparer.Ordinal).OrderByDescending(g => g.Count())
+                .ThenBy(g => g.Key, StringComparer.Ordinal).Take(3).Select(g => t.ReasonWords(g.Key))));
         if (Files.Count(f => f.Elsewhere) is var away and > 0) yield return t.ResultLeftElsewhere(away);
     }
 
     /// <summary>The short word for one file's result, for "Show which".</summary>
     public static string LeftWord(TextSet t, FileResult f) =>
-        (f.Elsewhere ? t.ResultLeftElsewhere(1) : t.ResultLeft(f.Outcome, 1)).Split(':')[0];
+        (f.Elsewhere ? t.ResultLeftElsewhere(1) : f.KeptCopy ? t.ResultLeftKept(1) : f.ByCetox ? t.ResultLeftByCetox(1, "") : t.ResultLeft(f.Outcome, 1)).Split(':')[0];
     public long Bytes(Outcome o) => Files.Where(f => f.Outcome == o).Sum(f => f.Size);
 
     /// <summary>Nothing was done because the opening log line could not be written (for example a full disk).</summary>

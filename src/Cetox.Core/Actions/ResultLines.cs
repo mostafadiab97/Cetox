@@ -36,7 +36,11 @@ public static class ResultLines
     }
 
     /// <summary>The heading of the result sheet.</summary>
-    public static string Heading(TextSet t, BatchResult? result, string? notStarted) => t.ResultHeading;
+    public static string Heading(TextSet t, BatchResult? result, string? notStarted) =>
+        notStarted is not null || result is null or { Started: false } ? t.ResultHeadingNothing
+        : result.Count(Outcome.Stopped) > 0 ? t.ResultHeadingStopped
+        : result.Files.Count > 0 && result.Count(Outcome.Done) == 0 ? t.ResultHeadingNothing
+        : t.ResultHeading;
 
     /// <summary>Everything planned went, and nothing else is worth a look: the tick on the result.</summary>
     public static bool AllWent(BatchResult? result, string? notStarted, IReadOnlyCollection<string> extra) =>

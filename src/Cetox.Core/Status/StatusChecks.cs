@@ -35,7 +35,7 @@ public sealed record DiskFacts(string Name, string? MediaType, DiskHealth Health
 
 public sealed record BatteryFacts(long DesignCapacity, long FullChargeCapacity);
 
-public sealed record DeviceProblem(string Name, int ErrorCode);
+public sealed record DeviceProblem(string Name, int ErrorCode, string? Kind = null);
 
 public enum JoinKind { Workgroup, Domain, EntraId, EntraRegistered, Unknown }
 
@@ -135,7 +135,7 @@ public static class StatusEvaluator
             : h.Devices.Count == 0
             ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Fine, t.DevicesFine)
             : new(CheckArea.Hardware, t.CheckDevices, CheckState.Attention, t.DevicesWithProblems(h.Devices.Count),
-                string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(d.Name, d.ErrorCode))));
+                string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(string.IsNullOrWhiteSpace(d.Name) ? t.DeviceNoName(d.Kind) : d.Name, d.ErrorCode))));
     }
 
     public static StatusCheck SignIn(TextSet t, JoinKind join, string? domain) => join switch

@@ -91,11 +91,11 @@
   <SolidColorBrush x:Key="BarEdge" Color="#00000000" />
   <SolidColorBrush x:Key="HoverMark" Color="#0E2747" />
   <SolidColorBrush x:Key="ReadSelected" Color="#1C1E82E6" />
-  <SolidColorBrush x:Key="DisabledInk" Color="#0E2747" />
-  <SolidColorBrush x:Key="DisabledLine" Color="#6683A9" />
-  <SolidColorBrush x:Key="DisabledFill" Color="#1A6BC9" />
-  <SolidColorBrush x:Key="DisabledFillLine" Color="#1A6BC9" />
-  <SolidColorBrush x:Key="DisabledOnFill" Color="#FFFFFF" />
-  <sys:Double x:Key="DisabledOpacity">0.45</sys:Double>
-  <sys:Double x:Key="DisabledSoftOpacity">0.75</sys:Double>
+  <SolidColorBrush x:Key="DisabledInk" Color="#66768D" />
+  <SolidColorBrush x:Key="DisabledLine" Color="#B9C8DA" />
+  <SolidColorBrush x:Key="DisabledFill" Color="#DCE6F1" />
+  <SolidColorBrush x:Key="DisabledFillLine" Color="#C3D1E2" />
+  <SolidColorBrush x:Key="DisabledOnFill" Color="#66768D" />
+  <sys:Double x:Key="DisabledOpacity">1</sys:Double>
+  <sys:Double x:Key="DisabledSoftOpacity">1</sys:Double>
 </ResourceDictionary>

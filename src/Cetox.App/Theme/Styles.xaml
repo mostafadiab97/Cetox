@@ -268,7 +268,7 @@
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Ink}" />
             </Trigger>
-            <!-- Disabled: faded in Light and Dark; Windows' own grey text in high contrast (review U-07). -->
+            <!-- Disabled: quiet tones in Light and Dark, still 3 : 1 (WND-05, inbox 160); Windows' own grey text in high contrast (review U-07). -->
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="{DynamicResource DisabledOpacity}" />
               <Setter Property="Foreground" Value="{DynamicResource DisabledInk}" />
@@ -1072,6 +1072,9 @@
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource HoverMark}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
+              <Setter TargetName="Box" Property="Background" Value="{DynamicResource DisabledFill}" />
+              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource DisabledFillLine}" />
+              <Setter TargetName="Tick" Property="Stroke" Value="{DynamicResource DisabledOnFill}" />
               <Setter Property="Opacity" Value="{DynamicResource DisabledOpacity}" />
               <Setter Property="Foreground" Value="{DynamicResource DisabledInk}" />
             </Trigger>
@@ -1107,6 +1110,8 @@
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Opacity" Value="{DynamicResource DisabledSoftOpacity}" />
+              <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource DisabledLine}" />
+              <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource DisabledInk}" />
               <Setter Property="Foreground" Value="{DynamicResource DisabledInk}" />
               <Setter Property="Cursor" Value="Arrow" />
             </Trigger>

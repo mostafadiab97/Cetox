@@ -114,7 +114,15 @@ public static class WindowsSwitches
         return new SwitchState(SwitchId.Tips, on, locked, CanChange: !locked);
     }
 
-    public static string? SetTips(bool on, IActionLog log, DateTimeOffset now, RegistryKey? currentUser = null, RegistryKey? machine = null)
+    /// <summary>Whether this user has a value of its own for tips; without one Windows uses its standard (on).</summary>
+    public static bool TipsSet(RegistryKey? currentUser = null)
+    {
+        using var key = (currentUser ?? Registry.CurrentUser).OpenSubKey(TipsKey);
+        return key?.GetValue(TipsValue) is not null;
+    }
+
+    /// <param name="removeValue">Undo where there was no value before: it is taken away again (WIN-01).</param>
+    public static string? SetTips(bool on, IActionLog log, DateTimeOffset now, RegistryKey? currentUser = null, RegistryKey? machine = null, bool removeValue = false)
     {
         currentUser ??= Registry.CurrentUser;
         if (Tips(currentUser, machine).Locked) return "locked";
@@ -122,7 +130,8 @@ public static class WindowsSwitches
         try
         {
             using var key = currentUser.CreateSubKey(TipsKey, writable: true);
-            key.SetValue(TipsValue, on ? 1 : 0, RegistryValueKind.DWord);
+            if (removeValue) key.DeleteValue(TipsValue, throwOnMissingValue: false);
+            else key.SetValue(TipsValue, on ? 1 : 0, RegistryValueKind.DWord);
             return null;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)

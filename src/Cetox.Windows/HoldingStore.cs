@@ -248,6 +248,39 @@ public sealed class HoldingStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>
+    /// After a hard end: the folders whose changed date is Cetox's own work, with that date. Every file Cetox moves changes the
+    /// folder it lay in and, a moment before, the folder that mirrors it in the holding area. So when the folder was last changed
+    /// together with its mirror, Cetox was the last one there; a later date is a program's (inbox 154). Read before anything
+    /// is settled, because settling changes the mirrors.
+    /// </summary>
+    private Dictionary<string, DateTime> OwnDates(string drive, string batch, IEnumerable<FolderDate>? dates)
+    {
+        var own = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in dates ?? [])
+            if (ChangedNow(d.Path) is { } now && ChangedNow(FileActions.HeldPath(drive, _sid, batch, d.Path)) is { } mirror && now <= mirror + SameMove)
+                own[d.Path] = now;
+        return own;
+    }
+
+    /// <summary>At most this long after the copy is in place its original is gone (a busy disk, and a drive with coarse times).</summary>
+    private static readonly TimeSpan SameMove = TimeSpan.FromSeconds(3);
+
+    /// <summary>After a cut-off restore: the folders that got files back get their dates, by the same rule as after a finished one.</summary>
+    private static void PutDatesBackAfterCrash(HoldingManifest m, Dictionary<string, DateTime> own, Dictionary<string, DateTime?> now, DateTimeOffset restoreBegan, IEnumerable<string> restored)
+    {
+        var before = new Dictionary<string, DateTime?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in m.Dates ?? [])
+        {
+            DateTime made;
+            try { made = Directory.GetCreationTimeUtc(d.Path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            // Cetox was the last one there: the old date is right again. The restore itself made the folder: both dates are.
+            before[d.Path] = !own.ContainsKey(d.Path) ? now[d.Path] : made >= restoreBegan.UtcDateTime ? null : d.ChangedUtc;
+        }
+        PutDatesBack(m, before, restored);
+    }
+
     /// <summary>After a restore (also a stopped one): the folders that got files back get the dates they had before the
     /// batch, unless something other than Cetox changed them meanwhile (inbox 105).</summary>
     private static void PutDatesBack(HoldingManifest m, Dictionary<string, DateTime?> before, IEnumerable<string> restored)
@@ -274,9 +307,9 @@ public sealed class HoldingStore
     public bool TooManyFiles { get; private set; }
 
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
-    /// held nothing is removed. After a crash (<paramref name="afterCrash"/>) nobody knows who changed a folder since, so its
-    /// date is not taken for Cetox's own work (review 0.15). False: the list could not be saved (the user is told; the next start sets it right).</summary>
-    public bool Finish(BatchResult result, string drive, DateTimeOffset made, bool afterCrash = false)
+    /// held nothing is removed. After a crash the folders' dates come from <paramref name="afterCrash"/> (<see cref="OwnDates"/>):
+    /// only a date Cetox itself left behind counts as Cetox's own work (review 0.15, inbox 154). False: the list could not be saved (the user is told; the next start sets it right).</summary>
+    public bool Finish(BatchResult result, string drive, DateTimeOffset made, IReadOnlyDictionary<string, DateTime>? afterCrash = null)
     {
         var held = result.Files.Where(f => f.Outcome == Outcome.Done && f.HeldAt is not null)
             .Select(f => new HeldEntry(f.Path, f.HeldAt!, f.Size, f.Sha256 ?? Fingerprint(f.HeldAt!))).ToList();
@@ -288,7 +321,7 @@ public sealed class HoldingStore
         var folders = (result.Folders ?? []).Where(f => f.Outcome == Outcome.Done).Select(f => f.Path).ToList();
         // After a reinstall Cetox's own list is gone: the list beside the files still knows the batch's own keep time.
         var begun = Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json"));
-        var dates = begun?.Dates?.Select(d => d with { AfterUtc = afterCrash ? null : ChangedNow(d.Path) }).ToList();
+        var dates = begun?.Dates?.Select(d => d with { AfterUtc = afterCrash is null ? ChangedNow(d.Path) : afterCrash.TryGetValue(d.Path, out var own) ? own : null }).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
             begun?.KeepDays, folders.Count > 0 ? folders : null, dates is { Count: > 0 } ? dates : null)); // the batch's own keep time (leftovers: 30 days) stays
     }
@@ -477,6 +510,14 @@ public sealed class HoldingStore
             return Untouched(m, Outcome.Stopped, Reasons.Log);
         var times = PartTimes.Start();
         var before = (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase);
+        // A program used a folder since the batch: its date of now is the one to come back to, also for the next start when this
+        // restore is cut off (inbox 154).
+        bool Used(FolderDate d) => before[d.Path] is { } was && was != d.AfterUtc && was != d.ChangedUtc;
+        if (m.Dates is { } known && known.Any(Used))
+        {
+            m = m with { Dates = known.Select(d => Used(d) ? d with { ChangedUtc = before[d.Path]!.Value, AfterUtc = before[d.Path] } : d).ToList() };
+            Write(m); // not saved: only this restore knows, as before
+        }
         var results = new List<FileResult>();
         var stay = new List<HeldEntry>();
         foreach (var f in m.Files)
@@ -640,15 +681,16 @@ public sealed class HoldingStore
     /// set right and a "reconciled" line written. Only Cetox's own partial copies are deleted, and only while the file
     /// they were copied from still exists. Returns what was found, for the user to see.
     /// </summary>
-    public IReadOnlyList<(string Batch, IReadOnlyList<FileResult> Results)> Reconcile()
+    public IReadOnlyList<BrokenOff> Reconcile()
     {
-        var found = new List<(string, IReadOnlyList<FileResult>)>();
+        var found = new List<BrokenOff>();
         var lines = _log.ReadAll();
         var unfinished = ActionLogFormat.Unfinished(lines);
         foreach (var started in unfinished)
         {
             var holding = started.Way == RemoveWay.HoldingArea && started.Drive is not null;
             string? drive = null;
+            var dates = new Dictionary<string, DateTime>();
             var incomplete = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (holding)
             {
@@ -656,6 +698,7 @@ public sealed class HoldingStore
                 // found) is left for the next start: nothing is concluded from files that cannot be seen (second review, 1).
                 drive = Own(started.Batch) is { } own ? Reachable(own)?.Drive : Check(started.Drive!, _sid, create: false) is null ? started.Drive : null;
                 if (drive is null) continue;
+                dates = OwnDates(drive, started.Batch, (Own(started.Batch) ?? Read(Path.Join(UserRoot(drive, _sid), started.Batch, "manifest.json")))?.Dates);
                 foreach (var f in started.Files ?? [])
                 {
                     var held = FileActions.HeldPath(drive, _sid, started.Batch, f.Path);
@@ -669,15 +712,16 @@ public sealed class HoldingStore
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
                     : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = Reasons.With(Reasons.CopyKeptAs, rest) } : r).ToList();
-            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: true);
+            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: dates);
             _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), Reasons.NoteBatch));
-            found.Add((started.Batch, results));
+            found.Add(new(started.Batch, results, holding ? BrokenOffKind.Holding : BrokenOffKind.Cleaning, started.Time, results.Count(r => r.HeldAt is not null)));
         }
         // A batch that ended but whose list stayed "holding" (the list could not be saved at the end, review 0.5, 1).
         var open = unfinished.Select(u => u.Batch).ToHashSet(StringComparer.Ordinal);
         foreach (var listed in Lists().Where(m => m.State == HoldingManifest.Holding && !open.Contains(m.BatchId)))
         {
             if (Reachable(listed) is not { } m) continue; // its drive cannot be reached now: next start
+            var dates = OwnDates(m.Drive, m.BatchId, m.Dates);
             var results = m.Files.Select(f =>
             {
                 var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
@@ -686,18 +730,21 @@ public sealed class HoldingStore
                     ? new FileResult(f.Original, f.Size, Outcome.Done, null, held, Fingerprint(held))
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? Reasons.NotMoved : Reasons.NotInHolding);
             }).ToList();
-            Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: true);
+            Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: dates);
             _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteListSetRight));
-            found.Add((m.BatchId, results));
+            found.Add(new(m.BatchId, results, BrokenOffKind.ListSetRight, m.Made, results.Count(r => r.HeldAt is not null)));
         }
         var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
         foreach (var note in ActionLogFormat.UnfinishedNotes(lines, "restore-started").Concat(ActionLogFormat.UnfinishedNotes(lines, "remove-started")))
         {
             var restoring = note.Type == "restore-started";
             var results = new List<FileResult>();
+            int? stillHere = null; // null: the batch is not there any more, so there is nothing to say about it
             if (Own(note.Batch) is { } own)
             {
                 if (Reachable(own) is not { } m) continue; // its drive cannot be reached now: next start
+                var (dates, now) = (OwnDates(m.Drive, m.BatchId, m.Dates), (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase));
                 var named = (note.Files ?? []).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var stay = new List<HeldEntry>();
                 foreach (var f in m.Files)
@@ -715,11 +762,13 @@ public sealed class HoldingStore
                     else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? Reasons.RestoredBeforeStop : Reasons.RemovedBeforeStop));
                     else results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.HeldMissing)); // never dropped without a word
                 }
+                if (restoring) PutDatesBackAfterCrash(m, dates, now, note.Time, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
                 Keep(m, stay);
+                stillHere = stay.Count;
             }
             _log.Append(ActionLogFormat.Reconciled(note.Batch, results, _clock(),
                 restoring ? Reasons.NoteRestore : Reasons.NoteRemoval));
-            if (results.Count > 0) found.Add((note.Batch, results));
+            if (stillHere is { } count) found.Add(new(note.Batch, results, restoring ? BrokenOffKind.Restore : BrokenOffKind.Removal, note.Time, count));
         }
         return found;
     }

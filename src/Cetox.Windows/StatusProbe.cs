@@ -219,11 +219,11 @@ public static class StatusProbe
     private static IReadOnlyList<DeviceProblem>? Devices()
     {
         var list = new List<DeviceProblem>();
-        if (QueryOrNull(@"root\cimv2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0") is not { } found)
+        if (QueryOrNull(@"root\cimv2", "SELECT Name, PNPClass, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0") is not { } found)
             return null; // not read: "not known" (R-02)
         foreach (var o in found)
             if (o["ConfigManagerErrorCode"] is uint code && code is not 22 and not 45)
-                list.Add(new(o["Name"] as string ?? "?", (int)code));
+                list.Add(new(o["Name"] as string ?? "", (int)code, o["PNPClass"] as string));
         return list;
     }
 
