@@ -43,8 +43,10 @@ no connection of Cetox's own. The full report lies in the private repository; wh
   and date; the same size and date with other content is not noticed; say so in `docs/SECURITY.md`. · ACT-08: names Windows itself cannot handle are left out with a
   reason. · UPD-01: "downloads no update"; the check fetches one small file. · HLD-04: for leftovers 30 days, whatever is chosen on About. · DUP-08/FR-15: write
   in one sentence what makes a folder a leftover. · REP-06: name the two ways.
-- [ ] **162. Waiting for the owner (Q78):** in the review of "Needs admin" places "Delete permanently" is already selected (`CleanupPage.Admin.cs`), against WAY-03 and D-044.
-- [ ] **163. Order:** 151-161, then CHK (D-086 is fulfilled), then helper review part 2, checklist, hand-over. SPC-03 by readings and item 150 as you built them are fine.
+- [ ] **162. Answered by the owner (Q78 A, D-088): nothing is selected.** In the review of "Needs admin" places "Delete permanently" is already selected, against WAY-03.
+  Wanted: it is offered with its reason, the user selects it, and the button stays off until then, with a line that says what to choose. `CleanupPage.Admin.cs` selects it
+  in two places (Windows' own files and the review where Windows' own call is the only way); both change. Also after Back and a new review. Test first; WAY-03 on `main` is updated.
+- [ ] **163. Order:** 151-162, then CHK (D-086 is fulfilled), then helper review part 2, checklist, hand-over. SPC-03 by readings and item 150 as you built them are fine.
   Untested so far and worth a test of ours: WAY-05, LOK-09, WIN-03, DUP-03 "otherwise the oldest", and that a leftover is offered at all (the tester never got one).
 
 ## 2026-12-31, 21:15 — 0.16.0 passed all ten steps

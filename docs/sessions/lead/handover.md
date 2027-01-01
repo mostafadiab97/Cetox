@@ -10,7 +10,7 @@ Written 2026-12-31, evening. Start as a **Claude Code session with the Cetox rep
 - Released: 0.16.0, passed by the owner on all ten steps. `v0.17` is built except CHK (removal of "Check first" places), which waits for the blind test (D-086).
 - **Blind test of 0.16.0: done** (D-087), 19 faults in the Dev inbox 151-163; report in `<owner>/cetox-blind-test` on its `claude/…` branch.
 - After it: CHK, 0.17.0, second blind test on 0.17.0, then 1.0 public straight away (D-062).
-- Numbers: the next question is Q79, the next decision D-088, the next Dev inbox item 164, the next Brand item 17. Numbers never restart.
+- Numbers: the next question is Q79, the next decision D-089, the next Dev inbox item 164, the next Brand item 17. Numbers never restart.
 
 ## How the Project Lead publishes a version
 1. The Dev status says "handed over" and names a green run. Check yourself: build of the exact commit, what changed after it, changes in `.github`, `.claude`,
