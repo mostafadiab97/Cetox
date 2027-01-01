@@ -35,6 +35,9 @@ public static class ResultLines
         return lines;
     }
 
+    /// <summary>The heading of the result sheet.</summary>
+    public static string Heading(TextSet t, BatchResult? result, string? notStarted) => t.ResultHeading;
+
     /// <summary>Everything planned went, and nothing else is worth a look: the tick on the result.</summary>
     public static bool AllWent(BatchResult? result, string? notStarted, IReadOnlyCollection<string> extra) =>
         notStarted is null && result is { Started: true, LogComplete: true } && extra.Count == 0

@@ -137,6 +137,70 @@ public sealed class ActionTests : IDisposable
         Assert.Equal(old, Directory.GetLastWriteTimeUtc(In(@"kept\deep")), TimeSpan.FromSeconds(2));
     }
 
+    /// <summary>Inbox 154: the same after a hard end in the middle of holding. The folder's date was the moment Cetox took the
+    /// last file out, yet it was kept as if a program had changed it.</summary>
+    // Requirement: LOK-08
+    [Fact]
+    public void After_a_hard_end_and_a_restore_the_next_look_finds_the_files_again_too()
+    {
+        if (HoldDrive is null) return;
+        var (files, old) = OldFolders(@"kept\deep\a.bin", @"used\c.bin", @"kept\late.bin");
+        var store = Store();
+        var plan = Plan(RemoveWay.HoldingArea, [.. files]);
+        Assert.True(store.Begin(plan));
+        _log.Append(ActionLogFormat.Started(plan, DateTimeOffset.Now));
+        foreach (var f in plan.Files.Take(2)) Assert.Equal(ActKind.Done, new FileActions(new ShellRecycleBin()).Hold(f, plan.Id, HoldDrive).Kind); // then "power cut"
+        Thread.Sleep(4000); // a program comes later than Cetox's last file
+        File.WriteAllText(Path.Join(_place, @"used\new.txt"), "a program is here");
+        File.Delete(Path.Join(_place, @"used\new.txt"));
+
+        store = Store(); // the next start
+        Assert.Contains(store.Reconcile(), r => r.Batch == plan.Id);
+        Assert.All(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+        Assert.False(FolderInUse("kept"), "touched by Cetox only");
+        Assert.True(FolderInUse("used"), "a program used it after the hard end");
+        Assert.Equal(old, Directory.GetLastWriteTimeUtc(Path.Join(_place, @"kept\deep")), TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>Inbox 154: a hard end in the middle of a restore. The next start puts the dates back of the folders that have
+    /// their files again, and the restore of the rest does too.</summary>
+    // Requirement: LOK-08
+    [Fact]
+    public void After_a_hard_end_in_a_restore_the_next_look_finds_the_files_again_too()
+    {
+        if (HoldDrive is null) return;
+        var (files, old) = OldFolders(@"first\a.bin", @"both\b.bin", @"both\c.bin");
+        var (plan, result, store) = HoldNow([.. files]);
+        _log.Append(ActionLogFormat.Note("restore-started", plan.Id, DateTimeOffset.Now, files));
+        foreach (var held in result.Files.Take(2)) // as the restore does it, then "power cut"
+        {
+            using var source = FileActions.Open(held.HeldAt!, held.Size, null, read: true, out _, out var facts);
+            Assert.Equal(ActKind.Done, FileActions.MoveChecked(source!, facts, held.Path, "C:", held.Sha256).Kind);
+        }
+        Assert.True(FolderInUse("first")); // the moment of the power cut
+
+        store = Store(); // the next start
+        store.Reconcile();
+        Assert.False(FolderInUse("first"), "its file is back: touched by Cetox only");
+        Assert.All(store.Restore(store.Batches().Single(m => m.BatchId == plan.Id), RestoreConflict.KeepBoth), r => Assert.Equal(Outcome.Done, r.Outcome));
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+        Assert.False(FolderInUse("both"), "touched by Cetox only");
+        Assert.Equal(old, Directory.GetLastWriteTimeUtc(Path.Join(_place, "both")), TimeSpan.FromSeconds(2));
+    }
+
+    private bool FolderInUse(string name) => Cetox.Core.Cleanup.TempRules.InUse(Path.Join(_place, name), DateTimeOffset.Now, []);
+
+    /// <summary>Files five days old, in folders five days old.</summary>
+    private (List<string> Files, DateTime Old) OldFolders(params string[] names)
+    {
+        var old = DateTime.UtcNow.AddDays(-5);
+        var files = names.Select((n, i) => Make(n, 500 + i, i)).ToList();
+        foreach (var f in files) { File.SetCreationTimeUtc(f, old); File.SetLastWriteTimeUtc(f, old); }
+        foreach (var d in Directory.GetDirectories(_place, "*", SearchOption.AllDirectories)) { Directory.SetCreationTimeUtc(d, old); Directory.SetLastWriteTimeUtc(d, old); }
+        return (files, old);
+    }
+
     /// <summary>D-061 (review R-01): uninstalling removes Cetox's own lists; a new installation finds the batch again
     /// from the copy beside the held files, restores it with each file checked, and a copy that was changed is refused.</summary>
     [Fact]

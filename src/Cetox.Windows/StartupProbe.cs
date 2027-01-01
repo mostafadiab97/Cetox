@@ -56,7 +56,7 @@ public static class StartupProbe
         return true;
     }
 
-    private static bool ReadFolder(List<StartupItem> items, string folder, RegistryKey approvedHive, StartupScope scope)
+    internal static bool ReadFolder(List<StartupItem> items, string folder, RegistryKey approvedHive, StartupScope scope)
     {
         try
         {

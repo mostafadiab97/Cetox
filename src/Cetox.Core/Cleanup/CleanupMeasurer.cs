@@ -9,8 +9,10 @@ public sealed record CleanupEntry(string Path, long? Size = null, DateTime? Chan
 
 /// <summary>What one catalog place holds now. <see cref="NotReadable"/>: the place exists but this user may not look
 /// inside (typical for Windows folders); its size is then unknown, never guessed.</summary>
+/// <param name="FoldersNotRead">Folders inside the place that could not be read (LOK-05): left alone, not counted, and said.</param>
+/// <param name="NamesLeftOut">Files and folders whose name Windows itself cannot handle (ACT-08): not listed, and said.</param>
 public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false,
-    int FoldersInUse = 0, int Linked = 0)
+    int FoldersInUse = 0, int Linked = 0, int FoldersNotRead = 0, int NamesLeftOut = 0)
 {
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
