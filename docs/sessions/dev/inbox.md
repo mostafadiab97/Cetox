@@ -2,6 +2,51 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2027-01-01, 22:45 — result of the blind test of 0.16.0: 19 faults, into 0.17.0 before CHK
+
+Good news first: more than 5,000 files held and restored, three hard ends in a hold, a full drive, a drive taken away: nothing lost, nothing outside the list,
+no connection of Cetox's own. The full report lies in the private repository; what you need stands here. "Code" = the Project Lead found the place in
+`v0.17`; "seen" = only seen by the tester. For each: a test from the requirement first, seen failing, then the fix.
+
+**Serious**
+- [ ] **151. NEV-07, REP-04 (code): folder names in the copied diagnostic log.** `DiagnosticMask.MaskPath` keeps two levels below `AppData\Local` as "program
+  names"; below `Temp` these are free names: `…\Temp\Letter to Anna Muster\(.tmp file)`. Nothing below a Temp folder may show. Check the other places
+  where a free name can stand at that depth, `ProgramData` and `Windows\Temp` too, and the report (REP-03) with the same rule.
+- [ ] **152. NEV-06, ACT-06 (code): a broken-off restore is called a cleaning.** `HoldingStore` reports unfinished batches, restores and removals in one list,
+  and `Reconciled` always says "stopped during a cleaning … removed". Say which of the three it was and how many files are still held. And say it in the first
+  window after the start, not only on Clean up.
+- [ ] **153. LOK-05, ACT-03 (code): an unreadable sub-folder of a temporary folder is passed over in silence.** `TempRules.InUse` uses `IgnoreInaccessible`. It counts as
+  "could not be read", named in words beside "left alone", and in the result.
+- [ ] **154. LOK-08 (seen): after a hard end in a hold and a restore, the files are not offered again** ("8 folders left alone"); after Stop and a restore they are. Likely: the
+  folder dates are not put back, because the broken-off hold never noted the date it left behind (`PutDatesBack`).
+- [ ] **155. NEV-06, FR-03 (code): "program file not found" for a shortcut whose path has a space.** `StartupProbe` hands the path of the `.lnk` to
+  `StartupCommand.ExecutablePath`, which cuts at the first space. Resolve the shortcut, or say "not known".
+
+**Everybody meets these**
+- [ ] **156. ACT-09 (seen 11 times): the first "Show log" after a start does nothing** while a batch is held and neither Look nor Files was pressed. Also by keyboard.
+- [ ] **157. REV-06 (seen 3 times): the first Esc on the review does nothing** when Review was pressed with the mouse: nothing has the focus then.
+- [ ] **158. ACT-08, DUP-05 (code): "This should not happen: please send the report"** for ordinary things. `SkippedGuard` covers both a real refusal and a kept copy
+  that is gone or changed: give the second its own plain words. A file whose name ends with a dot or a space: leave it out of the list with a reason.
+- [ ] **159. WAY-07 (code): with the company's rule on, the text says "no room".** There is no text for the rule; add one.
+
+**Small**
+- [ ] **160.** REV-01: "Save list as text" and the PDF open in Cetox's program folder; start in Documents. · NFR-06: the four cards of Windows settings are read as
+  `Cetox.App.Pages.WindowsPage+Card`; the log text is named "Show log", the result text "Done". · NEV-06: after a cleaning, Back shows "Nothing was changed."
+  from the look. · ACT-09: the log says "Windows refused 3 (changed since the review…)" for held copies that Cetox refused; name the right one and all three reasons. ·
+  A damaged `settings.json` is replaced without a word: one line. · STA-03: a device without a name shows "?": say "a device without a name" and its kind. ·
+  WIN-01: Undo leaves the Tips value where none was: remove it again. · APP-02: after "Start again" say that the document is not opened again. ·
+  The result is headed "Done" also after Stop or when nothing was moved. · WND-07: "Save list as text" is last in the Tab order. · COD-01: "0" and "99999" are numbers:
+  "does not know this code". · DUP-10: "10 MB or more" beside "folders of 1 MB or more" in one clear sentence. · WND-05: words on switched-off buttons, at least 3 : 1.
+
+**Requirements made clear (put them into `requirements.md`)**
+- [ ] **161.** LOK-05 also means a folder inside a place. · ACT-06: in the first window. · DUP-05: only the files whose own kept copy is gone stay; the rest goes on. · REV-03: judged by size
+  and date; the same size and date with other content is not noticed; say so in `docs/SECURITY.md`. · ACT-08: names Windows itself cannot handle are left out with a
+  reason. · UPD-01: "downloads no update"; the check fetches one small file. · HLD-04: for leftovers 30 days, whatever is chosen on About. · DUP-08/FR-15: write
+  in one sentence what makes a folder a leftover. · REP-06: name the two ways.
+- [ ] **162. Waiting for the owner (Q78):** in the review of "Needs admin" places "Delete permanently" is already selected (`CleanupPage.Admin.cs`), against WAY-03 and D-044.
+- [ ] **163. Order:** 151-161, then CHK (D-086 is fulfilled), then helper review part 2, checklist, hand-over. SPC-03 by readings and item 150 as you built them are fine.
+  Untested so far and worth a test of ours: WAY-05, LOK-09, WIN-03, DUP-03 "otherwise the oldest", and that a leftover is offered at all (the tester never got one).
+
 ## 2026-12-31, 21:15 — 0.16.0 passed all ten steps
 
 - [ ] **146. Startup apps does not follow Task Manager (step 10).** The box on About does (SPC-06), the list on Startup apps still showed the old
