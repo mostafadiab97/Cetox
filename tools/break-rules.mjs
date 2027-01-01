@@ -32,6 +32,8 @@ const FAULTS = [
   ['core', 'LOK-08', 'a folder used since the batch gets its old date', core + 'Actions/Holding.cs', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : was', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : ChangedUtc'],
   ['core', 'NEV-07', 'names below a temporary folder show in the copied log', core + 'Diagnostics/DiagnosticLog.cs', 'keep = Math.Min(keep, temp + 1);', 'keep = Math.Min(keep, temp + 3);'],
   ['core', 'DUP-05', 'a kept copy that is gone is called a fault of Cetox', core + 'Actions/Models.cs', 'if (Files.Count(f => f.KeptCopy) is var kept and > 0)', 'if (Files.Count(f => f.KeptCopy) is var kept and < 0)'],
+  ['core', 'CHK-01', 'places of the administrator are cleaned as a whole without one', PLAN, 'CleanupRisk.Safe or CleanupRisk.CheckFirst && loc', 'not CleanupRisk.YourFiles && loc'],
+  ['core', 'CHK-03', 'old downloads are not offered one by one', core + 'Cleanup/CleanupWays.cs', 'CleanupCatalog.OldDownloads or CleanupCatalog.BigOldFiles', 'CleanupCatalog.BigOldFiles'],
 
   ['core', 'APP-03', 'a Store app gets a tick box', core + 'Startup/StartupItem.cs', ' && Source != StartupSource.StoreApp', ''],
   ['core', 'APP-03', 'tasks of Windows itself are listed', core + 'Startup/SignInTask.cs', 'path.StartsWith(WindowsFolder', 'path.EndsWith(WindowsFolder'],
@@ -47,6 +49,7 @@ const FAULTS = [
   ['windows', 'LOK-08', 'after a hard end a date a program left is taken for Cetox\'s own', HOLD, 'now <= mirror + SameMove)', 'now >= mirror - SameMove)'],
   ['windows', 'LOK-08', 'after a hard end Cetox does not know its own folder dates', HOLD, 'now <= mirror + SameMove)', 'now < mirror - SameMove - SameMove)'],
   ['windows', 'NEV-06', 'a shortcut that says no program is called missing', win + 'StartupProbe.cs', 'StartupSource.StartupFolder, enabled, null, null, FileExists: true)', 'StartupSource.StartupFolder, enabled, null, null, FileExists: false)'],
+  ['windows', 'CHK-03', 'a download of this week is offered as an old one', win + 'YourFilesPlanner.cs', 'f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime', 'f.Changed <= now.UtcDateTime'],
   ['windows', 'ACT-03', 'a file that is only online is opened', FILES, 'if (FileFacts.OnlineOnly((FileAttributes)info.FileAttributes))', 'if (size < 0)'],
   ['windows', 'ACT-07', 'a place that is linked elsewhere is planned', PLAN, 'if (elsewhere?.Invoke(folder) == true) continue;', 'if (elsewhere?.Invoke(folder) == true && list.Count < 0) continue;'],
   ['windows', 'NEV-08', 'an online-only copy is downloaded to compare it', FILES, 'if (FileFacts.IsCloudOnly(kept) || FileFacts.IsCloudOnly(other)) return null;', 'if (kept.Length == 0) return null;'],

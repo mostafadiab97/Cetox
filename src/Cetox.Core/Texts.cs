@@ -1498,9 +1498,9 @@ public static class Texts
             ["teams-cache"] = new("Microsoft Teams (classic) cache", "Files classic Teams keeps to start faster.", "Teams starts slower once; it must be closed first."),
             ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing is lost; VS Code rebuilds them."),
             ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing is lost; they are loaded again when needed."),
-            ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Offline songs must be downloaded again."),
-            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) are in there too."),
-            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again; a project that points at a specific package needs it re-installed."),
+            ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Songs must be downloaded again, also those saved for offline listening. Close Spotify first."),
+            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) go too, and only a new build of them brings them back. Close editors and builds first: a package removed in part can break a build."),
+            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again; a project that points at a specific package needs it re-installed. Close these tools first."),
             ["onedrive-local"] = new("OneDrive files kept on this PC", "Files that are also in OneDrive and not set to \"Always keep on this device\". They can be made online-only.", "They need internet to open (they download again when opened)."),
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
@@ -1511,7 +1511,7 @@ public static class Texts
             ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
             ["hibernation-file"] = new("Hibernation file (hiberfil.sys)", "Where Windows saves memory when the PC hibernates; Fast Startup uses it too.", "Turning hibernation off removes it: no hibernation and a slightly slower start. Needs an administrator."),
             ["recycle-bin"] = new("Recycle Bin", "Files you deleted; they take space until the bin is emptied.", "Emptying it is permanent: check nothing in it is needed."),
-            ["old-downloads"] = new("Old downloads", "Files in Downloads not changed for 90 days.", "Your files: look at the list and decide."),
+            ["old-downloads"] = new("Old downloads", "Files in Downloads that are older than 90 days and were not changed since.", "Your files: the list shows each one with its size and date, and you tick what may go."),
             ["big-old-files"] = new("Big files not changed for six months", "Files of 500 MB or more in Desktop, Documents, Downloads, Pictures, Videos and Music.", "Your files: decide one by one; perhaps move them to another drive."),
             ["duplicates"] = new("Duplicate files", "Files, and whole folders of 1 MB or more, that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
             ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "Check first: a program may still use it."),
@@ -1556,23 +1556,19 @@ public static class Texts
         NoTickWhy = key => key switch
         {
             "recycle-bin" => "Cetox does not empty the Recycle Bin. Open it to check what is in it, then empty it there.",
-            "old-downloads" => "Cetox lists old downloads but does not remove them. Open Downloads to sort them; big ones also appear under Big old files.",
             "onedrive" => "Cetox does not remove OneDrive files. In OneDrive, \"Free up space\" keeps a file online only; Storage settings can do it for files you have not opened for a while.",
             "windows-old" => "Windows removes this itself: Storage settings → Temporary files → Previous Windows installation.",
             "hibernation" => "Cetox does not turn hibernation off. Only an administrator can, in Windows' power settings; the file goes with it.",
-            "check-first" => "Cetox does not remove this: it can hold things you want to keep. Clear it in the program it belongs to, if you are sure.",
             _ => "Cetox only lists this.",
         },
         WindowsWayButton = way => way switch
         {
             Cleanup.WindowsWay.RecycleBin => "Open the Recycle Bin",
-            Cleanup.WindowsWay.Downloads => "Open Downloads",
             _ => "Open Storage settings",
         },
         WindowsWayName = (way, place) => way switch
         {
             Cleanup.WindowsWay.RecycleBin => "Open the Recycle Bin in Windows",
-            Cleanup.WindowsWay.Downloads => "Open your Downloads folder in Windows",
             _ => E($"Open Windows' Storage settings for {place}"),
         },
         TickPlace = name => E($"Clean {name}"),

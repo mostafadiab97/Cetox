@@ -158,19 +158,8 @@ public static class CleanupProbe
 
     private static CleanupItem OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
-        var entries = new List<CleanupEntry>();
-        long bytes = 0;
-        var files = 0;
-        foreach (var folder in loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)) // moved to a network drive: left alone (LOK-09)
-        {
-            foreach (var f in walk.Under(folder, cancel).Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime))
-            {
-                entries.Add(new CleanupEntry(f.Path, f.Size, f.Changed));
-                bytes += f.Size;
-                files++;
-            }
-        }
-        return new CleanupItem(loc, bytes, files, entries.OrderByDescending(e => e.Size).Take(20).ToList(),
+        var found = YourFilesPlanner.OldDownloads(loc, tokens, now, Protection.Guard(), cancel, walk);
+        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList(),
             NamesLeftOut: walk.LeftOut(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)));
     }
 

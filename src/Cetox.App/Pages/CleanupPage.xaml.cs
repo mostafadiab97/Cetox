@@ -23,7 +23,7 @@ namespace Cetox.App.Pages;
 /// </summary>
 public partial class CleanupPage : UserControl
 {
-    /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (only Safe places with files can be ticked).</summary>
+    /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (Safe and "Check first" places with files can be ticked; never by Cetox).</summary>
     public sealed class Row(CleanupItem item, string name, string about, string sizeText, string riskWord, string note, string detail,
         Brush iconBrush, bool canTick, string tickName) : INotifyPropertyChanged
     {
@@ -863,7 +863,9 @@ public partial class CleanupPage : UserControl
                         { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key), Parent = head }));
                 }
             }
-            else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
+            // One by one, each with its date: old downloads (CHK-03) and big old files.
+            else rows.AddRange(offered.Select(f => (File: f, Changed: t.ChangedOn(f.ChangedUtc.ToLocalTime()))).Select(x =>
+                new ReviewRow($"   {Line(x.File)}   ({x.Changed})", x.File) { Shown = "   " + Shown(x.File), Where = $"{x.Changed} · {ReviewLine.Where(x.File.Path, x.File.Root)}" }));
         }
         return rows;
     }
@@ -899,7 +901,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>Windows' own way for a place Cetox does not remove (Q47 A, review F-01): Storage settings, the Recycle
-    /// Bin, or the Downloads folder (opened by Explorer with its full path, never a bare name, review X-06).</summary>
+    /// Bin.</summary>
     private void OnRowAction(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not Row row) return;
@@ -908,10 +910,6 @@ public partial class CleanupPage : UserControl
             var start = row.Way switch
             {
                 WindowsWay.RecycleBin => new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true },
-                WindowsWay.Downloads => new ProcessStartInfo(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-                {
-                    ArgumentList = { Protection.Downloads() },
-                },
                 _ => new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true },
             };
             Process.Start(start)?.Dispose();

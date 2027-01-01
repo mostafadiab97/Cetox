@@ -138,7 +138,7 @@ public sealed class PageRuleTests
     public void Programs_are_named_only_for_places_that_exist()
     {
         var named = CleanupCatalog.All.Where(l => CleanupCatalog.AppsOf(l.Id).Count > 0).Select(l => l.Id).ToList();
-        Assert.Equal(7, named.Count);
+        Assert.Equal(9, named.Count); // classic Teams and Spotify since 0.17.0 (CHK-02)
         Assert.Empty(CleanupCatalog.AppsOf("temp"));
     }
 

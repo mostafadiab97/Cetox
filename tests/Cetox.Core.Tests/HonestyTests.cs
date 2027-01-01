@@ -33,7 +33,7 @@ public sealed class HonestyTests
     // Requirement: LOK-06
     [Theory]
     [InlineData(CleanupCatalog.RecycleBin, WindowsWay.RecycleBin)]
-    [InlineData(CleanupCatalog.OldDownloads, WindowsWay.Downloads)]
+    [InlineData(CleanupCatalog.OldDownloads, WindowsWay.None)] // offered file by file since 0.17.0 (CHK-03)
     [InlineData(CleanupCatalog.OneDrive, WindowsWay.StorageSettings)]
     [InlineData("windows-old", WindowsWay.StorageSettings)]
     [InlineData("hibernation-file", WindowsWay.None)]

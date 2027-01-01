@@ -184,6 +184,8 @@ public static class CleanupCatalog
         "firefox-cache" => [("firefox", "Firefox")],
         "vscode-cache" => [("Code", "VS Code")],
         "teams-web-cache" => [("ms-teams", "Teams")],
+        "teams-cache" => [("Teams", "Teams")],
+        "spotify-cache" => [("Spotify", "Spotify")],
         "chat-media-cache" => [("Discord", "Discord"), ("slack", "Slack")],
         _ => [],
     };
