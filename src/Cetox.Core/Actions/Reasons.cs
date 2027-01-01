@@ -58,6 +58,10 @@ public static class Reasons
     /// <summary>Whether a reason is one of Cetox's own (a key), not a message of Windows.</summary>
     public static bool IsKey(string? reason) => reason is { Length: > 0 } && Split(reason).Key is { Length: > 0 } key && key.All(c => c is (>= 'a' and <= 'z') or '-');
 
+    /// <summary>Reasons after which the file may be gone, or its state is not known: never "left alone" (review part 2, 1).</summary>
+    public static bool MayBeGone(string? reason) => reason is not null && Split(reason).Key is BinLost or HelperStoppedUnknown or NoAnswerFor or ResultUnread
+        or StoppedNotSeen or HeldMissing or GoneFromHolding or CopyKeptAs;
+
     public const string KeeperGone = "keeper-gone";
     public const string KeeperChanged = "keeper-changed";
     public const string KeeperUnread = "keeper-unread";

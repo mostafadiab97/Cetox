@@ -135,7 +135,7 @@ public static class CleanupProbe
                 files++;
             }
         }
-        return new CleanupItem(loc, bytes, files, roots.Select(r => new CleanupEntry(r)).ToList());
+        return new CleanupItem(loc, bytes, files, roots.Select(r => new CleanupEntry(r)).ToList(), FoldersNotRead: walk.NotRead(roots));
     }
 
     public static IReadOnlyList<string> OneDriveRoots()
@@ -158,16 +158,18 @@ public static class CleanupProbe
 
     private static CleanupItem OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
-        var found = YourFilesPlanner.OldDownloads(loc, tokens, now, Protection.Guard(), cancel, walk, out _);
+        var found = YourFilesPlanner.OldDownloads(loc, tokens, now, Protection.Guard(), cancel, walk, out var leftAlone);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList(),
-            NamesLeftOut: walk.LeftOut(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here)));
+            NamesLeftOut: walk.LeftOut(Places()), FoldersNotRead: walk.NotRead(Places()), LeftAlone: leftAlone);
+
+        IEnumerable<string> Places() => loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(Here);
     }
 
     private static CleanupItem BigOld(CleanupLocation loc, DateTimeOffset now, SharedWalk walk, CancellationToken cancel)
     {
         var found = YourFilesPlanner.BigOld(loc, UserFolders(), now, Protection.Guard(), cancel, walk);
         return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size, f.ChangedUtc)).ToList(),
-            NamesLeftOut: walk.LeftOut(UserFolders()));
+            NamesLeftOut: walk.LeftOut(UserFolders()), FoldersNotRead: walk.NotRead(UserFolders()));
     }
 
     private static CleanupItem Duplicates(CleanupLocation loc, SharedWalk walk, long from, CancellationToken cancel)
@@ -177,15 +179,17 @@ public static class CleanupProbe
             .Concat(found.Files.Select(s => (Extra: s.Extra, Entry: new CleanupEntry(s.Paths[0], s.Size, null, s.Paths.Count))))
             .OrderByDescending(x => x.Extra).Take(20).Select(x => x.Entry).ToList();
         return new CleanupItem(loc, found.Extra, found.Files.Sum(s => s.Paths.Count - 1) + found.Folders.Sum(f => f.Files.Count * (f.Folders.Count - 1)), entries, LimitReached: found.LimitReached,
-            NamesLeftOut: walk.LeftOut(UserFolders()));
+            NamesLeftOut: walk.LeftOut(UserFolders()), FoldersNotRead: walk.NotRead(UserFolders()));
     }
 
     internal static IReadOnlyList<string> AppDataHere(IReadOnlyDictionary<string, string> tokens) => new[] { tokens["AppData"], tokens["LocalAppData"] }.Where(Here).ToList();
 
     private static CleanupItem Leftovers(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, CancellationToken cancel)
     {
-        var found = CleanupMeasurer.Leftovers(AppDataHere(tokens), ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths());
-        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList());
+        var notes = new WalkNotes();
+        var found = CleanupMeasurer.Leftovers(AppDataHere(tokens), ProgramsStillThere(), LeftoverMin, LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths(), notes);
+        return new CleanupItem(loc, found.Sum(f => f.Size), found.Count, found.Take(20).Select(f => new CleanupEntry(f.Path, f.Size)).ToList(),
+            FoldersNotRead: notes.NotRead, NamesLeftOut: notes.OddNames);
     }
 
     private static CleanupItem OldDriverItem(CleanupLocation loc)

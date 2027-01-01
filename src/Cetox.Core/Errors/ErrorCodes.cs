@@ -47,7 +47,7 @@ public static partial class ErrorCodes
     private static string? OtherNumber(string text)
     {
         if (WithPrefix().IsMatch(text) || WithoutPrefix().IsMatch(text) || Negative().IsMatch(text) || Plain(text) is not { } number) return null;
-        return ulong.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && (n is > 0 and <= 0xFFFF or >= 0x80000000) ? null : number;
+        return ulong.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && (n is > 0 and <= 0xFFFF or >= 0x80000000 and <= uint.MaxValue) ? null : number;
     }
 
     /// <summary>A plain number counts only alone or right after "error": "5 GB" and a date are no codes.</summary>

@@ -264,10 +264,11 @@ public partial class App : Application
         {
             await Task.Run(() => State.ActionLog.KeepHistory()); // before anything is concluded from the log or written to it (inbox 71)
             State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
+            // At once: the log counts it as said from here on, whatever fails below (ACT-06).
+            if (State.Reconciled.Count > 0) State.NotifyStart(State.Reconciled.Select(r => r.Line(Cetox.Core.Texts.Current)).ToList(), aboutCleaning: true);
             // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
             State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);
             await Task.Run(State.ActionLog.PutAsideIfLarge); // now, so that no cleaning waits for a large log (ACT-10)
-            if (State.Reconciled.Count > 0) State.NotifyStart(State.Reconciled.Select(r => r.Line(Cetox.Core.Texts.Current)).ToList(), aboutCleaning: true);
             if (State.Reconciled.Count > 0 || State.FoundAgain > 0) State.NotifyHolding();
         }
         catch (Exception ex)

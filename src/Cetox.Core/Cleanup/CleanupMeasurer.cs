@@ -9,10 +9,11 @@ public sealed record CleanupEntry(string Path, long? Size = null, DateTime? Chan
 
 /// <summary>What one catalog place holds now. <see cref="NotReadable"/>: the place exists but this user may not look
 /// inside (typical for Windows folders); its size is then unknown, never guessed.</summary>
+/// <param name="LeftAlone">Files that fit, in a folder Cetox never touches (a cloud folder): not offered, and said.</param>
 /// <param name="FoldersNotRead">Folders inside the place that could not be read (LOK-05): left alone, not counted, and said.</param>
 /// <param name="NamesLeftOut">Files and folders whose name Windows itself cannot handle (ACT-08): not listed, and said.</param>
 public sealed record CleanupItem(CleanupLocation Location, long Bytes, int Files, IReadOnlyList<CleanupEntry> Entries, bool NotReadable = false, bool LimitReached = false,
-    int FoldersInUse = 0, int Linked = 0, int FoldersNotRead = 0, int NamesLeftOut = 0)
+    int FoldersInUse = 0, int Linked = 0, int FoldersNotRead = 0, int NamesLeftOut = 0, int LeftAlone = 0)
 {
     public bool IsEmpty => Bytes == 0 && !NotReadable;
 }
@@ -24,7 +25,9 @@ public sealed class WalkNotes
     public int InUse { get; set; }
 
     /// <summary>Folders that could not be read.</summary>
-    public int NotRead { get; set; }
+    public int NotRead => NotReadPaths.Count;
+
+    public List<string> NotReadPaths { get; } = [];
 
     /// <summary>Files and folders whose name Windows itself cannot handle.</summary>
     public int OddNames => OddPaths.Count;
@@ -68,17 +71,22 @@ public sealed class SharedWalk(IEnumerable<string> roots)
     private readonly IReadOnlyList<string> _outer = CleanupMeasurer.OuterRoots(roots.Where(r => !IsLinkRoot(r)));
     private readonly Dictionary<string, List<WalkedFile>> _walked = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Folders in <paramref name="folders"/> that could not be read (LOK-05). Asked after <see cref="Under"/>.</summary>
-    public int NotRead(IEnumerable<string> folders) => _walked.Count * 0;
+    public int NotRead(IEnumerable<string> folders) => Count(folders, n => n.NotReadPaths);
+
+    /// <summary>What the walk below <paramref name="folder"/> could not look at: closed folders and names Windows cannot handle.</summary>
+    public IReadOnlyList<string> Skipped(string folder) => _notes.Values.SelectMany(n => n.NotReadPaths.Concat(n.OddPaths)).Where(p => Inside(p, folder)).ToList();
 
     private readonly Dictionary<string, WalkNotes> _notes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Files and folders below <paramref name="folders"/> left out of every list, because Windows itself cannot handle
     /// their names (ACT-08). Asked after <see cref="Under"/>.</summary>
-    public int LeftOut(IEnumerable<string> folders) => CleanupMeasurer.OuterRoots(folders).Sum(f =>
+    public int LeftOut(IEnumerable<string> folders) => Count(folders, n => n.OddPaths);
+
+    private int Count(IEnumerable<string> folders, Func<WalkNotes, List<string>> which)
     {
-        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(f));
-        return _notes.Values.Sum(n => n.OddPaths.Count(p => Inside(p, path)));
-    });
+        var outer = CleanupMeasurer.OuterRoots(folders).Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f))).ToList();
+        return _notes.Values.SelectMany(which).Distinct(StringComparer.OrdinalIgnoreCase).Count(p => outer.Any(f => Same(p, f) || Inside(p, f)));
+    }
 
     /// <summary>Before the first folder was read: a file changed after this may differ from what the walk saw.</summary>
     public DateTime Started { get; } = DateTime.UtcNow;
@@ -97,7 +105,8 @@ public sealed class SharedWalk(IEnumerable<string> roots)
         if (!_walked.TryGetValue(root, out var files))
         {
             files = [];
-            CleanupMeasurer.WalkFiles(root, cancel, files.Add, notes: _notes[root] = new WalkNotes()); // kept only when it finished: Stop throws
+            var notes = _notes[root] = new WalkNotes();
+            if (CleanupMeasurer.WalkFiles(root, cancel, files.Add, notes: notes).Denied) notes.NotReadPaths.Add(root); // kept only when it finished: Stop throws
             _walked[root] = files;
         }
         return Same(root, path) ? files : files.Where(f => Inside(f.Path, path));
@@ -158,6 +167,7 @@ public static class CleanupMeasurer
                 unreadable |= denied && f == 0;
             }
         }
+        unreadable |= loc.Risk == CleanupRisk.AdminOnly && notes.NotRead > 0; // all of it may be in there: an administrator can look (LOK-06)
         return new CleanupItem(loc, bytes, files, found, unreadable && bytes == 0, FoldersInUse: notes.InUse, Linked: linked, FoldersNotRead: notes.NotRead, NamesLeftOut: notes.OddNames);
     }
 
@@ -168,7 +178,7 @@ public static class CleanupMeasurer
         {
             var use = TempRules.Look(folder, now, running ?? []);
             if (use == FolderUse.InUse && notes is not null) notes.InUse++;
-            if (use == FolderUse.NotReadable && notes is not null) notes.NotRead++;
+            if (use == FolderUse.NotReadable && notes is not null) notes.NotReadPaths.Add(folder);
             return use != FolderUse.Quiet;
         };
 
@@ -207,7 +217,7 @@ public static class CleanupMeasurer
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
             {
                 if (dir == root) denied = true;
-                else if (notes is not null) notes.NotRead++;
+                else notes?.NotReadPaths.Add(dir);
                 if (unread++ < 20) Diagnostics.Diag.Problem("walk", "not read " + Diagnostics.Diag.P(dir), ex); // the first ones, then a count
                 continue;
             }
@@ -277,15 +287,28 @@ public static class CleanupMeasurer
     {
         var outer = OuterRoots(roots);
         var all = new List<(string Path, long Size)>();
+        var skipped = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // a file reached through two roots is one file
         foreach (var root in outer)
         {
-            if (shared is null) Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); });
-            else foreach (var f in shared.Under(root, cancel)) if (seen.Add(f.Path)) all.Add((f.Path, f.Size));
+            if (shared is null)
+            {
+                var notes = new WalkNotes();
+                Walk(root, null, null, cancel, (p, s, _) => { if (seen.Add(p)) all.Add((p, s)); }, notes: notes);
+                skipped.AddRange(notes.NotReadPaths.Concat(notes.OddPaths));
+            }
+            else
+            {
+                foreach (var f in shared.Under(root, cancel)) if (seen.Add(f.Path)) all.Add((f.Path, f.Size));
+                skipped.AddRange(shared.Skipped(root));
+            }
         }
         var budget = new long[] { readAtMost };
         var cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase); // whole-file hashes, read once
-        var folders = folderMin == long.MaxValue ? [] : CopiedFolders(outer, all, folderMin, budget, cache, cancel);
+        var folders = folderMin == long.MaxValue ? [] : CopiedFolders(outer, all, folderMin, budget, cache, cancel)
+            // A folder that holds something Cetox could not look at is not called a copy (review part 2, 12).
+            .Select(f => f with { Folders = f.Folders.Where(d => !skipped.Any(s => s.StartsWith(d + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))).ToList() })
+            .Where(f => f.Folders.Count > 1).ToList();
 
         var bySize = new Dictionary<long, List<string>>();
         foreach (var (p, s) in all)
@@ -500,7 +523,7 @@ public static class CleanupMeasurer
     /// <summary>Folders in AppData that no installed program's name or publisher matches, at least
     /// <paramref name="minSize"/> and untouched for <paramref name="untouched"/>. A guess: shown as "check first".</summary>
     public static IReadOnlyList<(string Path, long Size)> Leftovers(IEnumerable<string> appDataRoots, IReadOnlyCollection<string> installedNames,
-        long minSize, TimeSpan untouched, DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? usedPaths = null)
+        long minSize, TimeSpan untouched, DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? usedPaths = null, WalkNotes? notes = null)
     {
         var known = installedNames.Select(Normal).Where(n => n.Length >= 3).ToList();
         var list = new List<(string, long)>();
@@ -523,14 +546,20 @@ public static class CleanupMeasurer
                     if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(folder, true)) continue;
                     DateTime newest = Directory.GetCreationTimeUtc(folder);
                     var userData = false;
+                    var mine = new WalkNotes();
                     var (bytes, _, denied) = Walk(folder, null, null, cancel, (p, _, t) =>
                     {
                         if (t > newest) newest = t;
                         if (UserDataKinds.Contains(Path.GetExtension(p))) userData = true;
-                    });
+                    }, notes: mine);
                     // A folder that holds saved games, a password safe, mail or a database is never offered as a
                     // leftover: its program may live on outside the uninstall list (review D-08).
-                    if (!denied && !userData && bytes >= minSize && newest < (now - untouched).UtcDateTime) list.Add((folder, bytes));
+                    if (!denied && !userData && bytes >= minSize && newest < (now - untouched).UtcDateTime)
+                    {
+                        list.Add((folder, bytes));
+                        notes?.NotReadPaths.AddRange(mine.NotReadPaths);
+                        notes?.OddPaths.AddRange(mine.OddPaths);
+                    }
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
             }

@@ -51,10 +51,11 @@ public static class ActionLogFormat
             .ToList();
         var parts = new List<string>();
         foreach (var (these, outcome) in Enum.GetValues<Outcome>().Where(o => o != Outcome.Done)
-                     .SelectMany(o => left.Where(r => r.Outcome == o).GroupBy(Own).OrderBy(g => g.Key).Select(g => (g.ToList(), o))))
+                     .SelectMany(o => left.Where(r => r.Outcome == o).GroupBy(r => (Own(r), Open: r.Outcome == Outcome.Failed && Reasons.MayBeGone(r.Reason))).OrderBy(g => g.Key).Select(g => (g.ToList(), o))))
         {
             var own = Own(these[0]);
-            var part = !own ? t.LogLeft(outcome, these.Count) : outcome == Outcome.Failed ? t.LogLeftByCetox(these.Count) : t.LogLeftKept(these.Count);
+            var open = these[0] is { Outcome: Outcome.Failed } first && Reasons.MayBeGone(first.Reason);
+            var part = open ? t.LogNotKnown(these.Count) : !own ? t.LogLeft(outcome, these.Count) : outcome == Outcome.Failed ? t.LogLeftByCetox(these.Count) : t.LogLeftKept(these.Count);
             if (outcome == Outcome.Failed)
             {
                 var top = these.GroupBy(r => Short(r.Reason, t.LogNoReason)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(own ? 3 : 2)

@@ -42,13 +42,14 @@ public static class YourFilesPlanner
     public static IReadOnlyList<PlannedFile> OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
         CancellationToken cancel, SharedWalk walk, out int leftAlone)
     {
-        leftAlone = 0;
         const FileAttributes windowsOwn = FileAttributes.Hidden | FileAttributes.System;
-        return loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(CleanupProbe.Here) // moved to a network drive: left alone (LOK-09)
+        var old = loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(CleanupProbe.Here) // moved to a network drive: left alone (LOK-09)
             .SelectMany(folder => walk.Under(folder, cancel)
                 .Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime && (f.Attributes & windowsOwn) != windowsOwn)
-                .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, folder, UserChose: true)))
-            .Where(f => guard.Refuse(f) is null).OrderByDescending(f => f.Size).ToList();
+                .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, folder, UserChose: true))).ToList();
+        var offered = old.Where(f => guard.Refuse(f) is null).OrderByDescending(f => f.Size).ToList();
+        leftAlone = old.Count - offered.Count;
+        return offered;
     }
 
     public static Result Plan(IEnumerable<CleanupLocation> places, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,

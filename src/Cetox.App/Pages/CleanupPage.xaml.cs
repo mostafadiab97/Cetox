@@ -419,7 +419,7 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
         var open = _rows.Where(r => r.Open).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
-        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0 || i.Linked > 0 || i.FoldersNotRead > 0 || i.NamesLeftOut > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
+        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0 || i.Linked > 0 || i.FoldersNotRead > 0 || i.NamesLeftOut > 0 || i.LeftAlone > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
         foreach (var r in _rows) r.Open = open.Contains(r.Item.Location.Id);
         ShowCategory();
         UpdateTicked();
@@ -625,14 +625,15 @@ public partial class CleanupPage : UserControl
         }));
         var notes = new List<string>();
         if (i.FoldersInUse > 0) notes.Add(t.FoldersInUse(i.FoldersInUse));
-        if (i.FoldersNotRead > 0) notes.Add(t.FoldersNotRead(i.FoldersNotRead));
+        if (i.FoldersNotRead > 0) notes.Add(i.Location.Risk == CleanupRisk.AdminOnly ? t.FoldersNotReadAdmin(i.FoldersNotRead) : t.FoldersNotRead(i.FoldersNotRead));
+        if (i.LeftAlone > 0) notes.Add(t.DownloadsLeftAlone(i.LeftAlone));
         if (i.NamesLeftOut > 0) notes.Add(t.NamesLeftOut(i.NamesLeftOut));
         if (i.Linked > 0) notes.Add(t.LinkedPlace(i.Linked));
         if (i.LimitReached) notes.Add(t.DuplicateLimit);
         if (detail.Length == 0) // never an empty block (inbox 38)
         {
             if (i.NotReadable) notes.Add(t.PlaceNotReadable);
-            else if (i.IsEmpty && i.Linked == 0 && i.FoldersNotRead == 0) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
+            else if (i.IsEmpty && i.Linked == 0 && i.FoldersNotRead == 0 && i.LeftAlone == 0) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
         }
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
@@ -1354,10 +1355,13 @@ public partial class CleanupPage : UserControl
                 if (!stop.IsCancellationRequested) WorkText.Text = t.Working(done, plan.Files.Count);
             }), last: plan.Files.Count);
             string? notStarted = null;
+            var brokeOff = false;
             BatchResult? result = null;
             // What the look could not see is said in the result too (LOK-05, ACT-03).
             var cleaned = plan.Files.Select(f => f.PlaceId).ToHashSet(StringComparer.Ordinal);
-            if (_rows.Where(r => cleaned.Contains(r.Item.Location.Id)).Sum(r => r.Item.FoldersNotRead) is > 0 and var unread) extra.Add(t.FoldersNotRead(unread));
+            // Places that read the same folders of the user (old downloads, duplicates) count each closed folder once.
+            if (_rows.Where(r => cleaned.Contains(r.Item.Location.Id)).GroupBy(r => r.Item.Location.Group == CleanupGroup.YourFiles ? "" : r.Item.Location.Id)
+                    .Sum(g => g.Max(r => r.Item.FoldersNotRead)) is > 0 and var unread) extra.Add(t.FoldersNotRead(unread));
             App.State.Busy++;
             try
             {
@@ -1392,6 +1396,7 @@ public partial class CleanupPage : UserControl
             {
                 Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
                 notStarted = t.CleaningFailed(ex.Message); // never fail silently
+                brokeOff = true;
             }
             finally
             {
@@ -1400,7 +1405,7 @@ public partial class CleanupPage : UserControl
             _work.Dispose();
             _work = null;
             _lastResult = result;
-            ShowResult(t, plan, result, notStarted, freeBefore, extra);
+            ShowResult(t, plan, result, notStarted, freeBefore, extra, brokeOff);
             App.State.NotifyHolding();
         }
         finally
@@ -1486,7 +1491,7 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore, IReadOnlyList<string> extra)
+    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore, IReadOnlyList<string> extra, bool brokeOff = false)
     {
         var lines = ResultLines.Sheet(t, plan, result, notStarted, Freed(freeBefore), extra);
         ResultText.Text = string.Join(Environment.NewLine, lines);
@@ -1495,7 +1500,7 @@ public partial class CleanupPage : UserControl
         ResultChip.Style = (Style)FindResource(clean ? "ChipFine" : "ChipAttention");
         ResultIcon.Data = (Geometry)FindResource(clean ? "IconCheck" : "IconWarning");
         ResultIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, clean ? "Fine" : "Attention");
-        ReviewHeading.Text = ResultLines.Heading(t, result, notStarted); // the review's words no longer fit
+        ReviewHeading.Text = ResultLines.Heading(t, result, notStarted, brokeOff); // the review's words no longer fit
         ReviewSummary.Text = "";
         // The review list now shows what happened to each file, problems first (Show which).
         ReviewList.ItemsSource = result is null ? null : ResultLines.Which(t, result, problemsOnly: true).Select(l => new ReviewRow(l)).ToList();

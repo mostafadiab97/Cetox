@@ -83,7 +83,22 @@ public sealed class SettingsStore(string folder)
     public bool ReadFailed { get; private set; }
 
     /// <summary>A damaged file was put aside: the first window says so once (inbox 160).</summary>
-    public bool PutAside { get; set; }
+    public bool PutAside
+    {
+        // Beside the settings, because another start without a window (the check at sign-in) may find the damage first.
+        get => File.Exists(UnsaidPath);
+        set
+        {
+            try
+            {
+                if (value) File.WriteAllText(UnsaidPath, "");
+                else File.Delete(UnsaidPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private string UnsaidPath => FilePath + ".replaced";
 
     private ((DateTime, long) Stamp, string Text)? _read;
 

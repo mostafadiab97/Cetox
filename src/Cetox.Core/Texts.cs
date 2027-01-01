@@ -622,6 +622,11 @@ public sealed record TextSet
 
     /// <summary>Left alone by Cetox itself for a named reason, not refused by Windows; the reasons.</summary>
     public required Func<int, string, string> ResultLeftByCetox { get; init; }
+    public required Func<int, string, string> ResultNotKnown { get; init; }
+    public required Func<int, string> LogNotKnown { get; init; }
+    public required string ResultHeadingNotKnown { get; init; }
+    public required Func<int, string> FoldersNotReadAdmin { get; init; }
+    public required Func<int, string> DownloadsLeftAlone { get; init; }
     public required Func<int, string> LogLeftKept { get; init; }
     public required Func<int, string> LogLeftByCetox { get; init; }
     public required string ResultHeadingStopped { get; init; }
@@ -1733,6 +1738,11 @@ public static class Texts
         ResultHeadingStopped = "Stopped",
         ResultHeadingNothing = "Nothing was removed",
         ResultLeftKept = n => E($"Not removed, because the copy that stays is gone, has changed or could not be read: {n:N0}"),
+        ResultNotKnown = (n, why) => E($"Gone or not known: {n:N0} ({why})"),
+        LogNotKnown = n => E($"gone or not known {n:N0}"),
+        ResultHeadingNotKnown = "Please check the result",
+        FoldersNotReadAdmin = n => E($"{n:N0} {(n == 1 ? "folder" : "folders")} could not be read from this account and not counted. The review with administrator rights can show more."),
+        DownloadsLeftAlone = n => E($"Not offered: {n:N0} old {(n == 1 ? "file" : "files")} in a folder Cetox never touches (OneDrive or another cloud program)."),
         ResultLeftByCetox = (n, why) => E($"Left alone by Cetox: {n:N0} ({why})"),
         ResultLeftElsewhere = n => E($"Not where the list says (a link, a network folder or a substituted drive), left alone: {n:N0}"),
         NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive or linked to another place (Cetox removes no files there): {folders}",
@@ -1785,7 +1795,7 @@ public static class Texts
                 Cetox.Core.Actions.BrokenOffKind.Restore => E($"Cetox stopped during a restore (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} back in place{open}, {still}. To go on, press Restore on Clean up."),
                 Cetox.Core.Actions.BrokenOffKind.Removal => E($"Cetox stopped while it removed held files for good (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} gone{open}, {still}."),
                 Cetox.Core.Actions.BrokenOffKind.ListSetRight => E($"The list of the cleaning of {time.ToLocalTime():d MMM, HH:mm} could not be saved then and is right now: {still}{open}."),
-                Cetox.Core.Actions.BrokenOffKind.Holding => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {still}, {left:N0} left alone{open}. The log has the details."),
+                Cetox.Core.Actions.BrokenOffKind.Holding => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {still}{(done > held ? E($", {done - held:N0} no longer there") : "")}, {left:N0} left alone{open}. The log has the details."),
                 _ => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} removed, {left:N0} left alone{open}. The log has the details."),
             };
         },

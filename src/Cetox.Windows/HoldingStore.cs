@@ -263,6 +263,29 @@ public sealed class HoldingStore
         return own;
     }
 
+    /// <summary>The folder of a partial copy gets the date the batch left it with, so that the next restore knows it for Cetox's own.</summary>
+    private static void OnlyCetoxWasThere(HoldingManifest m, string folder)
+    {
+        try
+        {
+            if (m.Dates?.FirstOrDefault(d => string.Equals(d.Path, folder, StringComparison.OrdinalIgnoreCase)) is { } date && Directory.Exists(folder) && !IsLink(folder))
+                Directory.SetLastWriteTimeUtc(folder, date.AfterUtc ?? date.ChangedUtc);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Diag.Problem("recovery", "date not put back " + Diag.P(folder), ex); }
+    }
+
+    /// <summary>Whether a restored file is there, under its own name or as "name (restored)"; what cannot be seen is not said to be missing.</summary>
+    private static bool IsBack(string original)
+    {
+        if (Seen(original) != false) return true;
+        try
+        {
+            return Path.GetDirectoryName(original) is { } folder && Directory.Exists(folder)
+                && Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(original) + "*").Any(p => RestoreNames.IsNameFor(original, p));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
+    }
+
     /// <summary>At most this long after the copy is in place its original is gone (a busy disk, and a drive with coarse times).</summary>
     private static readonly TimeSpan SameMove = TimeSpan.FromSeconds(3);
 
@@ -747,21 +770,25 @@ public sealed class HoldingStore
                     .ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase));
                 var named = (note.Files ?? []).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var stay = new List<HeldEntry>();
+                var cutAt = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase); // folders with a partial copy, and when it began
                 foreach (var f in m.Files)
                 {
                     var held = FileActions.HeldPath(m.Drive, _sid, m.BatchId, f.Original);
                     if (Seen(held) is not { } stillHeld) { stay.Add(f); continue; } // cannot be seen now: it stays on the list
                     if (restoring && stillHeld && named.Contains(f.Original))
                     {
-                        SettleRestorePartials(f.Original, partials);
+                        if (SettleRestorePartials(f.Original, partials) is { } cut) cutAt[Path.GetDirectoryName(f.Original)!] = cut;
                         // Back in its place, only the held copy was not deleted yet: restored, not both (second review D-24).
                         SettleRestored(held, f);
                         stillHeld = File.Exists(held);
                     }
                     if (stillHeld) stay.Add(f);
-                    else if (named.Contains(f.Original)) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? Reasons.RestoredBeforeStop : Reasons.RemovedBeforeStop));
+                    else if (named.Contains(f.Original) && (!restoring || IsBack(f.Original))) results.Add(new(f.Original, f.Size, Outcome.Done, restoring ? Reasons.RestoredBeforeStop : Reasons.RemovedBeforeStop));
                     else results.Add(new(f.Original, f.Size, Outcome.Failed, Reasons.HeldMissing)); // never dropped without a word
                 }
+                // A folder whose last change was the beginning of a partial copy: that was Cetox too (review part 2, 5).
+                foreach (var (folder, began) in cutAt)
+                    if (now.TryGetValue(folder, out var last) && last is { } at && at <= began + SameMove) { dates[folder] = at; OnlyCetoxWasThere(m, folder); }
                 if (restoring) PutDatesBackAfterCrash(m, dates, now, note.Time, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
                 Keep(m, stay);
                 stillHere = stay.Count;
@@ -841,18 +868,26 @@ public sealed class HoldingStore
     /// <summary>Partial copies a cut-off restore left next to the original (called only while the held copy still
     /// exists, so nothing was lost): only names Cetox itself would have used for that file are deleted. Each folder is
     /// listed once.</summary>
-    private static void SettleRestorePartials(string original, Dictionary<string, string[]> partials)
+    /// <returns>When the partial copy that went was begun; null when there was none.</returns>
+    private static DateTime? SettleRestorePartials(string original, Dictionary<string, string[]> partials)
     {
+        DateTime? began = null;
         try
         {
             var folder = Path.GetDirectoryName(original);
-            if (folder is null) return;
+            if (folder is null) return null;
             if (!partials.TryGetValue(folder, out var inFolder))
                 partials[folder] = inFolder = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cetox-partial") : [];
             foreach (var partial in inFolder)
-                if (RestoreNames.IsNameFor(original, partial[..^".cetox-partial".Length]) && File.Exists(partial) && !IsLink(partial)) File.Delete(partial);
+                if (RestoreNames.IsNameFor(original, partial[..^".cetox-partial".Length]) && File.Exists(partial) && !IsLink(partial))
+                {
+                    var at = File.GetCreationTimeUtc(partial);
+                    File.Delete(partial);
+                    began = at;
+                }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return began;
     }
 
     private static string? Fingerprint(string path)
