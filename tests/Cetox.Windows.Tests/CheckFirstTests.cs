@@ -216,7 +216,11 @@ public sealed class CheckFirstTests : IDisposable
         try { Directory.CreateSymbolicLink(Path.Join(Downloads, "link"), Path.GetDirectoryName(secret)!); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && Environment.GetEnvironmentVariable("CI") is null) { } // a PC without the right to make links
 
-        var guard = Guard(Path.Join(Downloads, "OneDrive"));
+        // A cloud folder inside Downloads is left out, the files beside it are offered. A protected folder there (OneDrive itself)
+        // makes the guard refuse the whole place, as everywhere: nothing is offered, and the row says so.
+        var cloud = Path.Join(Downloads, "OneDrive");
+        Assert.Empty(OldDownloads(Guard(cloud)));
+        var guard = new SafetyGuard([], [User], personal: [Path.Join(User, "Documents"), Downloads], cloud: [cloud]);
         var files = OldDownloads(guard);
         Assert.Equal(new[] { old, deep }.Order(), files.Select(f => f.Path).Order());
         Assert.All(files, f =>
@@ -248,7 +252,7 @@ public sealed class CheckFirstTests : IDisposable
         Assert.NotEmpty(OldDownloads(Guard()));
         var place = Place(CleanupCatalog.OldDownloads);
         Assert.False(PlanBuilder.CanPlan(place));
-        Assert.DoesNotContain(Plan(CleanupCatalog.OldDownloads), f => Guard().Refuse(f) is null);
+        Assert.Throws<ArgumentException>(() => Plan(CleanupCatalog.OldDownloads)); // refused outright, not only empty
     }
 
     /// <summary>One of three ticked: only that one goes and comes back; one used again after the review stays.</summary>

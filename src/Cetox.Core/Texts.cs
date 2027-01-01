@@ -1742,7 +1742,7 @@ public static class Texts
         LogNotKnown = n => E($"gone or not known {n:N0}"),
         ResultHeadingNotKnown = "Please check the result",
         FoldersNotReadAdmin = n => E($"{n:N0} {(n == 1 ? "folder" : "folders")} could not be read from this account and not counted. The review with administrator rights can show more."),
-        DownloadsLeftAlone = n => E($"Not offered: {n:N0} old {(n == 1 ? "file" : "files")} in a folder Cetox never touches (OneDrive or another cloud program)."),
+        DownloadsLeftAlone = n => E($"Not offered: {n:N0} old {(n == 1 ? "file" : "files")} because OneDrive or another folder Cetox never touches is in the same place."),
         ResultLeftByCetox = (n, why) => E($"Left alone by Cetox: {n:N0} ({why})"),
         ResultLeftElsewhere = n => E($"Not where the list says (a link, a network folder or a substituted drive), left alone: {n:N0}"),
         NotLookedAtAway = folders => $"Not looked at, because they are on a network or substituted drive or linked to another place (Cetox removes no files there): {folders}",
