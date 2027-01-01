@@ -92,4 +92,29 @@ public sealed class ReviewFaultTests : IDisposable
         Assert.Empty(found);
         Assert.Equal(1, leftAlone);
     }
+
+    // Requirement: ACT-08
+    [Theory]
+    [InlineData("ends with a dot.")]
+    [InlineData("ends with a space ")]
+    public void A_name_Windows_cannot_handle_is_left_out_and_counted(string name)
+    {
+        var old = DateTime.UtcNow.AddDays(-5);
+        var good = Path.Combine(_root, "good.tmp");
+        var bad = Exact(Path.Combine(_root, name));
+        foreach (var f in new[] { good, bad }) { File.WriteAllText(f, "x"); File.SetCreationTimeUtc(f, old); File.SetLastWriteTimeUtc(f, old); }
+        try
+        {
+            var place = new CleanupLocation("t", CleanupGroup.Temporary, CleanupRisk.Safe, ["{Temp}"], OlderThan: TimeSpan.FromDays(1));
+            var tokens = new Dictionary<string, string> { ["Temp"] = _root };
+            Assert.Equal([good], Cetox.Core.Actions.PlanBuilder.Files([place], tokens, DateTimeOffset.Now).Select(f => f.Path));
+            var measured = CleanupMeasurer.Measure(place, tokens, DateTimeOffset.Now);
+            Assert.Equal(1, measured.Files); // what the look counts is what the review lists
+            Assert.Equal(1, measured.NamesLeftOut);
+        }
+        finally { File.Delete(bad); }
+    }
+
+    /// <summary>A path Windows takes letter by letter (it cuts a dot or a space at the end of a name otherwise).</summary>
+    private static string Exact(string path) => OperatingSystem.IsWindows() ? @"\\?\" + path : path;
 }
