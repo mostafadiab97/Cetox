@@ -50,7 +50,12 @@ public partial class MainWindow : Window
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;
+        App.State.StartNotice += ShowStartNotice;
         PreviewKeyDown += OnAgainKey;
+        KeyDown += (_, e) => // not handled by anything that has the focus (inbox 157)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && !e.IsRepeat && !HelpPopup.IsOpen && Nav.SelectedItem == TabCleanup) Cleanup.OnEscape(e);
+        };
         Loaded += (_, _) => LiveRegions.Watch(this); // results are read out by screen readers (inbox 67)
         Loaded += async (_, _) => await OnLoadedAsync();
     }
@@ -98,6 +103,31 @@ public partial class MainWindow : Window
         else if (Nav.SelectedItem == TabWindows) WindowsSettings.LoadOnce();
         else if (Nav.SelectedItem == TabStatus) Status.LoadOnce();
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
+    }
+
+    /// <summary>Lines the start found worth saying, one under the other; they stay until the user read them.</summary>
+    private void ShowStartNotice(IReadOnlyList<string> lines, bool aboutCleaning)
+    {
+        var t = Texts.Current;
+        StartNotice.Text = string.Join(Environment.NewLine, lines.Prepend(StartNotice.Text).Where(l => l.Length > 0));
+        StartNoticeClean.Content = t.StartNoticeClean;
+        StartNoticeClose.Content = t.StartNoticeClose;
+        if (aboutCleaning) StartNoticeClean.Visibility = Visibility.Visible;
+        StartNoticeBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OnStartNoticeClean(object sender, RoutedEventArgs e)
+    {
+        Nav.SelectedItem = TabCleanup;
+        CloseStartNotice();
+    }
+
+    private void OnStartNoticeClose(object sender, RoutedEventArgs e) => CloseStartNotice();
+
+    private void CloseStartNotice()
+    {
+        StartNoticeBanner.Visibility = StartNoticeClean.Visibility = Visibility.Collapsed;
+        StartNotice.Text = "";
     }
 
     private string _crashDetails = "";
@@ -228,6 +258,11 @@ public partial class MainWindow : Window
         ShowUnseenCrash();
         ShowSignInNotice();
         var settings = App.State.Settings.Load();
+        if (App.State.Settings.PutAside)
+        {
+            App.State.Settings.PutAside = false; // said once
+            ShowStartNotice([Texts.Current.SettingsPutAside], aboutCleaning: false);
+        }
         if (Updater.Repository is null) return;
         if (settings.CheckForUpdatesAtStart is null)
         {

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Cetox.Core.Status;
 using Cetox.Core.Actions;
 using Cetox.Core.Cleanup;
 using Cetox.Core.Diagnostics;
@@ -155,6 +156,18 @@ public sealed class BlindTestFaultTests : IDisposable
         var line = T.DeviceProblemLine("", 28);
         Assert.StartsWith("A device without a name", line, StringComparison.Ordinal);
         Assert.Contains("28", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>The same for an antivirus program and a disk Windows gives no name for: words, never a gap or "?".</summary>
+    // Requirement: STA-03
+    [Fact]
+    public void An_antivirus_and_a_disk_without_a_name_are_called_that()
+    {
+        string On(bool upToDate) => StatusEvaluator.Security(T, new SecurityFacts(true, "2.0", true, OnOff.On, [new AntivirusFacts("", true, upToDate)], true)).Single(c => c.Title == T.CheckAntivirus).Summary;
+        Assert.Contains("without a name", On(true), StringComparison.Ordinal);
+        Assert.Contains("without a name", On(false), StringComparison.Ordinal);
+        Assert.Contains(StatusEvaluator.Hardware(T, new HardwareFacts([new DiskFacts(" ", "SSD", DiskHealth.Healthy)], null, [])),
+            c => c.Title.Contains("without a name (SSD)", StringComparison.Ordinal));
     }
 
     // Requirement: APP-02

@@ -31,6 +31,18 @@
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="CrashText" />
       </DockPanel>
     </Border>
+    <!-- What the start found: work that was broken off, a damaged settings file (inbox 152, 160). On every page, until read. -->
+    <Border x:Name="StartNoticeBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x10}" Visibility="Collapsed"
+            AutomationProperties.AutomationId="StartNoticeBanner">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="StartNoticeClean" Style="{StaticResource SecondaryButton}" Click="OnStartNoticeClean" Visibility="Collapsed" AutomationProperties.AutomationId="StartNoticeClean" />
+          <Button x:Name="StartNoticeClose" Style="{StaticResource SecondaryButton}" Margin="0" Click="OnStartNoticeClose" AutomationProperties.AutomationId="StartNoticeClose" />
+        </StackPanel>
+        <TextBlock x:Name="StartNotice" Style="{StaticResource StrongStyle}" VerticalAlignment="Center" Margin="{StaticResource Right16}" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="StartNotice" />
+      </DockPanel>
+    </Border>
     <!-- Why Cetox opened at sign-in (Q61 A), with "Remind me in 7 days". -->
     <Border x:Name="SignInBanner" DockPanel.Dock="Top" Background="{DynamicResource AttentionSoft}" Padding="{StaticResource Around20x10}" Visibility="Collapsed"
             AutomationProperties.AutomationId="SignInBanner">

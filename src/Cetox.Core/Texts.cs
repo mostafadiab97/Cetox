@@ -627,6 +627,8 @@ public sealed record TextSet
     public required string ResultHeadingStopped { get; init; }
     public required string ResultHeadingNothing { get; init; }
     public required Func<string?, string> DeviceNoName { get; init; }
+    public required string AntivirusNoName { get; init; }
+    public required string DiskNoName { get; init; }
     /// <summary>Review R-05: the user's folders on a network or substituted drive are not looked at.</summary>
     public required Func<string, string> NotLookedAtAway { get; init; }
     public required Func<string, long, string> FreedMeasured { get; init; }
@@ -1352,6 +1354,8 @@ public static class Texts
         CheckDevices = "Devices",
         DevicesFine = "No device reports a problem.",
         DevicesWithProblems = n => n == 1 ? "1 device reports a problem." : E($"{n} devices report a problem."),
+        AntivirusNoName = "Antivirus without a name",
+        DiskNoName = "without a name",
         DeviceNoName = kind => string.IsNullOrWhiteSpace(kind) ? "A device without a name" : $"A device without a name, kind: {kind}",
         DeviceProblemLine = (name, code) => E($"{(string.IsNullOrWhiteSpace(name) ? "A device without a name" : name)} (Device Manager code {code})"),
         CheckJoin = "How this PC signs in",

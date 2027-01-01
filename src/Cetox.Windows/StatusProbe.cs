@@ -79,7 +79,7 @@ public static class StatusProbe
         var list = new List<AntivirusFacts>();
         foreach (var o in Query(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct"))
         {
-            var name = o["displayName"] as string ?? "?";
+            var name = o["displayName"] as string ?? "";
             if (o["productState"] is not uint state) { list.Add(new(name, null, null)); continue; }
             var running = (state >> 8) & 0xFF;
             list.Add(new(name, running is 0x10 or 0x11, (state & 0xFF) == 0));
@@ -185,7 +185,7 @@ public static class StatusProbe
             var removable = o["BusType"] is ushort bus && bus is 7 or 12 or 13; // USB, SD, MMC
             var media = o["MediaType"] is ushort m ? m switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => null } : null;
             var health = o["HealthStatus"] is ushort h ? h switch { 0 => DiskHealth.Healthy, 1 => DiskHealth.Warning, 2 => DiskHealth.Unhealthy, _ => DiskHealth.Unknown } : DiskHealth.Unknown;
-            list.Add(new(o["FriendlyName"] as string ?? "?", media, health, number, removable));
+            list.Add(new(o["FriendlyName"] as string ?? "", media, health, number, removable));
         }
         return list;
     }

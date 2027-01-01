@@ -56,6 +56,7 @@ public static class StatusEvaluator
 
     public static IEnumerable<StatusCheck> Security(TextSet t, SecurityFacts s)
     {
+        string Named(AntivirusFacts a) => string.IsNullOrWhiteSpace(a.Name) ? t.AntivirusNoName : a.Name;
         yield return s.TpmPresent switch
         {
             true => new(CheckArea.Security, t.CheckTpm, CheckState.Fine, t.TpmPresent(s.TpmVersion ?? t.Unknown)),
@@ -80,9 +81,9 @@ public static class StatusEvaluator
         // Not known is neither fine nor a problem (STA-01): a product whose state cannot be read may be the one that is on.
         else if (active.Count == 0 && s.Antivirus.Any(a => a.Enabled is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);
-        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(active.First(a => a.UpToDate == false).Name));
+        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(Named(active.First(a => a.UpToDate == false))));
         else if (active.All(a => a.UpToDate is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
-        else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(a => a.Name))));
+        else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(Named))));
         yield return s.FirewallAllProfilesOn switch
         {
             true => new(CheckArea.Security, t.CheckFirewall, CheckState.Fine, t.FirewallOn),
@@ -116,7 +117,8 @@ public static class StatusEvaluator
         if (h.Disks.Count == 0) yield return new(CheckArea.Hardware, t.CheckDisks, CheckState.Unknown, t.CouldNotRead);
         foreach (var d in h.Disks)
         {
-            var name = d.MediaType is null ? d.Name : $"{d.Name} ({d.MediaType})";
+            var called = string.IsNullOrWhiteSpace(d.Name) ? t.DiskNoName : d.Name;
+            var name = d.MediaType is null ? called : $"{called} ({d.MediaType})";
             yield return d.Health switch
             {
                 DiskHealth.Healthy => new(CheckArea.Hardware, t.CheckDisk(name), CheckState.Fine, t.DiskHealthy),
