@@ -2,6 +2,24 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2027-01-02, noon — owner's test of 0.17.0: steps 1-5, 9 and 10 passed; into 0.17.1
+
+Step 8 was skipped (no administrator). Put the new entries into `requirements.md` on `v0.17.1`, **not on `main` yet**: the blind tester is reading that file.
+
+- [ ] **166. A place with more than 100,000 small files cannot be held (step 6), new entry HLD-12.** "Embedded tool caches" alone was refused after the button: "too many for one holding
+  batch". Nothing was lost, but one place alone must work, and the user cannot make it smaller. Cause (read in the code): the list of a batch may be 64 MB, and every file
+  is written with two full paths, the second one can be worked out from the first. Wanted: **hold, show and restore at least 300,000 files with long paths in one go.** How is
+  yours to decide (a shorter list, a higher limit, several batches shown as one); lists of older versions stay readable, going back to 0.17.0 must not lose sight of
+  a batch without a word, and HLD-01, HLD-02 and HLD-09 stay as strict as they are. Speed test on the build machine with that many files: look, review, hold, Stop, restore.
+- [ ] **167. The holding area was offered and pre-selected although it could never work (WAY-01, WAY-05).** If a limit stays, it is judged in the review, at every tick: the way is off, with the reason in
+  plain words, and another safe way is pre-selected. Never first after the button.
+- [ ] **168. What is lost there (CHK-02).** That place holds the firmware packages themselves, with example projects that people open and change on the spot. Say so before the tick: own changes
+  inside these packages go too. The same look at the words of the other "Check first" places: can a person's own work lie in them?
+- [ ] **169. Step 7 was my and your mistake in the checklist, not a fault.** Cetox refused to close while it worked, as it should (ACT-06). "End task" on the first page of Task Manager probably asks the
+  window to close, like its X. The step must say: Task Manager → **Details** → `Cetox.exe` → **End task**. Repeat it in the checklist of 0.17.1, with a place that takes long
+  enough. Check on the build machine what the first page really does, if that is possible; if not, say so.
+- [ ] **170. Order:** 164-169 on `v0.17.1` from `main`. The faults of the second blind test follow here; no hand-over before they are in.
+
 ## 2027-01-02 — 0.17.0 is published (D-089)
 
 - [ ] **164. 0.17.0 checked, merged and published.** Good work. Your choice about a OneDrive folder inside Downloads is right: no looser deletion rule. Counting closed

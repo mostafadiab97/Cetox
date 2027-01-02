@@ -6,7 +6,7 @@ Updated: 2027-01-02
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running; a new session starts with `lead/handover.md` | - |
 | Blind tester | repository `cetox-blind-test` | second round, on 0.17.0 (`docs/process/blind-test.md`) | - |
-| Dev team | `dev` | 0.17.0 published; waits for the faults of his test and of the second blind test (inbox 164-165) | his ten steps |
+| Dev team | `dev` | 0.17.1: faults of his test (inbox 164-170); those of the second blind test follow | - |
 | Brand & Marketing | `brand` | website for 0.13.0 live; update for 0.17.0 open (inbox 17) | a Brand chat, when he likes |
 | Film studio | `film` | later | - |
 
@@ -17,5 +17,5 @@ Updated: 2027-01-02
 
 ## Current versions
 
-- Released: 0.17.0 (2027-01-02; his test is open). Before it 0.16.0 (all 10 steps passed). Next: 0.17.x with the faults found, then 1.0.
+- Released: 0.17.0 (2027-01-02; his test: 7 steps passed, step 6 a fault, step 7 to be repeated, step 8 skipped). Before it 0.16.0 (all 10 steps passed). Next: 0.17.x with the faults found, then 1.0.
 - 1.0 only when every point of the close-out plan is closed (D-062). Arabic postponed (D-046).
