@@ -2,6 +2,23 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2027-01-02, 11:00 UTC — first faults of the second blind test (the report is not finished; more may follow)
+
+Good news: more than half of the minutes are used, no file lost or damaged against the user's approval, update and going back work, no connection of Cetox's own. All three below were
+found in the code too. A test from the requirement first, seen failing, then the fix.
+
+- [ ] **171. DUP-08 (code): folders with passwords, mail or saved games are offered as leftovers.** `UserDataKinds` looks only at the ending of a file. Not noticed: `Login Data` (Chrome's and Edge's
+  passwords), `logins.json` alone, `.mbox`, Thunderbird's mail files without an ending (beside `.msf`), saved games with other endings (`savegame\save01.dat`, `SaveGames\auto.save`).
+  Judge by file names and folder names too; when in doubt, the folder is not offered. Go through the known programs for browsers, password safes, mail, notes and games once, not
+  only these examples. The same for leftovers in Program Files, where no such check exists at all.
+- [ ] **172. SPC-03 (code): "What grew" says too little.** Folders under 50 MB are not kept in the earlier scan (`SnapshotMin`), and a folder that is missing there is counted as if it had been 50 MB: a new folder
+  of 300 MB is shown as +250 MB, one that grew from 30 to 130 MB is not named. Say the true number, or say plainly that it is "at least".
+- [ ] **173. NEV-02, waiting for the owner (Q79):** two equal files that are both ticked under "Old downloads" (or "Big old files") go both, also permanently, while the review says "For duplicates, one
+  copy always stays." `RemovesAKeptCopy` knows only files planned as duplicates. Do not build it before the answer.
+- [ ] **174. Small, seen by the tester:** the leftovers' line "If removed: Check first: a program may still use it" names no cost (CHK-02). · After a very early hard end the notice "The list of the cleaning …
+  could not be saved then and is right now" is hard to understand. · "No other fixed drive has 0 bytes free and a reserve left" with nothing ticked. · Space gives "could not be read" as the
+  reason for names ending with a dot or a space; Clean up has the right words. · Startup apps counts an entry that was gone meanwhile as turned off.
+
 ## 2027-01-02, noon — owner's test of 0.17.0: steps 1-5, 9 and 10 passed; into 0.17.1
 
 Step 8 was skipped (no administrator). Put the new entries into `requirements.md` on `v0.17.1`, **not on `main` yet**: the blind tester is reading that file.
