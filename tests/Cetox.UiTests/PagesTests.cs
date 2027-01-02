@@ -1199,6 +1199,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Assert.EndsWith(" closed.", said, StringComparison.Ordinal);
             Assert.DoesNotContain("still open", said, StringComparison.Ordinal);
             Assert.True(notepad.WaitForExit(5000));
+            Assert.Contains("without the document", TextOf(Find(window, "StartAgainNote")), StringComparison.Ordinal); // it starts the bare program (APP-02, inbox 178)
             Find(window, "StartAgain").AsButton().Invoke();
             WaitUntil(() => Process.GetProcessesByName("notepad").Length > 0, 15);
             var problems = Scan(_app.ProcessId, "running", refreshesItself: true).ToList();
