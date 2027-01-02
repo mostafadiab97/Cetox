@@ -106,7 +106,7 @@ function tests() {
   if (own) return { code: spawnSync(own[0], own.slice(1), { encoding: 'utf8' }).status, names: '' }
   const build = spawnSync('dotnet', ['build', project, '-c', 'Release', '-v', 'q', '--nologo'], { encoding: 'utf8' })
   if (build.status !== 0) return { code: -1, names: (build.stdout.match(/error [A-Z]+\d+:[^\n]*/) ?? [''])[0] }
-  const run = spawnSync('dotnet', ['test', project, '-c', 'Release', '--no-build', '--nologo', '--filter', 'Category!=Performance'], { encoding: 'utf8', maxBuffer: 64 << 20 })
+  const run = spawnSync('dotnet', ['test', project, '-c', 'Release', '--no-build', '--nologo', '--filter', 'Category!=Performance&Category!=Large'], { encoding: 'utf8', maxBuffer: 64 << 20 })
   return { code: run.status, names: [...new Set([...run.stdout.matchAll(/^\s*Failed ([\w.]+)/gm)].map((m) => m[1].split('.').at(-1)))].slice(0, 3).join(', ') }
 }
 const missed = []

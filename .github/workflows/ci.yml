@@ -15,13 +15,17 @@ on:
         description: "Only break the safety rules one by one and see which test notices (tools/break-rules.mjs)"
         type: boolean
         default: false
+      large:
+        description: "Only hold and restore 300,000 files (HLD-12); takes up to two hours"
+        type: boolean
+        default: false
 
 # Read-only by default; only the release job (main only) may write (review 0.1, finding 4).
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}${{ inputs.faults && '-faults' || '' }}
+  group: ci-${{ github.ref }}${{ inputs.faults && '-faults' || inputs.large && '-large' || '' }}
   # Never cancel a run on main: it may be in the middle of publishing a release.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
@@ -48,8 +52,20 @@ jobs:
           dotnet-version: 10.0.x
       - run: node tools/break-rules.mjs windows
 
+  # By hand only (HLD-12): hold, show, stop and restore 300,000 files. Nothing is kept or published.
+  large:
+    if: inputs.large
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/Cetox.Windows.Tests -c Release --filter "Category=Large" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+
   build:
-    if: ${{ !inputs.faults }}
+    if: ${{ !inputs.faults && !inputs.large }}
     runs-on: windows-latest
     timeout-minutes: 45
     outputs:
@@ -89,7 +105,7 @@ jobs:
           for f in $(git ls-files -mo '*packages.lock.json'); do echo "LOCK $f $(base64 -w0 "$f")"; done
 
       - name: Unit and Windows tests
-        run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=normal"
+        run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance&Category!=Large" --logger "console;verbosity=normal"
 
       # Second review R-12: Windows in other regions writes numbers, dates and years differently (ar-SA and th-TH also use
       # another calendar). The same tests must hold there.
@@ -97,7 +113,7 @@ jobs:
         run: |
           for c in de-DE ar-SA th-TH; do
             echo "== $c"
-            CETOX_CULTURE=$c dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category!=Performance" -- RunConfiguration.TreatNoTestsAsError=true
+            CETOX_CULTURE=$c dotnet test tests/Cetox.Core.Tests -c Release --no-build --filter "Category!=Performance&Category!=Large" -- RunConfiguration.TreatNoTestsAsError=true
           done
 
       - name: Performance test (alone)
@@ -228,7 +244,7 @@ jobs:
 
   # Second review R-12: the same tests on the older Windows Server (the base of Windows 10 21H2), beside the newest.
   older-windows:
-    if: ${{ !inputs.faults }}
+    if: ${{ !inputs.faults && !inputs.large }}
     runs-on: windows-2022
     timeout-minutes: 25
     defaults:
@@ -240,7 +256,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build Cetox.sln $BUILD_PROPS
-      - run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance"
+      - run: dotnet test Cetox.sln -c Release --no-build --filter "Category!=Performance&Category!=Large"
 
   release:
     needs: [build, older-windows]
