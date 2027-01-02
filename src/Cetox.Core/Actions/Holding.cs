@@ -53,9 +53,10 @@ public sealed record BrokenOff(string Batch, IReadOnlyList<FileResult> Results, 
 /// </summary>
 /// <param name="KeepDays">Days this batch is kept at least (null: the user's setting).</param>
 /// <param name="Dates">The dates of the folders the files came from, below their place (inbox 105).</param>
+/// <param name="Group">For a part of a very large cleaning (HLD-12): the id all its parts share, which is the plan's own.</param>
 /// <param name="Folders">Empty folders of copied folders the batch removed (inbox 49): a restore makes them again.</param>
 public sealed record HoldingManifest(int Version, string BatchId, string Drive, DateTimeOffset Made, string State, IReadOnlyList<HeldEntry> Files, int? KeepDays = null,
-    IReadOnlyList<string>? Folders = null, IReadOnlyList<FolderDate>? Dates = null)
+    IReadOnlyList<string>? Folders = null, IReadOnlyList<FolderDate>? Dates = null, string? Group = null)
 {
     public const int CurrentVersion = 1;
     public const string Holding = "holding", Held = "held";

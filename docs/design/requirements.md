@@ -69,7 +69,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | LOK-02 | show each place with size, risk in words (safe, check first, your files, needs admin) and what removing it costs | v0.3.0 | T |
 | LOK-03 | never count or offer passwords, sign-ins, cookies, history or bookmarks as browser cache | v0.3.0 | T |
 | LOK-04 | never offer attachments opened in Outlook or Office's own document copies as internet cache | v0.13.0 | T |
-| LOK-05 | say in words that a place could not be read, never show it as empty; this also holds for a folder inside a place: it is left alone, counted and named on the page and in the result | v0.10.0, D-087 | O |
+| LOK-05 | say in words that a place could not be read, never show it as empty; this also holds for a folder inside a place: it is left alone and counted, and the page and the result say how many | v0.10.0, D-087 | O |
 | LOK-06 | give every place that holds something and has no tick box a reason, and Windows' own way where there is one | D-059, v0.12.0 | O |
 | LOK-07 | leave a temporary sub-folder alone as a whole if anything in it changed in the last 24 hours or it is named after a running program | D-052 | O |
 | LOK-08 | find restored files again at the next look, and say how many folders it left alone because they are in use; also after a hard end in the middle of holding or restoring | owner's 0.14.0 test, v0.15.0, D-087 | O |
@@ -107,6 +107,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WAY-06 | warn with a warning icon when files from an encrypted drive would be held on an unencrypted one; the user's own files: Recycle Bin pre-selected; temporary files: holding area stays selected | D-060, D-068 | O |
 | WAY-07 | respect the rule of a company that switches the Recycle Bin off, and name that rule as the reason | v0.5.0, D-087 | T |
 | WAY-08 | say that the space comes free only when the Recycle Bin is emptied, and open the bin with one button | v0.14.0 | T |
+| WAY-09 | offer a way only when it can work for everything ticked now, whatever the number of files; a way that cannot is switched off in the review with its reason, never first after the button | owner's 0.17.0 test | O |
 
 ## Doing it, and the result
 
@@ -139,6 +140,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | HLD-09 | work out after a crash or power cut what happened, say it, and still restore every held file | v0.5.0, v0.14.0 | T |
 | HLD-10 | keep held files closed to other accounts of the PC | v0.5.0 | T |
 | HLD-11 | show the holding area on Clean up without scrolling: a card in the side panel (until 0.15.0 at the top of the page) | D-084 | O |
+| HLD-12 | hold, show and restore at least 300,000 files with long paths in one go, shown as one batch; HLD-01, HLD-02 and HLD-09 hold for each of them; batches of older versions stay readable, and Cetox 0.17.0 still shows and restores every file held this way | owner's 0.17.0 test | T |
 
 ## Duplicates, big old files, leftovers
 
@@ -237,7 +239,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |
 | CHK-01 | offer "Check first" places for removal with a tick box each, never ticked by Cetox and never part of "Tick all Safe places" | D-081, D-059 | O |
-| CHK-02 | say before the tick what removing such a place costs (new downloads, slower first start, an app to close) | FR-09 | T |
+| CHK-02 | say before the tick what removing such a place costs (new downloads, slower first start, an app to close), and whether a person's own work can lie in it | FR-09, owner's 0.17.0 test | T |
 | CHK-03 | offer old downloads file by file, none ticked, with the age and size of each | D-081, D-052 | O |
 | CHK-04 | use the same review, three ways, log and restore for both as for everything else (REV, WAY, ACT, HLD) | FR-10 | T |
 | DUP-10 | let the user choose from which size single duplicates are listed (1, 5, 10 or 50 MB; 10 at first), remember it, and say the chosen size on the page | D-081, P-001 | O |

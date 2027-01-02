@@ -206,6 +206,19 @@ public sealed class HoldingStore
         return null;
     }
 
+    /// <summary>
+    /// Runs a confirmed holding cleaning of any size from beginning to end (HLD-12). Null: nothing was started and nothing was
+    /// moved; <see cref="ListNotWritten"/> says whether this PC's own drive was the reason.
+    /// </summary>
+    public BatchResult? Run(CleanupPlan plan, ActionRunner runner, CancellationToken stop = default, IProgress<int>? progress = null)
+    {
+        using var pin = Start(plan);
+        if (pin is null) return null;
+        var result = runner.Run(plan, stop, progress);
+        ListSaved = Finish(result, plan.HoldingDrive!, plan.Made);
+        return result;
+    }
+
     /// <summary>Before the first file of a holding batch: the account folder is checked (made if needed) and the list
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
