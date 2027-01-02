@@ -16,7 +16,7 @@ public sealed class LastCopies(Func<string, long, CancellationToken, string?>? r
     private const long Head = 64 << 10;
 
     private readonly Func<string, long, CancellationToken, string?> _read = read ?? FromDisk;
-    private readonly ConcurrentDictionary<(string Path, bool Whole), string?> _prints = new();
+    private readonly ConcurrentDictionary<(string Path, DateTime Changed, bool Whole), string?> _prints = new();
 
     private static bool InSingleList(PlannedFile f) =>
         f is { Size: > 0, KeepCopy: null, CopyFolder: null, PlaceId: CleanupCatalog.OldDownloads or CleanupCatalog.BigOldFiles };
@@ -30,14 +30,14 @@ public sealed class LastCopies(Func<string, long, CancellationToken, string?>? r
     /// <param name="planned">Everything that would go now.</param>
     /// <param name="known">Every other file Cetox knows of (path, size), ticked or not.</param>
     public IReadOnlyList<IReadOnlyList<PlannedFile>> Find(IReadOnlyList<PlannedFile> planned, IEnumerable<(string Path, long Size)> known, CancellationToken cancel) =>
-        Find(planned, known, (path, size, whole) =>
+        Find(planned, known, (path, size, changed, whole) =>
         {
             cancel.ThrowIfCancellationRequested();
             whole |= size <= Head;
-            if (_prints.TryGetValue(Key(path, whole), out var print)) return print;
+            if (_prints.TryGetValue(Key(path, changed, whole), out var print)) return print;
             print = _read(path, whole ? long.MaxValue : Head, cancel);
             cancel.ThrowIfCancellationRequested(); // what a stopped reading gives is never remembered
-            return _prints[Key(path, whole)] = print;
+            return _prints[Key(path, changed, whole)] = print;
         });
 
     /// <summary>As <see cref="Find(IReadOnlyList{PlannedFile}, IEnumerable{ValueTuple{string, long}}, CancellationToken)"/>, but only from
@@ -45,19 +45,20 @@ public sealed class LastCopies(Func<string, long, CancellationToken, string?>? r
     public IReadOnlyList<IReadOnlyList<PlannedFile>>? Remembered(IReadOnlyList<PlannedFile> planned, IEnumerable<(string Path, long Size)> known)
     {
         var missing = false;
-        var found = Find(planned, known, (path, size, whole) =>
+        var found = Find(planned, known, (path, size, changed, whole) =>
         {
-            if (_prints.TryGetValue(Key(path, whole || size <= Head), out var print)) return print;
+            if (_prints.TryGetValue(Key(path, changed, whole || size <= Head), out var print)) return print;
             missing = true;
             return null;
         });
         return missing ? null : found;
     }
 
-    private static (string, bool) Key(string path, bool whole) => (path.ToUpperInvariant(), whole);
+    /// <summary>A file changed since is another file; of one that stays only the path is known.</summary>
+    private static (string, DateTime, bool) Key(string path, DateTime changed, bool whole) => (path.ToUpperInvariant(), changed, whole);
 
     private static List<IReadOnlyList<PlannedFile>> Find(IReadOnlyList<PlannedFile> planned, IEnumerable<(string Path, long Size)> known,
-        Func<string, long, bool, string?> print)
+        Func<string, long, DateTime, bool, string?> print)
     {
         var groups = MayBe(planned);
         var found = new List<IReadOnlyList<PlannedFile>>();
@@ -69,11 +70,11 @@ public sealed class LastCopies(Func<string, long, CancellationToken, string?>? r
         foreach (var group in groups)
         {
             var size = group[0].Size;
-            foreach (var alike in Same(group, f => print(f.Path, size, false)))
-                foreach (var same in Same(alike, f => print(f.Path, size, true)))
+            foreach (var alike in Same(group, f => print(f.Path, size, f.ChangedUtc, false)))
+                foreach (var same in Same(alike, f => print(f.Path, size, f.ChangedUtc, true)))
                 {
-                    var (head, whole) = (print(same[0].Path, size, false), print(same[0].Path, size, true));
-                    if (!staying[size].Any(p => print(p, size, false) == head && print(p, size, true) == whole)) found.Add(same);
+                    var (head, whole) = (print(same[0].Path, size, same[0].ChangedUtc, false), print(same[0].Path, size, same[0].ChangedUtc, true));
+                    if (!staying[size].Any(p => print(p, size, default, false) == head && print(p, size, default, true) == whole)) found.Add(same);
                 }
         }
         return found;

@@ -1685,7 +1685,7 @@ public static class Texts
         DuplicatesNote = "In \"Duplicate files\" one copy always stays.",
         NoCopyStays = files => $"No copy stays: these files have the same content, and all of them are ticked: {files}. Cetox knows of no other copy. To keep one, untick it.",
         AndMoreFiles = n => E($"and {n:N0} more"),
-        NoCopyMayStay = files => $"Perhaps no copy stays: these files have the same size, and all of them are ticked: {files}. Cetox is still comparing them.",
+        NoCopyMayStay = files => $"These files have the same size, and all of them are ticked: {files}. Cetox is comparing them now: if they are the same, none would be left.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
         ReviewTickSome = "Tick the files you want to remove.",
         AdminSeparate = "Places that need administrator rights are cleaned on their own: Windows' own files in one step, program leftovers in another. Untick the others, then review again.",
