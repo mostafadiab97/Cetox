@@ -13,11 +13,9 @@ Every step works on a standard account. No step asks for an administrator.
 3. Close STM32CubeIDE and CubeMX, tick it, **Review**. *Expected:* **Holding area** is selected, without a warning about the number of files. Move it. This can take
    several minutes.
 4. While it works: Task Manager → **Details** → `Cetox.exe` → **End task**. Start Cetox again. *Expected:* a line at the top of the window says that a cleaning was
-   broken off and how many files are still held; **Holding area** shows them as **one** batch. (On Task Manager's first page Cetox may refuse to close while it works;
-   that is on purpose.)
+   broken off and how many files are still held; **Holding area** shows them as **one** batch. (**End task** on Task Manager's first page only
+   asks the window to close, and Cetox refuses that while it works. That is on purpose.)
 5. **Restore** this batch and let it finish. *Expected:* everything is back, the holding area is empty, and STM32CubeIDE opens a project as before.
-
-Not tested at all: what the first page of Task Manager does with a working Cetox.
 
 ## Manual test checklist — v0.17.0 (at most 10 steps)
 

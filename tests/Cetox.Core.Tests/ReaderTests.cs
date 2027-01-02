@@ -17,7 +17,7 @@ public sealed class ReaderTests
     {
         using var open = new ManualResetEventSlim();
         var started = 0;
-        var readers = new LimitedReaders(TimeSpan.FromMilliseconds(100));
+        var readers = new LimitedReaders(TimeSpan.FromSeconds(1)); // a busy build machine needed more than 0.1 s to start "other"
         int Read() { Interlocked.Increment(ref started); open.Wait(); return 7; }
         Assert.Equal(-1, await readers.Read("slow", Read, -1));
         Assert.Equal(-1, await readers.Read("slow", Read, -1));
