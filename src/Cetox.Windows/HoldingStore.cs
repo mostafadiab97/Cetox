@@ -940,7 +940,7 @@ public sealed class HoldingStore
         {
             var parts = g.ToList();
             if (!groups.ContainsKey(parts[0].Batch)) { said.AddRange(parts); continue; }
-            if (parts.Any(p => p.Kind is BrokenOffKind.Holding or BrokenOffKind.ListSetRight)) ShareDates(g.Key);
+            ShareDates(g.Key);
             var held = Lists().Where(m => (m.Group ?? m.BatchId) == g.Key && m.State == HoldingManifest.Held).Sum(m => m.Files.Count);
             // A part that had ended and only had no list yet belongs to the same broken-off cleaning.
             if (parts.Any(p => p.Kind == BrokenOffKind.Holding))

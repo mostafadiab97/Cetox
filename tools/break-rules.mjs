@@ -61,6 +61,8 @@ const FAULTS = [
   ['windows', 'HLD-12', 'after a hard end the parts that had ended are not counted', HOLD, 'ended.Concat(same', 'ended.Take(0).Concat(same'],
   ['windows', 'LOK-08', 'a folder shared by two parts of a large cleaning does not get its date back', HOLD, 'if (parts.Count > 1) ShareDates(plan.Id);', 'if (parts.Count < 0) ShareDates(plan.Id);'],
   ['windows', 'HLD-12', 'after an unknown error the next part of a large cleaning runs', HOLD, 'broken = result.Broken;', 'broken = result.Broken && !result.Started;'],
+  ['windows', 'LOK-08', 'a date a program left is passed on to the other parts as Cetox\'s own', HOLD, 'd.AfterUtc == d.ChangedUtc;', 'd.AfterUtc == d.ChangedUtc && d.Path.Length == 0;'],
+  ['windows', 'ACT-06', 'a part that was done but has no closing line is not counted', HOLD, 'else if (!File.Exists(IndexPath(note.Batch)))', 'else if (note.Batch.Length == 0)'],
   ['windows', 'HLD-01', 'the held copy is not compared', FILES, 'if (!same) throw', 'if (!same && hash.Length == 0) throw'],
   ['windows', 'HLD-02', 'a changed held copy is put back', FILES, 'expectedSha256 is not null && !string', 'expectedSha256 is "none" && !string'],
   ['windows', 'NEV-03', 'a move may overwrite a file', FILES, 'Win32Path(target), MoveFileWriteThrough)', 'Win32Path(target), MoveFileWriteThrough | 1)'],

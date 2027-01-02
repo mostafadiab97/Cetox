@@ -933,12 +933,12 @@ public sealed class ActionTests : IDisposable
     {
         if (HoldDrive is null) return;
         var (batch, _, folder, _) = InParts();
-        var used = DateTime.UtcNow.AddHours(-1);
+        var used = DateTime.UtcNow.AddMinutes(5); // surely after the cleaning
         Directory.SetLastWriteTimeUtc(folder, used); // a program worked there after the cleaning
         Assert.Throws<PowerCutException>(() => Small().Restore(batch, RestoreConflict.KeepBoth, progress: new Steps(n => { if (n == 3) throw new PowerCutException(); })));
         Small().Reconcile();
         Small().Restore(Assert.Single(Small().Batches()), RestoreConflict.KeepBoth);
-        Assert.InRange(Directory.GetLastWriteTimeUtc(folder), used.AddSeconds(-1), DateTime.UtcNow); // never the old date: it would look unused
+        Assert.Equal(used, Directory.GetLastWriteTimeUtc(folder), TimeSpan.FromSeconds(1)); // never the old date: it would look unused
     }
 
     // Requirement: HLD-09, ACT-06
