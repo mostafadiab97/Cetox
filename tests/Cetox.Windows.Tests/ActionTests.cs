@@ -892,6 +892,42 @@ public sealed class ActionTests : IDisposable
         return (batch, files, folder, old);
     }
 
+    // Requirement: ACT-01
+    [Fact]
+    public void Every_part_is_in_the_log_before_the_first_file_moves()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 60).Select(i => Make(Path.Join("one", $"f{i:00}.bin"), 20, i)).ToArray();
+        var named = -1;
+        Small().Run(Plan(RemoveWay.HoldingArea, files), new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard),
+            progress: new Steps(n => { if (n == 1) named = ActionLogFormat.Parse(_log.ReadAll()).Where(l => l.Type == "started").Sum(l => l.Files!.Count); }));
+        _batches.AddRange(Small().Batches().SelectMany(b => b.Parts).Select(p => p.BatchId));
+        Assert.Equal(60, named);
+    }
+
+    /// <summary>An error nobody expected, at the third file.</summary>
+    private sealed class Faulty(IFileActions inner) : IFileActions
+    {
+        private int _asked;
+        public bool Unchanged(PlannedFile file) => inner.Unchanged(file);
+        public ActResult Delete(PlannedFile file) => inner.Delete(file);
+        public ActResult Recycle(PlannedFile file) => inner.Recycle(file);
+        public ActResult Hold(PlannedFile file, string batchId, string drive) =>
+            ++_asked == 3 ? throw new InvalidOperationException("nobody expected this") : inner.Hold(file, batchId, drive);
+    }
+
+    // Requirement: HLD-12, ACT-03
+    [Fact]
+    public void After_an_unknown_error_no_other_part_runs()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 60).Select(i => Make(Path.Join("one", $"f{i:00}.bin"), 20, i)).ToArray();
+        var result = Small().Run(Plan(RemoveWay.HoldingArea, files), new ActionRunner(new Faulty(new FileActions(new ShellRecycleBin())), _log, OpenGuard))!;
+        _batches.AddRange(Small().Batches().SelectMany(b => b.Parts).Select(p => p.BatchId));
+        Assert.Equal((2, 1, 57), (result.Count(Outcome.Done), result.Count(Outcome.Failed), result.Count(Outcome.Stopped)));
+        Assert.Equal(58, files.Count(File.Exists));
+    }
+
     // Requirement: ACT-06
     [Theory]
     [InlineData(true)]

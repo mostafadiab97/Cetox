@@ -307,6 +307,7 @@ internal sealed class Steps(Action<int>? at = null) : IProgress<int>
 /// of letters that take six bytes each in the list. Every folder gets files from the whole cleaning, so no split of the work keeps
 /// a folder to itself. Written from the requirements, before the code (D-079).
 /// </summary>
+[Trait("Category", "Long")] // minutes: a CI job of its own
 [Collection(LargeHoldingAlone.Name)]
 public sealed class LargeHoldingTests : IDisposable
 {

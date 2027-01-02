@@ -12,7 +12,7 @@ For someone (or a chat) that works on Cetox for the first time. About an hour.
 ## Build and test
 
 - Needs the .NET 10 SDK and Node 22 or newer.
-- On Windows: `dotnet build Cetox.sln -c Release`, then `dotnet test --filter "Category!=Performance&Category!=Large"`.
+- On Windows: `dotnet build Cetox.sln -c Release`, then `dotnet test --filter "Category!=Performance&Category!=Large&Category!=Long"`.
 - On Linux the whole solution compiles too, with `-p:EnableWindowsTargeting=true`. Only `tests/Cetox.Core.Tests` runs there, and
   about a dozen of its tests need Windows paths. After a restore on Linux, undo the change to `src/Cetox.App/packages.lock.json`.
 - The checks CI runs first: `node tools/check-privacy.mjs`, `node tools/check-no-scripts.mjs`, `node tools/check-agent-files.mjs`,

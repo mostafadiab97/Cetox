@@ -1,6 +1,6 @@
 // Tests for the tests (inbox 112, D-079): breaks one safety rule at a time in the source, runs the tests, and puts the
 // file back. A fault no test notices is a gap: "NOT NOTICED". Run it in a clean copy only; it refuses changed files.
-//   node tools/break-rules.mjs core|windows [--only <text>] [-- <test command>]
+//   node tools/break-rules.mjs core|windows [--only <text>] [--part 1/4] [-- <test command>]
 //   node tools/break-rules.mjs check      only looks whether every rule is still in the code as written here (quick)
 // On GitHub: run the workflow "ci" by hand on a branch with "faults" ticked (Windows; about 25 minutes).
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -106,7 +106,8 @@ if (args[0] === 'check') {
 }
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1].toLowerCase() : ''
 const group = args[0]
-const faults = FAULTS.filter((f) => f[0] === group && (f[1] + ' ' + f[2]).toLowerCase().includes(only))
+const [part, parts] = args.includes('--part') ? args[args.indexOf('--part') + 1].split('/').map(Number) : [1, 1] // several machines share the work
+const faults = FAULTS.filter((f) => f[0] === group && (f[1] + ' ' + f[2]).toLowerCase().includes(only)).filter((_, i) => i % parts === part - 1)
 if (!faults.length) { console.error('✗ say core or windows'); process.exit(1) }
 const project = group === 'core' ? 'tests/Cetox.Core.Tests' : 'tests/Cetox.Windows.Tests'
 /** 0: every test passed; otherwise something failed. A fault that does not compile proves nothing. */
@@ -114,7 +115,7 @@ function tests() {
   if (own) return { code: spawnSync(own[0], own.slice(1), { encoding: 'utf8' }).status, names: '' }
   const build = spawnSync('dotnet', ['build', project, '-c', 'Release', '-v', 'q', '--nologo'], { encoding: 'utf8' })
   if (build.status !== 0) return { code: -1, names: (build.stdout.match(/error [A-Z]+\d+:[^\n]*/) ?? [''])[0] }
-  const run = spawnSync('dotnet', ['test', project, '-c', 'Release', '--no-build', '--nologo', '--filter', 'Category!=Performance&Category!=Large'], { encoding: 'utf8', maxBuffer: 64 << 20 })
+  const run = spawnSync('dotnet', ['test', project, '-c', 'Release', '--no-build', '--nologo', '--filter', 'Category!=Performance&Category!=Large&Category!=Long'], { encoding: 'utf8', maxBuffer: 64 << 20 })
   return { code: run.status, names: [...new Set([...run.stdout.matchAll(/^\s*Failed ([\w.]+)/gm)].map((m) => m[1].split('.').at(-1)))].slice(0, 3).join(', ') }
 }
 const missed = []
