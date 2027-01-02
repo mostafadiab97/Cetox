@@ -42,6 +42,7 @@ public sealed class ContrastTests
             ("Attention", "CardFace"), ("Problem", "CardFace"), ("Fine", "CardFace"),
             ("Ink", "Sidebar"), ("NavInk", "Sidebar"), ("Label", "Sidebar"), ("NavInk", "Hover>Sidebar"), ("OnNavSelected", "NavSelected>Sidebar"),
             ("OnAccent", "Accent"), ("Ink", "Button2>Paper"), ("Ink", "Button2>CardFace"), ("Ink", "AttentionSoft"),
+            ("Ink", "NeutralSoft"), ("NavInk", "CardFace"), ("OnNavSelected", "NavSelected>CardFace"), // the map and its two views (MAP-01)
             ("BannerInk", "Banner"), ("BannerText", "Banner"), ("PillInk", "PillBack>Banner"),
         ];
         (string Text, string Stack)[] glass =
@@ -53,6 +54,7 @@ public sealed class ContrastTests
             ("Ink", "CardGlass>PaperGlass"), ("Muted", "CardGlass>PaperGlass"), ("Label", "CardGlass>PaperGlass"),
             ("Attention", "CardGlass>PaperGlass"), ("Problem", "CardGlass>PaperGlass"), ("Fine", "CardGlass>PaperGlass"),
             ("Ink", "Button2>CardGlass>PaperGlass"), ("Ink", "Hover>CardGlass>PaperGlass"),
+            ("NavInk", "CardGlass>PaperGlass"), ("OnNavSelected", "NavSelected>CardGlass>PaperGlass"),
         ];
         var data = new TheoryData<string, string, string>();
         foreach (var mode in new[] { "Light", "Dark" })
@@ -118,6 +120,45 @@ public sealed class ContrastTests
             .Concat(Directory.EnumerateFiles(app, "*.cs", SearchOption.TopDirectoryOnly))
             .SelectMany(f => File.ReadLines(f).Where(l => typed.IsMatch(l)).Select(l => Path.GetFileName(f) + ": " + l.Trim())).ToList();
         Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+    }
+
+    /// <summary>Review U-12: every page has the same width and starts at the same left edge.</summary>
+    [Fact]
+    public void Pages_share_one_width()
+    {
+        var pages = Path.Join(Path.GetDirectoryName(ThemeFolder())!, "Pages");
+        var own = Directory.EnumerateFiles(pages, "*.xaml").SelectMany(f => File.ReadLines(f)
+            .Where(l => l.Contains("PagePadding", StringComparison.Ordinal) && l.Contains("MaxWidth", StringComparison.Ordinal)).Select(l => Path.GetFileName(f) + ": " + l.Trim())).ToList();
+        Assert.True(own.Count == 0, string.Join(Environment.NewLine, own));
+        foreach (var page in new[] { "OverviewPage", "StatusPage", "WindowsPage", "AboutPage", "CleanupPage" })
+            Assert.Contains("MaxWidth=\"{StaticResource PageWidth}\"", File.ReadAllText(Path.Join(pages, page + ".xaml")), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review U-20, U-16: the thumb of a scroll bar and the outline of a drop-down reach 3 : 1 on card and page.</summary>
+    // Requirement: WND-05
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public void Scroll_bars_and_drop_downs_can_be_seen(string mode)
+    {
+        var styles = File.ReadAllText(Path.Join(ThemeFolder(), "Styles.xaml"));
+        var opacity = double.Parse(System.Text.RegularExpressions.Regex.Match(styles, "x:Key=\"ThinThumb\"[\\s\\S]*?Opacity=\"([0-9.]+)\"").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Matches("x:Key=\"ComboToggle\"[\\s\\S]*?x:Name=\"Box\"[^>]*BorderBrush=\"\\{DynamicResource Button2Line\\}\"", styles);
+        var file = File.ReadAllText(Path.Join(ThemeFolder(), mode + ".xaml"));
+        double[] Colour(string key)
+        {
+            var hex = System.Text.RegularExpressions.Regex.Match(file, $"x:Key=\"{key}\" Color=\"#([0-9A-Fa-f]{{6}})\"").Groups[1].Value;
+            return [.. Enumerable.Range(0, 3).Select(i => Convert.ToInt32(hex.Substring(2 * i, 2), 16) / 255.0)];
+        }
+        static double Light(double[] c) => c.Zip([0.2126, 0.7152, 0.0722], (v, w) => w * (v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4))).Sum();
+        foreach (var under in new[] { "Card", "Paper" })
+            foreach (var (key, alpha) in new[] { ("Muted", opacity), ("Button2Line", 1.0) })
+            {
+                var below = Colour(under);
+                var (a, b) = (Light([.. Colour(key).Zip(below, (x, y) => x * alpha + y * (1 - alpha))]), Light(below));
+                var ratio = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+                Assert.True(ratio >= 3, $"{mode}: {key} on {under} {ratio:0.00} : 1");
+            }
     }
 
     /// <summary>A name a page asks for and the theme does not have would close Cetox when the page opens.</summary>

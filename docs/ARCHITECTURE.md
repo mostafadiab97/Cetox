@@ -18,7 +18,10 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
 - **Report** (`Core/Reports/HealthReport.cs`): plain text for a chat or a ticket. The user folder is shown as
   `%USERPROFILE%` (`PathPrivacy`); no PC name, no user name.
 - **Startup** (`Windows/StartupProbe.cs`): Run keys of the user and the PC (64- and 32-bit) and both Startup folders;
-  on/off from `StartupApproved`. Store apps and scheduled tasks are not listed yet.
+  on/off from `StartupApproved`. Store apps (`StoreStartupProbe.cs`, read only: Windows has no official switch for other programs) and
+  scheduled tasks with a sign-in trigger (`ScheduledTasks.cs`, Windows' Task Scheduler interface; rules in `Core/Startup/SignInTask.cs`;
+  `\Microsoft\Windows` is left out). `StartupReading.Unread` names what could not be read. One line about known programs: `Core/Startup/StartupHelp.cs`.
+- **Map** (`Core/Space/SpaceMap.cs`, `App/SpaceMapView.xaml`): the same tree as the list, drawn one folder at a time.
 - **Running apps** (`Windows/ProcessProbe.cs`): two samples one second apart, grouped by program; memory is private memory.
 - **Settings** (`Windows/AppSettings.cs`): `%APPDATA%\Cetox\settings.json`, written atomically (temp file, then rename),
   unknown keys kept, a broken file set aside instead of lost.
@@ -49,13 +52,14 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
   turned into lines by pure rules (tested without Windows). Recorded problems: a short list of event-log entries that
   mean a real problem, grouped, with error codes; never the raw message (it can hold names). Lines that name the
   company (domain, organisation, VPN) are marked private and reports leave their text out.
+- **Readers with a limit** (`Core/Status/LimitedReaders.cs`): a source of Windows that hangs becomes "not known" after 20 seconds and is not asked twice.
 - **Network** (`Windows/NetworkProbe.cs`): opt-in; one name lookup and Microsoft's connectivity test page.
 - **Cleanup** (`Core/Cleanup/`, `Windows/CleanupProbe.cs`): a catalog of places (paths with tokens and "*"), each with
   a group and a risk level; measured like the space scanner (no links followed, cloud-only files skipped). Special
   readers: Recycle Bin, OneDrive local copies, old downloads, big old files, duplicates (size → hash of 64 KB → hash
   of the file), possible leftovers. 0.3 only measures.
 - **Space history** (`Core/Watch/`, `Windows/HistoryStore.cs`): `%LOCALAPPDATA%\Cetox\history.json` (format version 1):
-  one free-space point per drive per day (400 days) and folder sizes of the last 10 finished scans per folder.
+  one free-space point per drive per day (the newest 400 days of each) and folder sizes of the last 10 finished scans per folder.
   `--watch` (opt-in, one HKCU Run value) records and opens the window only below the user's warning level.
 
 - **Safe cleaning, 0.5** (`Core/Actions/`, `Windows/FileActions.cs`, `RecycleBin.cs`, `HoldingStore.cs`, `Protection.cs`,

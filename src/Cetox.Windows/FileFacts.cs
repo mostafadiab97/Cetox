@@ -8,14 +8,15 @@ public static class FileFacts
     private const FileAttributes RecallOnOpen = (FileAttributes)0x40000;
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x400000;
 
+    public static bool OnlineOnly(FileAttributes attributes) => (attributes & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0;
+
     /// <summary>True when reading the file's contents would download it from the cloud (OneDrive online-only).
     /// Cetox only looks, so it never opens such a file (review 0.1, finding 9).</summary>
     public static bool IsCloudOnly(string path)
     {
         try
         {
-            var a = File.GetAttributes(path);
-            return (a & (FileAttributes.Offline | RecallOnOpen | RecallOnDataAccess)) != 0;
+            return OnlineOnly(File.GetAttributes(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

@@ -93,12 +93,12 @@ public partial class CleanupPage
         // Each kind has exactly one way (AdminProtocol.Check): only that one is shown, with the sentence why (review
         // F-03, U-01), so nothing looks pre-selected and no choice is shown without words or with a stale reason.
         ShowWays(holding: false, recycle: _adminLeftovers, permanent: !_adminLeftovers);
-        WayRecycleText.Text = binFits ? t.WayRecycle : t.WayRecycleNone;
+        WayRecycleText.Text = binFits ? t.WayRecycle : WhyNoBin(t, files.Select(f => f.Path[..2]).Distinct().Select(ShellRecycleBin.Off));
         WayRecycle.IsEnabled = _adminLeftovers && binFits;
         WayPermanent.IsEnabled = !_adminLeftovers;
         WayRecycle.IsChecked = _adminLeftovers && binFits;
-        WayPermanent.IsChecked = !_adminLeftovers; // the only way there is, said in WhyText
-        WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy;
+        WayPermanent.IsChecked = false; // never selected by Cetox, also as the only way (WAY-03, D-088): WhyText says what to do
+        WhyText.Text = _adminLeftovers ? (binFits ? t.AdminLeftoversWhy : t.AdminLeftoversNoRoom) : t.AdminWayWhy + " " + t.AdminSelectWay;
         if (session.LeftOut > 0) WhyText.Text += " " + t.AdminNamesLeftOut(session.LeftOut);
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
@@ -145,8 +145,8 @@ public partial class CleanupPage
         ShowWays(holding: false, recycle: false, permanent: true); // Windows' own call is the only way (review F-03, U-01)
         WayHolding.IsChecked = WayRecycle.IsChecked = false;
         WayPermanent.IsEnabled = true;
-        WayPermanent.IsChecked = true;
-        WhyText.Text = t.DriversWhy;
+        WayPermanent.IsChecked = false; // the user selects it (WAY-03, D-088)
+        WhyText.Text = t.DriversWhy + " " + t.AdminSelectWay;
         WhyText.Visibility = Visibility.Visible;
         _filling = false;
         ShowReview(ReviewState.Review);
@@ -186,7 +186,7 @@ public partial class CleanupPage
         Dictionary<string, long>? binBefore = null; // the same account's bin: the helper refuses another's
         ShowReview(ReviewState.Work);
         WorkStop.Visibility = Visibility.Collapsed; // the helper's batch is short and cannot be stopped from here
-        WorkBar.IsIndeterminate = true;
+        WorkBar.Visibility = Visibility.Collapsed; // nothing to measure; a moving bar has no place in the theme and looked full (second review U-15)
         WorkText.Text = _adminDrivers ? t.AdminWaiting : t.AdminWorking;
         App.State.Busy++;
         AdminBridge.BatchRun run;
@@ -211,7 +211,7 @@ public partial class CleanupPage
         {
             App.State.Busy--;
             EndAdminSession(); // one list, one batch
-            WorkBar.IsIndeterminate = false;
+            WorkBar.Visibility = Visibility.Visible;
         }
         if (run.Result is null && AdminBridge.NothingRan(run.Problem))
         {

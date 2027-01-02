@@ -16,4 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Cetox.Windows\Cetox.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\LockedFolder.cs" Link="LockedFolder.cs" />
+  </ItemGroup>
 </Project>

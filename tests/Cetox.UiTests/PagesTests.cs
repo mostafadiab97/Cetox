@@ -418,19 +418,21 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             Look(window);
             Tick(window, "Tick-windows-temp");
             Find(window, "CleanupReview").AsButton().Invoke();
-            WaitUntil(() => window.FindFirstDescendant(cf => cf.ByAutomationId("CleanupAct")) is { IsOffscreen: false } act && act.IsEnabled
+            WaitUntil(() => Seen(window, "WayPermanent") is not null
                 || TextOf(Find(window, "ReviewSummary")).StartsWith("The administrator", StringComparison.Ordinal), 120);
             output.WriteLine("review: " + TextOf(Find(window, "ReviewSummary")));
             var list = Find(window, "ReviewList");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
-            Assert.True(Find(window, "WayPermanent").AsRadioButton().IsChecked == true);
+            // Not selected by Cetox, although it is the only way (D-088, WAY-03): the user does.
+            Find(window, "WayPermanent").AsRadioButton().IsChecked = true;
+            WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 5);
             // Only the one way there is, with its reason; no choice without words (review F-03, U-01).
             Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayRecycle")));
             Assert.Null(window.FindFirstDescendant(cf => cf.ByAutomationId("WayHolding")));
             foreach (var radio in window.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)).Where(r => r.AutomationId.StartsWith("Way", StringComparison.Ordinal)))
                 Assert.False(string.IsNullOrWhiteSpace(radio.Name), radio.AutomationId + " has no words");
-            Assert.StartsWith("Windows' own files are only deleted for good", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
+            Assert.StartsWith("Windows' own files are only deleted permanently", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
             Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
             var problems = Scan(_app.ProcessId, "admin review").ToList();
 

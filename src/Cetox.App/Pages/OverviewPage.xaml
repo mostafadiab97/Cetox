@@ -3,7 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Overview (D-028): title + factual line, Worth a look, At a glance, Drives. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
+    <Grid Margin="{StaticResource PagePadding}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+    </Grid.ColumnDefinitions>
+    <StackPanel>
       <DockPanel Margin="{StaticResource SectionGap}">
         <Button x:Name="LookAgainButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="0" VerticalAlignment="Bottom"
                 Click="OnLookAgain" AutomationProperties.AutomationId="LookAgain" />
@@ -59,7 +63,7 @@
 
       <TextBlock x:Name="GlanceLabel" Style="{StaticResource SectionLabel}" />
       <UniformGrid Rows="1" Columns="4" Margin="{StaticResource SectionGap}">
-        <Button x:Name="MemoryTile" Style="{StaticResource TileButton}" Margin="{StaticResource Right10}" Click="OnRunningTile" AutomationProperties.AutomationId="TileMemory">
+        <Button x:Name="MemoryTile" Style="{StaticResource TileButton}" Margin="{StaticResource Tile1}" Click="OnRunningTile" AutomationProperties.AutomationId="TileMemory">
           <StackPanel>
             <TextBlock x:Name="MemoryLabel" Style="{StaticResource SmallStyle}" />
             <TextBlock Margin="{StaticResource Space0_4_0_6}">
@@ -69,14 +73,14 @@
             <ProgressBar x:Name="MemoryBar" Style="{StaticResource BarStyle}" Height="6" />
           </StackPanel>
         </Button>
-        <Button x:Name="HeaviestTile" Style="{StaticResource TileButton}" Margin="{StaticResource Sides5}" Click="OnRunningTile" AutomationProperties.AutomationId="TileHeaviest">
+        <Button x:Name="HeaviestTile" Style="{StaticResource TileButton}" Margin="{StaticResource Tile2}" Click="OnRunningTile" AutomationProperties.AutomationId="TileHeaviest">
           <StackPanel>
             <TextBlock x:Name="HeaviestLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="HeaviestName" Style="{StaticResource FigureStyle}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
+            <TextBlock x:Name="HeaviestName" Style="{StaticResource TileName}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
             <TextBlock x:Name="HeaviestDetail" Style="{StaticResource SmallStyle}" />
           </StackPanel>
         </Button>
-        <Button x:Name="StartupTile" Style="{StaticResource TileButton}" Margin="{StaticResource Sides5}" Click="OnStartupTile" AutomationProperties.AutomationId="TileStartup">
+        <Button x:Name="StartupTile" Style="{StaticResource TileButton}" Margin="{StaticResource Tile3}" Click="OnStartupTile" AutomationProperties.AutomationId="TileStartup">
           <StackPanel>
             <TextBlock x:Name="StartupLabel" Style="{StaticResource SmallStyle}" />
             <TextBlock Margin="{StaticResource Rows4}">
@@ -85,10 +89,10 @@
             </TextBlock>
           </StackPanel>
         </Button>
-        <Button x:Name="WindowsTile" Style="{StaticResource TileButton}" Margin="{StaticResource Left10}" Click="OnStatusTile" AutomationProperties.AutomationId="TileWindows">
+        <Button x:Name="WindowsTile" Style="{StaticResource TileButton}" Margin="{StaticResource Tile4}" Click="OnStatusTile" AutomationProperties.AutomationId="TileWindows">
           <StackPanel>
             <TextBlock x:Name="WindowsLabel" Style="{StaticResource SmallStyle}" />
-            <TextBlock x:Name="WindowsName" Style="{StaticResource FigureStyle}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
+            <TextBlock x:Name="WindowsName" Style="{StaticResource TileName}" FontSize="{StaticResource HeadingSize}" Margin="{StaticResource Rows4}" />
             <TextBlock x:Name="WindowsBuild" Style="{StaticResource SmallStyle}" />
           </StackPanel>
         </Button>
@@ -116,5 +120,6 @@
         </ItemsControl>
       </Border>
     </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

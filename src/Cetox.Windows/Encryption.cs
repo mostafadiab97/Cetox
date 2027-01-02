@@ -18,6 +18,10 @@ public static class Encryption
         return null;
     }
 
+    /// <summary>The drive Windows is on, "C:" on nearly every PC (review R-15).</summary>
+    public static string WindowsDrive { get; } =
+        Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows)) is { Length: >= 2 } root ? root[..2].ToUpperInvariant() : "C:";
+
     /// <summary>The other fixed drives, for Windows status (inbox 72); a locked one cannot be read and says so.</summary>
     public static IReadOnlyList<DriveEncryption> OtherDrives()
     {
@@ -25,7 +29,7 @@ public static class Encryption
         foreach (var d in DriveInfo.GetDrives())
         {
             var name = d.Name.TrimEnd('\\');
-            if (name.Equals("C:", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.Equals(WindowsDrive, StringComparison.OrdinalIgnoreCase)) continue;
             try { if (d.DriveType == DriveType.Fixed) list.Add(new(name, d.IsReady ? BitLocker(name) : OnOff.Unknown)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { } // it went away while reading
         }

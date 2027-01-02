@@ -23,6 +23,7 @@ public sealed record Growth(string Path, long Before, long After)
 public sealed class SpaceHistory
 {
     public const int FormatVersion = 1;
+    /// <summary>Days with a reading that are kept of each drive.</summary>
     public const int DaysKept = 400;
     public const int ScansKeptPerRoot = 10;
     public const long SnapshotMin = 50L << 20;
@@ -57,7 +58,17 @@ public sealed class SpaceHistory
             var n = d.Measurements + 1;
             Memory[at] = d with { Total = m.Total, Measurements = n, AverageUsed = d.AverageUsed + (m.Used - d.AverageUsed) / n };
         }
-        Memory.RemoveAll(d => d is null || d.Day < today.AddDays(-2 * Cetox.Core.Hardware.HardwareAdvisor.DaysLookedAt));
+        Memory.RemoveAll(d => d is null);
+        DropWrongDays(Memory, d => d.Day, today);
+        Memory = Memory.OrderBy(d => d.Day).TakeLast(2 * Cetox.Core.Hardware.HardwareAdvisor.DaysLookedAt).ToList();
+    }
+
+    /// <summary>Days later than today: the clock was wrong, then or now. They go only when they are the exception (the clock ran
+    /// ahead once, review R-14); when most days are later, the clock of now is the wrong one and they stay (review part 2, 4).</summary>
+    private static void DropWrongDays<T>(List<T> list, Func<T, DateOnly> day, DateOnly today)
+    {
+        var later = list.Where(x => day(x) > today).Select(day).Distinct().Count();
+        if (later <= list.Select(day).Distinct().Count(d => d < today)) list.RemoveAll(x => day(x) > today);
     }
 
     /// <summary>Records today's free space of each drive (replaces an earlier reading of the same day).</summary>
@@ -70,7 +81,10 @@ public sealed class SpaceHistory
             Points.RemoveAll(p => p.Day == today && p.Drive.Equals(d.Name, StringComparison.OrdinalIgnoreCase));
             Points.Add(new DrivePoint(today, d.Name, free, total));
         }
-        Points.RemoveAll(p => p.Day < today.AddDays(-DaysKept));
+        DropWrongDays(Points, p => p.Day, today);
+        // The newest days by number, not by age: a clock years ahead for one day must not make all the others look old.
+        Points = Points.GroupBy(p => p.Drive, StringComparer.OrdinalIgnoreCase)
+            .SelectMany(d => d.OrderBy(p => p.Day).TakeLast(DaysKept)).OrderBy(p => p.Day).ToList();
     }
 
     /// <summary>Folders whose scans are kept; the oldest folder's scans go first.</summary>
@@ -137,7 +151,8 @@ public sealed class SpaceHistory
     /// without a reading that old.</summary>
     public long? Dropped(string drive, DateTimeOffset now)
     {
-        var points = Points.Where(p => p.Drive.Equals(drive, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Day).ToList();
+        var today = DateOnly.FromDateTime(now.LocalDateTime);
+        var points = Points.Where(p => p.Day <= today && p.Drive.Equals(drive, StringComparison.OrdinalIgnoreCase)).OrderBy(p => p.Day).ToList();
         if (points.Count < 2) return null;
         var since = DateOnly.FromDateTime(now.LocalDateTime).AddDays(-(int)DropWindow.TotalDays);
         var start = points.LastOrDefault(p => p.Day <= since) ?? (points[0].Day <= since.AddDays(2) ? points[0] : null);

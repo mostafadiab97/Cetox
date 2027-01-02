@@ -20,7 +20,7 @@ public static class StatusProbe
     /// <summary>Everything for the status page: the readers run side by side, off the window's thread.</summary>
     public static async Task<StatusFacts> ReadAllAsync()
     {
-        var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null));
+        var security = Limited(ReadSecurity, new SecurityFacts(null, null, null, OnOff.Unknown, [], null, WindowsDrive: Encryption.WindowsDrive));
         var updates = Limited(ReadUpdates, new UpdateFacts(null, null, TimeSpan.FromMilliseconds(Environment.TickCount64)));
         var hardware = Limited(ReadHardware, new HardwareFacts([], null, [], DevicesRead: false));
         var join = Limited(ReadJoin, (JoinKind.Unknown, (string?)null));
@@ -30,19 +30,21 @@ public static class StatusProbe
             EventsRead: events.Result.Item2);
     }
 
-    private static async Task<T> Limited<T>(Func<T> read, T unknown)
-    {
-        var work = Task.Run(read);
-        var done = await Task.WhenAny(work, Task.Delay(ReaderLimit)).ConfigureAwait(false);
-        if (done != work) { _ = work.ContinueWith(t => t.Exception, TaskScheduler.Default); return unknown; } // keep its error observed
-        try { return await work.ConfigureAwait(false); }
-        catch (Exception) { return unknown; } // a reader that fails is "not known", never a crash
-    }
+    private static readonly LimitedReaders Readers = new(ReaderLimit);
+
+    private static Task<T> Limited<T>(Func<T> read, T unknown, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(read))] string name = "") =>
+        Readers.Read(name, read, unknown);
 
     // ---------- Security ----------
 
-    public static SecurityFacts ReadSecurity() =>
-        new(TpmPresent(out var version), version, SecureBoot(), BitLocker("C:"), Antivirus(), Firewall(), Encryption.OtherDrives());
+    /// <summary>Each part on its own (review R-11): an odd error in one leaves the other lines.</summary>
+    public static SecurityFacts ReadSecurity()
+    {
+        var (tpm, version) = LimitedReaders.Part("tpm", () => (TpmPresent(out var v), v), ((bool?)null, (string?)null));
+        return new(tpm, version, LimitedReaders.Part("secure boot", SecureBoot, null), LimitedReaders.Part("bitlocker", () => BitLocker(Encryption.WindowsDrive), OnOff.Unknown),
+            LimitedReaders.Part("antivirus", Antivirus, []), LimitedReaders.Part("firewall", Firewall, null),
+            LimitedReaders.Part("other drives", Encryption.OtherDrives, []), Encryption.WindowsDrive);
+    }
 
     private static bool? TpmPresent(out string? version)
     {
@@ -77,7 +79,7 @@ public static class StatusProbe
         var list = new List<AntivirusFacts>();
         foreach (var o in Query(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct"))
         {
-            var name = o["displayName"] as string ?? "?";
+            var name = o["displayName"] as string ?? "";
             if (o["productState"] is not uint state) { list.Add(new(name, null, null)); continue; }
             var running = (state >> 8) & 0xFF;
             list.Add(new(name, running is 0x10 or 0x11, (state & 0xFF) == 0));
@@ -148,8 +150,7 @@ public static class StatusProbe
         }
         DateTimeOffset? qfe = null;
         foreach (var o in Query(@"root\cimv2", "SELECT InstalledOn FROM Win32_QuickFixEngineering"))
-            if (DateTime.TryParse(o["InstalledOn"] as string, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var d)
-                && (qfe is null || d > qfe)) qfe = d;
+            if (UpdateHistory.InstalledOn(o["InstalledOn"] as string, DateTime.Now) is { } d && (qfe is null || d > qfe)) qfe = d;
         return qfe;
     }
 
@@ -184,7 +185,7 @@ public static class StatusProbe
             var removable = o["BusType"] is ushort bus && bus is 7 or 12 or 13; // USB, SD, MMC
             var media = o["MediaType"] is ushort m ? m switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => null } : null;
             var health = o["HealthStatus"] is ushort h ? h switch { 0 => DiskHealth.Healthy, 1 => DiskHealth.Warning, 2 => DiskHealth.Unhealthy, _ => DiskHealth.Unknown } : DiskHealth.Unknown;
-            list.Add(new(o["FriendlyName"] as string ?? "?", media, health, number, removable));
+            list.Add(new(o["FriendlyName"] as string ?? "", media, health, number, removable));
         }
         return list;
     }
@@ -218,11 +219,11 @@ public static class StatusProbe
     private static IReadOnlyList<DeviceProblem>? Devices()
     {
         var list = new List<DeviceProblem>();
-        if (QueryOrNull(@"root\cimv2", "SELECT Name, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0") is not { } found)
+        if (QueryOrNull(@"root\cimv2", "SELECT Name, PNPClass, ConfigManagerErrorCode FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0") is not { } found)
             return null; // not read: "not known" (R-02)
         foreach (var o in found)
             if (o["ConfigManagerErrorCode"] is uint code && code is not 22 and not 45)
-                list.Add(new(o["Name"] as string ?? "?", (int)code));
+                list.Add(new(o["Name"] as string ?? "", (int)code, o["PNPClass"] as string));
         return list;
     }
 

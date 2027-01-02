@@ -35,6 +35,16 @@ public static class ResultLines
         return lines;
     }
 
+    /// <summary>The heading of the result sheet.</summary>
+    /// <param name="brokeOff">An error ended the cleaning on the way: files may have gone before it.</param>
+    public static string Heading(TextSet t, BatchResult? result, string? notStarted, bool brokeOff = false) =>
+        brokeOff ? t.ResultHeadingStopped
+        : notStarted is not null || result is null or { Started: false } ? t.ResultHeadingNothing
+        : result.Count(Outcome.Stopped) > 0 ? t.ResultHeadingStopped
+        : result.Files.Any(f => f.NotKnown) ? t.ResultHeadingNotKnown
+        : result.Files.Count > 0 && result.Count(Outcome.Done) == 0 ? t.ResultHeadingNothing
+        : t.ResultHeading;
+
     /// <summary>Everything planned went, and nothing else is worth a look: the tick on the result.</summary>
     public static bool AllWent(BatchResult? result, string? notStarted, IReadOnlyCollection<string> extra) =>
         notStarted is null && result is { Started: true, LogComplete: true } && extra.Count == 0

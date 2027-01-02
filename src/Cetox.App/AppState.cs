@@ -13,7 +13,10 @@ namespace Cetox.App;
 public sealed class AppState
 {
     public SpaceScanResult? LastScan { get; set; }
-    public IReadOnlyList<StartupItem>? Startup { get; set; }
+    /// <summary>The startup list as read, with what could not be read; null: not read yet.</summary>
+    public StartupReading? StartupRead { get; set; }
+
+    public IReadOnlyList<StartupItem>? Startup => StartupRead?.Items;
     public IReadOnlyList<AppUsage>? Running { get; set; }
     public IReadOnlyList<Cetox.Core.Status.StatusCheck>? Status { get; private set; }
 
@@ -59,7 +62,14 @@ public sealed class AppState
     }
 
     /// <summary>Batches Cetox stopped in the middle of, worked out at start (shown once on Clean up).</summary>
-    public IReadOnlyList<(string Batch, IReadOnlyList<Cetox.Core.Actions.FileResult> Results)> Reconciled { get; set; } = [];
+    public IReadOnlyList<Cetox.Core.Actions.BrokenOff> Reconciled { get; set; } = [];
+
+    /// <summary>What the first window after a start has to say, whatever page it shows (inbox 152, 160).</summary>
+    public event Action<IReadOnlyList<string>, bool>? StartNotice;
+
+    /// <param name="aboutCleaning">The notice gets a button that opens Clean up.</param>
+    public void NotifyStart(IReadOnlyList<string> lines, bool aboutCleaning) => StartNotice?.Invoke(lines, aboutCleaning);
+
 
     /// <summary>An update is downloading and holds the action lock (review 0.12, 2): cleaning says that, not "another window".</summary>
     public bool UpdateDownloading { get; set; }
@@ -129,6 +139,7 @@ public sealed class AppState
     {
         if (ExamplePc.Active) return; // nothing of the Example PC is kept
         ReloadHistory();
+        _drivesNoted = DateOnly.FromDateTime(DateTime.Now);
         History.Record(drives, DateTimeOffset.Now);
         History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
         _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed; // a file only held for a moment is read again next time
@@ -137,14 +148,21 @@ public sealed class AppState
     public static MemoryFacts? MemoryNow() => App.Pc.Memory() is { } m ? new MemoryFacts(m.Total, m.Available) : null;
 
     private System.Windows.Threading.DispatcherTimer? _memoryTimer;
+    private DateOnly? _drivesNoted;
 
     /// <summary>HWA-02: memory is measured every ten minutes while the window is open, never after it closed.</summary>
     public void KeepMeasuringMemory()
     {
         if (ExamplePc.Active || _memoryTimer is not null) return;
         _memoryTimer = new() { Interval = TimeSpan.FromMinutes(10) };
-        _memoryTimer.Tick += (_, _) =>
+        _memoryTimer.Tick += async (_, _) =>
         {
+            if (_drivesNoted != DateOnly.FromDateTime(DateTime.Now)) // open over midnight: the new day gets its free space too (review R-14)
+            {
+                try { RecordNow(await Task.Run(App.Pc.Drives)); }
+                catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("history", "drives not noted", ex); }
+                return;
+            }
             ReloadHistory();
             History.RecordMemory(MemoryNow(), DateTimeOffset.Now);
             _historyUnsaved = !_historyStore.Save(History) && !_historyStore.ReadFailed;
@@ -222,7 +240,7 @@ public sealed class AppState
     /// </summary>
     public async Task CollectForReportAsync()
     {
-        try { Startup ??= await Task.Run(App.Pc.Startup); }
+        try { StartupRead ??= await Task.Run(App.Pc.Startup); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "startup list not read", ex); }
         try { Running ??= await App.Pc.Running(TimeSpan.FromSeconds(1)); }
         catch (Exception ex) { Cetox.Core.Diagnostics.Diag.Problem("report", "running apps not read", ex); }
@@ -238,7 +256,8 @@ public sealed class AppState
         LastScan, Startup, Running, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), hideFileNames,
         Status is null && Network is null ? null : [.. Status ?? [], .. Network ?? []], Cleanup, CleanupStopped,
         MemoryNow(),
-        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut); // Q60 A: only when ticked
+        includePcName && !ExamplePc.Active ? Environment.MachineName : includePcName ? "EXAMPLE-PC" : null, Advice, DuplicatesLeftOut, StartupRead?.Unread,
+        Environment.UserName, Environment.MachineName); // Q60 A: only when ticked
 
     /// <summary>The PDF report (inbox 42): the same information and privacy as the text report, plus the action log
     /// (scrubbed like "Copy log").</summary>

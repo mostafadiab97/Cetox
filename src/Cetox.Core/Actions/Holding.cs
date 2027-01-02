@@ -23,6 +23,29 @@ public sealed record FolderDate(string Path, DateTime CreatedUtc, DateTime Chang
     public DateTime Back(DateTime? before) => before is not { } was || was == AfterUtc || was == ChangedUtc ? ChangedUtc : was;
 }
 
+/// <summary>What Cetox was doing when it stopped in the middle (inbox 152).</summary>
+public enum BrokenOffKind
+{
+    /// <summary>A cleaning into the holding area.</summary>
+    Holding,
+    /// <summary>A cleaning into the Recycle Bin or for good.</summary>
+    Cleaning,
+    Restore,
+    Removal,
+    /// <summary>The cleaning had ended; only its list could not be saved then.</summary>
+    ListSetRight,
+}
+
+/// <summary>Work that was broken off (a crash, a power cut), as the next start found it.</summary>
+/// <param name="Began">When that work began, as the log says.</param>
+/// <param name="Held">Files of this batch that are still in the holding area now.</param>
+public sealed record BrokenOff(string Batch, IReadOnlyList<FileResult> Results, BrokenOffKind Kind, DateTimeOffset Began, int Held)
+{
+    /// <summary>One line for the user: which work it was, when, what it had done, and how many files are still held.</summary>
+    public string Line(TextSet t) => t.BrokenOffLine(Kind, Began, Results.Count(r => r.Outcome == Outcome.Done),
+        Results.Count(r => r.Outcome is not (Outcome.Done or Outcome.Failed)), Results.Count(r => r.Outcome == Outcome.Failed), Held);
+}
+
 /// <summary>
 /// The record of one batch in the holding area. Cetox's own copy, in the user's private app folder, is the only one it
 /// trusts (review 0.5, B1); a copy for people lies next to the held files. Written before the first file moves (state

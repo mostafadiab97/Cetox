@@ -45,6 +45,8 @@ public static class Protection
             Cetox.Core.Diagnostics.Diag.Problem("guard", "OneDrive is set up but its folder is not known; the user's own folders are not touched");
             trees.AddRange(personal);
         }
+        var (cloud, allRead) = SyncFolders();
+        if (!allRead) trees.AddRange(personal); // a cloud folder Cetox cannot name may lie in them (the same rule as for OneDrive)
         if (CleanupProbe.SandboxTokens is { } sandbox) trees.Add(Path.Join(sandbox["UserProfile"], "OneDrive")); // screen tests: more protection only
         trees.AddRange(new[]
         {
@@ -57,7 +59,7 @@ public static class Protection
         trees.AddRange(DriveInfo.GetDrives().Select(d => Path.Join(d.Name, FileActions.HoldingFolderName)));
         var users = Path.GetDirectoryName(profile);
         var neverARoot = new[] { profile, local, roaming, users, Path.Join(profile, "AppData"), Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments) };
-        return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0), personal);
+        return new SafetyGuard(trees.Where(t => !string.IsNullOrEmpty(t)), neverARoot.OfType<string>().Where(p => p.Length > 0), personal, cloud);
     }
 
     /// <summary>The OneDrive folders of this user: each account's "UserFolder" and the "OneDrive…" folders in the
@@ -80,6 +82,40 @@ public static class Protection
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { known = folders.Count > 0; }
         return (folders, known || folders.Count > 0);
+    }
+
+    /// <summary>Downloads where Windows keeps it, also when the user moved it to another drive (review R-09).</summary>
+    public static string Downloads() => KnownFolder(new("374DE290-123F-4565-9164-39C4925E467B")) is { Length: > 3 } folder ? folder
+        : Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+
+    /// <summary>Folders that a cloud program keeps the same on other devices, as far as the program registers them with Windows
+    /// (review D-15; not every one does): protected like OneDrive, since a file removed here goes there too. False when
+    /// an entry could not be read.</summary>
+    public static (IReadOnlyList<string> Folders, bool AllRead) SyncFolders(string key = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager", Microsoft.Win32.RegistryKey? hive = null)
+    {
+        var folders = new List<string>();
+        var allRead = true;
+        void Try(Action read)
+        {
+            try { read(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            {
+                allRead = false;
+                Cetox.Core.Diagnostics.Diag.Problem("guard", "a cloud folder registered with Windows could not be read; the user's own folders are not touched", ex);
+            }
+        }
+        Try(() =>
+        {
+            using var all = (hive ?? Microsoft.Win32.Registry.LocalMachine).OpenSubKey(key);
+            foreach (var name in all?.GetSubKeyNames() ?? [])
+                Try(() => // each on its own: one closed entry does not hide the others
+                {
+                    using var roots = all!.OpenSubKey(name + @"\UserSyncRoots");
+                    foreach (var user in roots?.GetValueNames() ?? [])
+                        if (roots!.GetValue(user) is string { Length: > 3 } folder) folders.Add(folder.TrimEnd('\\'));
+                });
+        });
+        return (folders.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), allRead);
     }
 
     public static string? KnownFolder(Guid id)

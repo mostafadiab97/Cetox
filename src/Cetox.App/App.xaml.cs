@@ -44,6 +44,7 @@ public partial class App : Application
     /// "--scan &lt;folder&gt;" adds a space scan of that folder: to the report, or, with the window, opens the Space page and scans.
     /// "--theme light|dark" forces a colour mode and "--solid" turns the glass look off (tests and screenshots).
     /// </summary>
+    /// <remarks>Until <see cref="_shown"/> an unexpected error ends Cetox (review R-10).</remarks>
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -66,7 +67,11 @@ public partial class App : Application
             ev.Handled = true;
             Cetox.Core.Diagnostics.Diag.Problem("crash", "shown and kept open", ev.Exception);
             CrashLog.ForCurrentUser().Write(ev.Exception, AppState.AppVersion, closing: false);
+            // Before the window is there, the program would go on unseen until sign-out (review R-10): it says what happened
+            // and ends. The check at sign-in, which nobody started by hand, ends without a box; the next start says it.
+            if (!_shown && e.Args.Contains("--watch")) { Shutdown(2); return; }
             MessageBox.Show(Texts.Current.UnexpectedError(ev.Exception.Message), Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+            if (!_shown) Shutdown(2);
         };
         TaskScheduler.UnobservedTaskException += (_, ev) =>
         {
@@ -117,6 +122,8 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        if (Environment.GetEnvironmentVariable("CETOX_UI_TEST") == "1" && args.Contains("--test-start-error"))
+            throw new InvalidOperationException("made by a test: an error before the window");
         // Opt-in check at sign-in (FR-02): note the free space; open only when a drive is below the user's level.
         if (!ExamplePc.Active && Environment.ProcessPath is { } exe) SignInCheck.Repair(exe); // a moved copy points the check at itself again
         // One Cetox window per account (review R-08). A later start hands over to the first and ends; "--watch" with a
@@ -161,6 +168,7 @@ public partial class App : Application
         if (State.SignInDrive is not null)
             main.ContentRendered += (_, _) => Cetox.Core.Diagnostics.Diag.Info("sign-in", $"window shown {SinceStart():0.0} s after Cetox began{AfterDesktop()}");
         main.Show();
+        _shown = true;
         main.Closed += (_, _) => _instance.Dispose(); // the next Cetox may start at once, even while this one ends
         _instance.Listen(folder => _ = Dispatcher.InvokeAsync(() =>
         {
@@ -182,6 +190,46 @@ public partial class App : Application
             await RecoverAsync();
         } // the Example PC never touches the real holding area (review 0.10, 2)
     }
+
+    /// <summary>Windows is shutting down, restarting or signing the user out.</summary>
+    public static bool SessionEnds { get; private set; }
+
+    private static readonly TimeSpan StopWithin = TimeSpan.FromSeconds(4);
+
+    /// <summary>Review R-12: files being worked on when Windows ends the session. No box that holds up the shutdown: Cetox
+    /// presses Stop, tells Windows why it needs a moment, and lets the running file finish. Windows calls a program stuck
+    /// after five seconds, so it waits at most four; what is left then is set right at the next start, as before.</summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        base.OnSessionEnding(e);
+        if (e.Cancel) return;
+        SessionEnds = true;
+        if (State is not { Busy: > 0 } || MainWindow is not MainWindow main) return;
+        var window = new System.Windows.Interop.WindowInteropHelper(main).Handle;
+        var told = ShutdownBlockReasonCreate(window, Texts.Current.StoppingNote);
+        Cetox.Core.Diagnostics.Diag.Info("app", "the session ends while files are worked on: stopping");
+        main.Cleanup.StopWork();
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        var frame = new System.Windows.Threading.DispatcherFrame(); // the work reports back to this thread, so it must go on
+        var look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        look.Tick += (_, _) => { if (State.Busy == 0 || waited.Elapsed > StopWithin) frame.Continue = false; };
+        look.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        look.Stop();
+        Cetox.Core.Diagnostics.Diag.Info("app", State.Busy == 0 ? "stopped before the session ended" : "still working when the session ended");
+        if (told) ShutdownBlockReasonDestroy(window);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool ShutdownBlockReasonCreate(IntPtr window, string reason);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool ShutdownBlockReasonDestroy(IntPtr window);
+
+    /// <summary>The window has been shown: from now on an unexpected error keeps it open.</summary>
+    private bool _shown;
 
     private static double SinceStart()
     {
@@ -216,6 +264,8 @@ public partial class App : Application
         {
             await Task.Run(() => State.ActionLog.KeepHistory()); // before anything is concluded from the log or written to it (inbox 71)
             State.Reconciled = await Task.Run(() => State.Holding.Reconcile());
+            // At once: the log counts it as said from here on, whatever fails below (ACT-06).
+            if (State.Reconciled.Count > 0) State.NotifyStart(State.Reconciled.Select(r => r.Line(Cetox.Core.Texts.Current)).ToList(), aboutCleaning: true);
             // Batches held before an uninstall, found again from the copy beside their files (D-061, review R-01).
             State.FoundAgain = await Task.Run(() => State.Holding.FindAgain().Count);
             await Task.Run(State.ActionLog.PutAsideIfLarge); // now, so that no cleaning waits for a large log (ACT-10)
@@ -279,6 +329,7 @@ public partial class App : Application
         CleanupProbe.SandboxTokens = new Dictionary<string, string>(real, StringComparer.OrdinalIgnoreCase)
         {
             ["UserProfile"] = folder,
+            ["Downloads"] = Path.Join(folder, "Downloads"),
             ["LocalAppData"] = Path.Join(folder, "AppData", "Local"),
             ["AppData"] = Path.Join(folder, "AppData", "Roaming"),
             ["Temp"] = Path.Join(folder, "AppData", "Local", "Temp"),

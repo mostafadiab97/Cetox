@@ -18,6 +18,9 @@ public static class Links
         return name.EndsWith(".txt", StringComparison.Ordinal) && System.IO.File.Exists(file) && Start(file);
     }
 
+    /// <summary>Windows' own page for startup apps: Store apps can only be switched there (APP-03).</summary>
+    public static bool OpenStartupSettings() => Start("ms-settings:startupapps");
+
     private static bool Start(string target)
     {
         try

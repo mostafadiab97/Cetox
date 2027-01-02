@@ -31,11 +31,15 @@ public partial class WindowsPage : UserControl
         public string Note { get; init; } = "";
         public Visibility NoteVisibility => Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         public string Spoken => $"{Name}: {State}";
+
+        /// <summary>What a screen reader says for the card (NFR-06).</summary>
+        public override string ToString() => Spoken;
     }
 
     private bool _loaded;
     private readonly Dictionary<SwitchId, bool> _undo = []; // the value before Cetox changed it, this session
     private readonly Dictionary<SwitchId, string> _notes = [];
+    private bool _tipsHadNoValue; // Windows had no value of its own before Cetox changed it: Undo leaves none (inbox 160)
     private WindowsSwitches.AnimationSet? _animationsBefore; // every animation value before Cetox changed them
 
     public WindowsPage()
@@ -118,6 +122,7 @@ public partial class WindowsPage : UserControl
         string? why;
         var before = id == SwitchId.Animations && undoTo is not null ? WindowsSwitches.ReadAnimations() : null;
         var restore = id == SwitchId.Animations && undoTo is null ? _animationsBefore : null;
+        var unset = id == SwitchId.Tips && (undoTo is null ? _tipsHadNoValue : !WindowsSwitches.TipsSet());
         try
         {
             // Off the window's thread: Windows tells every open window about the change and a hung one could stall it.
@@ -125,13 +130,14 @@ public partial class WindowsPage : UserControl
             {
                 SwitchId.Animations when restore is not null => WindowsSwitches.SetAnimations(restore!, App.State.ActionLog, DateTimeOffset.Now),
                 SwitchId.Animations => WindowsSwitches.SetAnimations(on, App.State.ActionLog, DateTimeOffset.Now),
-                SwitchId.Tips => WindowsSwitches.SetTips(on, App.State.ActionLog, DateTimeOffset.Now),
+                SwitchId.Tips => WindowsSwitches.SetTips(on, App.State.ActionLog, DateTimeOffset.Now, removeValue: undoTo is null && unset),
                 _ => "unknown",
             });
         }
         catch (Exception ex) { why = ex.Message; }
         finally { IsEnabled = true; }
         if (why is null && id == SwitchId.Animations) _animationsBefore = undoTo is null ? null : before; // the state just before this change
+        if (why is null && id == SwitchId.Tips) _tipsHadNoValue = undoTo is not null && unset;
         if (why is null)
         {
             if (undoTo is { } u) _undo[id] = u;

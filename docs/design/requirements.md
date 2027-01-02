@@ -69,14 +69,14 @@ parts of the code before; the blind tester is asked to report every entry that s
 | LOK-02 | show each place with size, risk in words (safe, check first, your files, needs admin) and what removing it costs | v0.3.0 | T |
 | LOK-03 | never count or offer passwords, sign-ins, cookies, history or bookmarks as browser cache | v0.3.0 | T |
 | LOK-04 | never offer attachments opened in Outlook or Office's own document copies as internet cache | v0.13.0 | T |
-| LOK-05 | say in words that a place could not be read, never show it as empty | v0.10.0 | O |
+| LOK-05 | say in words that a place could not be read, never show it as empty; this also holds for a folder inside a place: it is left alone, counted and named on the page and in the result | v0.10.0, D-087 | O |
 | LOK-06 | give every place that holds something and has no tick box a reason, and Windows' own way where there is one | D-059, v0.12.0 | O |
 | LOK-07 | leave a temporary sub-folder alone as a whole if anything in it changed in the last 24 hours or it is named after a running program | D-052 | O |
-| LOK-08 | find restored files again at the next look, and say how many folders it left alone because they are in use | owner's 0.14.0 test, v0.15.0 | O |
+| LOK-08 | find restored files again at the next look, and say how many folders it left alone because they are in use; also after a hard end in the middle of holding or restoring | owner's 0.14.0 test, v0.15.0, D-087 | O |
 | LOK-09 | leave folders on a network drive alone and name them in one line | v0.13.0 | T |
 | LOK-10 | stop when Stop is pressed, and say so on screen at once | owner's 0.14.0 test | O |
 | LOK-11 | tick only places marked Safe with "Tick all Safe places" | v0.14.0 | T |
-| LOK-12 | show at all times what is ticked in every category, how much it is, and Review: a card in the side panel (until 0.15.0 a bar at the bottom); it covers nothing | D-084, owner's 0.10.0 and 0.11.0 tests | O |
+| LOK-12 | show at all times what is ticked in every category, how much it is, and Review: a card in the side panel (until 0.15.0 a bar at the bottom); it covers nothing; in a narrow window the two cards under the list are equally high, and no higher than the fuller one needs | D-084, inbox 150, owner's 0.10.0 and 0.11.0 tests | O |
 | LOK-13 | show the four categories as cards with their size and number of ticks; a click or the arrow keys show only that category's places below; ticks in the others stay | D-084 | O |
 | LOK-14 | show the first places of a look without scrolling in a window of the usual size; explanations of the page stand in its help | D-084 | O |
 | LOK-15 | cut no sentence off: a line that is too long wraps | owner's 0.15.0 test | O |
@@ -87,7 +87,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | REV-01 | list every file that would go before anything happens; the list can be saved as text and then holds every file | v0.5.0 | T |
 | REV-02 | touch nothing outside that list | v0.5.0 | T |
-| REV-03 | leave a file alone that changed after the list was made, and say so | v0.5.0 | T |
+| REV-03 | leave a file alone that changed after the list was made, and say so; judged by size and changed date (`docs/SECURITY.md`) | v0.5.0, D-087 | T |
 | REV-04 | clean with "Safe" places ticked by the user; the user's own files each have a tick box and none is ticked by Cetox | D-040, D-052 | O |
 | REV-05 | show a copied or leftover folder as one row with number of files and size, closed at first; one click shows every file; ticks and "Keep this one" work while closed | D-076 | O |
 | REV-06 | go back from Review to the same place with the same ticks; Esc does the same as Back | v0.10.0, v0.14.0 | O |
@@ -105,7 +105,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WAY-04 | offer the Recycle Bin only when the files fit next to what is in it already | v0.5.0 | T |
 | WAY-05 | judge the ways on what is ticked now, again at every tick | v0.13.0 | T |
 | WAY-06 | warn with a warning icon when files from an encrypted drive would be held on an unencrypted one; the user's own files: Recycle Bin pre-selected; temporary files: holding area stays selected | D-060, D-068 | O |
-| WAY-07 | respect the rule of a company that switches the Recycle Bin off | v0.5.0 | T |
+| WAY-07 | respect the rule of a company that switches the Recycle Bin off, and name that rule as the reason | v0.5.0, D-087 | T |
 | WAY-08 | say that the space comes free only when the Recycle Bin is emptied, and open the bin with one button | v0.14.0 | T |
 
 ## Doing it, and the result
@@ -115,11 +115,12 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ACT-01 | write the whole list to its log first; without that line nothing is touched | v0.5.0 | T |
 | ACT-02 | skip a file in use, try again briefly, never close or force a program for it | L-03 | T |
 | ACT-03 | say what was done, what was left alone and why, and the space really gained | v0.5.0, v0.5.1 | O |
+| ACT-11 | stop cleanly when Windows shuts down or signs the user out during a cleaning or restore: finish the file, write the result to the log, hold nothing up | review R-12 | T |
 | ACT-04 | show at once that Stop was pressed; what was moved stays moved and is counted, the rest stays where it was | owner's 0.14.0 test | O |
 | ACT-05 | survive a full drive: every file is where it was or safely held, and the result says so | L-04, v0.14.0 | T |
-| ACT-06 | never close by itself during a restore or removal; if it ever ends unexpectedly, say so at the next start | owner's 0.5.0 test | O |
+| ACT-06 | never close by itself during a restore or removal; if it ever ends unexpectedly, say so in the first window after the next start, whatever page it shows: a cleaning, a restore or a removal, when it began, and how many files are still held | owner's 0.5.0 test, D-087 | O |
 | ACT-07 | never follow a link or junction to another place | v0.5.0 | T |
-| ACT-08 | handle paths over 260 characters and names in every script | v0.9.0 | O |
+| ACT-08 | handle paths over 260 characters and names in every script; names Windows itself cannot handle (a dot or a space at the end) are left out of every list, and counted with the reason | v0.9.0, D-087 | O |
 | ACT-09 | keep a log of every cleaning, restore and removal that can be read and copied, also after an uninstall and new install | owner's 0.5.1 and 0.12.0 tests | O |
 | ACT-10 | need no more than half a second for its own log lines in a cleaning or restore, also when the log is large | owner's 0.15.0 test | T |
 
@@ -130,7 +131,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | HLD-01 | check the held copy against the original before the original goes | v0.5.0 | T |
 | HLD-02 | put back exactly the file it held, with its dates; refuse a held copy that was changed | v0.5.0 | T |
 | HLD-03 | let the user choose "keep both" or "leave it held" when a file with that name is there | v0.5.0 | T |
-| HLD-04 | keep batches 7 days by default, 30 days at least for leftovers of programs | D-040, D-052 | O |
+| HLD-04 | keep batches 7 days by default, 30 days at least for leftovers of programs whatever is chosen on About | D-040, D-052, D-087 | O |
 | HLD-05 | list expired batches when it opens and remove them only after a click | D-040 | O |
 | HLD-06 | show the files of a batch, restore all or only ticked ones, and ask before removing for good | v0.12.0 | T |
 | HLD-07 | find held batches again after an uninstall and new install, and when the drive letter changed | D-061, v0.5.0 | O |
@@ -147,10 +148,10 @@ parts of the code before; the blind tester is asked to report every entry that s
 | DUP-02 | find a copied folder whole, small files and sub-folders included | owner's 0.10.0 test | O |
 | DUP-03 | keep the copy in Documents, Pictures, Music or Videos by default, otherwise the oldest | D-052 | O |
 | DUP-04 | let "Keep this one" choose any copy; the others can then be ticked | owner's 0.9.0 test | O |
-| DUP-05 | compare again just before a copy goes; if the kept copy is gone, changed or unreadable, nothing goes | v0.13.0 | T |
+| DUP-05 | compare again just before a copy goes; if the kept copy is gone, changed or unreadable, the file stays; files whose own kept copy is fine go on | v0.13.0, D-087 | T |
 | DUP-06 | never remove a file in OneDrive or in a Windows or program folder, and say so on its line | owner's 0.9.0 test | O |
 | DUP-07 | say when it stopped comparing at its reading limit | v0.14.0 | T |
-| DUP-08 | never call a folder a leftover that belongs to an installed or Store app, or holds saved games, passwords, mail or databases | v0.13.0 | T |
+| DUP-08 | never call a folder a leftover that belongs to an installed or Store app, or holds saved games, passwords, mail or databases. A leftover is a folder in the user's AppData of at least 100 MB, unchanged for half a year, whose name fits no installed or Store app and from which nothing starts or runs | v0.13.0, D-087 | T |
 | DUP-09 | send leftovers to the holding area or the Recycle Bin, never straight to permanent deletion | D-052 | O |
 
 ## Administrator actions
@@ -170,7 +171,9 @@ parts of the code before; the blind tester is asked to report every entry that s
 | --- | --- | --- | --- |
 | APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo | v0.9.0 | T |
 | APP-02 | close an app only the way its X does, never by force; offer to start it again | D-052 | O |
-| APP-03 | list Store apps and scheduled tasks that start at sign-in too; where Windows has no official switch for other programs, open Windows' own page (not built yet, 0.17.0) | D-082, FR-03 | O |
+| APP-05 | show the startup apps as Windows has them, also after a change in Task Manager while Cetox is open: read again when the page or the window comes to the front; ticks, the selected row and the keyboard stay where they were | owner's 0.16.0 test | O |
+| APP-04 | say in one line what a startup app it knows is for and whether it can go; say nothing about the others, never guess | FR-03, second review F-19 | T |
+| APP-03 | list Store apps and scheduled tasks that start at sign-in too; where Windows has no official switch for other programs, open Windows' own page | D-082, FR-03 | O |
 | WIN-01 | switch animations and tips with one click and Undo that puts back what was there | D-052, owner's 0.9.0 test | O |
 | WIN-02 | show power mode and background permission and open Windows' own page for them | D-054 | O |
 | WIN-03 | leave a setting alone that the organization set, and say so | O-005 | O |
@@ -203,13 +206,13 @@ parts of the code before; the blind tester is asked to report every entry that s
 | REP-03 | hide file names, the user's own folder names and server names when "Hide file and folder names" is ticked; Windows and program folders stay visible | D-080 (replaces D-035) | O |
 | REP-04 | copy the diagnostic log with paths, names, accounts and e-mail addresses hidden | v0.11.0 | O |
 | REP-05 | copy with each button only its own text | owner's 0.1.0 test | O |
-| REP-06 | offer both ways to report a problem, and say that GitHub is public | D-063 | O |
+| REP-06 | offer both ways to report a problem (copy the details to send them yourself, or open a prepared report on GitHub), and say that GitHub is public | D-063, D-087 | O |
 
 ## Updates, installing, window
 
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |
-| UPD-01 | look for updates at start only if the user said yes; looking downloads nothing | D-048 | O |
+| UPD-01 | look for updates at start only if the user said yes; looking downloads no update, it only fetches the small list of versions | D-048, D-087 | O |
 | UPD-02 | download and install only after "Update and restart"; closing or starting Cetox never installs | D-048, v0.13.0 | O |
 | UPD-03 | ask a separate question before an older version | D-048 | O |
 | UPD-04 | not update while a cleaning, restore or removal runs, in any window | v0.12.0 | T |
@@ -226,8 +229,10 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WND-08 | show numbers and dates in English format whatever the region | v0.13.0 | T |
 | WND-09 | keep "How Cetox works" on About, one line per step | D-071 | O |
 | WND-10 | show a blinking text cursor only where the user can type; text that can only be copied shows none | owner's message, 2026-12-31 | O |
+| WND-11 | do the same with F5 as with the page's own button Look, Look again, Scan or Refresh, and say so in the page's help; nothing where the button is not there or off | review U-19 | T |
+| WND-12 | tick and untick the row the keyboard is on with the space bar, in every list with tick boxes | second review U-17 | T |
 
-## New before 1.0 (D-081): not built yet, tests come first
+## New before 1.0 (D-081): tests come first
 
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |

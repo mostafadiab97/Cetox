@@ -50,6 +50,12 @@ public partial class MainWindow : Window
             _ => TabSpace,
         };
         Nav.SelectionChanged += OnTabChanged;
+        App.State.StartNotice += ShowStartNotice;
+        PreviewKeyDown += OnAgainKey;
+        KeyDown += (_, e) => // not handled by anything that has the focus (inbox 157)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape && !e.IsRepeat && !HelpPopup.IsOpen && Nav.SelectedItem == TabCleanup) Cleanup.OnEscape(e);
+        };
         Loaded += (_, _) => LiveRegions.Watch(this); // results are read out by screen readers (inbox 67)
         Loaded += async (_, _) => await OnLoadedAsync();
     }
@@ -63,6 +69,24 @@ public partial class MainWindow : Window
         var label = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
         tab.Header = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
         AutomationProperties.SetName(tab, text);
+    }
+
+    /// <summary>The button of the open page that looks, scans or refreshes; null on pages without one.</summary>
+    private Button? AgainButton =>
+        Nav.SelectedItem == TabOverview ? Overview.LookAgainButton
+        : Nav.SelectedItem == TabSpace ? Space.ScanButton
+        : Nav.SelectedItem == TabCleanup ? Cleanup.LookButton
+        : Nav.SelectedItem == TabRunning ? Running.RefreshButton
+        : Nav.SelectedItem == TabStatus ? Status.RefreshButton
+        : null;
+
+    /// <summary>F5 presses that button (WND-11), only while the user could: it is on screen and on.</summary>
+    private void OnAgainKey(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.F5) return;
+        e.Handled = true;
+        if (e.IsRepeat || HelpPopup.IsOpen || AgainButton is not { IsVisible: true, IsEnabled: true } button) return;
+        ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.ButtonAutomationPeer(button)).Invoke();
     }
 
     public void OpenSpaceAndScan(string folder)
@@ -79,6 +103,31 @@ public partial class MainWindow : Window
         else if (Nav.SelectedItem == TabWindows) WindowsSettings.LoadOnce();
         else if (Nav.SelectedItem == TabStatus) Status.LoadOnce();
         else if (Nav.SelectedItem == TabReport) Report.Refresh();
+    }
+
+    /// <summary>Lines the start found worth saying, one under the other; they stay until the user read them.</summary>
+    private void ShowStartNotice(IReadOnlyList<string> lines, bool aboutCleaning)
+    {
+        var t = Texts.Current;
+        StartNotice.Text = string.Join(Environment.NewLine, lines.Prepend(StartNotice.Text).Where(l => l.Length > 0));
+        StartNoticeClean.Content = t.StartNoticeClean;
+        StartNoticeClose.Content = t.StartNoticeClose;
+        if (aboutCleaning) StartNoticeClean.Visibility = Visibility.Visible;
+        StartNoticeBanner.Visibility = Visibility.Visible;
+    }
+
+    private void OnStartNoticeClean(object sender, RoutedEventArgs e)
+    {
+        Nav.SelectedItem = TabCleanup;
+        CloseStartNotice();
+    }
+
+    private void OnStartNoticeClose(object sender, RoutedEventArgs e) => CloseStartNotice();
+
+    private void CloseStartNotice()
+    {
+        StartNoticeBanner.Visibility = StartNoticeClean.Visibility = Visibility.Collapsed;
+        StartNotice.Text = "";
     }
 
     private string _crashDetails = "";
@@ -161,7 +210,7 @@ public partial class MainWindow : Window
         var t = Texts.Current;
         var page = Nav.SelectedItem is TabItem tab ? tab.Name.Replace("Tab", "", StringComparison.Ordinal) : "Overview";
         HelpHeading.Text = Nav.SelectedItem is TabItem shown ? AutomationProperties.GetName(shown) : t.HelpButton;
-        HelpText.Text = t.HelpFor(page);
+        HelpText.Text = t.HelpFor(page) + (AgainButton?.Content is string again ? " " + t.HelpAgainKey(again) : "");
         HelpClose.Content = t.HelpClose;
         HelpPopup.IsOpen = true;
         HelpClose.Focus();
@@ -209,6 +258,11 @@ public partial class MainWindow : Window
         ShowUnseenCrash();
         ShowSignInNotice();
         var settings = App.State.Settings.Load();
+        if (App.State.Settings.PutAside)
+        {
+            App.State.Settings.PutAside = false; // said once
+            ShowStartNotice([Texts.Current.SettingsPutAside], aboutCleaning: false);
+        }
         if (Updater.Repository is null) return;
         if (settings.CheckForUpdatesAtStart is null)
         {
@@ -454,7 +508,7 @@ public partial class MainWindow : Window
     /// (review 0.5, finding 10). Windows itself can still end Cetox (shutdown); the next start sets things right.</summary>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (App.State.Busy > 0)
+        if (App.State.Busy > 0 && !App.SessionEnds)
         {
             e.Cancel = true;
             MessageBox.Show(this, Texts.Current.CloseWhileWorking, Texts.Current.AppTitle, MessageBoxButton.OK, MessageBoxImage.Information);

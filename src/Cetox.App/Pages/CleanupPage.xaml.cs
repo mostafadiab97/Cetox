@@ -23,7 +23,7 @@ namespace Cetox.App.Pages;
 /// </summary>
 public partial class CleanupPage : UserControl
 {
-    /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (only Safe places with files can be ticked).</summary>
+    /// <summary>One place in the list. <see cref="Ticked"/> is the user's tick (Safe and "Check first" places with files can be ticked; never by Cetox).</summary>
     public sealed class Row(CleanupItem item, string name, string about, string sizeText, string riskWord, string note, string detail,
         Brush iconBrush, bool canTick, string tickName) : INotifyPropertyChanged
     {
@@ -238,7 +238,7 @@ public partial class CleanupPage : UserControl
         ConflictChoice.SelectedIndex = 0;
         AutomationProperties.SetName(HeldList, t.HoldingHeading);
         LogButton.Content = t.ShowLog;
-        AutomationProperties.SetName(LogText, t.ShowLog);
+        AutomationProperties.SetName(LogText, t.LogHeading); // never the words of a button (inbox 160)
         ExpiredRemove.Content = t.RemoveExpired;
         ReviewHeading.Text = t.ReviewHeading;
         SaveListButton.Content = t.SaveList;
@@ -259,12 +259,13 @@ public partial class CleanupPage : UserControl
         PreviewKeyDown += (_, e) => { if (e.IsRepeat && e.Key is Key.Enter or Key.Space && Keyboard.FocusedElement is Button) e.Handled = true; };
         ShowWhichButton.Content = t.ShowWhich;
         UndoButton.Content = t.RestoreBatch;
-        AutomationProperties.SetName(ResultText, t.ResultHeading);
-        AutomationProperties.SetName(WorkBar, t.ResultHeading);
+        AutomationProperties.SetName(ResultText, t.ResultName);
+        AutomationProperties.SetName(WorkBar, t.ProgressName);
         _windowsDrive = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.Windows))?.TrimEnd('\\') ?? "C:";
         OpenCategory(CleanupRisk.Safe); // by Cetox: Windows would choose the first tab later and it would count as the user's choice
         ShowCategory();
         UpdateTicked();
+        ShowOther(null); // the log is closed at first: the first "Show log" opens it (inbox 156)
         MainPart.IsVisibleChanged += (_, _) => TellReaders();
         Loaded += async (_, _) => await ShowHoldingAsync();
     }
@@ -340,7 +341,8 @@ public partial class CleanupPage : UserControl
         AwayNote.Visibility = away.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    public async Task LookAsync()
+    /// <param name="afterCleaning">The look after a cleaning never says that nothing was changed (NEV-06, inbox 160).</param>
+    public async Task LookAsync(bool afterCleaning = false)
     {
         var t = Texts.Current;
         _cancel?.Cancel();
@@ -375,7 +377,7 @@ public partial class CleanupPage : UserControl
             if (_cancel == mine)
             {
                 _complete = true;
-                Status.Text = t.CleanupDone(DateTimeOffset.Now);
+                Status.Text = afterCleaning ? t.CleanupDoneAfter(DateTimeOffset.Now) : t.CleanupDone(DateTimeOffset.Now);
             }
         }
         catch (OperationCanceledException)
@@ -417,7 +419,7 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
         var open = _rows.Where(r => r.Open).Select(r => r.Item.Location.Id).ToHashSet(StringComparer.Ordinal);
-        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
+        _rows = items.Where(i => !i.IsEmpty || i.FoldersInUse > 0 || i.Linked > 0 || i.FoldersNotRead > 0 || i.NamesLeftOut > 0 || i.LeftAlone > 0).OrderByDescending(i => i.Bytes).Select(i => ToRow(i, ticked)).ToList();
         foreach (var r in _rows) r.Open = open.Contains(r.Item.Location.Id);
         ShowCategory();
         UpdateTicked();
@@ -564,6 +566,27 @@ public partial class CleanupPage : UserControl
         HoldingScroll.MaxHeight = narrow ? Math.Clamp(ActualHeight * 0.33, 130, 230) : double.PositiveInfinity;
         TickedHeading.Visibility = ReviewFirst.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
         SelectedScroll.MaxHeight = narrow ? 56 : 200;
+        // Side by side the cards are equally high, and low: their main buttons stand beside the text (inbox 150).
+        FitTicked();
+        Grid.SetRow(LogButton, narrow ? 0 : 2);
+        Grid.SetColumn(LogButton, narrow ? 1 : 0);
+        Grid.SetColumnSpan(LogButton, narrow ? 1 : 2);
+        LogButton.Margin = narrow ? (Thickness)FindResource("Left12Below8") : default;
+        LogButton.VerticalAlignment = narrow ? VerticalAlignment.Top : VerticalAlignment.Stretch;
+        if (narrow) LogButton.Padding = (Thickness)FindResource("Sides8"); // the heading keeps its line
+        else LogButton.ClearValue(PaddingProperty);
+    }
+
+    /// <summary>Review beside the text in a narrow window, below it otherwise and when the text is a whole sentence.</summary>
+    private void FitTicked()
+    {
+        var beside = _narrow && TickedText.Text.Length <= 40;
+        Grid.SetColumnSpan(TickedText, beside ? 1 : 2);
+        Grid.SetRow(ReviewButton, beside ? 0 : 1);
+        Grid.SetColumn(ReviewButton, beside ? 1 : 0);
+        Grid.SetColumnSpan(ReviewButton, beside ? 1 : 2);
+        TickedText.Margin = beside ? default : (Thickness)FindResource("Below8");
+        ReviewButton.Margin = beside ? (Thickness)FindResource("Left12") : default;
     }
 
     private bool _narrow;
@@ -602,11 +625,15 @@ public partial class CleanupPage : UserControl
         }));
         var notes = new List<string>();
         if (i.FoldersInUse > 0) notes.Add(t.FoldersInUse(i.FoldersInUse));
+        if (i.FoldersNotRead > 0) notes.Add(i.Location.Risk == CleanupRisk.AdminOnly ? t.FoldersNotReadAdmin(i.FoldersNotRead) : t.FoldersNotRead(i.FoldersNotRead));
+        if (i.LeftAlone > 0) notes.Add(t.DownloadsLeftAlone(i.LeftAlone));
+        if (i.NamesLeftOut > 0) notes.Add(t.NamesLeftOut(i.NamesLeftOut));
+        if (i.Linked > 0) notes.Add(t.LinkedPlace(i.Linked));
         if (i.LimitReached) notes.Add(t.DuplicateLimit);
         if (detail.Length == 0) // never an empty block (inbox 38)
         {
             if (i.NotReadable) notes.Add(t.PlaceNotReadable);
-            else if (i.IsEmpty) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
+            else if (i.IsEmpty && i.Linked == 0 && i.FoldersNotRead == 0 && i.LeftAlone == 0) notes.Add(i.Location.Scanner == CleanupCatalog.Duplicates ? t.NoDuplicatesFrom(_lookedFrom) : t.NothingFoundIn(i.Location.Id));
         }
         var canTick = ((PlanBuilder.CanPlan(i.Location) || YourFilesPlanner.Handles(i.Location)) && i.Bytes > 0)
             || (AdminCatalog.Has(i.Location.Id) && (i.Bytes > 0 || i.NotReadable)); // admin places: often not readable without rights
@@ -641,6 +668,7 @@ public partial class CleanupPage : UserControl
         var t = Texts.Current;
         var ticked = _rows.Where(r => r.Ticked && r.CanTick).ToList();
         TickedText.Text = ticked.Count == 0 ? t.NothingTicked : t.TickedSummary(ticked.Count, SizeFormat.Bytes(ticked.Sum(r => r.Item.Bytes)));
+        FitTicked();
         ReviewButton.IsEnabled = ticked.Count > 0 && _cancel is null;
         if (SelectedList.ItemsSource is not List<Row> listed || !listed.SequenceEqual(ticked))
         {
@@ -685,6 +713,7 @@ public partial class CleanupPage : UserControl
         if (kinds > 1)
         {
             TickedText.Text = t.AdminSeparate; // one prompt per batch: Windows' places are a batch of their own
+            FitTicked();
             return;
         }
         if (admin.Count > 0 && ExamplePc.Active) return; // never the real prompt or the real PC in the Example PC (review 0.10, 1)
@@ -712,7 +741,7 @@ public partial class CleanupPage : UserControl
             var (safe, found) = ExamplePc.Active // website pictures: invented files, nothing on this PC is read
                 ? (ExamplePc.Planned(safePlaces), new YourFilesPlanner.Result([], []))
                 : await Task.Run(() => (
-                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames()),
+                    PlanBuilder.Files(safePlaces, tokens, now, running: ProcessProbe.RunningNames(), elsewhere: FileActions.IsElsewhere),
                     YourFilesPlanner.Plan(yourPlaces, tokens, now, Protection.Guard(), duplicatesFrom: from)));
             if (mine != _review) return; // the user went back meanwhile
             _safe = safe;
@@ -740,11 +769,12 @@ public partial class CleanupPage : UserControl
         // Recycle Bin are read once; the ways are judged on what is planned now, again at every tick (D-01, inbox 64).
         var sources = _safe.Concat(yours.Files).Concat(yours.Groups.SelectMany(g => (g.Files ?? []).Append(g.KeeperFile))).Select(f => f.Path)
             .Concat(yours.CopiedFolders.SelectMany(g => g.Folders)).Select(p => p[..2].ToUpperInvariant()).Distinct().ToList();
-        var (drives, bins) = await Task.Run(() => (Protection.Drives(_windowsDrive),
-            (IReadOnlyDictionary<string, BinRoom?>)sources.ToDictionary(d => d, ShellRecycleBin.Room)));
+        var (drives, bins, off) = await Task.Run(() => (Protection.Drives(_windowsDrive),
+            (IReadOnlyDictionary<string, BinRoom?>)sources.ToDictionary(d => d, ShellRecycleBin.Room), sources.ToDictionary(d => d, ShellRecycleBin.Off)));
         if (mine != _review) return;
         _drives = drives;
         _bins = bins;
+        _binsOff = off;
         _userChoseWay = false;
         _remembered = App.State.Settings.Load().RemoveWay;
         _filling = true;
@@ -834,7 +864,9 @@ public partial class CleanupPage : UserControl
                         { Shown = "      " + Shown(f), Where = ReviewLine.Where(f.Path, folder.Key), Parent = head }));
                 }
             }
-            else rows.AddRange(offered.Select(f => new ReviewRow("   " + Line(f), f) { Shown = "   " + Shown(f), Where = ReviewLine.Where(f.Path, f.Root) }));
+            // One by one, each with its date: old downloads (CHK-03) and big old files.
+            else rows.AddRange(offered.Select(f => (File: f, Changed: t.ChangedOn(f.ChangedUtc.ToLocalTime()))).Select(x =>
+                new ReviewRow($"   {Line(x.File)}   ({x.Changed})", x.File) { Shown = "   " + Shown(x.File), Where = $"{x.Changed} · {ReviewLine.Where(x.File.Path, x.File.Root)}" }));
         }
         return rows;
     }
@@ -870,7 +902,7 @@ public partial class CleanupPage : UserControl
     }
 
     /// <summary>Windows' own way for a place Cetox does not remove (Q47 A, review F-01): Storage settings, the Recycle
-    /// Bin, or the Downloads folder (opened by Explorer with its full path, never a bare name, review X-06).</summary>
+    /// Bin.</summary>
     private void OnRowAction(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not Row row) return;
@@ -879,10 +911,6 @@ public partial class CleanupPage : UserControl
             var start = row.Way switch
             {
                 WindowsWay.RecycleBin => new ProcessStartInfo("shell:RecycleBinFolder") { UseShellExecute = true },
-                WindowsWay.Downloads => new ProcessStartInfo(System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
-                {
-                    ArgumentList = { System.IO.Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads") },
-                },
                 _ => new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true },
             };
             Process.Start(start)?.Dispose();
@@ -1032,6 +1060,11 @@ public partial class CleanupPage : UserControl
     }
 
     private IReadOnlyDictionary<string, BinRoom?> _bins = new Dictionary<string, BinRoom?>();
+    private IReadOnlyDictionary<string, BinOff?> _binsOff = new Dictionary<string, BinOff?>();
+
+    /// <summary>Why the Recycle Bin cannot take the files: a rule, its own settings, or too little room (WAY-07).</summary>
+    private static string WhyNoBin(TextSet t, IEnumerable<BinOff?> off) => off.ToList() is var all && all.Contains(BinOff.Rule) ? t.WayRecycleRule
+        : all.Contains(BinOff.Setting) ? t.WayRecycleOff : t.WayRecycleNone;
 
     /// <summary>
     /// Review D-01 (inbox 64): after every tick the holding area and the Recycle Bin are judged on what is planned
@@ -1050,7 +1083,8 @@ public partial class CleanupPage : UserControl
         DriveRow.Visibility = judged.HoldDrives.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         WayHolding.IsEnabled = judged.HoldDrives.Count > 0;
         WayRecycle.IsEnabled = judged.RecycleFits;
-        WayRecycleText.Text = judged.RecycleFits ? t.WayRecycle : t.WayRecycleNone;
+        WayRecycleText.Text = judged.RecycleFits ? t.WayRecycle
+            : WhyNoBin(t, _planned.Select(f => f.Path[..2].ToUpperInvariant()).Distinct().Select(d => _binsOff.GetValueOrDefault(d)));
         // The reason always describes the ticked files as they are now (helper review 0.13 b, 2).
         WhyText.Text = judged.Preselect.Why switch
         {
@@ -1144,6 +1178,12 @@ public partial class CleanupPage : UserControl
             ActButton.IsEnabled = false;
             return;
         }
+        if (_adminReview && ChosenWay is null)
+        {
+            ActButton.Content = t.ActChoose; // the user selects it, also when it is the only way (WAY-03, D-088)
+            ActButton.IsEnabled = false;
+            return;
+        }
         if (_adminReview)
         {
             ActButton.Content = _adminDrivers ? t.ActDrivers(_planned.Count) : _adminLeftovers ? t.ActAdminRecycle(size) : t.ActAdmin(size);
@@ -1164,8 +1204,16 @@ public partial class CleanupPage : UserControl
     /// reader go on there. Only when this page had the focus: it is never taken from elsewhere.</summary>
     private void FocusNext(UIElement next)
     {
-        if (!IsKeyboardFocusWithin && Keyboard.FocusedElement is not (null or Window)) return;
+        // When the focused button goes away, Windows gives the focus to the page's entry in the menu: that is still this page (inbox 157).
+        if (!IsKeyboardFocusWithin && Keyboard.FocusedElement is not (null or Window or TabItem { IsSelected: true })) return;
         _ = Dispatcher.InvokeAsync(() => { if (next.IsVisible && next.IsEnabled) Keyboard.Focus(next); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Esc pressed while nothing on this page has the focus (after a click, for example): the window passes it on.</summary>
+    public void OnEscape(KeyEventArgs e)
+    {
+        if (ReviewView.IsVisible) OnReviewKey(this, e);
+        else if (OtherView.IsVisible) OnOtherKey(this, e);
     }
 
     /// <summary>Esc is Back, wherever Back is on screen (never while files are worked on).</summary>
@@ -1221,7 +1269,7 @@ public partial class CleanupPage : UserControl
 
     private void OnSaveList(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { FileName = "cetox-list.txt", DefaultExt = ".txt", Filter = "Text|*.txt" };
+        var dialog = new Microsoft.Win32.SaveFileDialog { InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), FileName = "cetox-list.txt", DefaultExt = ".txt", Filter = Texts.Current.TextFiles + "|*.txt" };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         try
         {
@@ -1249,7 +1297,7 @@ public partial class CleanupPage : UserControl
         var offset = _mainOffset;
         _ = Dispatcher.InvokeAsync(() => MainView.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
         FocusNext(after ? StopButton : ReviewButton.IsEnabled ? ReviewButton : LookButton);
-        if (after) await LookAsync(); // the sizes changed: look again
+        if (after) await LookAsync(afterCleaning: true); // the sizes changed: look again
     }
 
     // ----- Act --------------------------------------------------------------------------------------------------------
@@ -1307,7 +1355,13 @@ public partial class CleanupPage : UserControl
                 if (!stop.IsCancellationRequested) WorkText.Text = t.Working(done, plan.Files.Count);
             }), last: plan.Files.Count);
             string? notStarted = null;
+            var brokeOff = false;
             BatchResult? result = null;
+            // What the look could not see is said in the result too (LOK-05, ACT-03).
+            var cleaned = plan.Files.Select(f => f.PlaceId).ToHashSet(StringComparer.Ordinal);
+            // Places that read the same folders of the user (old downloads, duplicates) count each closed folder once.
+            if (_rows.Where(r => cleaned.Contains(r.Item.Location.Id)).GroupBy(r => r.Item.Location.Group == CleanupGroup.YourFiles ? "" : r.Item.Location.Id)
+                    .Sum(g => g.Max(r => r.Item.FoldersNotRead)) is > 0 and var unread) extra.Add(t.FoldersNotRead(unread));
             App.State.Busy++;
             try
             {
@@ -1342,6 +1396,7 @@ public partial class CleanupPage : UserControl
             {
                 Cetox.Core.Diagnostics.Diag.Problem("cleanup", "shown to the user", ex);
                 notStarted = t.CleaningFailed(ex.Message); // never fail silently
+                brokeOff = true;
             }
             finally
             {
@@ -1350,7 +1405,7 @@ public partial class CleanupPage : UserControl
             _work.Dispose();
             _work = null;
             _lastResult = result;
-            ShowResult(t, plan, result, notStarted, freeBefore, extra);
+            ShowResult(t, plan, result, notStarted, freeBefore, extra, brokeOff);
             App.State.NotifyHolding();
         }
         finally
@@ -1406,6 +1461,9 @@ public partial class CleanupPage : UserControl
 
     private Action<string>? _sayWork; // the line that tells how the running work goes
 
+    /// <summary>Windows is shutting down or signing the user out (review R-12): stop as with the Stop button, at the next file.</summary>
+    public void StopWork() => _work?.Cancel();
+
     private void OnWorkStop(object sender, RoutedEventArgs e)
     {
         if (_work is not { IsCancellationRequested: false } work) return;
@@ -1433,7 +1491,7 @@ public partial class CleanupPage : UserControl
         }
     }
 
-    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore, IReadOnlyList<string> extra)
+    private void ShowResult(TextSet t, CleanupPlan plan, BatchResult? result, string? notStarted, Dictionary<string, long> freeBefore, IReadOnlyList<string> extra, bool brokeOff = false)
     {
         var lines = ResultLines.Sheet(t, plan, result, notStarted, Freed(freeBefore), extra);
         ResultText.Text = string.Join(Environment.NewLine, lines);
@@ -1442,7 +1500,7 @@ public partial class CleanupPage : UserControl
         ResultChip.Style = (Style)FindResource(clean ? "ChipFine" : "ChipAttention");
         ResultIcon.Data = (Geometry)FindResource(clean ? "IconCheck" : "IconWarning");
         ResultIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, clean ? "Fine" : "Attention");
-        ReviewHeading.Text = t.ResultHeading; // "Done": the review's words no longer fit
+        ReviewHeading.Text = ResultLines.Heading(t, result, notStarted, brokeOff); // the review's words no longer fit
         ReviewSummary.Text = "";
         // The review list now shows what happened to each file, problems first (Show which).
         ReviewList.ItemsSource = result is null ? null : ResultLines.Which(t, result, problemsOnly: true).Select(l => new ReviewRow(l)).ToList();

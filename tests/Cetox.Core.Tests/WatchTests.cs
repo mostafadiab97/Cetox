@@ -6,6 +6,62 @@ using Xunit;
 
 namespace Cetox.Core.Tests;
 
+public sealed class SpaceHistoryClockTests
+{
+    /// <summary>Review R-14: the PC's clock was wrong once. A day later than today is dropped at the next note, so it cannot
+    /// distort "dropped in 7 days"; today and the days before stay.</summary>
+    // Requirement: SPC-03
+    [Fact]
+    public void A_day_in_the_future_is_dropped_at_the_next_note()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 31, 12, 0, 0)));
+        var history = new Cetox.Core.Watch.SpaceHistory();
+        history.Record([new DriveFacts("C:", 1000, 500)], now.AddDays(-1));
+        history.Record([new DriveFacts("C:", 1000, 100)], now.AddDays(30));
+        history.Record([new DriveFacts("C:", 1000, 400)], now);
+        Assert.Equal([500L, 400L], history.Points.OrderBy(p => p.Day).Select(p => p.Free));
+    }
+
+    /// <summary>A clock that ran years ahead for a day (an empty battery on the board) must not make the days before look too
+    /// old to keep, neither for free space nor for memory.</summary>
+    // Requirement: SPC-03, HWA-01
+    [Fact]
+    public void A_clock_years_ahead_does_not_cost_the_history()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 12, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 31, 12, 0, 0)));
+        var history = new Cetox.Core.Watch.SpaceHistory();
+        var memory = new Cetox.Core.Reports.MemoryFacts(16L << 30, 8L << 30);
+        for (var d = 10; d > 0; d--)
+        {
+            history.Record([new DriveFacts("C:", 1000, 500 + d)], now.AddDays(-d));
+            history.RecordMemory(memory, now.AddDays(-d));
+        }
+        history.Record([new DriveFacts("C:", 1000, 1)], now.AddYears(5));
+        history.RecordMemory(memory, now.AddYears(5));
+        history.Record([new DriveFacts("C:", 1000, 400)], now);
+        history.RecordMemory(memory, now);
+        Assert.Equal(11, history.Points.Count);
+        Assert.Equal(11, history.Memory.Count);
+        Assert.All(history.Points, p => Assert.True(p.Day.Year < 2030));
+        Assert.All(history.Memory, m => Assert.True(m.Day.Year < 2030));
+    }
+
+    /// <summary>It still does not grow without end: the newest days of each drive stay.</summary>
+    [Fact]
+    public void The_history_keeps_a_limited_number_of_days_of_each_drive()
+    {
+        var history = new Cetox.Core.Watch.SpaceHistory();
+        var start = new DateTimeOffset(2025, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        for (var d = 0; d < Cetox.Core.Watch.SpaceHistory.DaysKept + 50; d++)
+            history.Record([new DriveFacts("C:", 1000, 500), new DriveFacts("D:", 1000, 500)], start.AddDays(d));
+        foreach (var drive in history.Points.GroupBy(p => p.Drive))
+        {
+            Assert.Equal(Cetox.Core.Watch.SpaceHistory.DaysKept, drive.Count());
+            Assert.Equal(DateOnly.FromDateTime(start.AddDays(50).LocalDateTime), drive.Min(p => p.Day));
+        }
+    }
+}
+
 public sealed class WatchTests : IDisposable
 {
     private static readonly TextSet T = Texts.English;
@@ -18,7 +74,7 @@ public sealed class WatchTests : IDisposable
 
     // Requirement: SPC-03
     [Fact]
-    public void One_reading_per_drive_per_day_and_old_days_dropped()
+    public void One_reading_per_drive_per_day_and_old_days_stay_until_newer_ones_need_the_room()
     {
         var h = new SpaceHistory();
         h.Record([new DriveFacts("C:", 100 * Gb, 30 * Gb)], Day(1));
@@ -27,7 +83,7 @@ public sealed class WatchTests : IDisposable
         Assert.Equal(2, h.Points.Count);
         Assert.Equal(29 * Gb, h.Points[0].Free);
         h.Record([new DriveFacts("C:", 100 * Gb, 28 * Gb)], Day(2).AddDays(SpaceHistory.DaysKept + 2));
-        Assert.Single(h.Points);
+        Assert.Equal(3, h.Points.Count); // by number, not by age: a clock years ahead must not cost the history
     }
 
     [Fact]

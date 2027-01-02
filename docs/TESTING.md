@@ -3,6 +3,31 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.17.0 (at most 10 steps)
+
+Every step works on a standard account. Windows asks for an administrator once, in step 8; without one, skip that step.
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.17.0", and your settings are as before.
+2. **Space** → scan **Documents** → **Map**. *Expected:* bigger folders have bigger areas, with the same numbers as **List**. Click an area, then **Up**.
+3. **Startup apps**. *Expected:* Store apps and scheduled tasks are listed too. Turn one app off in Task Manager, click on the Cetox window.
+   *Expected:* Cetox shows it as off. Turn it on again.
+4. **Clean up** → **Look** → card **Check first**. *Expected:* nothing is ticked; each place says what you lose and what to close first. Press **Tick all Safe
+   places**. *Expected:* nothing under **Check first** is ticked. Take the ticks away again (✕ at the right).
+5. Card **Your files** → tick **Old downloads** → **Review**. *Expected:* each old file has its own empty tick box, its size and its date. Tick one file you do
+   not need, **holding area**, move it, **Back**, then **Restore**. *Expected:* the file is in Downloads again with its old date.
+6. In one **Check first** place you use (for example a package cache), close its program, tick it, **Review**, **holding area**, move it. Start the program.
+   *Expected:* it works, a little slower once. Then **Restore** or leave it.
+7. Move **Temporary files** to the holding area and end Cetox in Task Manager while it works (too quick for that? skip this step). Start Cetox. *Expected:* a line at the top of the window, on
+   every page, says that a cleaning was broken off and how many files are still held. **Restore** brings them back.
+8. Tick a place under **Needs admin** → **Review**, say **Yes** at Windows' prompt. *Expected:* **Delete permanently** is offered but not selected, and the
+   button is off until you select it. Press **Back**: nothing is deleted.
+9. **Report** and **About** → **Copy diagnostic log**: look for names of your own folders. *Expected:* none (with **Hide file and folder names** ticked in the report).
+10. Make the window narrow. *Expected:* on **Clean up** the cards **Ticked** and **Holding area** are equally high and nothing is cut off.
+
+Tested automatically only: folders that cannot be read, a damaged settings file, the rule of an organization for the Recycle Bin, a shutdown during a cleaning.
+
+Not tested at all: Narrator, Windows 10 on a real PC, classic Teams and Spotify themselves (the tests use made-up folders).
+
 ## Manual test checklist — v0.16.0 (at most 10 steps)
 
 Every step works on a standard account. No step asks for an administrator.

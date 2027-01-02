@@ -4,7 +4,7 @@ using Cetox.Core.Cleanup;
 namespace Cetox.Windows;
 
 /// <summary>
-/// The user's own files that Cetox can offer one by one (FR-15, 0.7 part of 0.9.0): big old files, duplicates (with the
+/// The user's own files that Cetox can offer one by one (FR-15, CHK-03): old downloads, big old files, duplicates (with the
 /// copy that stays, Q45 A) and the files of folders left behind by uninstalled apps (Q46 A). Nothing here is ticked;
 /// every file the user ticks becomes a <see cref="PlannedFile"/> with <see cref="PlannedFile.UserChose"/>. Files the guard
 /// would refuse even then (OneDrive, system and Cetox folders) are never offered.
@@ -37,6 +37,21 @@ public static class YourFilesPlanner
             .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, RootFor(roots, f.Path), UserChose: true))
             .Where(f => guard.Refuse(f) is null).ToList();
 
+    /// <summary>The old downloads the review offers; Look counts the same list (CHK-03). Files Windows hides as its own
+    /// (desktop.ini, which gives the folder its icon) are no downloads.</summary>
+    public static IReadOnlyList<PlannedFile> OldDownloads(CleanupLocation loc, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
+        CancellationToken cancel, SharedWalk walk, out int leftAlone)
+    {
+        const FileAttributes windowsOwn = FileAttributes.Hidden | FileAttributes.System;
+        var old = loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens)).Where(CleanupProbe.Here) // moved to a network drive: left alone (LOK-09)
+            .SelectMany(folder => walk.Under(folder, cancel)
+                .Where(f => f.Changed <= (now - loc.OlderThan!.Value).UtcDateTime && (f.Attributes & windowsOwn) != windowsOwn)
+                .Select(f => new PlannedFile(f.Path, f.Size, f.Changed, loc.Id, folder, UserChose: true))).ToList();
+        var offered = old.Where(f => guard.Refuse(f) is null).OrderByDescending(f => f.Size).ToList();
+        leftAlone = old.Count - offered.Count;
+        return offered;
+    }
+
     public static Result Plan(IEnumerable<CleanupLocation> places, IReadOnlyDictionary<string, string> tokens, DateTimeOffset now, SafetyGuard guard,
         CancellationToken cancel = default, IReadOnlyList<string>? userFolders = null, IReadOnlyCollection<string>? installed = null,
         IReadOnlyList<string>? mainFolders = null, long duplicatesFrom = CleanupProbe.DuplicateMin)
@@ -56,6 +71,9 @@ public static class YourFilesPlanner
             cancel.ThrowIfCancellationRequested();
             switch (loc.Scanner)
             {
+                case CleanupCatalog.OldDownloads:
+                    files.AddRange(OldDownloads(loc, tokens, now, guard, cancel, new SharedWalk(loc.Paths.SelectMany(p => CleanupCatalog.Expand(p, tokens))), out _));
+                    break;
                 case CleanupCatalog.BigOldFiles:
                     files.AddRange(BigOld(loc, roots, now, guard, cancel));
                     break;
@@ -89,7 +107,7 @@ public static class YourFilesPlanner
                     }
                     break;
                 case CleanupCatalog.Leftovers:
-                    foreach (var (folder, _) in CleanupMeasurer.Leftovers([tokens["AppData"], tokens["LocalAppData"]], installed ?? CleanupProbe.ProgramsStillThere(),
+                    foreach (var (folder, _) in CleanupMeasurer.Leftovers(CleanupProbe.AppDataHere(tokens), installed ?? CleanupProbe.ProgramsStillThere(),
                                  CleanupProbe.LeftoverMin, CleanupProbe.LeftoverUntouched, now, cancel, ProgramLeftovers.UsedPaths()))
                         CleanupMeasurer.Walk(folder, null, null, cancel, (p, s, t) => Offer(new PlannedFile(p, s, t, loc.Id, folder, UserChose: true)));
                     break;

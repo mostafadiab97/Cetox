@@ -130,6 +130,17 @@ public sealed class ThemeRulesTests
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 
+    /// <summary>Inbox 145: text that can only be copied shows no text cursor, and a ring for the keyboard instead.</summary>
+    // Requirement: WND-10
+    [Fact]
+    public void Read_only_text_has_no_text_cursor_and_a_focus_ring()
+    {
+        foreach (var file in Directory.EnumerateFiles(AppFolder(), "*.xaml", SearchOption.AllDirectories))
+            Assert.False(Regex.IsMatch(File.ReadAllText(file), "IsReadOnlyCaretVisible\\W+(Value=\")?True"), Path.GetFileName(file) + " shows a cursor in read-only text");
+        var style = Regex.Match(File.ReadAllText(Path.Join(AppFolder(), "Theme", "Styles.xaml")), "<Style x:Key=\"SelectableText\"[\\s\\S]*?</Style>").Value;
+        Assert.Matches("Property=\"FocusVisualStyle\" Value=\"\\{StaticResource FocusRingBox\\}\"", style);
+    }
+
     [Fact]
     public void Every_colour_mode_has_the_same_keys()
     {

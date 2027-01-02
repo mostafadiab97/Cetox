@@ -1,7 +1,8 @@
 <UserControl x:Class="Cetox.App.Pages.SpacePage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:Cetox.App.Pages">
+             xmlns:local="clr-namespace:Cetox.App.Pages"
+             xmlns:app="clr-namespace:Cetox.App">
   <!-- Space (D-030): command bar, figures of the last scan, biggest folders as rows with bars, biggest files. -->
   <!-- Review U-02: the page scrolls; the lists come first and take the room the window has (at least 320 px, set in
        code from the visible height), the space history sits under them. -->
@@ -42,12 +43,26 @@
       </Grid.ColumnDefinitions>
       <Border Grid.Column="0" Style="{StaticResource CardStyle}">
         <DockPanel>
-          <TextBlock x:Name="TreeHeading" DockPanel.Dock="Top" Style="{StaticResource SectionLabel}" />
+          <DockPanel DockPanel.Dock="Top" Margin="{StaticResource Below8}">
+            <!-- Two views of the same folders (MAP-02): one named group, arrow keys move and select, like the colour switch. -->
+            <GroupBox x:Name="ViewGroup" DockPanel.Dock="Right" Width="150" Style="{StaticResource LookGroupStyle}" AutomationProperties.AutomationId="SpaceView"
+                      KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle" PreviewKeyDown="OnViewKey">
+              <UniformGrid Rows="1">
+                <RadioButton x:Name="ViewList" GroupName="SpaceView" Style="{StaticResource LookOption}" IsChecked="True" Checked="OnView"
+                             AutomationProperties.AutomationId="SpaceViewList" />
+                <RadioButton x:Name="ViewMap" GroupName="SpaceView" Style="{StaticResource LookOption}" Checked="OnView"
+                             AutomationProperties.AutomationId="SpaceViewMap" />
+              </UniformGrid>
+            </GroupBox>
+            <TextBlock x:Name="TreeHeading" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+          </DockPanel>
           <!-- It opens the folder chosen in this tree, so it stands in this card (inbox 134). -->
           <Button x:Name="OpenButton" DockPanel.Dock="Bottom" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
                   Margin="{StaticResource Above10}" Click="OnOpenFolder" IsEnabled="False" AutomationProperties.AutomationId="OpenFolder">
             <TextBlock x:Name="OpenText" />
           </Button>
+          <Grid>
+          <app:SpaceMapView x:Name="Map" Visibility="Collapsed" />
           <TreeView x:Name="Tree" AutomationProperties.AutomationId="FolderTree" VirtualizingPanel.IsVirtualizing="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     TreeViewItem.Expanded="OnExpanded" SelectedItemChanged="OnTreeSelected">
@@ -76,6 +91,7 @@
               </HierarchicalDataTemplate>
             </TreeView.ItemTemplate>
           </TreeView>
+          </Grid>
         </DockPanel>
       </Border>
       <Border Grid.Column="2" Style="{StaticResource CardStyle}">
@@ -127,7 +143,7 @@
         <Border Grid.Column="2" Style="{StaticResource CardStyle}">
           <StackPanel>
             <TextBlock x:Name="GrewHeading" Style="{StaticResource SectionLabel}" />
-            <TextBox x:Name="GrewText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="NoWrap"
+            <TextBox x:Name="GrewText" Style="{StaticResource SelectableText}" Foreground="{DynamicResource Ink}" TextWrapping="Wrap"
                      AutomationProperties.AutomationId="WhatGrew" />
           </StackPanel>
         </Border>

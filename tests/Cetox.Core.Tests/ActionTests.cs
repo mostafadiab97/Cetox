@@ -85,9 +85,10 @@ public sealed class SafetyGuardTests
     }
 
     [Fact]
-    public void Only_safe_places_can_be_planned()
+    // Requirement: CHK-01, NEV-01
+    public void Only_Safe_and_Check_first_places_can_be_planned()
     {
-        foreach (var place in CleanupCatalog.All.Where(p => p.Risk != CleanupRisk.Safe || p.Scanner is not null))
+        foreach (var place in CleanupCatalog.All.Where(p => p.Risk is not (CleanupRisk.Safe or CleanupRisk.CheckFirst) || p.Scanner is not null))
             Assert.Throws<ArgumentException>(() => PlanBuilder.Files([place], new Dictionary<string, string>(), DateTimeOffset.Now));
     }
 }

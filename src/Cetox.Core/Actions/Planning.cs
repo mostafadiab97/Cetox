@@ -4,13 +4,14 @@ namespace Cetox.Core.Actions;
 
 /// <summary>
 /// Builds the review list: every file of the ticked places that would be touched, found the same way the Look measured
-/// them (links and junctions not followed, cloud-only files skipped, age and name filters). Only places marked Safe can
-/// be planned in 0.5 (Q34 A, D-040): anything else is refused, so a wrong tick box can never reach the runner.
+/// them (links and junctions not followed, cloud-only files skipped, age and name filters). Only places marked Safe or
+/// "Check first" can be planned (Q34 A, D-040, D-081): anything else is refused, so a wrong tick box can never reach the runner.
 /// </summary>
 public static class PlanBuilder
 {
     public static IReadOnlyList<PlannedFile> Files(IEnumerable<CleanupLocation> ticked, IReadOnlyDictionary<string, string> tokens,
-        DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? running = null)
+        DateTimeOffset now, CancellationToken cancel = default, IReadOnlyCollection<string>? running = null,
+        Func<string, bool>? elsewhere = null)
     {
         var list = new List<PlannedFile>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -20,6 +21,7 @@ public static class PlanBuilder
             foreach (var pattern in loc.Paths)
                 foreach (var folder in CleanupCatalog.Expand(pattern, tokens))
                 {
+                    if (elsewhere?.Invoke(folder) == true) continue; // as when measured (review D-17)
                     if (File.Exists(folder)) continue; // Safe places are folders; a single named file is never planned
                     CleanupMeasurer.Walk(folder, loc.FilePattern, loc.OlderThan is { } age ? now - age : null, cancel,
                         (path, size, changed) => { if (seen.Add(path)) list.Add(new PlannedFile(path, size, changed, loc.Id, folder)); },
@@ -35,8 +37,9 @@ public static class PlanBuilder
     public static IReadOnlyList<PlannedFile> Together(IEnumerable<PlannedFile> safe, IEnumerable<PlannedFile> ticked) =>
         safe.Concat(ticked.OrderBy(f => f.KeepCopy is null ? 1 : 0)).DistinctBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// <summary>0.5 cleans only Safe catalog places with plain folders (no special reader such as the Recycle Bin).</summary>
-    public static bool CanPlan(CleanupLocation loc) => loc.Risk == CleanupRisk.Safe && loc.Scanner is null;
+    /// <summary>Places cleaned as a whole: Safe and "Check first" ones with plain folders (CHK-01; no special reader such as
+    /// the Recycle Bin, and never the user's own files).</summary>
+    public static bool CanPlan(CleanupLocation loc) => loc.Risk is CleanupRisk.Safe or CleanupRisk.CheckFirst && loc.Scanner is null;
 }
 
 /// <summary>A drive as the way chooser sees it.</summary>

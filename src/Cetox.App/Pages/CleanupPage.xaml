@@ -234,7 +234,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <GroupBox x:Name="TickedCard" Style="{StaticResource CardGroup}" VerticalAlignment="Top" AutomationProperties.AutomationId="TickedCard">
+          <GroupBox x:Name="TickedCard" Style="{StaticResource CardGroup}" AutomationProperties.AutomationId="TickedCard">
             <StackPanel>
               <TextBlock x:Name="TickedHeading" Style="{StaticResource HeadingStyle}" Margin="{StaticResource Below8}" />
               <ScrollViewer x:Name="SelectedScroll" MaxHeight="200" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="{StaticResource Below8}"
@@ -254,13 +254,24 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </ScrollViewer>
-              <TextBlock x:Name="TickedText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" AutomationProperties.LiveSetting="Polite"
-                         AutomationProperties.AutomationId="TickedText" />
-              <Button x:Name="ReviewButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnReview" IsEnabled="False" AutomationProperties.AutomationId="CleanupReview" />
+              <!-- In a narrow window Review stands beside what it is for, so the card is low (FitTicked). -->
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TickedText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"
+                           AutomationProperties.AutomationId="TickedText" />
+                <Button x:Name="ReviewButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="OnReview" IsEnabled="False" AutomationProperties.AutomationId="CleanupReview" />
+              </Grid>
               <TextBlock x:Name="ReviewFirst" Style="{StaticResource SmallStyle}" TextWrapping="Wrap" Margin="{StaticResource Above8}" />
             </StackPanel>
           </GroupBox>
-          <GroupBox x:Name="HoldingCard" Style="{StaticResource CardGroup}" VerticalAlignment="Top" AutomationProperties.AutomationId="HoldingCard">
+          <GroupBox x:Name="HoldingCard" Style="{StaticResource CardGroup}" AutomationProperties.AutomationId="HoldingCard">
             <DockPanel>
             <!-- What a restore is doing, its Stop and its result never scroll away. -->
             <StackPanel DockPanel.Dock="Bottom" Margin="{StaticResource Above8}">
@@ -270,8 +281,18 @@
                       AutomationProperties.AutomationId="HoldStop" />
             </StackPanel>
             <ScrollViewer x:Name="HoldingScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <StackPanel>
-              <TextBlock x:Name="HoldingHeading" Style="{StaticResource HeadingStyle}" Margin="{StaticResource Below8}" />
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="HoldingHeading" Style="{StaticResource HeadingStyle}" Margin="{StaticResource Below8}" VerticalAlignment="Center" />
+              <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
               <TextBlock x:Name="HoldingEmpty" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Below8}" Visibility="Collapsed" AutomationProperties.AutomationId="HoldingEmpty" />
               <TextBlock x:Name="HoldingNotice" Style="{StaticResource WarnStyle}" Visibility="Collapsed" TextWrapping="Wrap" Margin="{StaticResource Below8}"
                          AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HoldingNotice" />
@@ -290,8 +311,9 @@
                 </UniformGrid>
                 <Button x:Name="HeldMore" Style="{StaticResource SecondaryButton}" Margin="{StaticResource Above8}" Visibility="Collapsed" Click="OnHeldMore" AutomationProperties.AutomationId="HeldMore" />
               </StackPanel>
+              </StackPanel>
               <Button x:Name="LogButton" Style="{StaticResource SecondaryButton}" Margin="0" Click="OnShowLog" AutomationProperties.AutomationId="ShowLog" />
-            </StackPanel>
+            </Grid>
             </ScrollViewer>
             </DockPanel>
           </GroupBox>
@@ -300,7 +322,10 @@
     </Grid>
 
     <!-- The review, the progress and the result share this area; the page behind is hidden meanwhile. -->
-    <Grid x:Name="ReviewView" KeyDown="OnReviewKey" Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch" Visibility="Collapsed">
+    <Grid x:Name="ReviewView" KeyboardNavigation.TabNavigation="Local" KeyDown="OnReviewKey" Margin="{StaticResource PagePadding}" Visibility="Collapsed">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+      </Grid.ColumnDefinitions>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
@@ -310,9 +335,9 @@
       <TextBlock x:Name="ReviewHeading" Grid.Row="0" Style="{StaticResource TitleStyle}" />
       <StackPanel x:Name="ReviewTop" Grid.Row="1" SizeChanged="OnReviewSize">
       <DockPanel Margin="{StaticResource Space0_4_0_8}">
-        <Button x:Name="SaveListButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
+        <Button x:Name="SaveListButton" TabIndex="2" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource SecondaryButton}" Click="OnSaveList"
                 AutomationProperties.AutomationId="SaveList" />
-        <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="{StaticResource Right8}"
+        <Button x:Name="CopyReportButton" TabIndex="2" DockPanel.Dock="Right" VerticalAlignment="Center" Style="{StaticResource SecondaryButton}" Click="OnCopyReport" Margin="{StaticResource Right8}"
                 Visibility="Collapsed" AutomationProperties.AutomationId="CopyReport" />
         <TextBlock x:Name="ReviewSummary" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="{StaticResource Right12}"
                    AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewSummary" />
@@ -331,7 +356,7 @@
       </StackPanel>
       <!-- Safe places' files: listed, all included. The user's own files (FR-15): a tick box each, none ticked; duplicates
            show the copy that stays and "Keep this one" on the others; a leftover folder's tick box ticks all its files. -->
-      <ListBox x:Name="ReviewList" Grid.Row="2" Style="{StaticResource ReadList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+      <ListBox x:Name="ReviewList" TabIndex="1" Grid.Row="2" Style="{StaticResource ReadList}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                PreviewKeyDown="OnFoldKey" AutomationProperties.AutomationId="ReviewList">
         <ListBox.ItemTemplate>
           <DataTemplate>

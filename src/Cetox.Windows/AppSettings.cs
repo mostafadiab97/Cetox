@@ -82,6 +82,24 @@ public sealed class SettingsStore(string folder)
     /// choices in the unread file are not overwritten with empty ones (review 0.1, finding 8).</summary>
     public bool ReadFailed { get; private set; }
 
+    /// <summary>A damaged file was put aside: the first window says so once (inbox 160).</summary>
+    public bool PutAside
+    {
+        // Beside the settings, because another start without a window (the check at sign-in) may find the damage first.
+        get => File.Exists(UnsaidPath);
+        set
+        {
+            try
+            {
+                if (value) File.WriteAllText(UnsaidPath, "");
+                else File.Delete(UnsaidPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private string UnsaidPath => FilePath + ".replaced";
+
     private ((DateTime, long) Stamp, string Text)? _read;
 
     public AppSettings Load()
@@ -99,7 +117,11 @@ public sealed class SettingsStore(string folder)
         }
         catch (JsonException)
         {
-            try { File.Move(FilePath, FilePath + ".broken-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"), overwrite: true); }
+            try
+            {
+                File.Move(FilePath, FilePath + ".broken-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss"), overwrite: true);
+                PutAside = true;
+            }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReadFailed = true; }
             return new AppSettings();
         }

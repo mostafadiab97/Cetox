@@ -2,6 +2,48 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
+## 0.17.0 — Map of the space, everything that starts at sign-in, "Check first" places (in work)
+
+**Space as a map (MAP-01, MAP-02):** "List" and "Map" show the same folders with the same numbers; in the map a bigger folder has a bigger area.
+A click or Enter opens a folder, "Up" or Backspace goes back. Folders too small for an area stand together in one.
+
+**Startup apps (APP-03):** Store apps and scheduled tasks that start at sign-in are listed too. Tasks are turned off and on with Windows' own
+switch, with Undo; Store apps only on Windows' own page, which a button opens. Windows' own tasks are not listed and never switched. A source
+that could not be read is named, also in both reports.
+
+**Words (inbox 144):** "1 more batch"; no second colon after "If removed:".
+
+**From the owner's 0.16.0 test:** text that can only be copied no longer shows a blinking text cursor; the keyboard gets a ring there (WND-10).
+
+**Small faults (close-out plan group 8):** an error before the window appeared left an unseen Cetox running: it now says so and ends (R-10);
+Pages share one width, scroll bars and drop-downs are easier to see, F5 looks again (WND-11), the space bar ticks a row (WND-12).
+Downloads is found where Windows keeps it (R-09); folders that other cloud programs register with Windows are never touched and a file that became online-only is left
+alone (D-15); a place that is linked elsewhere is neither counted nor cleaned, and says so (D-17). A part of Windows that hangs is asked once,
+not again at every look (R-11); a shutdown during a batch stops it cleanly (R-12); BitLocker names the drive Windows is on, only real Windows
+updates count as the last update, and the PDF says when it cannot show a name (R-15). One word for one thing (`docs/design/words.md`, F-13),
+plainer status texts (F-15), startup apps that are on are no warning in the report (F-16), one line about known startup apps (APP-04).
+Free space is noted each day also when Cetox stays open over midnight, and a day noted while the PC's clock was wrong is dropped (R-14); a clock that ran years ahead no longer costs the days before (SPC-03).
+
+**The owner's 0.16.0 test: all ten steps passed.** From it: the list on Startup apps follows a change in Task Manager when the page or the window
+comes to the front, and keeps ticks, the selected row and the keyboard (APP-05); in a narrow window the cards "Ticked" and "Holding area" are
+equally high and lower, with Review and "Show log" beside the text (LOK-12). The clean stop at a shutdown now has a test (ACT-11).
+
+**"Check first" places and old downloads (CHK-01 to CHK-04):** classic Teams, Spotify, package caches and embedded tool caches have a tick box now, never
+ticked by Cetox and not part of "Tick all Safe places"; their words say what it costs and what to close first. Old downloads are offered one
+by one with size and date, none ticked. Review, ways, log and restore are the same as everywhere. OneDrive stays with Windows' own way.
+
+**The blind test of 0.16.0 (D-087): no file lost, 19 faults, all fixed here.** The copied log no longer names folders below the temporary folders (NEV-07,
+REP-04). Broken-off work is called what it was (cleaning, restore, removal), with the files still held, in the first window (ACT-06). Folders
+that cannot be read are counted and named (LOK-05). After a hard end the files are found again (LOK-08). A shortcut in the Startup folder shows its
+program (FR-03). "Show log" opens at the first press (ACT-09), Esc goes back at the first press (REV-06). A kept copy that is gone and names
+Windows cannot handle have their own words (ACT-08, DUP-05); so has the rule of an organization for the Recycle Bin (WAY-07). Small ones: save
+dialogs start in Documents, Undo of Tips leaves no value, a damaged settings file is said, the result is headed "Done" only when it is.
+
+**Nothing is selected where only permanent deletion is possible (D-088, WAY-03).**
+
+**Helper review, part 2 (`docs/reviews/2027-01-01-code-review-0.17-part-2.md`):** fourteen points, none high, all fixed: files that may be gone are no longer called
+"left alone", closed folders in Documents and Downloads are counted, a clock set years back does not cost the history.
+
 ## 0.16.0 — Structure and documents (review group 7), error codes, hardware advice
 
 0.15.0 was published from `main` on 2026-12-31. The owner's test: all ten steps passed; notes: "Check for updates" was slow (UPD-07), and the points below.

@@ -183,6 +183,15 @@ public sealed partial class PagesTests
         }
     }
 
+    /// <summary>The two cards under the list are equally high (inbox 150); their height.</summary>
+    private static int CardsAreEven(Window window)
+    {
+        var (ticked, holding) = (Find(window, "TickedCard").BoundingRectangle, Find(window, "HoldingCard").BoundingRectangle);
+        Assert.InRange(holding.Top - ticked.Top, -1, 1);
+        Assert.InRange(holding.Height - ticked.Height, -1, 1);
+        return ticked.Height;
+    }
+
     /// <summary>The smallest window: what is ticked and Review stay in view, also at the end of the list, and everything else
     /// can still be reached.</summary>
     // Requirement: LOK-12, LOK-13, LOK-15
@@ -218,6 +227,8 @@ public sealed partial class PagesTests
                 }
             }
             AlwaysThere();
+            var high = CardsAreEven(window);
+            Assert.True(high <= 110, $"with one place ticked and nothing held the cards are low (inbox 150), not {high}");
             Shoot(window, theme + "-31-CleanUp-narrow");
             NoSentenceIsCut(window, "CleanupMain", "TickedCard");
             var problems = Scan(_app!.ProcessId, $"clean up, narrow {theme}").ToList();
@@ -357,8 +368,22 @@ public sealed partial class PagesTests
             var card = SeenWhole(window, "HoldingCard");
             Assert.True(TextOf(SeenWhole(window, "HeldNewest")).Length > 0);
             Assert.Null(Seen(window, "HoldingEmpty"));
-            Assert.Matches(@"[1-9]\d* more", TextOf(SeenWhole(window, "HeldMore")));
+            Assert.Matches(@"^(1 more batch|([2-9]|[1-9]\d+) more batches)$", TextOf(SeenWhole(window, "HeldMore")));
             var problems = Scan(_app!.ProcessId, "clean up, two batches held").ToList();
+
+            // In a narrow window the cards under the list stay even, and what the card says is not cut off.
+            var size = window.BoundingRectangle;
+            window.Patterns.Transform.Pattern.Resize(820, 700);
+            WaitUntil(() => window.BoundingRectangle.Width <= 830 && Find(window, "TickedCard").BoundingRectangle.Top == Find(window, "HoldingCard").BoundingRectangle.Top, 5);
+            CardsAreEven(window);
+            SeenWhole(window, "HeldNewest");
+            SeenWhole(window, "HeldRestore");
+            SeenWhole(window, "ShowLog");
+            NoSentenceIsCut(window, "HoldingCard");
+            Shoot(window, "light-40-CleanUp-narrow-held");
+            problems.AddRange(Scan(_app!.ProcessId, "clean up, narrow, two batches held"));
+            window.Patterns.Transform.Pattern.Resize(size.Width, size.Height);
+            WaitUntil(() => Math.Abs(window.BoundingRectangle.Width - size.Width) <= 2, 5); // on a small screen this is still the narrow layout
 
             // In the main part, beside the card; the panel keeps showing what is ticked (LOK-12); PlacesBack returns.
             void Beside(string button, string opens, string name, Action look)

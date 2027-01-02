@@ -22,7 +22,11 @@
     </DataTemplate>
   </UserControl.Resources>
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="980" HorizontalAlignment="Stretch">
+    <Grid Margin="{StaticResource PagePadding}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+    </Grid.ColumnDefinitions>
+    <StackPanel>
       <DockPanel Margin="{StaticResource Below4}">
         <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Margin="0" VerticalAlignment="Center"
                 Click="OnRefresh" AutomationProperties.AutomationId="RefreshStatus" />
@@ -87,5 +91,6 @@
         </StackPanel>
       </Border>
     </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

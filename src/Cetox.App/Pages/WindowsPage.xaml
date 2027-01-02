@@ -3,7 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Windows settings (FR-17, Q48 A): each card says what it is now, what changing it does and costs; one button. -->
   <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-    <StackPanel Margin="{StaticResource PagePadding}" MaxWidth="860" HorizontalAlignment="Left">
+    <Grid Margin="{StaticResource PagePadding}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MaxWidth="{StaticResource PageWidth}" />
+    </Grid.ColumnDefinitions>
+    <StackPanel>
       <TextBlock x:Name="Heading" Style="{StaticResource TitleStyle}" />
       <TextBlock x:Name="Intro" Style="{StaticResource BodyStyle}" TextWrapping="Wrap" Margin="{StaticResource Space0_4_0_16}" />
       <ItemsControl x:Name="Cards" Focusable="False" AutomationProperties.AutomationId="WindowsCards">
@@ -31,5 +35,6 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

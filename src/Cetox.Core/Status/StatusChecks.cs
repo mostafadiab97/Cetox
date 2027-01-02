@@ -21,7 +21,7 @@ public sealed record AntivirusFacts(string Name, bool? Enabled, bool? UpToDate);
 
 public sealed record SecurityFacts(
     bool? TpmPresent, string? TpmVersion, bool? SecureBoot, OnOff BitLockerSystemDrive,
-    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null);
+    IReadOnlyList<AntivirusFacts> Antivirus, bool? FirewallAllProfilesOn, IReadOnlyList<DriveEncryption>? OtherDrives = null, string WindowsDrive = "C:");
 
 /// <summary>BitLocker on one of the other fixed drives (inbox 72: every fixed drive is shown, not only C:).</summary>
 public sealed record DriveEncryption(string Drive, OnOff State);
@@ -35,7 +35,7 @@ public sealed record DiskFacts(string Name, string? MediaType, DiskHealth Health
 
 public sealed record BatteryFacts(long DesignCapacity, long FullChargeCapacity);
 
-public sealed record DeviceProblem(string Name, int ErrorCode);
+public sealed record DeviceProblem(string Name, int ErrorCode, string? Kind = null);
 
 public enum JoinKind { Workgroup, Domain, EntraId, EntraRegistered, Unknown }
 
@@ -56,6 +56,7 @@ public static class StatusEvaluator
 
     public static IEnumerable<StatusCheck> Security(TextSet t, SecurityFacts s)
     {
+        string Named(AntivirusFacts a) => string.IsNullOrWhiteSpace(a.Name) ? t.AntivirusNoName : a.Name;
         yield return s.TpmPresent switch
         {
             true => new(CheckArea.Security, t.CheckTpm, CheckState.Fine, t.TpmPresent(s.TpmVersion ?? t.Unknown)),
@@ -68,7 +69,7 @@ public static class StatusEvaluator
             false => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Attention, t.SecureBootOff),
             null => new(CheckArea.Security, t.CheckSecureBoot, CheckState.Unknown, t.CouldNotRead),
         };
-        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption("C:", s.BitLockerSystemDrive)))
+        foreach (var d in (s.OtherDrives ?? []).Prepend(new DriveEncryption(s.WindowsDrive, s.BitLockerSystemDrive)))
             yield return d.State switch
             {
                 OnOff.On => new(CheckArea.Security, t.CheckBitLocker(d.Drive), CheckState.Fine, t.BitLockerOn(d.Drive)),
@@ -80,9 +81,9 @@ public static class StatusEvaluator
         // Not known is neither fine nor a problem (STA-01): a product whose state cannot be read may be the one that is on.
         else if (active.Count == 0 && s.Antivirus.Any(a => a.Enabled is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
         else if (active.Count == 0) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Problem, t.AntivirusOff);
-        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(active.First(a => a.UpToDate == false).Name));
+        else if (active.Any(a => a.UpToDate == false)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Attention, t.AntivirusOutOfDate(Named(active.First(a => a.UpToDate == false))));
         else if (active.All(a => a.UpToDate is null)) yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Unknown, t.CouldNotRead);
-        else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(a => a.Name))));
+        else yield return new(CheckArea.Security, t.CheckAntivirus, CheckState.Fine, t.AntivirusOn(string.Join(", ", active.Select(Named))));
         yield return s.FirewallAllProfilesOn switch
         {
             true => new(CheckArea.Security, t.CheckFirewall, CheckState.Fine, t.FirewallOn),
@@ -116,7 +117,8 @@ public static class StatusEvaluator
         if (h.Disks.Count == 0) yield return new(CheckArea.Hardware, t.CheckDisks, CheckState.Unknown, t.CouldNotRead);
         foreach (var d in h.Disks)
         {
-            var name = d.MediaType is null ? d.Name : $"{d.Name} ({d.MediaType})";
+            var called = string.IsNullOrWhiteSpace(d.Name) ? t.DiskNoName : d.Name;
+            var name = d.MediaType is null ? called : $"{called} ({d.MediaType})";
             yield return d.Health switch
             {
                 DiskHealth.Healthy => new(CheckArea.Hardware, t.CheckDisk(name), CheckState.Fine, t.DiskHealthy),
@@ -135,7 +137,7 @@ public static class StatusEvaluator
             : h.Devices.Count == 0
             ? new(CheckArea.Hardware, t.CheckDevices, CheckState.Fine, t.DevicesFine)
             : new(CheckArea.Hardware, t.CheckDevices, CheckState.Attention, t.DevicesWithProblems(h.Devices.Count),
-                string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(d.Name, d.ErrorCode))));
+                string.Join(Environment.NewLine, h.Devices.Select(d => t.DeviceProblemLine(string.IsNullOrWhiteSpace(d.Name) ? t.DeviceNoName(d.Kind) : d.Name, d.ErrorCode))));
     }
 
     public static StatusCheck SignIn(TextSet t, JoinKind join, string? domain) => join switch
@@ -273,16 +275,35 @@ public static class NetworkEvaluator
 }
 
 /// <summary>Which Windows Update history entries count for "last update installed".</summary>
-public static class UpdateHistory
+public static partial class UpdateHistory
 {
     /// <summary>Defender definition updates install several times a day; counting them would hide months of failed
     /// Windows updates (review 0.2, finding 1).</summary>
     public static bool Counts(string? title) =>
         title is not null
-        && !title.Contains("KB2267602", StringComparison.OrdinalIgnoreCase)
+        && !title.Contains("KB2267602", StringComparison.OrdinalIgnoreCase) // definitions, in every language
+        && !title.Contains("KB4052623", StringComparison.OrdinalIgnoreCase) // the antivirus platform (second review R-17)
+        && !RecordedProblems.IsStoreApp(title)
         && !title.Contains("Security Intelligence", StringComparison.OrdinalIgnoreCase)
         && !title.Contains("Definition Update", StringComparison.OrdinalIgnoreCase)
         && !title.Contains("Antimalware Platform", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The day a hot fix was installed, from Windows' own list (review R-15): "12/9/2026" month first, as Windows writes it;
+    /// day first when it cannot be a month or stands with dots; "2026-12-09"; "20261209"; or a raw file time. A day later
+    /// than today or anything else is not believed: null.</summary>
+    public static DateTime? InstalledOn(string? text, DateTime now)
+    {
+        const System.Globalization.DateTimeStyles local = System.Globalization.DateTimeStyles.AssumeLocal;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text)) return null;
+        DateTime? day = null;
+        if (DateTime.TryParseExact(text, ["M/d/yyyy", "yyyy-M-d", "yyyyMMdd", "d.M.yyyy"], inv, local, out var known)
+            || DateTime.TryParseExact(text, "d/M/yyyy", inv, local, out known)) day = known;
+        else if (text.Length == 16 && long.TryParse(text, System.Globalization.NumberStyles.AllowHexSpecifier, inv, out var ticks) && ticks > 0 && ticks < DateTime.MaxValue.ToFileTimeUtc())
+            day = DateTime.FromFileTimeUtc(ticks).ToLocalTime().Date;
+        return day <= now ? day : null;
+    }
 
     /// <summary>An error code as Windows shows it ("0x800f0922") from a number or text found in an event's data.</summary>
     public static string? AsCode(object? value) => value switch

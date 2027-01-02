@@ -32,6 +32,7 @@ public static partial class ErrorCodes
     public static ErrorAnswer Explain(TextSet t, string? typed)
     {
         if (string.IsNullOrWhiteSpace(typed)) return new(ErrorAnswerKind.Empty);
+        if (OtherNumber(typed) is { } number) return new(ErrorAnswerKind.Unknown, number);
         if (Read(typed.Replace('\u2212', '-').Replace('\u2013', '-')) is not { } code)
             return DeviceCode().Match(typed) is { Success: true } device ? new(ErrorAnswerKind.DeviceManager, device.Groups[1].Value) : new(ErrorAnswerKind.NotACode);
         var shown = "0x" + code.ToString("X8", CultureInfo.InvariantCulture);
@@ -40,6 +41,18 @@ public static partial class ErrorCodes
 
     /// <summary>Windows keeps its own short error numbers in the long form 0x8007nnnn (HRESULT_FROM_WIN32).</summary>
     private const uint ShortCodes = 0x80070000;
+
+    /// <summary>A plain number, alone or after "error", that no Windows code is written as ("0", "99999"): it is named as it was
+    /// typed and not known (inbox 160), instead of "no code in this text".</summary>
+    private static string? OtherNumber(string text)
+    {
+        if (WithPrefix().IsMatch(text) || WithoutPrefix().IsMatch(text) || Negative().IsMatch(text) || Plain(text) is not { } number) return null;
+        return ulong.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && (n is > 0 and <= 0xFFFF or >= 0x80000000 and <= uint.MaxValue) ? null : number;
+    }
+
+    /// <summary>A plain number counts only alone or right after "error": "5 GB" and a date are no codes.</summary>
+    private static string? Plain(string text) =>
+        Alone().Match(text) is { Success: true } alone ? alone.Groups[1].Value : AfterError().Match(text) is { Success: true } after ? after.Groups[1].Value : null;
 
     /// <summary>The code in the text, the surest form first; null when there is none. A real code wins from other numbers;
     /// of several, the first one that is an error (the high bit set), as Windows Setup writes them.</summary>
@@ -55,10 +68,7 @@ public static partial class ErrorCodes
         if (WithoutPrefix().Match(text) is { Success: true } hex) return uint.Parse(hex.ValueSpan, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
         if (Negative().Match(text) is { Success: true } minus && int.TryParse(minus.ValueSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var signed)) return unchecked((uint)signed);
         if (other is not null) return other;
-        // A plain number counts only alone or right after "error": "5 GB" and a date are no codes.
-        var alone = Alone().Match(text);
-        var number = alone.Success ? alone.Groups[1] : AfterError().Match(text) is { Success: true } after ? after.Groups[1] : null;
-        if (number is null || !uint.TryParse(number.ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
+        if (Plain(text) is not { } number || !uint.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var n)) return null;
         return n is > 0 and <= 0xFFFF ? ShortCodes + n : n >= 0x80000000 ? n : null;
     }
 

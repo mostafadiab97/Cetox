@@ -2,12 +2,13 @@ namespace Cetox.Core.Startup;
 
 public enum StartupScope { ThisUser, AllUsers }
 
-public enum StartupSource { RegistryRun, StartupFolder }
+public enum StartupSource { RegistryRun, StartupFolder, StoreApp, ScheduledTask }
 
 /// <summary>A program Windows starts when someone signs in. Turned off and on in 0.9.0 (<see cref="StartupApproval"/>).</summary>
 /// <param name="Key">The name Windows keeps its on/off state under: the Run value's name, or the Startup folder file's
-/// name with its extension.</param>
+/// name with its extension, or a scheduled task's full path.</param>
 /// <param name="Wow32">A 32-bit Run entry for all users (state kept under "Run32").</param>
+/// <param name="StateKnown">False when Windows' on/off value could not be understood; then <paramref name="Enabled"/> is false.</param>
 public sealed record StartupItem(
     string Name,
     string Command,
@@ -19,7 +20,15 @@ public sealed record StartupItem(
     string? Description,
     bool FileExists,
     string? Key = null,
-    bool Wow32 = false);
+    bool Wow32 = false,
+    bool StateKnown = true)
+{
+    /// <summary>Whether Windows has an official switch for it that other programs may use. Store apps have none (APP-03).</summary>
+    public bool CanSwitch => Key is not null && Source != StartupSource.StoreApp && StateKnown;
+}
+
+/// <summary>The startup list, and the sources that could not be read (never shown as "none", NEV-06).</summary>
+public sealed record StartupReading(IReadOnlyList<StartupItem> Items, IReadOnlyList<StartupSource> Unread);
 
 /// <summary>An entry for all users as Cetox asks the administrator helper to switch it: only what identifies it.</summary>
 public sealed record StartupRef(string Key, StartupSource Source, bool Wow32);

@@ -16,8 +16,6 @@ public partial class RunningPage : UserControl
         public string CloseName => Texts.Current.AppCloseName(App);
         public string CloseId => "Close-" + Usage.Name;
         public Visibility CloseVisibility => Usage.Closable ? Visibility.Visible : Visibility.Collapsed;
-        public string NoWindow => Usage.Closable ? "" : Texts.Current.AppNoWindow;
-        public Visibility NoWindowVisibility => Usage.Closable ? Visibility.Collapsed : Visibility.Visible;
         public override string ToString() => $"{App}, {Memory}, {Cpu}"; // what a screen reader says for the row
     }
 
@@ -29,7 +27,7 @@ public partial class RunningPage : UserControl
         foreach (var (column, path) in new[] { (ColApp, "App"), (ColCpu, "Cpu"), (ColCount, "Count") }) TableColumns.Trim(column, path);
         TableColumns.Share(List, (ColApp, 1, 160)); // review U-03
         var t = Texts.Current;
-        Heading.Text = t.RunningHeading;
+        Heading.Text = t.NavRunning; // as in the menu (review F-13)
         Intro.Text = t.RunningIntro;
         RefreshButton.Content = t.Refresh;
         ColApp.Header = t.ColumnApp;

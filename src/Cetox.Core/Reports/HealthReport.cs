@@ -23,7 +23,15 @@ public sealed record ReportInput(
     MemoryFacts? Memory = null,
     string? PcName = null,
     IReadOnlyList<Cetox.Core.Hardware.Advice>? Advice = null,
-    bool DuplicatesLeftOut = false);
+    bool DuplicatesLeftOut = false,
+    IReadOnlyList<StartupSource>? StartupUnread = null,
+    string? UserName = null,
+    string? MachineName = null)
+{
+    /// <summary>A startup entry's name without the account and the PC: programs name their scheduled tasks after both
+    /// ("Updater-PC-alex", "…-S-1-5-21-…"), and the report never shows them (NEV-07, REP-02).</summary>
+    public string StartupName(TextSet t, StartupItem item) => Diagnostics.DiagnosticMask.Mask(t, item.Name, UserProfile, UserName, MachineName);
+}
 
 /// <summary>Physical memory: installed and still available (review F-10).</summary>
 public sealed record MemoryFacts(long Total, long Available)
@@ -93,11 +101,13 @@ public static class HealthReport
             sb.AppendLine(t.CleanupReportHeading);
             if (input.CleanupStopped) sb.AppendLine(t.CleanupReportStopped);
             if (input.DuplicatesLeftOut) sb.AppendLine(Texts.EnglishFormat, $"  {t.DuplicatesNotLookedAt}");
-            foreach (var item in cleanup.Where(i => !i.IsEmpty).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
+            foreach (var item in cleanup.Where(i => !i.IsEmpty || i.Linked > 0 || i.FoldersNotRead > 0).OrderBy(i => i.Location.Risk).ThenByDescending(i => i.Bytes))
             {
                 var name = t.CleanupPlaces.TryGetValue(item.Location.Id, out var words) ? words.Name : item.Location.Id;
                 var size = item.NotReadable ? t.SizeNotReadable : $"{SizeFormat.Bytes(item.Bytes)} ({t.FileCountText(item.Files)}){(item.LimitReached ? "; " + t.DuplicateLimitShort : "")}";
                 sb.AppendLine(Texts.EnglishFormat, $"  [{t.RiskWord(item.Location.Risk)}] {name}: {size}");
+                if (item.Linked > 0) sb.AppendLine(Texts.EnglishFormat, $"      {t.LinkedPlace(item.Linked)}");
+                if (item.FoldersNotRead > 0) sb.AppendLine(Texts.EnglishFormat, $"      {t.FoldersNotRead(item.FoldersNotRead)}");
                 if (item.Location.Group != Cetox.Core.Cleanup.CleanupGroup.YourFiles) continue;
                 foreach (var e in item.Entries.Where(e => e.Size is not null).Take(5))
                 {
@@ -157,10 +167,11 @@ public static class HealthReport
             foreach (var s in startup.OrderByDescending(s => s.Enabled).ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             {
                 var scope = s.Scope == StartupScope.ThisUser ? t.ScopeThisUser : t.ScopeAllUsers;
-                var state = s.Enabled ? t.StateOn : t.StateOff;
+                var state = !s.StateKnown ? t.StateUnknown : s.Enabled ? t.StateOn : t.StateOff;
                 var missing = s.FileExists ? "" : $" ({t.FileMissing})";
-                sb.AppendLine(Texts.EnglishFormat, $"  [{state}] {s.Name} — {s.Publisher ?? t.Unknown} — {scope}{missing}");
+                sb.AppendLine(Texts.EnglishFormat, $"  [{state}] {input.StartupName(t, s)} — {s.Publisher ?? t.StartupKind(s.Source) ?? t.Unknown} — {scope}{missing}");
             }
+            if (input.StartupUnread is { Count: > 0 } unread) sb.AppendLine(Texts.EnglishFormat, $"  {t.StartupUnread(unread)}");
             sb.AppendLine();
         }
 

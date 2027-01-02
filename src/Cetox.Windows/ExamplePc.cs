@@ -126,7 +126,7 @@ public static class ExamplePc
         Windows = () => Windows,
         Memory = () => Memory,
         Drives = () => Drives,
-        Startup = () => Startup,
+        Startup = () => new StartupReading(Startup, []),
         Running = _ => Task.FromResult(Running),
         Cleanup = (progress, cancel, _) => Task.Run(() => // like the real look: the page takes reports only while its look runs
         {
