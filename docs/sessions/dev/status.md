@@ -1,23 +1,29 @@
 # dev — status
-Updated: 2027-01-01, late evening, 0.17.0 handed over · Chat: Dev team (code, tests, CI, releases)
+Updated: 2027-01-02, 0.17.1 in work · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.17.0 is complete and frozen on `v0.17` (`44461e0`): handed over.** Items 151 to 163 are done: the 19 faults, "Check first" places (CHK), helper
-review part 2, checklist, release notes, changelog. Not merged, not published. Stopped here: it is handed over.
-**Resume:** whatever the Project Lead finds while reading; otherwise the owner's test.
+**0.17.1 is in work on `v0.17.1`.** Items 164, 165, 167 and 168 are built and tested; 166 too, its test with 300,000 real files is still running; 169 is being tried.
+Nothing merged, nothing published. Helper review read and its points fixed.
+**Resume:** result of the 300,000-file test, then the faults of the second blind test (item 170). No hand-over before they are in.
 ## Needs the owner
-His yes to publish 0.17.0, after the Project Lead has read it. Then the checklist in `docs/TESTING.md` (10 steps; one administrator prompt, in step 8).
+Nothing now.
 ## For the Project Lead
-- **Please read and merge.** Helper reports: `docs/reviews/2026-12-31-code-review-0.17-part-1.md` and `2027-01-01-code-review-0.17-part-2.md`.
-- **Part 2 found 14 points, none high, no way to remove an unlisted file.** All fixed, test first where the report says so. Its fixes were tested, not read again.
-- **Two faults of the blind test I could not reproduce:** 156 (first "Show log") has a clear cause in the code and is fixed, but its test stopped earlier, at another
-  fault of the same item, so it was not seen failing at that point. 157 (first Esc) never failed on the build machine, where the focus was on the list; the fix puts it there
-  always. Please have both tried again in the second blind test.
-- **Your choice, if you see it differently:** when OneDrive's own folder lies inside Downloads, the guard refuses the whole place, so no old downloads are offered there; the
-  row says so. I did not loosen a deletion rule for that rare case.
-- **LOK-05 "named":** closed folders are counted and said in words ("2 folders could not be read"), not listed by name.
-- A clock only some weeks wrong can still cost the few later days of the free-space history (limit written in the report).
-- Still open from before: Brand's `website/index.html` says that Store apps and scheduled tasks are not in Cetox (true until 0.17.0 is out).
+- **166, how:** a very large cleaning is stored as several ordinary batches that share an id. 0.17.0 can show and restore each of them (as several batches). HLD-01,
+  HLD-02 and HLD-09 hold for each part as before. No limit on the number of files is left.
+- **167:** new entry WAY-09. What is left is the room for the lists on the Windows drive; the review asks for it at every tick and says why the way is off.
+- **168:** own changes are named for embedded tool caches and for package caches. Classic Teams and Spotify hold no work of a person.
+- **The action log** keeps up to 400 MB of older files (was 40), so one very large cleaning does not push out its own beginning.
+- **CI:** the minutes-long holding tests run beside the others; faults on purpose are shared by four machines (minutes instead of 22); "large" is a new run by hand.
+- Report: `docs/reviews/2027-01-02-code-review-0.17.1.md`.
+- The owner said on 2027-01-02 that I may report to your session directly; I do so when I stop.
 ## Done since last update
+- [x] 164 · [x] 165 · [x] 167 · [x] 168 · [ ] 166 (true-size test open) · [ ] 169 (trial on the build machine open) · [ ] 170 (waits for the faults)
+- Tests by a fresh helper without the code, seen failing first: 7 Windows, 3 Core. For the review: 4 of 5 seen failing; the fifth (a folder's date) used a wrong date and is
+  proven by a fault on purpose instead.
+## Tests changed after a failure (D-079)
+- **The rule changed (HLD-12):** a list too long for one batch is refused by `Begin` as "list not written"; the message "too many files" is gone.
+- **Fault of the test:** the hard end while holding was thrown inside one file, where Cetox catches every unknown error on purpose; it comes from the progress now. This
+  failure showed a **real fault**: after an unknown error the next part went on. Fixed, with a test and a fault on purpose.
+## Before: 0.17.0
 - **151–160, 162:** tests first, then the fixes. **161:** requirements made clear in `requirements.md` and `docs/SECURITY.md`.
 - **The five rules without a test (163):** WAY-05, LOK-09 and DUP-03 had one already; new are screen tests for WIN-03 and "a leftover is offered", which passed at once.
 - **CHK-01 to CHK-04:** tests by a fresh helper without the code, seen failing, then the code. Classic Teams, Spotify, package and embedded tool caches have a tick box;
