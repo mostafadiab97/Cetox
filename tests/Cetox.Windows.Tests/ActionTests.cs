@@ -846,7 +846,7 @@ public sealed class ActionTests : IDisposable
     public void A_folder_shared_by_two_parts_of_a_large_cleaning_gets_its_date_back()
     {
         if (HoldDrive is null) return;
-        var files = Enumerable.Range(0, 60).Select(i => Make($@"one{i:00}.bin", 20, i)).ToArray();
+        var files = Enumerable.Range(0, 60).Select(i => Make($@"one\f{i:00}.bin", 20, i)).ToArray();
         var folder = Path.GetDirectoryName(files[0])!;
         var old = DateTime.UtcNow.AddDays(-9);
         Directory.SetLastWriteTimeUtc(folder, old);

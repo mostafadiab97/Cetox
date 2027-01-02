@@ -97,6 +97,9 @@ public sealed record FileResult(string Path, long Size, Outcome Outcome, string?
 public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<FileResult> Files, bool Started, bool LogComplete,
     IReadOnlyList<FileResult>? Folders = null, string? Group = null)
 {
+    /// <summary>An unknown error ended the batch: nothing else may run after it.</summary>
+    public bool Broken { get; init; }
+
     public int Count(Outcome o) => Files.Count(f => f.Outcome == o);
 
     /// <summary>One line per reason something was left alone; "not where the list says" apart from "changed" (R-05).</summary>

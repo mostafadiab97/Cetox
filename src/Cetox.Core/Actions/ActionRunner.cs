@@ -76,7 +76,8 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
     }
 
     /// <param name="begun"><see cref="Begin"/> was called for this plan (a cleaning in several parts writes all lists first).</param>
-    public BatchResult Run(CleanupPlan plan, CancellationToken stop = default, IProgress<int>? progress = null, bool begun = false)
+    /// <param name="broken">An unknown error ended an earlier part of the same cleaning: every file of this one is left alone.</param>
+    public BatchResult Run(CleanupPlan plan, CancellationToken stop = default, IProgress<int>? progress = null, bool begun = false, bool broken = false)
     {
         if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
         if (plan.Way == RemoveWay.HoldingArea && string.IsNullOrEmpty(plan.HoldingDrive))
@@ -97,20 +98,20 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
 
         var results = new List<FileResult>(plan.Files.Count);
         var full = false;
-        string? broken = null;
+        var ended = broken ? Reasons.BatchBroken : null;
         foreach (var f in plan.Files)
         {
-            results.Add(broken is null ? Try(f) : new(f.Path, f.Size, Outcome.Stopped, broken));
-            if (broken is null) progress?.Report(results.Count);
+            results.Add(ended is null ? Try(f) : new(f.Path, f.Size, Outcome.Stopped, ended));
+            if (ended is null) progress?.Report(results.Count);
         }
-        for (var round = 0; round < InUseRetries && broken is null && !stop.IsCancellationRequested; round++)
+        for (var round = 0; round < InUseRetries && ended is null && !stop.IsCancellationRequested; round++)
         {
             var open = Enumerable.Range(0, results.Count).Where(i => results[i].Outcome == Outcome.SkippedInUse).ToList();
             if (open.Count == 0) break;
             _sleep(RetryMilliseconds);
             foreach (var i in open)
             {
-                if (broken is not null || stop.IsCancellationRequested) break; // these stay "in use"
+                if (ended is not null || stop.IsCancellationRequested) break; // these stay "in use"
                 results[i] = Try(plan.Files[i]);
             }
         }
@@ -126,13 +127,13 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 Diagnostics.Diag.Problem("batch", $"{plan.Id}: unexpected error at {Diagnostics.Diag.P(f.Path)}", ex);
                 // Something Cetox did not expect: this file is reported, and the rest of the batch is left alone, so an
                 // unknown fault can never run on through the list (never fail silently).
-                broken = Reasons.BatchBroken;
+                ended = Reasons.BatchBroken;
                 return new(f.Path, f.Size, Outcome.Failed, ex.Message);
             }
         }
 
         var folders = new List<FileResult>();
-        if (broken is null)
+        if (ended is null)
         {
             var done = results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var copy in plan.Files.Where(f => f.CopyFolder is not null).GroupBy(f => f.CopyFolder!, StringComparer.OrdinalIgnoreCase))
@@ -158,19 +159,19 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 }
             }
         }
-        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders, plan.Group);
+        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders, plan.Group) { Broken = ended is not null };
         using (Diagnostics.PartTimes.Time("log")) result = result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
         Diagnostics.Diag.Info("batch", $"{plan.Id}: {times.Finish()}");
         // What happened, in the diagnostic log: counts per outcome, the first files left with their reason, the folders.
         Diagnostics.Diag.Info("batch", $"{plan.Id}: finished; " + string.Join(", ", Enum.GetValues<Outcome>()
             .Where(o => result.Count(o) > 0).Select(o => $"{o} {result.Count(o):N0}")) + (result.LogComplete ? "" : "; closing log line not written"));
         // Files left because of Stop are one line with their number, not a line each (inbox 104).
-        if (result.Count(Outcome.Stopped) is > 0 and var stoppedFiles && broken is null) Diagnostics.Diag.Info("batch", $"{plan.Id}: Stop: {stoppedFiles:N0} files left where they are");
+        if (result.Count(Outcome.Stopped) is > 0 and var stoppedFiles && ended is null) Diagnostics.Diag.Info("batch", $"{plan.Id}: Stop: {stoppedFiles:N0} files left where they are");
         foreach (var f in results.Where(r => r.Outcome is not (Outcome.Done or Outcome.Stopped)).Take(200))
             Diagnostics.Diag.Problem("batch", $"{plan.Id}: {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
         foreach (var f in folders)
             Diagnostics.Diag.Info("batch", $"{plan.Id}: folder {f.Outcome} {Diagnostics.Diag.P(f.Path)}" + (f.Reason is { } why ? ": " + why : ""));
-        if (broken is not null) Diagnostics.Diag.Problem("batch", $"{plan.Id}: {broken}");
+        if (ended is not null) Diagnostics.Diag.Problem("batch", $"{plan.Id}: {ended}");
         return result;
     }
 

@@ -238,9 +238,11 @@ public sealed class HoldingStore
         }
         var results = new List<BatchResult>();
         var before = 0;
+        var broken = false;
         foreach (var part in parts)
         {
-            var result = runner.Run(part, stop, Offset.Of(progress, before), begun: true);
+            var result = runner.Run(part, stop, Offset.Of(progress, before), begun: true, broken);
+            broken = result.Broken;
             ListSaved &= Finish(result, drive, plan.Made);
             results.Add(result);
             before += part.Files.Count;

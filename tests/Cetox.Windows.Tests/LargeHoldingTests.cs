@@ -504,6 +504,20 @@ public sealed class LargeHoldingTests : IDisposable
         Assert.Equal(changed, c.Numbers(c.One(c.Store().Batches()).Files.Select(f => f.Original))); // still held, still one
     }
 
+    /// <summary>An error nobody expected at one file ends the whole cleaning, not only the part it happened in.</summary>
+    // Requirement: HLD-12, ACT-03
+    [Fact]
+    public void After_an_unknown_error_nothing_more_is_moved()
+    {
+        if (LargeCleaning.HoldDrive is not { } drive) return;
+        var c = Make(drive);
+        var result = c.Run(c.Store(), afterHold: held => { if (held == 20) throw new PowerCutException(); });
+        Assert.Equal(20, All.Except(c.InPlace()).Count());
+        Assert.Equal(Files, result!.Files.Count);
+        Assert.Equal(Files - 20, result.Count(Outcome.Stopped));
+        Assert.Empty(ActionLogFormat.Unfinished(c.Log.ReadAll()));
+    }
+
     // Requirement: HLD-12, HLD-09, ACT-06, LOK-08
     [Fact]
     public void After_a_hard_end_in_the_holding_the_next_start_tells_of_one_cleaning_and_restores_it()
@@ -511,12 +525,12 @@ public sealed class LargeHoldingTests : IDisposable
         if (LargeCleaning.HoldDrive is not { } drive) return;
         var c = Make(drive);
         LargeCleaning.Moment? cut = null;
-        Assert.Throws<PowerCutException>(() => c.Run(c.Store(), afterHold: held =>
+        Assert.Throws<PowerCutException>(() => c.Run(c.Store(), progress: new Steps(n =>
         {
-            if (held != TwoThirds) return;
+            if (n != TwoThirds) return;
             cut = new LargeCleaning.Moment(c);
             throw new PowerCutException();
-        }));
+        })));
         cut!.PutBack();
         var left = c.InPlace();
         var moved = All.Except(left).ToList();
