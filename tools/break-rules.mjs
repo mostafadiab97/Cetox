@@ -73,7 +73,7 @@ const FAULTS = [
   ['windows', 'ACT-02', 'a file in use is called an error', FILES, 'ErrorSharingViolation or ErrorLockViolation => new ActResult(ActKind.InUse)', 'ErrorSharingViolation or ErrorLockViolation => new ActResult(ActKind.Failed)'],
   ['windows', 'HLD-02', 'the file comes back with today\'s date', FILES, 'File.SetLastWriteTimeUtc(partial, facts.WrittenUtc);', '_ = facts.WrittenUtc;'],
   ['windows', 'ACT-05', 'a full drive is called an error of the file', FILES, 'when (IsDiskFull(ex))', 'when (IsDiskFull(ex) && target.Length == 0)'],
-  ['windows', 'ACT-10', 'a log with an unfinished batch is put aside', win + 'ActionLogFile.cs', 'if (ActionLogFormat.AnyUnfinished(Read(Path)))', 'if (ActionLogFormat.AnyUnfinished([]))'],
+  ['windows', 'ACT-10', 'a log with an unfinished batch is put aside', win + 'ActionLogFile.cs', 'if (ActionLogFormat.AnyUnfinished(Each(Path)))', 'if (ActionLogFormat.AnyUnfinished([]))'],
   ['windows', 'ACT-09', 'files put aside do not come back after an uninstall', win + 'ActionLogFile.cs', 'foreach (var n in numbers) Replace(', 'foreach (var n in numbers.Take(0)) Replace('],
   ['windows', 'DUP-10', 'the review lists duplicates from another size than the chosen one', win + 'YourFilesPlanner.cs', 'DuplicateCache.Find(roots, duplicatesFrom,', 'DuplicateCache.Find(roots, CleanupProbe.DuplicateMin,'],
   ['windows', 'REV-02', 'an empty folder that was not part of the copy goes', FILES, 'if (!PartOfCopy(d))', 'if (!PartOfCopy(d) && d.Length == 0)'],

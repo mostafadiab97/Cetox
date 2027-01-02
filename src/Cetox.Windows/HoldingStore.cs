@@ -825,12 +825,11 @@ public sealed class HoldingStore
     public IReadOnlyList<BrokenOff> Reconcile()
     {
         var found = new List<BrokenOff>();
-        var lines = _log.ReadAll();
-        var parsed = ActionLogFormat.Parse(lines);
+        var parsed = ActionLogFormat.Parse(_log.ReadAll());
         var groups = Lists().Where(m => m.Group is not null).Select(m => (m.BatchId, m.Group!)).Concat(parsed.Where(l => l.Group is not null).Select(l => (l.Batch, l.Group!)))
             .DistinctBy(p => p.Item1).ToDictionary(p => p.Item1, p => p.Item2, StringComparer.Ordinal); // which part belongs to which cleaning (HLD-12)
         foreach (var first in groups.Values.Distinct().ToList()) groups.TryAdd(first, first);
-        var unfinished = ActionLogFormat.Unfinished(lines);
+        var unfinished = ActionLogFormat.Unfinished(parsed);
         foreach (var started in unfinished)
         {
             var holding = started.Way == RemoveWay.HoldingArea && started.Drive is not null;
@@ -881,7 +880,7 @@ public sealed class HoldingStore
         }
         var restored = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
-        foreach (var note in ActionLogFormat.UnfinishedNotes(lines, "restore-started").Concat(ActionLogFormat.UnfinishedNotes(lines, "remove-started")))
+        foreach (var note in ActionLogFormat.UnfinishedNotes(parsed, "restore-started").Concat(ActionLogFormat.UnfinishedNotes(parsed, "remove-started")))
         {
             var restoring = note.Type == "restore-started";
             var results = new List<FileResult>();

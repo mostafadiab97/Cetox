@@ -59,6 +59,10 @@ jobs:
   # By hand only (HLD-12): hold, show, stop and restore 300,000 files. Nothing is kept or published.
   large:
     if: inputs.large
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [held, restored]
     runs-on: windows-latest
     timeout-minutes: 150
     steps:
@@ -66,7 +70,7 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests/Cetox.Windows.Tests -c Release --filter "Category=Large" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+      - run: dotnet test tests/Cetox.Windows.Tests -c Release --filter "Category=Large&FullyQualifiedName~files_are_${{ matrix.what }}" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
   build:
     if: ${{ !inputs.faults && !inputs.large }}

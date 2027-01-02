@@ -261,7 +261,7 @@ public class ActionLogFile(string path) : IActionLog
         try
         {
             if (!File.Exists(Path) || new FileInfo(Path).Length is var size && size <= Limit) return;
-            if (ActionLogFormat.AnyUnfinished(Read(Path))) // the next start needs it (Reconcile); a log that cannot be read stays too
+            if (ActionLogFormat.AnyUnfinished(Each(Path))) // the next start needs it (Reconcile); a log that cannot be read stays too
             {
                 lock (_writing) _askAgainAt = size + Limit / 4;
                 return;
@@ -433,11 +433,15 @@ public class ActionLogFile(string path) : IActionLog
         }
     }
 
-    private static string[] Read(string path)
+    private static string[] Read(string path) => [.. Each(path)];
+
+    /// <summary>One line after the other: after a very large cleaning the whole file is hundreds of megabytes (HLD-12).</summary>
+    private static IEnumerable<string> Each(string path)
     {
-        if (!File.Exists(path)) return [];
+        if (!File.Exists(path)) yield break;
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        while (reader.ReadLine() is { } line)
+            if (line.Length > 0) yield return line;
     }
 }

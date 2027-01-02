@@ -12,7 +12,7 @@ sight of a held one.** Found were wrong counts after a hard end and one wrong fo
 | 5 | low | The room for lists was guessed too low for names beyond plain English (WAY-09) | Fixed, test |
 | 6 | low | The reason was hidden when the Recycle Bin did not fit either | Fixed, test |
 | 7 | low | A second hard end during recovery gave a too low count | Fixed; test seen failing |
-| 8 | low | The whole log is read again in the background after every part | Left: a few times per very large cleaning |
+| 8 | low | The whole log is read again in the background after every part | Fixed: read line by line, never whole in memory |
 | 9 | low | "Forget" and "found again" wrote one shown line per part | Fixed |
 
 Also left: a crash after very many "(restored)" copies in one folder makes the recovery slow.

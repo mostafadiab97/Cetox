@@ -179,7 +179,7 @@ public static class ActionLogFormat
         return Unfinished(parsed).Count > 0 || UnfinishedNotes(parsed, "restore-started").Count > 0 || UnfinishedNotes(parsed, "remove-started").Count > 0;
     }
 
-    private static List<Line> Unfinished(IReadOnlyList<Line> parsed)
+    public static IReadOnlyList<Line> Unfinished(IReadOnlyList<Line> parsed)
     {
         var closed = parsed.Where(l => l.Type is "finished" or "reconciled").Select(l => l.Batch).ToHashSet(StringComparer.Ordinal);
         return parsed.Where(l => l.Type == "started" && !closed.Contains(l.Batch)).ToList();
@@ -189,7 +189,7 @@ public static class ActionLogFormat
     /// stopped while restoring or removing held files (review 0.5, finding 4).</summary>
     public static IReadOnlyList<Line> UnfinishedNotes(IEnumerable<string> lines, string type) => UnfinishedNotes(Parse(lines), type);
 
-    private static List<Line> UnfinishedNotes(IReadOnlyList<Line> parsed, string type)
+    public static IReadOnlyList<Line> UnfinishedNotes(IReadOnlyList<Line> parsed, string type)
     {
         var open = new List<Line>();
         var closedLater = new HashSet<string>(StringComparer.Ordinal); // one pass from the end (second review, 4)
