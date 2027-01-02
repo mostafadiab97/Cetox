@@ -123,10 +123,10 @@ public static class ActionLogFormat
     /// <summary>The closing lines of the parts of one cleaning, restore or removal as one line, at the place of the last (HLD-12).</summary>
     private static List<Line> Together(IReadOnlyList<Line> lines)
     {
-        static (string, string, string?, DateTimeOffset?)? Key(Line l) => l is { Group: { } g, Type: "finished" or "reconciled" } ? (g, l.Type, l.Note, l.Begun) : null;
+        static (string, string, string?, DateTimeOffset?)? Key(Line l) => l is { Group: { } g, Type: "finished" or "reconciled" or "found-again" or "forgotten" } ? (g, l.Type, l.Note, l.Begun) : null;
         var all = lines.Where(l => Key(l) is not null).GroupBy(l => Key(l)!.Value).ToDictionary(g => g.Key, g => g.ToList());
         return lines.Where(l => Key(l) is not { } k || ReferenceEquals(all[k][^1], l))
-            .Select(l => Key(l) is { } k && all[k].Count > 1 ? l with { Results = all[k].SelectMany(p => p.Results ?? []).ToList() } : l).ToList();
+            .Select(l => Key(l) is { } k && all[k].Count > 1 ? l with { Results = all[k].SelectMany(p => p.Results ?? []).ToList(), Files = all[k].SelectMany(p => p.Files ?? []).ToList() } : l).ToList();
     }
 
     /// <summary>Windows' "not found" messages (error 2 and 3), as stored by Cetox 0.5.</summary>

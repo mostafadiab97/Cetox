@@ -92,7 +92,7 @@ public static class HoldingParts
 
     /// <summary>Roughly the room Cetox's own lists and log lines of a holding cleaning take on the Windows drive, all written
     /// beside the files it moves (WAY-09).</summary>
-    public static long OwnRoom(IReadOnlyCollection<PlannedFile> files) => files.Sum(f => 4L * f.Path.Length + 600);
+    public static long OwnRoom(IReadOnlyCollection<PlannedFile> files) => files.Sum(f => 4L * JsonRoom(f.Path) + 600);
 
     /// <summary>The batches as the user knows them: the parts of one cleaning as one, with its id, and the parts in
     /// <see cref="HoldingManifest.Parts"/>.</summary>

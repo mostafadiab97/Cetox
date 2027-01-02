@@ -310,7 +310,7 @@ public sealed record TextSet
     public required string ReleaseNotes { get; init; }
     public required string UpdateInProgress { get; init; }
     public required string NotStartedHoldingList { get; init; }
-    public required Func<string, string> WhyListNoRoom { get; init; }
+    public required Func<string, bool, string> WhyListNoRoom { get; init; }
     public required string InCopiedFolder { get; init; }
     public required string ReserveUsed { get; init; }
     public required Func<string, int, string> UpdateDownloading { get; init; }
@@ -1247,7 +1247,7 @@ public static class Texts
         WhatsNew = "What's new",
         NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
         InCopiedFolder = "(in the copied folder above)",
-        WhyListNoRoom = size => E($"The holding area is switched off: Cetox keeps a list of every held file on the Windows drive, and for so many files it needs about {size} there. That is more than is free, so the Recycle Bin is pre-selected."),
+        WhyListNoRoom = (size, recycle) => E($"The holding area is switched off: Cetox keeps a list of every held file on the Windows drive, and for so many files it needs about {size} there. That is more than is free{(recycle ? ", so the Recycle Bin is pre-selected." : ", and the Recycle Bin cannot take this batch either. Make room there, choose a way yourself, or tick fewer places.")}"),
         ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
         ReportOnGitHub = "Report on GitHub",
         IntroTitle = "How Cetox works",

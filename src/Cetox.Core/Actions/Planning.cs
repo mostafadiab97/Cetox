@@ -57,7 +57,7 @@ public enum PreselectWhy
     NoOtherDrive,
     /// <summary>Other fixed drives, but none with room for the batch and the margin: the Recycle Bin, and why.</summary>
     OtherDrivesFull,
-    /// <summary>The Windows drive has no room for the list of so many files: the Recycle Bin, and why (WAY-09).</summary>
+    /// <summary>The Windows drive has no room for the list of so many files: the Recycle Bin when it fits, and why (WAY-09).</summary>
     ListNoRoom,
     /// <summary>Neither the holding area nor the Recycle Bin can take the batch: nothing is pre-selected (Q39 A, D-044).</summary>
     NothingFits,
@@ -142,7 +142,7 @@ public static class WayChooser
         var own = HoldingParts.OwnRoom(planned);
         var windows = drives.FirstOrDefault(d => string.Equals(d.Name.TrimEnd('\\'), windowsDrive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
         if (own > ListsAlwaysFit && windows is { Ready: true } && windows.Free < own)
-            return new WayJudgement([], recycleFits, recycleFits ? new(RemoveWay.RecycleBin, null, PreselectWhy.ListNoRoom) : new(null, null, PreselectWhy.NothingFits));
+            return new WayJudgement([], recycleFits, new(recycleFits ? RemoveWay.RecycleBin : null, null, PreselectWhy.ListNoRoom));
         var hold = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= Margin).OrderByDescending(d => d.Free)
             .Select(d => d.Name).ToList();
         return new WayJudgement(hold, recycleFits, Preselect(drives, windowsDrive, bytes, recycleFits, planned));

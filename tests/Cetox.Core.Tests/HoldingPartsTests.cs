@@ -73,6 +73,11 @@ public class HoldingPartsTests
         var full = Judge(1 << 20, many);
         Assert.Empty(full.HoldDrives);
         Assert.Equal(new Preselection(RemoveWay.RecycleBin, null, PreselectWhy.ListNoRoom), full.Preselect);
+        Assert.Equal(new Preselection(null, null, PreselectWhy.ListNoRoom), WayChooser.Judge([new("C:", true, true, 1 << 20, true), new("D:", true, true, 1L << 40, true)], "C:", many,
+            new Dictionary<string, BinRoom?>()).Preselect); // the reason is said also when the bin does not fit
+        // Letters beyond plain English take six bytes each in Cetox's lists and log.
+        var cyrillic = Enumerable.Range(0, 100_000).Select(i => File($@"C:\Cache\{new string('ж', 100)}{i:x8}", @"C:\Cache")).ToList();
+        Assert.Empty(Judge(200L << 20, cyrillic).HoldDrives);
         Assert.Equal(RemoveWay.HoldingArea, Judge(1L << 40, many).Preselect.Way);
         Assert.Equal(RemoveWay.HoldingArea, Judge(0, many.Take(1_000).ToList()).Preselect.Way); // Cetox's own reserve is enough
     }

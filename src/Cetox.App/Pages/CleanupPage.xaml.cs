@@ -1089,7 +1089,7 @@ public partial class CleanupPage : UserControl
         WhyText.Text = judged.Preselect.Why switch
         {
             PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
-            PreselectWhy.ListNoRoom => t.WhyListNoRoom(SizeFormat.Bytes(HoldingParts.OwnRoom(_planned))),
+            PreselectWhy.ListNoRoom => t.WhyListNoRoom(SizeFormat.Bytes(HoldingParts.OwnRoom(_planned)), judged.RecycleFits),
             PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(_planned.Sum(f => f.Size))),
             _ => "", // "nothing fits" and encryption are in the warning card (D-068)
         };
