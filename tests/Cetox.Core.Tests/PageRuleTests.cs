@@ -23,6 +23,7 @@ public sealed class PageRuleTests
     {
         var plan = Plan(RemoveWay.HoldingArea, F(@"C:\x\a"), F(@"C:\x\b"));
         var result = Result(RemoveWay.HoldingArea, new(@"C:\x\a", 10, Outcome.Done), new(@"C:\x\b", 10, Outcome.SkippedInUse));
+        Assert.EndsWith("on drive D.", T.ResultHeld(1, "1 KB", "D:"), StringComparison.Ordinal); // "D:." read like two full stops (inbox 165)
         Assert.Equal([T.ResultHeld(1, SizeFormat.Bytes(10), "D:"), T.ResultLeft(Outcome.SkippedInUse, 1), T.FreedMeasured("C:", 4096), "more"],
             ResultLines.Sheet(T, plan, result, null, [("C:", 4096)], ["more"]));
         Assert.False(ResultLines.AllWent(result, null, []));

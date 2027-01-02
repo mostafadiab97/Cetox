@@ -155,5 +155,6 @@ public static class ExamplePc
 
         public override IReadOnlyList<string> ReadAll() => [];
         public override IReadOnlyList<string> ReadWithOlder() => [];
+        public override IEnumerable<string> EachWithOlder() => [];
     }
 }

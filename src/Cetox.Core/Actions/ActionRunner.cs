@@ -69,7 +69,14 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
     private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.Now);
     private readonly Action<int> _sleep = sleep ?? Thread.Sleep;
 
-    public BatchResult Run(CleanupPlan plan, CancellationToken stop = default, IProgress<int>? progress = null)
+    /// <summary>Writes the line with the whole list of a plan. False: it could not be written, nothing may be touched (ACT-01).</summary>
+    public bool Begin(CleanupPlan plan)
+    {
+        using (Diagnostics.PartTimes.Time("log")) return log.Append(ActionLogFormat.Started(plan, _clock()));
+    }
+
+    /// <param name="begun"><see cref="Begin"/> was called for this plan (a cleaning in several parts writes all lists first).</param>
+    public BatchResult Run(CleanupPlan plan, CancellationToken stop = default, IProgress<int>? progress = null, bool begun = false)
     {
         if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
         if (plan.Way == RemoveWay.HoldingArea && string.IsNullOrEmpty(plan.HoldingDrive))
@@ -81,8 +88,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
         Diagnostics.Diag.Info("batch", $"{plan.Id}: start, {plan.Way}, {plan.Files.Count:N0} files, {plan.Bytes:N0} bytes, "
             + $"{plan.Files.Select(f => f.PlaceId).Distinct().Count()} places, {plan.Files.Count(f => f.CopyFolder is not null):N0} in copied folders");
         var times = Diagnostics.PartTimes.Start();
-        bool written;
-        using (Diagnostics.PartTimes.Time("log")) written = log.Append(ActionLogFormat.Started(plan, _clock()));
+        var written = begun || Begin(plan);
         if (!written)
         {
             Diagnostics.Diag.Problem("batch", $"{plan.Id}: not started, the action log could not be written");
@@ -152,7 +158,7 @@ public sealed class ActionRunner(IFileActions files, IActionLog log, SafetyGuard
                 }
             }
         }
-        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders);
+        var result = new BatchResult(plan.Id, plan.Way, results, Started: true, LogComplete: false, folders, plan.Group);
         using (Diagnostics.PartTimes.Time("log")) result = result with { LogComplete = log.Append(ActionLogFormat.Finished(result, _clock())) };
         Diagnostics.Diag.Info("batch", $"{plan.Id}: {times.Finish()}");
         // What happened, in the diagnostic log: counts per outcome, the first files left with their reason, the folders.

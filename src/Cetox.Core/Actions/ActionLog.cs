@@ -29,13 +29,16 @@ public static class ActionLogFormat
 
     public sealed record PlannedLine(string Path, long Size);
     public sealed record ResultLine(string Path, long Size, Outcome Outcome, string? Reason, string? Held);
+    /// <param name="Group">For a part of a very large cleaning (HLD-12): the id of the whole.</param>
+    /// <param name="Begun">When the restore or removal of the whole began; the same in all its lines.</param>
     public sealed record Line(int V, string Type, string Batch, DateTimeOffset Time, RemoveWay? Way = null, string? Drive = null,
         IReadOnlyList<PlannedLine>? Files = null, IReadOnlyList<ResultLine>? Results = null, string? Note = null,
-        IReadOnlyList<string>? CopiedFolders = null, IReadOnlyList<ResultLine>? Folders = null);
+        IReadOnlyList<string>? CopiedFolders = null, IReadOnlyList<ResultLine>? Folders = null,
+        string? Group = null, DateTimeOffset? Begun = null);
 
     public static string Started(CleanupPlan plan, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "started", plan.Id, now,
         plan.Way, plan.HoldingDrive, plan.Files.Select(f => new PlannedLine(f.Path, f.Size)).ToList(),
-        CopiedFolders: plan.Files.Select(f => f.CopyFolder).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } c ? c : null), Json);
+        CopiedFolders: plan.Files.Select(f => f.CopyFolder).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList() is { Count: > 0 } c ? c : null, Group: plan.Group), Json);
 
     /// <summary>
     /// Why files were not done, for the log shown in Cetox (owner's 0.5.0 test, inbox 20): a count per reason in a
@@ -81,7 +84,7 @@ public static class ActionLogFormat
     /// <param name="log">The log's lines.</param>
     public static string Summary(TextSet t, IEnumerable<string> log, Func<string, bool> exists)
     {
-        var lines = Parse(log);
+        var lines = Together(Each(log).Select(ForShowing).ToList());
         var started = lines.Where(l => l.Type == "started").GroupBy(l => l.Batch, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
         // Notes that tell of something the user should know (review D-06, D-07): a recovery that failed, files left in a
         // holding folder, batches found again, a Recycle Bin that took fewer items, old drivers whose outcome is unknown.
@@ -106,6 +109,26 @@ public static class ActionLogFormat
         }).ToList();
         return shown.Count == 0 ? t.LogEmpty : string.Join(Environment.NewLine, shown);
     }
+
+    /// <summary>What the shown log needs of a line: a cleaning of 300,000 files would otherwise take a gigabyte to show (HLD-12).</summary>
+    private static Line ForShowing(Line l) => l.Type switch
+    {
+        "started" or "restore-started" or "remove-started" => l with { Files = null, CopiedFolders = null },
+        "finished" or "reconciled" => l with { Results = l.Results?.Select(r => r.Outcome == Outcome.Done ? DoneLine : r).ToList(), Folders = null },
+        _ => l,
+    };
+
+    private static readonly ResultLine DoneLine = new("", 0, Outcome.Done, null, null);
+
+    /// <summary>The closing lines of the parts of one cleaning, restore or removal as one line, at the place of the last (HLD-12).</summary>
+    private static List<Line> Together(IReadOnlyList<Line> lines)
+    {
+        static (string, string, string?, DateTimeOffset?)? Key(Line l) => l is { Group: { } g, Type: "finished" or "reconciled" } ? (g, l.Type, l.Note, l.Begun) : null;
+        var all = lines.Where(l => Key(l) is not null).GroupBy(l => Key(l)!.Value).ToDictionary(g => g.Key, g => g.ToList());
+        return lines.Where(l => Key(l) is not { } k || ReferenceEquals(all[k][^1], l))
+            .Select(l => Key(l) is { } k && all[k].Count > 1 ? l with { Results = all[k].SelectMany(p => p.Results ?? []).ToList() } : l).ToList();
+    }
+
     /// <summary>Windows' "not found" messages (error 2 and 3), as stored by Cetox 0.5.</summary>
     private static bool NotFound(string? reason) => reason is not null
         && (reason.Contains("cannot find the path specified", StringComparison.OrdinalIgnoreCase)
@@ -114,36 +137,36 @@ public static class ActionLogFormat
     private static readonly System.Text.RegularExpressions.Regex QuotedPart = new("'[^']*'", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public static string Finished(BatchResult result, DateTimeOffset now) => JsonSerializer.Serialize(new Line(Version, "finished", result.BatchId, now,
-        result.Way, Results: result.Files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(),
-        Folders: result.Folders is { Count: > 0 } f ? f.Select(r => new ResultLine(r.Path, 0, r.Outcome, r.Reason, null)).ToList() : null), Json);
+        result.Way, Results: Results(result.Files),
+        Folders: result.Folders is { Count: > 0 } f ? f.Select(r => new ResultLine(r.Path, 0, r.Outcome, r.Reason, null)).ToList() : null, Group: result.Group), Json);
 
-    public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note) => JsonSerializer.Serialize(
-        new Line(Version, "reconciled", batch, now, Results: results.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, r.HeldAt)).ToList(), Note: note), Json);
+    /// <summary>Without the held place: it is worked out from the batch and the path, and would double a large line (HLD-12).</summary>
+    private static List<ResultLine> Results(IReadOnlyList<FileResult> files) => files.Select(r => new ResultLine(r.Path, r.Size, r.Outcome, r.Reason, null)).ToList();
+
+    public static string Reconciled(string batch, IReadOnlyList<FileResult> results, DateTimeOffset now, string note, string? group = null, DateTimeOffset? begun = null) => JsonSerializer.Serialize(
+        new Line(Version, "reconciled", batch, now, Results: Results(results), Note: note, Group: group, Begun: begun), Json);
 
     /// <summary>Notes the in-app log shows (review D-06, D-07); the others are for people reading the file.</summary>
     public static readonly IReadOnlySet<string> ShownNotes = new HashSet<string>(StringComparer.Ordinal)
         { "recovery-failed", "holding-leftovers", "found-again", "forgotten", "recycle-check", OldDrivers.Intention };
 
     /// <summary>A note line ("restore-started", "remove-started", "found-again", …) listing paths or details.</summary>
-    public static string Note(string type, string batch, DateTimeOffset now, IEnumerable<string> paths) => JsonSerializer.Serialize(
-        new Line(Version, type, batch, now, Files: paths.Select(p => new PlannedLine(p, 0)).ToList()), Json);
+    public static string Note(string type, string batch, DateTimeOffset now, IEnumerable<string> paths, string? group = null, DateTimeOffset? begun = null) => JsonSerializer.Serialize(
+        new Line(Version, type, batch, now, Files: paths.Select(p => new PlannedLine(p, 0)).ToList(), Group: group, Begun: begun), Json);
 
     /// <summary>Lines that are not valid JSON (a line cut by a power cut) are skipped, never fatal.</summary>
-    public static IReadOnlyList<Line> Parse(IEnumerable<string> lines)
+    public static IReadOnlyList<Line> Parse(IEnumerable<string> lines) => Each(lines).ToList();
+
+    private static IEnumerable<Line> Each(IEnumerable<string> lines)
     {
-        var list = new List<Line>();
         foreach (var text in lines)
         {
             if (string.IsNullOrWhiteSpace(text)) continue;
-            try
-            {
-                if (JsonSerializer.Deserialize<Line>(text, Json) is { } line) list.Add(line);
-            }
-            catch (JsonException)
-            {
-            }
+            Line? line = null;
+            try { line = JsonSerializer.Deserialize<Line>(text, Json); }
+            catch (JsonException) { }
+            if (line is not null) yield return line;
         }
-        return list;
     }
 
     /// <summary>"started" lines with neither "finished" nor "reconciled" after them: Cetox stopped mid-batch.</summary>
@@ -152,7 +175,7 @@ public static class ActionLogFormat
     /// <summary>Whether the next start needs this log: a cut-off batch, restore or removal is in it.</summary>
     public static bool AnyUnfinished(IEnumerable<string> lines)
     {
-        var parsed = Parse(lines);
+        var parsed = Each(lines).Select(l => l with { Files = null, Results = null, Folders = null, CopiedFolders = null }).ToList(); // only which, never what: the log can be large
         return Unfinished(parsed).Count > 0 || UnfinishedNotes(parsed, "restore-started").Count > 0 || UnfinishedNotes(parsed, "remove-started").Count > 0;
     }
 

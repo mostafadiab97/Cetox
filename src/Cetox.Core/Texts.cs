@@ -310,7 +310,7 @@ public sealed record TextSet
     public required string ReleaseNotes { get; init; }
     public required string UpdateInProgress { get; init; }
     public required string NotStartedHoldingList { get; init; }
-    public required Func<int, string> NotStartedTooMany { get; init; }
+    public required Func<string, string> WhyListNoRoom { get; init; }
     public required string InCopiedFolder { get; init; }
     public required string ReserveUsed { get; init; }
     public required Func<string, int, string> UpdateDownloading { get; init; }
@@ -1247,7 +1247,7 @@ public static class Texts
         WhatsNew = "What's new",
         NotStartedHoldingList = "Nothing was removed: Cetox could not write its list of the files to hold on this PC's own drive. Is that drive full? Try the Recycle Bin or free a little space first.",
         InCopiedFolder = "(in the copied folder above)",
-        NotStartedTooMany = n => E($"Nothing was removed: {Files(n)} are too many for one holding batch, because Cetox could not keep their list safely. Choose the Recycle Bin, or tick fewer places at a time (one place alone can be too large)."),
+        WhyListNoRoom = size => E($"The holding area is switched off: Cetox keeps a list of every held file on the Windows drive, and for so many files it needs about {size} there. That is more than is free, so the Recycle Bin is pre-selected."),
         ReserveUsed = "The Windows drive was full, so Cetox used the small room it keeps for its own log to write this batch down. It makes that room again when the drive has space.",
         ReportOnGitHub = "Report on GitHub",
         IntroTitle = "How Cetox works",
@@ -1504,8 +1504,8 @@ public static class Texts
             ["vscode-cache"] = new("Visual Studio Code cache", "Files VS Code rebuilds by itself.", "Nothing is lost; VS Code rebuilds them."),
             ["chat-media-cache"] = new("Discord and Slack caches", "Pictures and videos these apps keep.", "Nothing is lost; they are loaded again when needed."),
             ["spotify-cache"] = new("Spotify data", "Music Spotify keeps, including songs saved for offline listening.", "Songs must be downloaded again, also those saved for offline listening. Close Spotify first."),
-            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) go too, and only a new build of them brings them back. Close editors and builds first: a package removed in part can break a build."),
-            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino.", "The tools download them again; a project that points at a specific package needs it re-installed. Close these tools first."),
+            ["package-caches"] = new("Developer package caches", "Libraries downloaded by npm, pip, NuGet, Gradle, Maven or Cargo, kept so builds need not download them again.", "The next build downloads them again (slower once, needs internet). Libraries you built and installed yourself (mvn install) go too, and only a new build of them brings them back. Your own changes inside these folders go too. Close editors and builds first: a package removed in part can break a build."),
+            ["embedded-tool-caches"] = new("Embedded tool caches", "Firmware packages and downloads kept by STM32Cube and Arduino. The packages hold example projects too, and some people open and change those on the spot.", "Example projects and your own changes inside the packages go too, and no download brings your changes back: copy them elsewhere first. The packages themselves are downloaded again; a project that points at a specific package needs it re-installed. Close these tools first."),
             ["onedrive-local"] = new("OneDrive files kept on this PC", "Files that are also in OneDrive and not set to \"Always keep on this device\". They can be made online-only.", "They need internet to open (they download again when opened)."),
             ["windows-temp"] = new("Windows temporary files", "Temporary files of Windows itself.", "Nothing; only an administrator can remove them."),
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
@@ -1722,7 +1722,7 @@ public static class Texts
         Back = "Back",
         Working = (done, total) => E($"Working: {done:N0} of {Files(total)}…"),
         ResultHeading = "Done",
-        ResultHeld = (n, size, drive) => E($"Moved {Files(n)} ({size}) to the holding area on drive {drive}."),
+        ResultHeld = (n, size, drive) => E($"Moved {Files(n)} ({size}) to the holding area on drive {drive.TrimEnd(':')}."),
         ResultRecycled = (n, size) => E($"In the Recycle Bin: {Files(n)}, {size}. To undo, open the Recycle Bin and choose Restore. The space comes free when the Recycle Bin is emptied."),
         ResultDeleted = (n, size) => E($"Deleted: {Files(n)}, {size}."),
         ResultLeft = (o, n) => o switch
@@ -1760,7 +1760,7 @@ public static class Texts
         OtherWindowWorking = "Cetox is already working on files (in this window or another one). Try again in a moment.",
         CloseWhileWorking = "Cetox is working on files. Press Stop, wait for the result, then close Cetox.",
         RecycleMaybePermanent = n => E($"Windows may have deleted up to {n:N0} of these files permanently instead of putting them in the Recycle Bin: the bin gained fewer files than Cetox handed it."),
-        NotStartedHolding = drive => E($"Nothing was removed: Cetox could not prepare the holding area on {drive}."),
+        NotStartedHolding = drive => E($"Nothing was removed: Cetox could not prepare the holding area on drive {drive.TrimEnd(':')}."),
         HoldingHeading = "Holding area",
         HoldingEmpty = "Nothing is in the holding area.",
         HoldingBatchLine = (made, drive, files, size) => E($"{made.ToLocalTime():d MMM, HH:mm} · {drive} · {Files(files)} · {size}"),

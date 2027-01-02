@@ -93,6 +93,9 @@ Rule of thumb: anything that can be tested without Windows lives in Core and has
     next to the files is a copy for people, never read. Held places are worked out from the batch folder and the
     original path; a batch whose drive letter changed is looked for on the other fixed drives. Restore with keep-both
     or skip; removal and the expired list (Q36 A) only on the user's click; each needs its log line first.
+  - *Very large cleanings* (`Core/Actions/HoldingParts.cs`, HLD-12): a list stays below 64 MB, so `HoldingStore.Run` splits a plan into parts: ordinary batches with
+    an extra `Group` (the plan's id). All lists and "started" lines are written before the first file moves. `Batches()` joins the parts (`Parts`), and restore,
+    removal, log and recovery walk them. Folder dates shared by two parts are brought in line at the end (`ShareDates`).
   - *Crash recovery* (`HoldingStore.Reconcile`, at start under the lock): unfinished batches, lists left "holding",
     cut-off restores and removals are worked out from the log and the disk. A partial copy is deleted while its
     source exists, renamed into place when the source is gone and the copy is complete.

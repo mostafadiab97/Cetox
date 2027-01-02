@@ -57,6 +57,8 @@ public enum PreselectWhy
     NoOtherDrive,
     /// <summary>Other fixed drives, but none with room for the batch and the margin: the Recycle Bin, and why.</summary>
     OtherDrivesFull,
+    /// <summary>The Windows drive has no room for the list of so many files: the Recycle Bin, and why (WAY-09).</summary>
+    ListNoRoom,
     /// <summary>Neither the holding area nor the Recycle Bin can take the batch: nothing is pre-selected (Q39 A, D-044).</summary>
     NothingFits,
     /// <summary>Your own files from an encrypted drive, and the holding drive is not encrypted: the Recycle Bin (on the
@@ -118,6 +120,9 @@ public sealed record WayJudgement(IReadOnlyList<string> HoldDrives, bool Recycle
 /// <summary>Which way is pre-selected on the review sheet (D-040 Q35 A, D-044 Q39 A). Permanent is never pre-selected.</summary>
 public static class WayChooser
 {
+    /// <summary>Lists up to this size are written with Cetox's own reserve even on a full drive (review D-05).</summary>
+    private const long ListsAlwaysFit = 4L << 20;
+
     /// <summary>Kept free on the holding drive after the batch, so that drive stays usable.</summary>
     public const long Margin = 1L << 30;
 
@@ -133,6 +138,11 @@ public static class WayChooser
         var bytes = planned.Sum(f => f.Size);
         var recycleFits = planned.GroupBy(f => f.Path[..2].ToUpperInvariant())
             .All(g => bins.TryGetValue(g.Key, out var bin) && bin is not null && bin.Fits(g.Sum(f => f.Size), g.Max(f => f.Size)));
+        // The list of so many files lies on the Windows drive: without room for it a holding cleaning could not begin (WAY-09).
+        var own = HoldingParts.OwnRoom(planned);
+        var windows = drives.FirstOrDefault(d => string.Equals(d.Name.TrimEnd('\\'), windowsDrive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+        if (own > ListsAlwaysFit && windows is { Ready: true } && windows.Free < own)
+            return new WayJudgement([], recycleFits, recycleFits ? new(RemoveWay.RecycleBin, null, PreselectWhy.ListNoRoom) : new(null, null, PreselectWhy.NothingFits));
         var hold = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= Margin).OrderByDescending(d => d.Free)
             .Select(d => d.Name).ToList();
         return new WayJudgement(hold, recycleFits, Preselect(drives, windowsDrive, bytes, recycleFits, planned));

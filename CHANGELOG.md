@@ -2,7 +2,25 @@
 
 Newest first. Each version lists what changed and the owner's feedback on the previous version.
 
-## 0.17.0 — Map of the space, everything that starts at sign-in, "Check first" places (in work)
+## 0.17.1 — very large places in the holding area (in work)
+
+**The owner's 0.17.0 test:** steps 1 to 5, 9 and 10 passed; step 8 skipped (no administrator); step 6 found the limit below; step 7 was a mistake in the checklist.
+
+**Holding area of any size (HLD-12):** a cleaning of 300,000 files is held, shown and restored in one go. Its list had a fixed limit, reached at about 100,000
+files. Now it is stored as several ordinary batches that share an id, each with its own folder and list, so every rule for a batch (checked copy, fingerprint,
+recovery after a crash) holds for each part, and 0.17.0 can still show and restore them (as several batches). For the user it is one batch, one result, one line
+in the log. All lists and log lines are written before the first file moves.
+
+**The ways (WAY-09):** the message "too many files for one holding batch" after the button is gone, with its limit. What is left is room for the lists on the Windows
+drive; the review asks for it at every tick, and switches the way off with the reason.
+
+**Words (CHK-02):** embedded tool caches and developer package caches say before the tick that a person's own changes inside them go too. The result names the
+drive without the colon ("on drive D.").
+
+**Log:** older files are kept up to 400 MB in all (was 40), so that one very large cleaning does not push out its own beginning. The log no longer repeats where each
+held file lies. Showing it reads line by line.
+
+## 0.17.0 — Map of the space, everything that starts at sign-in, "Check first" places
 
 **Space as a map (MAP-01, MAP-02):** "List" and "Map" show the same folders with the same numbers; in the map a bigger folder has a bigger area.
 A click or Enter opens a folder, "Up" or Backspace goes back. Folders too small for an area stand together in one.

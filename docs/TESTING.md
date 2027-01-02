@@ -3,6 +3,22 @@
 At most 5 steps per version (owner's rule). Everything else is automatic (unit, Windows, performance, end-to-end and accessibility
 tests in CI). Feedback by step number: "test 3 failed: …".
 
+## Manual test checklist — v0.17.1 (at most 5 steps)
+
+Every step works on a standard account. No step asks for an administrator.
+
+1. **About** → **Check for updates** → **Update and restart**. *Expected:* "Version 0.17.1", and your settings are as before.
+2. **Clean up** → **Look** → card **Check first** → **Embedded tool caches**. *Expected:* it says that example projects and your own changes inside the
+   packages go too. (If you changed an example there, copy it elsewhere first.)
+3. Close STM32CubeIDE and CubeMX, tick it, **Review**. *Expected:* **Holding area** is selected, without a warning about the number of files. Move it. This can take
+   several minutes.
+4. While it works: Task Manager → **Details** → `Cetox.exe` → **End task**. Start Cetox again. *Expected:* a line at the top of the window says that a cleaning was
+   broken off and how many files are still held; **Holding area** shows them as **one** batch. (On Task Manager's first page Cetox may refuse to close while it works;
+   that is on purpose.)
+5. **Restore** this batch and let it finish. *Expected:* everything is back, the holding area is empty, and STM32CubeIDE opens a project as before.
+
+Not tested at all: what the first page of Task Manager does with a working Cetox.
+
 ## Manual test checklist — v0.17.0 (at most 10 steps)
 
 Every step works on a standard account. Windows asks for an administrator once, in step 8; without one, skip that step.

@@ -835,8 +835,34 @@ public sealed class ActionTests : IDisposable
         _batches.Add(plan.Id);
         var store = Store();
         Assert.False(store.Begin(plan));
-        Assert.True(store.TooManyFiles);
+        Assert.True(store.ListNotWritten); // a cleaning of this size is split into parts by Run (HLD-12); one list never grows so large
         Assert.False(File.Exists(Path.Join(_root, "holding", plan.Id + ".json")));
+    }
+
+    /// <summary>One folder with too many files for one list lies in two parts; its date comes back all the same, also when a
+    /// part is restored alone first (HLD-12).</summary>
+    // Requirement: LOK-08
+    [Fact]
+    public void A_folder_shared_by_two_parts_of_a_large_cleaning_gets_its_date_back()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 60).Select(i => Make($@"one{i:00}.bin", 20, i)).ToArray();
+        var folder = Path.GetDirectoryName(files[0])!;
+        var old = DateTime.UtcNow.AddDays(-9);
+        Directory.SetLastWriteTimeUtc(folder, old);
+        var plan = Plan(RemoveWay.HoldingArea, files);
+        var store = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive]) { PartBytes = 20_000 };
+        var result = store.Run(plan, new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard));
+        Assert.Equal(60, result!.Count(Outcome.Done));
+        var batch = Assert.Single(store.Batches());
+        _batches.AddRange(batch.Parts.Select(p => p.BatchId));
+        Assert.True(batch.Parts.Count > 2, $"{batch.Parts.Count} parts");
+        store.Restore(batch, RestoreConflict.KeepBoth, batch.Parts[0].Files.Select(f => f.Original).ToHashSet(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(old, Directory.GetLastWriteTimeUtc(folder), TimeSpan.FromSeconds(1));
+        store.Restore(Assert.Single(store.Batches()), RestoreConflict.KeepBoth);
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+        Assert.Equal(old, Directory.GetLastWriteTimeUtc(folder), TimeSpan.FromSeconds(1));
+        Assert.Empty(store.Batches());
     }
 
     /// <summary>HLD-10: a holding folder other accounts can read, or that takes its permissions from the drive, is not used. An

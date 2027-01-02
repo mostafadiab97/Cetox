@@ -1089,6 +1089,7 @@ public partial class CleanupPage : UserControl
         WhyText.Text = judged.Preselect.Why switch
         {
             PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
+            PreselectWhy.ListNoRoom => t.WhyListNoRoom(SizeFormat.Bytes(HoldingParts.OwnRoom(_planned))),
             PreselectWhy.OtherDrivesFull => t.WhyOtherDrivesFull(SizeFormat.Bytes(_planned.Sum(f => f.Size))),
             _ => "", // "nothing fits" and encryption are in the warning card (D-068)
         };
@@ -1370,18 +1371,14 @@ public partial class CleanupPage : UserControl
                     freeBefore = FreeSpace(plan); // asked here, off the window's thread (review S-04)
                     var binBefore = way == RemoveWay.RecycleBin ? BinItems(plan) : null;
                     var holding = App.State.Holding;
-                    // The account's holding folder stays pinned (cannot be renamed or swapped) for the whole batch (second review, 3).
-                    using var pin = drive is null ? null : holding.Start(plan);
-                    if (drive is not null && pin is null)
+                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
+                    if ((drive is null ? runner.Run(plan, stop, progress) : holding.Run(plan, runner, stop, progress)) is not { } r)
                     {
                         // Name the real cause: the list on this PC's own drive, or the holding drive (review D-05).
-                        notStarted = holding.TooManyFiles ? t.NotStartedTooMany(plan.Files.Count)
-                            : holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive);
+                        notStarted = holding.ListNotWritten ? t.NotStartedHoldingList : t.NotStartedHolding(drive!);
                         return null;
                     }
-                    var runner = new ActionRunner(new FileActions(new ShellRecycleBin(owner), stop: stop), App.State.ActionLog, Protection.Guard());
-                    var r = runner.Run(plan, stop, progress);
-                    if (drive is not null && !holding.Finish(r, drive, plan.Made)) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
+                    if (drive is not null && !holding.ListSaved) extra.Add(t.HoldingListNotSaved(drive)); // review 0.5, 1
                     if (binBefore is not null && BinCount.Shortfall(binBefore, ShellRecycleBin.Items, r.Count(Outcome.Done)) is > 0 and var missing)
                     {
                         extra.Add(t.RecycleMaybePermanent(missing)); // review 0.5, 6

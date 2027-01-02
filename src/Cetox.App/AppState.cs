@@ -229,7 +229,7 @@ public sealed class AppState
     private string[] LogForReport() => _reportLog ?? [Texts.Current.LogReading]; // never read on the window's thread
 
     /// <summary>The log as shown on the Clean up page. Many megabytes at worst: call it off the window's thread.</summary>
-    public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.ReadWithOlder(), File.Exists);
+    public string LogSummary(Cetox.Core.TextSet t) => Cetox.Core.Actions.ActionLogFormat.Summary(t, ActionLog.EachWithOlder(), File.Exists);
 
     private static string[] ReadReportLog() => HealthReport.MaskLog(Texts.Current, App.State.LogSummary(Texts.Current),
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.UserName, Environment.MachineName);

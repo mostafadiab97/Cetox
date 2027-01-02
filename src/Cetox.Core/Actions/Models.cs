@@ -31,8 +31,9 @@ public sealed record PlannedFile(string Path, long Size, DateTime ChangedUtc, st
 /// <see cref="Confirmed"/> is set only by the review sheet's action button; the runner refuses anything else.
 /// </summary>
 /// <param name="KeepDays">Days the holding area keeps this batch at least (leftovers of uninstalled apps: 30, Q46 A).</param>
+/// <param name="Group">For a part of a very large cleaning: the id of the whole (<see cref="HoldingParts"/>).</param>
 public sealed record CleanupPlan(string Id, RemoveWay Way, string? HoldingDrive, IReadOnlyList<PlannedFile> Files,
-    DateTimeOffset Made, bool Confirmed = false, int? KeepDays = null)
+    DateTimeOffset Made, bool Confirmed = false, int? KeepDays = null, string? Group = null)
 {
     public long Bytes => Files.Sum(f => f.Size);
 
@@ -94,7 +95,7 @@ public sealed record FileResult(string Path, long Size, Outcome Outcome, string?
 /// <param name="Folders">Folders of copied folders that were empty after the batch and removed (Done), or that Cetox
 /// could not remove (with the reason). Never a folder that still held anything.</param>
 public sealed record BatchResult(string BatchId, RemoveWay Way, IReadOnlyList<FileResult> Files, bool Started, bool LogComplete,
-    IReadOnlyList<FileResult>? Folders = null)
+    IReadOnlyList<FileResult>? Folders = null, string? Group = null)
 {
     public int Count(Outcome o) => Files.Count(f => f.Outcome == o);
 

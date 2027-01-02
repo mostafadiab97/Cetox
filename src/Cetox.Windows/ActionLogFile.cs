@@ -16,8 +16,9 @@ public class ActionLogFile(string path) : IActionLog
 {
     public const long Limit = 1L << 20;
 
-    /// <summary>Older files are kept up to this much in all, as much as the two files of 20 MB until 0.15.0.</summary>
-    public const long OlderKept = 40L << 20;
+    /// <summary>Older files are kept up to this much in all: enough for a cleaning of 300,000 files and its restore (HLD-12),
+    /// so one of them never pushes its own beginning out.</summary>
+    public const long OlderKept = 400L << 20;
 
     /// <summary>A line slower than this leaves its parts and the size of both files in the diagnostic log.</summary>
     private const int Slow = 250;
@@ -395,6 +396,30 @@ public class ActionLogFile(string path) : IActionLog
     /// <summary>Everything that is kept, the oldest lines first: what the user reads as "the log".</summary>
     public virtual IReadOnlyList<string> ReadWithOlder() =>
         [.. Older(Path).SelectMany(n => ReadLines(Name(Path, n))).Concat(ReadLines(Path)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>The same one line after the other, never all in memory (HLD-12): for showing the log.</summary>
+    public virtual IEnumerable<string> EachWithOlder()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var path in Older(Path).Select(n => Name(Path, n)).Append(Path))
+        {
+            StreamReader? reader = null;
+            try
+            {
+                if (File.Exists(path)) reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), Encoding.UTF8);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            using (reader)
+                while (reader is not null && Next(reader) is { } line)
+                    if (line.Length > 0 && seen.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Runtime.InteropServices.MemoryMarshal.AsBytes(line.AsSpan()))))) yield return line;
+        }
+
+        static string? Next(StreamReader reader)
+        {
+            try { return reader.ReadLine(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        }
+    }
 
     private static string[] ReadLines(string path)
     {

@@ -74,9 +74,16 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
 
     public long Bytes => Files.Sum(f => f.Size);
 
+    /// <summary>The stored lists this stands for, when a very large cleaning is shown as one (<see cref="HoldingParts.Together(IEnumerable{HoldingManifest})"/>).</summary>
+    [JsonIgnore]
+    public IReadOnlyList<HoldingManifest> Parts { get; init; } = [];
+
     public HeldBatch Batch => new(BatchId, Drive, Made, Bytes, Files.Count, KeepDays);
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
+
+    /// <summary>The same as bytes for a file (no second copy of a large list in memory).</summary>
+    public byte[] ToUtf8() => JsonSerializer.SerializeToUtf8Bytes(this, Json);
 
     /// <summary>Room each file's fingerprint takes when the list is written again at the end ("Sha256": 64 digits).</summary>
     public const int FingerprintRoom = 96;
@@ -87,7 +94,7 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
     /// </summary>
     /// <param name="folders">The folders of copied folders the batch may remove; the final list names them too.</param>
     public bool TooLarge(IEnumerable<string>? folders = null) =>
-        Encoding.UTF8.GetByteCount(ToJson()) + (long)Files.Count * FingerprintRoom
+        ToUtf8().LongLength + (long)Files.Count * FingerprintRoom
         + (Dates?.Count ?? 0) * 64L // each gets one more date at the end
         + (folders ?? []).Sum(f => 2L * Encoding.UTF8.GetByteCount(f) + 16) > MaxBytes; // escaped backslashes, quotes, indent
 
@@ -108,6 +115,7 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
         if (BatchId is null || !BatchIdPattern.IsMatch(BatchId)) return "not a Cetox batch id";
         if (Drive is null || !DrivePattern.IsMatch(Drive)) return "not a drive";
         if (State is not (Holding or Held)) return "unknown state";
+        if (Group is not null && !BatchIdPattern.IsMatch(Group)) return "not a Cetox batch id";
         if (Files is null) return "no file list";
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var f in Files)
@@ -135,6 +143,15 @@ public sealed record HoldingManifest(int Version, string BatchId, string Drive, 
         foreach (var f in files)
             for (var d = AdminCatalog.Parent(f.Path); SafetyGuard.Inside(d, f.Root) && all.Add(d); d = AdminCatalog.Parent(d)) { }
         return all;
+    }
+
+    /// <summary><see cref="FromJson"/> for the bytes of a file.</summary>
+    public static HoldingManifest? FromUtf8(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length > MaxBytes) return null;
+        if (bytes.StartsWith(Encoding.UTF8.Preamble)) bytes = bytes[3..];
+        try { return JsonSerializer.Deserialize<HoldingManifest>(bytes, Json) is { } m && m.Problem() is null ? m : null; }
+        catch (JsonException) { return null; }
     }
 
     /// <summary>Null when the text is not a sound list (<see cref="Problem"/>), never an exception.</summary>

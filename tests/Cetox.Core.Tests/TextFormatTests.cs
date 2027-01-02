@@ -31,7 +31,7 @@ public sealed class TextFormatTests
     {
         var wrong = new List<string>();
         // Never said about one: a group of copies has at least two, a list too large has thousands.
-        string[] neverOne = ["CopiesLine", "DuplicateGroupLine", "CopiedFolderLine", "NotStartedTooMany"];
+        string[] neverOne = ["CopiesLine", "DuplicateGroupLine", "CopiedFolderLine"];
         foreach (var (name, call) in Calls(One))
         {
             if (neverOne.Contains(name)) continue;

@@ -424,6 +424,7 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             var list = Find(window, "ReviewList");
             Assert.Contains(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(oldFile, StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(list.FindAllChildren(), i => (i.Name ?? "").EndsWith(fresh, StringComparison.OrdinalIgnoreCase));
+            Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png")); // as the user sees it first (inbox 165)
             // Not selected by Cetox, although it is the only way (D-088, WAY-03): the user does.
             Find(window, "WayPermanent").AsRadioButton().IsChecked = true;
             WaitUntil(() => Find(window, "CleanupAct").IsEnabled, 5);
@@ -433,7 +434,6 @@ public sealed partial class PagesTests(ITestOutputHelper output) : IDisposable
             foreach (var radio in window.FindAllDescendants(cf => cf.ByControlType(ControlType.RadioButton)).Where(r => r.AutomationId.StartsWith("Way", StringComparison.Ordinal)))
                 Assert.False(string.IsNullOrWhiteSpace(radio.Name), radio.AutomationId + " has no words");
             Assert.StartsWith("Windows' own files are only deleted permanently", TextOf(Find(window, "WayWhy")), StringComparison.Ordinal);
-            Capture.Element(window).ToFile(Path.Join(shots, "light-14-AdminReview.png"));
             var problems = Scan(_app.ProcessId, "admin review").ToList();
 
             Find(window, "CleanupAct").AsButton().Invoke();

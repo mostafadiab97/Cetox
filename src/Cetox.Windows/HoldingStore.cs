@@ -206,39 +206,93 @@ public sealed class HoldingStore
         return null;
     }
 
+    /// <summary>The size of one list of a large cleaning (tests take a small one).</summary>
+    public int PartBytes { get; init; } = HoldingParts.PartBytes;
+
     /// <summary>
     /// Runs a confirmed holding cleaning of any size from beginning to end (HLD-12). Null: nothing was started and nothing was
     /// moved; <see cref="ListNotWritten"/> says whether this PC's own drive was the reason.
     /// </summary>
     public BatchResult? Run(CleanupPlan plan, ActionRunner runner, CancellationToken stop = default, IProgress<int>? progress = null)
     {
-        using var pin = Start(plan);
-        if (pin is null) return null;
-        var result = runner.Run(plan, stop, progress);
-        ListSaved = Finish(result, plan.HoldingDrive!, plan.Made);
-        return result;
+        if (!plan.Confirmed) throw new InvalidOperationException("A batch runs only after the user confirmed it on the review sheet.");
+        if (DuplicateRules.RemovesAKeptCopy(plan.Files)) // asked of the whole plan: the copy that stays may be in another part
+            throw new InvalidOperationException("A plan may never remove a copy that is meant to stay (Q45 A).");
+        ListNotWritten = false;
+        ListSaved = true;
+        if (plan.HoldingDrive is not { } given || Check(given, _sid, create: true) is not null) return null;
+        var drive = given.TrimEnd('\\').ToUpperInvariant();
+        var parts = HoldingParts.Split(plan, Path.Join(Folder(drive, plan.Id), "files"), id => File.Exists(IndexPath(id)) || Directory.Exists(Folder(drive, id)), PartBytes);
+        // Every list and every line of the log first, then the first file: after a hard end the next start knows the whole.
+        void DropAll() { foreach (var p in parts) Drop(drive, p.Id); }
+        foreach (var part in parts)
+            if (!Begin(part)) { DropAll(); return null; }
+        using var pin = Pin(drive);
+        if (pin is null) { DropAll(); return null; }
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (runner.Begin(parts[i])) continue;
+            foreach (var p in parts.Take(i)) _log.Append(ActionLogFormat.Reconciled(p.Id, Untouched(p), _clock(), Reasons.NoteBatch, p.Group));
+            DropAll();
+            return BatchResult.NotStarted(plan);
+        }
+        var results = new List<BatchResult>();
+        var before = 0;
+        foreach (var part in parts)
+        {
+            var result = runner.Run(part, stop, Offset.Of(progress, before), begun: true);
+            ListSaved &= Finish(result, drive, plan.Made);
+            results.Add(result);
+            before += part.Files.Count;
+        }
+        if (parts.Count > 1) ShareDates(plan.Id);
+        return HoldingParts.Together(plan, results);
+
+        static List<FileResult> Untouched(CleanupPlan p) => p.Files.Select(f => new FileResult(f.Path, f.Size, Outcome.Stopped, Reasons.StoppedBeforeFile)).ToList();
+    }
+
+    /// <summary>Counts on over the parts of one cleaning.</summary>
+    private sealed class Offset(IProgress<int> to, int before) : IProgress<int>
+    {
+        public void Report(int value) => to.Report(before + value);
+
+        public static IProgress<int>? Of(IProgress<int>? to, int before) => to is null || before == 0 ? to : new Offset(to, before);
+    }
+
+    /// <summary>
+    /// Two parts can hold files of one folder. What Cetox left as its changed date is then known to the later part only; the
+    /// others would take that date for a program's work (LOK-08), so the latest one goes into all their lists.
+    /// </summary>
+    private void ShareDates(string group)
+    {
+        var parts = Lists().Where(m => m.Group == group && m.State == HoldingManifest.Held).ToList();
+        var last = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in parts.SelectMany(m => m.Dates ?? []))
+            if (d.AfterUtc is { } after && (!last.TryGetValue(d.Path, out var known) || after > known)) last[d.Path] = after;
+        foreach (var m in parts)
+        {
+            bool Older(FolderDate d) => last.TryGetValue(d.Path, out var after) && d.AfterUtc != after;
+            if (m.Dates is { } dates && dates.Any(Older)) ListSaved &= Write(m with { Dates = dates.Select(d => Older(d) ? d with { AfterUtc = last[d.Path] } : d).ToList() });
+        }
     }
 
     /// <summary>Before the first file of a holding batch: the account folder is checked (made if needed) and the list
     /// with every planned file is written. False: do not start.</summary>
     public bool Begin(CleanupPlan plan)
     {
-        ListNotWritten = TooManyFiles = false;
+        ListNotWritten = false;
         if (plan.HoldingDrive is not { } drive || Check(drive, _sid, create: true) is not null) return false;
         var m = new HoldingManifest(HoldingManifest.CurrentVersion, plan.Id, drive.TrimEnd('\\').ToUpperInvariant(), plan.Made, HoldingManifest.Holding,
             // A file whose path is not plain (a folder really named like a short name, "backup~1") is left out: the safety
             // guard refuses that one file with its reason, and the rest of the batch runs (second review, short names).
             plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal))
                 .Select(f => new HeldEntry(f.Path, FileActions.HeldPath(drive, _sid, plan.Id, f.Path), f.Size)).ToList(), plan.KeepDays,
-            Dates: Dates(HoldingManifest.FoldersOf(plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal)))));
+            Dates: Dates(HoldingManifest.FoldersOf(plan.Files.Where(f => string.Equals(SafetyGuard.Normal(f.Path), f.Path, StringComparison.Ordinal)))), Group: plan.Group);
         if (m.Problem() is not null) return false;
-        if (m.TooLarge(HoldingManifest.CopiedFolders(plan.Files))) // its list could not be read back: refused before anything moves (inbox 63)
-        {
-            TooManyFiles = true;
-            Diag.Problem("holding", $"{plan.Id}: {plan.Files.Count} files are too many for one holding batch");
-            return false;
-        }
-        ListNotWritten = !Write(m);
+        // A list that could not be read back is refused before anything moves (inbox 63). Run never makes one: it splits (HLD-12).
+        var tooLarge = m.TooLarge(HoldingManifest.CopiedFolders(plan.Files));
+        if (tooLarge) Diag.Problem("holding", $"{plan.Id}: {plan.Files.Count} files are too many for one list");
+        ListNotWritten = tooLarge || !Write(m);
         return !ListNotWritten;
     }
 
@@ -339,9 +393,6 @@ public sealed class HoldingStore
     /// full, for example), not because of the holding drive: the message names the real cause (review D-05).</summary>
     public bool ListNotWritten { get; private set; }
 
-    /// <summary>The last <see cref="Begin"/> refused the batch: too many files for one holding list (inbox 63).</summary>
-    public bool TooManyFiles { get; private set; }
-
     /// <summary>After the batch: the list names only the files really held, each with its fingerprint. A batch that
     /// held nothing is removed. After a crash the folders' dates come from <paramref name="afterCrash"/> (<see cref="OwnDates"/>):
     /// only a date Cetox itself left behind counts as Cetox's own work (review 0.15, inbox 154). False: the list could not be saved (the user is told; the next start sets it right).</summary>
@@ -359,13 +410,13 @@ public sealed class HoldingStore
         var begun = Own(result.BatchId) ?? Read(Path.Join(UserRoot(drive, _sid), result.BatchId, "manifest.json"));
         var dates = begun?.Dates?.Select(d => d with { AfterUtc = afterCrash is null ? ChangedNow(d.Path) : afterCrash.TryGetValue(d.Path, out var own) ? own : null }).ToList();
         return Write(new HoldingManifest(HoldingManifest.CurrentVersion, result.BatchId, drive.TrimEnd('\\').ToUpperInvariant(), made, HoldingManifest.Held, held,
-            begun?.KeepDays, folders.Count > 0 ? folders : null, dates is { Count: > 0 } ? dates : null)); // the batch's own keep time (leftovers: 30 days) stays
+            begun?.KeepDays, folders.Count > 0 ? folders : null, dates is { Count: > 0 } ? dates : null, result.Group ?? begun?.Group)); // the batch's own keep time (leftovers: 30 days) stays
     }
 
     /// <summary>Every held batch in Cetox's own lists whose folder is on a drive connected now, oldest first. A batch
     /// whose drive letter changed is found on its new drive.</summary>
     public IReadOnlyList<HoldingManifest> Batches() =>
-        Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>().OrderBy(m => m.Made).ToList();
+        HoldingParts.Together(Lists().Where(m => m.State == HoldingManifest.Held).Select(Locate).OfType<HoldingManifest>()).OrderBy(m => m.Made).ToList();
 
     /// <summary>A held batch Cetox cannot reach now. <see cref="DriveThere"/>: false when its drive is missing (locked,
     /// unplugged, failed); true when the drive is there but the batch's folder is gone or no longer safe to use.</summary>
@@ -374,8 +425,11 @@ public sealed class HoldingStore
     /// <summary>Held batches Cetox cannot reach now, so the page says so instead of "nothing is held" (review D-02), and
     /// says which of the two it is (review 0.12, 3).</summary>
     public IReadOnlyList<AwayBatch> Unreachable() =>
-        Lists().Where(m => m.State == HoldingManifest.Held && Locate(m) is null).OrderBy(m => m.Made)
-            .Select(m => new AwayBatch(m, DriveIsThere(m.Drive))).ToList();
+        Lists().Where(m => m.State == HoldingManifest.Held && Locate(m) is null).GroupBy(m => DriveIsThere(m.Drive))
+            .SelectMany(g => HoldingParts.Together(g).Select(m => new AwayBatch(m, g.Key))).OrderBy(a => a.Batch.Made).ToList();
+
+    /// <summary>The stored lists a shown batch stands for, in the order they were held.</summary>
+    private static IReadOnlyList<HoldingManifest> PartsOf(HoldingManifest batch) => batch.Parts.Count > 0 ? batch.Parts : [batch];
 
     private static bool DriveIsThere(string drive)
     {
@@ -388,7 +442,9 @@ public sealed class HoldingStore
     /// only Cetox's own list goes, written to the action log first; nothing on any drive is touched. A batch on a
     /// missing drive is never forgotten this way (it may come back).
     /// </summary>
-    public bool Forget(HoldingManifest m)
+    public bool Forget(HoldingManifest batch) => PartsOf(batch).Aggregate(true, (all, part) => ForgetPart(part) && all);
+
+    private bool ForgetPart(HoldingManifest m)
     {
         if (!DriveIsThere(m.Drive) || Locate(m) is not null) return false;
         if (!_log.Append(ActionLogFormat.Note("forgotten", m.BatchId, _clock(), m.Files.Select(f => f.Original)))) return false;
@@ -441,7 +497,7 @@ public sealed class HoldingStore
                 Diag.Info("holding", $"{id}: found again on {drive} from the copy beside the files ({m.Files.Count} files)");
             }
         }
-        return found;
+        return HoldingParts.Together(found);
     }
 
     private HoldingManifest? Trusted(HoldingManifest copy, string drive, string id)
@@ -469,7 +525,7 @@ public sealed class HoldingStore
         {
             if (!Directory.Exists(_index)) return list;
             foreach (var file in Directory.GetFiles(_index, "*.json"))
-                if (Read(file) is { } m && string.Equals(Path.GetFileName(file), m.BatchId + ".json", StringComparison.OrdinalIgnoreCase)) list.Add(m);
+                if (Known(file) is { } m && string.Equals(Path.GetFileName(file), m.BatchId + ".json", StringComparison.OrdinalIgnoreCase)) list.Add(m);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return list;
@@ -481,7 +537,24 @@ public sealed class HoldingStore
         {
             var info = new FileInfo(file);
             if (!info.Exists || info.Length > HoldingManifest.MaxBytes) return null;
-            return HoldingManifest.FromJson(File.ReadAllText(file));
+            return HoldingManifest.FromUtf8(File.ReadAllBytes(file));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Lists already read and not written since, as long as somebody still uses them: the page asks again after every
+    /// step, and a large list takes a second to read (HLD-12). Only for showing; an action reads its list anew (<see cref="Own"/>).</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Length, DateTime Written, WeakReference<HoldingManifest> List)> _read = new(StringComparer.OrdinalIgnoreCase);
+
+    private HoldingManifest? Known(string file)
+    {
+        try
+        {
+            var info = new FileInfo(file);
+            if (_read.TryGetValue(file, out var was) && info.Exists && was.Length == info.Length && was.Written == info.LastWriteTimeUtc && was.List.TryGetTarget(out var known)) return known;
+            var m = Read(file);
+            if (m is not null) _read[file] = (info.Length, info.LastWriteTimeUtc, new(m));
+            return m;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
@@ -540,10 +613,25 @@ public sealed class HoldingStore
         CancellationToken stop = default)
     {
         ListSaved = true;
-        if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
-            return Untouched(batch, Outcome.Failed, Reasons.BatchNotFound);
-        if (!_log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(), m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false))))
-            return Untouched(m, Outcome.Stopped, Reasons.Log);
+        // The lines of all parts first, then the first file (HLD-12): after a hard end the next start knows the whole.
+        var all = PartsOf(batch).Where(p => only is null || p.Files.Any(f => only.Contains(f.Original))).ToList();
+        var begun = _clock();
+        var here = all.Select(p => Own(p.BatchId) is { State: HoldingManifest.Held } own ? Locate(own) : null).ToList();
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (here[i] is not { } m || _log.Append(ActionLogFormat.Note("restore-started", m.BatchId, _clock(),
+                    m.Files.Select(f => f.Original).Where(p => only?.Contains(p) != false), m.Group, m.Group is null ? null : begun))) continue;
+            foreach (var p in here.Take(i).OfType<HoldingManifest>()) _log.Append(ActionLogFormat.Reconciled(p.BatchId, [], _clock(), Reasons.NoteRestored, p.Group, begun));
+            return Untouched(batch, Outcome.Stopped, Reasons.Log);
+        }
+        var results = new List<FileResult>();
+        for (var i = 0; i < all.Count; i++)
+            results.AddRange(here[i] is { } m ? RestorePart(m, conflict, only, Offset.Of(progress, results.Count), stop, begun) : Untouched(all[i], Outcome.Failed, Reasons.BatchNotFound));
+        return results;
+    }
+
+    private List<FileResult> RestorePart(HoldingManifest m, RestoreConflict conflict, IReadOnlySet<string>? only, IProgress<int>? progress, CancellationToken stop, DateTimeOffset begun)
+    {
         var times = PartTimes.Start();
         var before = (m.Dates ?? []).DistinctBy(d => d.Path, StringComparer.OrdinalIgnoreCase).ToDictionary(d => d.Path, d => ChangedNow(d.Path), StringComparer.OrdinalIgnoreCase);
         // A program used a folder since the batch: its date of now is the one to come back to, also for the next start when this
@@ -595,8 +683,9 @@ public sealed class HoldingStore
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { results.Add(new(d, 0, Outcome.Failed, ex.Message)); }
             }
         PutDatesBack(m, before, results.Where(r => r.Outcome == Outcome.Done).Select(r => r.Path));
-        using (PartTimes.Time("list")) Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
-        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteRestored));
+        if (stay.Count < m.Files.Count || m.Files.Count == 0) // otherwise the list is right as it is
+            using (PartTimes.Time("list")) Keep(only is null && !stopped ? m with { Folders = null } : m, stay);
+        using (PartTimes.Time("log")) _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteRestored, m.Group, m.Group is null ? null : begun));
         Diag.Info("restore", $"{m.BatchId}: {times.Finish()}");
         Summary("restore", m.BatchId, results);
         return results;
@@ -608,7 +697,8 @@ public sealed class HoldingStore
     {
         ListSaved = true;
         var results = new List<FileResult>();
-        foreach (var batch in batches)
+        var begun = _clock();
+        foreach (var batch in batches.SelectMany(PartsOf))
         {
             if (stop.IsCancellationRequested) { results.AddRange(Untouched(batch, Outcome.Stopped, Reasons.StopBeforeBatch)); continue; }
             if (Own(batch.BatchId) is not { State: HoldingManifest.Held } own || Locate(own) is not { } m)
@@ -616,7 +706,7 @@ public sealed class HoldingStore
                 results.AddRange(Untouched(batch, Outcome.Failed, Reasons.BatchNotFound));
                 continue;
             }
-            if (!_log.Append(ActionLogFormat.Note("remove-started", m.BatchId, _clock(), m.Files.Select(f => f.Original))))
+            if (!_log.Append(ActionLogFormat.Note("remove-started", m.BatchId, _clock(), m.Files.Select(f => f.Original), m.Group, m.Group is null ? null : begun)))
             {
                 results.AddRange(Untouched(m, Outcome.Stopped, Reasons.Log));
                 continue;
@@ -640,7 +730,7 @@ public sealed class HoldingStore
                 progress?.Report(results.Count + mine.Count);
             }
             Keep(m, stay);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), Reasons.RemovedFromHolding));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, mine, _clock(), Reasons.RemovedFromHolding, m.Group, m.Group is null ? null : begun));
             Summary("holding remove", m.BatchId, mine);
             results.AddRange(mine);
         }
@@ -721,6 +811,9 @@ public sealed class HoldingStore
     {
         var found = new List<BrokenOff>();
         var lines = _log.ReadAll();
+        var parsed = ActionLogFormat.Parse(lines);
+        var groups = Lists().Where(m => m.Group is not null).Select(m => (m.BatchId, m.Group!)).Concat(parsed.Where(l => l.Group is not null).Select(l => (l.Batch, l.Group!)))
+            .DistinctBy(p => p.Item1).ToDictionary(p => p.Item1, p => p.Item2, StringComparer.Ordinal); // which part belongs to which cleaning (HLD-12)
         var unfinished = ActionLogFormat.Unfinished(lines);
         foreach (var started in unfinished)
         {
@@ -748,8 +841,8 @@ public sealed class HoldingStore
             var results = ActionLogFormat.Reconcile(started, Seen, p => holding ? FileActions.HeldPath(drive!, _sid, started.Batch, p) : null)
                 .Select(r => r.HeldAt is { } h ? r with { Sha256 = Fingerprint(h) }
                     : incomplete.TryGetValue(r.Path, out var rest) ? r with { Outcome = Outcome.Failed, Reason = Reasons.With(Reasons.CopyKeptAs, rest) } : r).ToList();
-            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true), drive!, started.Time, afterCrash: dates);
-            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), Reasons.NoteBatch));
+            if (holding) Finish(new BatchResult(started.Batch, RemoveWay.HoldingArea, results, true, true, Group: started.Group), drive!, started.Time, afterCrash: dates);
+            _log.Append(ActionLogFormat.Reconciled(started.Batch, results, _clock(), Reasons.NoteBatch, started.Group));
             found.Add(new(started.Batch, results, holding ? BrokenOffKind.Holding : BrokenOffKind.Cleaning, started.Time, results.Count(r => r.HeldAt is not null)));
         }
         // A batch that ended but whose list stayed "holding" (the list could not be saved at the end, review 0.5, 1).
@@ -767,9 +860,10 @@ public sealed class HoldingStore
                     : new FileResult(f.Original, f.Size, Outcome.Stopped, File.Exists(f.Original) ? Reasons.NotMoved : Reasons.NotInHolding);
             }).ToList();
             Finish(new BatchResult(m.BatchId, RemoveWay.HoldingArea, results, true, true), m.Drive, m.Made, afterCrash: dates);
-            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteListSetRight));
+            _log.Append(ActionLogFormat.Reconciled(m.BatchId, results, _clock(), Reasons.NoteListSetRight, m.Group));
             found.Add(new(m.BatchId, results, BrokenOffKind.ListSetRight, m.Made, results.Count(r => r.HeldAt is not null)));
         }
+        var restored = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         var partials = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase); // each folder listed once (second review, 4)
         foreach (var note in ActionLogFormat.UnfinishedNotes(lines, "restore-started").Concat(ActionLogFormat.UnfinishedNotes(lines, "remove-started")))
         {
@@ -792,7 +886,7 @@ public sealed class HoldingStore
                     {
                         if (SettleRestorePartials(f.Original, partials) is { } cut) cutAt[Path.GetDirectoryName(f.Original)!] = cut;
                         // Back in its place, only the held copy was not deleted yet: restored, not both (second review D-24).
-                        SettleRestored(held, f);
+                        SettleRestored(held, f, restored);
                         stillHeld = File.Exists(held);
                     }
                     if (stillHeld) stay.Add(f);
@@ -807,10 +901,36 @@ public sealed class HoldingStore
                 stillHere = stay.Count;
             }
             _log.Append(ActionLogFormat.Reconciled(note.Batch, results, _clock(),
-                restoring ? Reasons.NoteRestore : Reasons.NoteRemoval));
-            if (stillHere is { } count) found.Add(new(note.Batch, results, restoring ? BrokenOffKind.Restore : BrokenOffKind.Removal, note.Time, count));
+                restoring ? Reasons.NoteRestore : Reasons.NoteRemoval, note.Group, note.Begun));
+            if (stillHere is { } count) found.Add(new(note.Batch, results, restoring ? BrokenOffKind.Restore : BrokenOffKind.Removal, note.Begun ?? note.Time, count));
         }
-        return found;
+        return AsOne(found, parsed, groups);
+    }
+
+    /// <summary>What was found about the parts of one cleaning as one (HLD-12): with the parts that had ended before, so the
+    /// counts are those of the whole work.</summary>
+    private List<BrokenOff> AsOne(List<BrokenOff> found, IReadOnlyList<ActionLogFormat.Line> parsed, Dictionary<string, string> groups)
+    {
+        var said = new List<BrokenOff>();
+        foreach (var g in found.GroupBy(f => groups.GetValueOrDefault(f.Batch, f.Batch), StringComparer.Ordinal))
+        {
+            var parts = g.ToList();
+            if (!groups.ContainsKey(parts[0].Batch)) { said.AddRange(parts); continue; }
+            ShareDates(g.Key);
+            var held = Lists().Where(m => m.Group == g.Key && m.State == HoldingManifest.Held).Sum(m => m.Files.Count);
+            // A part that had ended and only had no list yet belongs to the same broken-off cleaning.
+            if (parts.Any(p => p.Kind == BrokenOffKind.Holding))
+                parts = parts.Select(p => p.Kind == BrokenOffKind.ListSetRight ? p with { Kind = BrokenOffKind.Holding } : p).ToList();
+            foreach (var same in parts.GroupBy(p => (p.Kind, Began: p.Kind is BrokenOffKind.Restore or BrokenOffKind.Removal ? p.Began : default)))
+            {
+                var here = same.Select(p => p.Batch).ToHashSet(StringComparer.Ordinal);
+                var ended = parsed.Where(l => l.Group == g.Key && !here.Contains(l.Batch) && (same.Key.Kind is BrokenOffKind.Restore or BrokenOffKind.Removal
+                        ? l.Type == "reconciled" && l.Begun == same.Key.Began : l.Type == "finished"))
+                    .SelectMany(l => l.Results ?? []).Select(r => new FileResult(r.Path, r.Size, r.Outcome, r.Reason));
+                said.Add(new(g.Key, ended.Concat(same.SelectMany(p => p.Results)).ToList(), same.Key.Kind, same.Min(p => p.Began), held));
+            }
+        }
+        return said;
     }
 
     /// <summary>Cetox stopped after the held copy got its name but before the original was deleted: both exist. The held
@@ -841,12 +961,13 @@ public sealed class HoldingStore
 
     /// <summary>A cut-off restore that had already put the file back, under its own name or as "name (restored)": the held
     /// copy goes when that file holds exactly the same.</summary>
-    private static void SettleRestored(string held, HeldEntry f)
+    private static void SettleRestored(string held, HeldEntry f, Dictionary<string, string[]> restored)
     {
         try
         {
             if (Path.GetDirectoryName(f.Original) is not { } folder || !Directory.Exists(folder)) return;
-            foreach (var back in Directory.GetFiles(folder, Path.GetFileNameWithoutExtension(f.Original) + "*").Where(p => RestoreNames.IsNameFor(f.Original, p)))
+            if (!restored.TryGetValue(folder, out var named)) restored[folder] = named = Directory.GetFiles(folder, "* (restored*"); // once per folder: there can be very many files
+            foreach (var back in named.Prepend(f.Original).Where(p => RestoreNames.IsNameFor(f.Original, p)))
             {
                 SettleDuplicate(held, back);
                 if (!File.Exists(held)) return;
@@ -917,7 +1038,7 @@ public sealed class HoldingStore
     /// a moment) and then the copy for people next to the held files. True when Cetox's own list was saved.</summary>
     private bool Write(HoldingManifest m)
     {
-        var json = m.ToJson();
+        var json = m.ToUtf8();
         // The list lives on the Windows drive: on a full disk the reserve makes room once (review D-05).
         var ok = Atomic(IndexPath(m.BatchId), json, tries: 3)
             || (LogReserve.Full(_index) && LogReserve.Release() && Atomic(IndexPath(m.BatchId), json, tries: 1));
@@ -928,7 +1049,7 @@ public sealed class HoldingStore
         return ok;
     }
 
-    private static bool Atomic(string path, string text, int tries)
+    private static bool Atomic(string path, byte[] bytes, int tries)
     {
         for (var attempt = 1; ; attempt++)
         {
@@ -938,7 +1059,7 @@ public sealed class HoldingStore
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
                 {
-                    stream.Write(Encoding.UTF8.GetBytes(text));
+                    stream.Write(bytes);
                     stream.Flush(flushToDisk: true);
                 }
                 File.Move(temp, path, overwrite: true);
