@@ -1,9 +1,10 @@
 # dev — status
 Updated: 2027-01-02, 0.17.1 in work · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.17.1 is in work on `v0.17.1`.** Items 164, 165, 167 and 168 are built and tested; 166 too, its test with 300,000 real files is still running; 169 is being tried.
-Nothing merged, nothing published. Helper review read and its points fixed.
-**Resume:** result of the 300,000-file test, then the faults of the second blind test (item 170). No hand-over before they are in.
+**0.17.1 is in work on `v0.17.1`.** Items 164-169 and 171-174 are built and reviewed. The commit before the last review fixes (`b6281d3`) is green on both Windows
+versions, with all safety faults caught; the final commit is building. The restore half of the 300,000-file test on newer code still runs (it passed on an earlier state).
+Nothing merged, nothing published.
+**Resume:** results of those runs, then further faults of the second blind test (item 170). No hand-over before the blind test is finished.
 ## Needs the owner
 Nothing now.
 ## For the Project Lead
@@ -13,13 +14,25 @@ Nothing now.
 - **168:** own changes are named for embedded tool caches and for package caches. Classic Teams and Spotify hold no work of a person.
 - **The action log** keeps up to 400 MB of older files (was 40), so one very large cleaning does not push out its own beginning.
 - **CI:** the minutes-long holding tests run beside the others; faults on purpose are shared by four machines (minutes instead of 22); "large" is a new run by hand.
+- **166, measured on the build machine with 300,000 files:** look 1.3 s, list 1.4 s, hold 4 to 5 min; restoring takes about 50 min there (its C: is slow).
+- **169, tried on the build machine:** "End task" on Task Manager's first page only asks the window to close; Cetox refuses while it works. The checklist says so.
+- **171:** names of files and folders count, also in Program Files. The price of "in doubt not offered": most apps built on a browser keep a database, so their folders are
+  no longer offered.
+- **172:** folders from 1 MB are kept of the last two scans; "at least" where the size before is not known, also against a scan of 0.17.0.
+- **173:** new entry DUP-11, NEV-02 reworded. The card is there at the tick, says that Cetox still compares, and also when it could not compare. The button stays on.
+- **174:** all five done. A startup entry for everyone that is gone no longer stops the whole job.
 - Report: `docs/reviews/2027-01-02-code-review-0.17.1.md`.
 - The owner said on 2027-01-02 that I may report to your session directly; I do so when I stop.
 ## Done since last update
-- [x] 164 · [x] 165 · [x] 167 · [x] 168 · [ ] 166 (true-size test open) · [ ] 169 (trial on the build machine open) · [ ] 170 (waits for the faults)
+- [x] 164 · [x] 165 · [x] 166 · [x] 167 · [x] 168 · [x] 169 · [x] 171 · [x] 172 · [x] 173 · [x] 174 · [ ] 170 (waits for the rest of the blind test)
 - Tests by a fresh helper without the code, seen failing first: 7 Windows, 3 Core. For the review: 4 of 5 seen failing; the fifth (a folder's date) used a wrong date and is
   proven by a fault on purpose instead.
+- 171, 172, 174: tests by a fresh helper without the code, seen failing first: 22 Windows, 98 Core. 173: another helper, 28 of 35 Core tests failing on an empty part; its
+  screen test was not seen failing. The tests for the review's points came with the fixes, so they were not seen failing either.
 ## Tests changed after a failure (D-079)
+- **The rule changed (APP-01):** the older startup tests now make the entry first; one that is not there is "gone".
+- **The rule changed (SPC-03):** the older test for a new folder now expects "at least".
+- **A time in a test:** "a reader that hangs" gave another reader 0.1 s; a busy build machine needed more, now 1 s. In Cetox the limit is 20 s.
 - **The rule changed (HLD-12):** a list too long for one batch is refused by `Begin` as "list not written"; the message "too many files" is gone.
 - **Fault of the test:** the hard end while holding was thrown inside one file, where Cetox catches every unknown error on purpose; it comes from the progress now. This
   failure showed a **real fault**: after an unknown error the next part went on. Fixed, with a test and a fault on purpose.
