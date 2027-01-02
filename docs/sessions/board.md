@@ -5,8 +5,8 @@ Updated: 2027-01-02
 | Chat | Topic | State | Needs the owner |
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running; a new session starts with `lead/handover.md` | - |
-| Blind tester | repository `cetox-blind-test` | second round, on 0.17.0: in work, three faults so far (Dev inbox 171-173) | - |
-| Dev team | `dev` | 0.17.1: faults of his test and the first of the second blind test (inbox 164-174) | - |
+| Blind tester | repository `cetox-blind-test` | second round, on 0.17.0: finished (`REPORT-0.17.0.md`), three new faults | - |
+| Dev team | `dev` | 0.17.1: 164-174 built; last points of the blind test (inbox 175-179), then hand-over | - |
 | Brand & Marketing | `brand` | website for 0.13.0 live; update for 0.17.0 open (inbox 17) | a Brand chat, when he likes |
 | Film studio | `film` | later | - |
 

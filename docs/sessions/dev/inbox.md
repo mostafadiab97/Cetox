@@ -2,6 +2,24 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2027-01-02, 12:00 UTC — the second blind test is finished: the last points, then hand over
+
+23 runs: no file lost or damaged; 15 of the 19 old faults gone, one was the tester's own mistake. Nothing serious beyond 171-173. Item 170 is free: after 175-179 finish the
+checklist, the user notes and the review, and hand over 0.17.1. Each point was compared with the code of `55f3cb6`. Test first where a test can show it.
+
+- [ ] **175. NEV-06 (code):** the Overview always says "Looked at … · Cetox changed nothing" (`LookedAt`), also right under the notice that a restore or a cleaning was broken off.
+  Say only what the look itself did, e.g. "Looked at 08:47".
+- [ ] **176. WAY-05 (code):** the ways are judged at every tick, but with the free space read when the review opened (`_drives`). Room that appears or goes while the review stands open
+  is not noticed. Read it again without slowing down a tick (beside the window's thread, or when the window comes to the front and at the button).
+- [ ] **177. HLD-12, speed and memory:** run 53284894599 held 300,000 files in 357 s and needed 3,160 s to restore them, about nine times as long; "the C: is slow" is a guess so far. Give the parts
+  (`PartTimes`: open, copy, flush, read back, rename, log) for both directions and name the cause. Make it faster only where no safety step is lost: HLD-01, HLD-02 and NEV-09 stay as strict. If it stays
+  slow, the user must see before and during a restore that it can take long. The same run peaked at 1.7 GB of memory while holding and 3.7 GB while restoring: say how much of that
+  is Cetox and how much the test, and lower Cetox's part if it is large.
+- [ ] **178. APP-02 (words):** "Start again" starts the bare program, without the options it had. No sentence says so yet. Add one short line beside the button, e.g. "Starts the program fresh,
+  without the document or profile it had open". Cetox does not read other programs' options.
+- [ ] **179. WND-05 (colour):** the switched-off "Review…" measures about 4.2 : 1 in light and 3.9 : 1 in dark on the tester's pictures. Measure it; bring it to 4.5 : 1 if that is true.
+- **No change needed:** the unreadable folder is counted, not named (LOK-05 says so on your branch); a folder written as "(.org file)" in the diagnostic log hides more, not less.
+
 ## 2027-01-02, 11:00 UTC — first faults of the second blind test (the report is not finished; more may follow)
 
 Good news: more than half of the minutes are used, no file lost or damaged against the user's approval, update and going back work, no connection of Cetox's own. All three below were
