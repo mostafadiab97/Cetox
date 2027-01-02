@@ -32,11 +32,16 @@ public sealed partial class PagesTests
             Capture.Screen().ToFile(Path.Join(shots, "try-1.png"));
             var row = window.FindAllDescendants().FirstOrDefault(e => (e.Properties.Name.ValueOrDefault ?? "").StartsWith("Cetox", StringComparison.Ordinal));
             if (row is null) { output.WriteLine("TRY no row"); return; }
+            row = window.FindAllDescendants().First(e => e.Properties.ControlType.ValueOrDefault == ControlType.TreeItem && (e.Properties.Name.ValueOrDefault ?? "").StartsWith("Cetox", StringComparison.Ordinal));
+            if (row.Patterns.ScrollItem.IsSupported) row.Patterns.ScrollItem.Pattern.ScrollIntoView();
+            if (row.Patterns.SelectionItem.IsSupported) row.Patterns.SelectionItem.Pattern.Select(); else output.WriteLine("TRY the row cannot be selected");
+            Thread.Sleep(500);
+            output.WriteLine($"TRY row at {row.BoundingRectangle}, end task enabled: {window.FindAllDescendants().FirstOrDefault(e => e.Properties.Name.ValueOrDefault == "End task")?.Properties.IsEnabled.ValueOrDefault}");
             row.Click();
             Thread.Sleep(800);
             var end = window.FindAllDescendants().FirstOrDefault(e => e.Properties.Name.ValueOrDefault == "End task");
             output.WriteLine($"TRY button {end?.Properties.IsEnabled.ValueOrDefault}");
-            if (end is not null) end.Click(); else Keyboard.Press(VirtualKeyShort.DELETE);
+            if (end is { IsEnabled: true }) end.Click(); else Keyboard.Press(VirtualKeyShort.DELETE);
             output.WriteLine(cetox.WaitForExit(15000) ? $"TRY ended with exit code {cetox.ExitCode}" : "TRY still running");
             Capture.Screen().ToFile(Path.Join(shots, "try-2.png"));
         }
