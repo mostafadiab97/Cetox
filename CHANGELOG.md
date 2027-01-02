@@ -20,6 +20,15 @@ drive without the colon ("on drive D.").
 **Log:** older files are kept up to 400 MB in all (was 40), so that one very large cleaning does not push out its own beginning. The log no longer repeats where each
 held file lies. Showing it reads line by line.
 
+**From the second blind test** (no file was lost or damaged against the user's approval):
+- **Leftovers (DUP-08):** a folder is judged by the names of its files and folders too, in AppData and now also in Program Files. Saved passwords, mail, notes, saved
+  games and databases of the well-known programs keep it out of the list; in doubt it is not offered.
+- **Every copy ticked (DUP-11, D-090):** two identical files ticked in "Old downloads" or "Big old files" both went without a word. Now a card names them and says that no
+  copy stays; the user decides. "Duplicate files" keeps one copy as before, and only there the review promises it.
+- **What grew (SPC-03):** folders from 1 MB are kept of the last two scans (was 50 MB), so a new or small folder gets its true number, or "at least".
+- **Small:** leftovers say what is lost if they go; clearer words after a cleaning whose list was not finished; no "0 bytes free" with nothing ticked; Space says that
+  Windows cannot handle a name ending with a dot or a space, and no longer reads the folder beside it twice; a startup entry that is gone meanwhile is called gone.
+
 ## 0.17.0 — Map of the space, everything that starts at sign-in, "Check first" places
 
 **Space as a map (MAP-01, MAP-02):** "List" and "Map" show the same folders with the same numbers; in the map a bigger folder has a bigger area.

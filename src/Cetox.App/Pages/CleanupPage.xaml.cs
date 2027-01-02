@@ -772,6 +772,7 @@ public partial class CleanupPage : UserControl
         var (drives, bins, off) = await Task.Run(() => (Protection.Drives(_windowsDrive),
             (IReadOnlyDictionary<string, BinRoom?>)sources.ToDictionary(d => d, ShellRecycleBin.Room), sources.ToDictionary(d => d, ShellRecycleBin.Off)));
         if (mine != _review) return;
+        _lastCopies = new LastCopies(); // what the review before read may have changed since
         _drives = drives;
         _bins = bins;
         _binsOff = off;
@@ -1044,7 +1045,7 @@ public partial class CleanupPage : UserControl
         // A file ticked as a big old file may be the copy of a duplicate that stays: never both (Q45 A).
         _keptCopyTicked = DuplicateRules.RemovesAKeptCopy(_planned);
         ReviewSummary.Text = (_planned.Count == 0 ? t.ReviewTickSome : t.ReviewSummary(_planned.Count, SizeFormat.Bytes(_planned.Sum(f => f.Size)), places))
-            + (_choices.Count > 0 ? " " + t.YourFilesNote : "");
+            + (_choices.Count > 0 ? " " + t.YourFilesNote : "") + (_choices.Any(r => r.Group is not null) ? " " + t.DuplicatesNote : "");
         var leftovers = _leftovers = _planned.Any(f => f.PlaceId == CleanupCatalog.Leftovers);
         if (!_adminReview) WayPermanent.IsEnabled = !leftovers; // leftovers: holding area or Recycle Bin only (Q46 A)
         if (!_adminReview && leftovers && WayPermanent.IsChecked == true)
@@ -1056,7 +1057,57 @@ public partial class CleanupPage : UserControl
         LeftoversNote.Text = leftovers ? t.LeftoversNoPermanent : "";
         LeftoversNote.Visibility = leftovers ? Visibility.Visible : Visibility.Collapsed;
         if (!_adminReview && !_filling) Rejudge(t);
+        WatchLastCopies();
         UpdateHoldingText();
+    }
+
+    private LastCopies _lastCopies = new();
+    private CancellationTokenSource _comparing = new();
+    private Task _compared = Task.CompletedTask;
+
+    /// <summary>DUP-11: the card that no copy of ticked files stays. It is there at the tick, from the sizes alone, and says that Cetox
+    /// still compares; the contents are read off the window's thread, each file once per review.</summary>
+    private void WatchLastCopies()
+    {
+        _comparing.Cancel();
+        var t = Texts.Current;
+        var maybe = _adminReview || ExamplePc.Active ? [] : LastCopies.MayBe(_planned);
+        if (maybe.Count == 0)
+        {
+            SayLastCopies("");
+            return;
+        }
+        var sizes = maybe.Select(g => g[0].Size).ToHashSet();
+        var known = _choices.SelectMany(r => r.Candidate is { } own && r.Copied is null ? r.Planned.Append(own) : r.Planned)
+            .Where(f => sizes.Contains(f.Size)).Select(f => (f.Path, f.Size)).Concat(DuplicateCache.KnownOf(sizes)).ToList();
+        if (_lastCopies.Remembered(_planned, known) is { } at)
+        {
+            Say(at);
+            return;
+        }
+        SayLastCopies(t.NoCopyMayStay(LastCopies.Names(t, maybe)));
+        var (planned, copies, mine) = (_planned, _lastCopies, _comparing = new CancellationTokenSource());
+        var before = _compared;
+        _compared = Compare();
+
+        async Task Compare()
+        {
+            await before; // one reading at a time
+            try
+            {
+                var found = await Task.Run(() => copies.Find(planned, known, mine.Token), mine.Token);
+                if (!mine.IsCancellationRequested) Say(found);
+            }
+            catch (OperationCanceledException) { } // another tick, Back, or the work began
+        }
+
+        void Say(IReadOnlyList<IReadOnlyList<PlannedFile>> found) => SayLastCopies(found.Count == 0 ? "" : t.NoCopyStays(LastCopies.Names(t, found)));
+    }
+
+    private void SayLastCopies(string text)
+    {
+        if (LastCopyText.Text != text) LastCopyText.Text = text;
+        LastCopyCard.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private IReadOnlyDictionary<string, BinRoom?> _bins = new Dictionary<string, BinRoom?>();
@@ -1086,7 +1137,7 @@ public partial class CleanupPage : UserControl
         WayRecycleText.Text = judged.RecycleFits ? t.WayRecycle
             : WhyNoBin(t, _planned.Select(f => f.Path[..2].ToUpperInvariant()).Distinct().Select(d => _binsOff.GetValueOrDefault(d)));
         // The reason always describes the ticked files as they are now (helper review 0.13 b, 2).
-        WhyText.Text = judged.Preselect.Why switch
+        WhyText.Text = _planned.Count == 0 ? "" : judged.Preselect.Why switch // with nothing ticked there is no reason to give (WAY-05)
         {
             PreselectWhy.NoOtherDrive => t.WhyNoOtherDrive,
             PreselectWhy.ListNoRoom => t.WhyListNoRoom(SizeFormat.Bytes(HoldingParts.OwnRoom(_planned)), judged.RecycleFits),
@@ -1287,6 +1338,7 @@ public partial class CleanupPage : UserControl
     private async void OnBack(object sender, RoutedEventArgs e)
     {
         _review++;
+        _comparing.Cancel();
         EndAdminSession();
         var after = _lastResult is not null;
         _lastResult = null;
@@ -1333,8 +1385,10 @@ public partial class CleanupPage : UserControl
             finally { gate.Dispose(); }
             return;
         }
+        _comparing.Cancel(); // the warning was there from the tick on; nothing reads the files while they go
         try
         {
+            await _compared;
             var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
             var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
             // The plan is exactly the reviewed list, confirmed by this button (FR-10).

@@ -77,6 +77,7 @@ public static class ReportOutline
             var lines = new List<ReportLine> { new(t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)) };
             if (scan.Cancelled) lines.Add(new ReportLine(t.ScanStopped, CheckState.Attention));
             if (scan.UnreadableFolders > 0) lines.Add(new ReportLine(t.UnreadableNote(scan.UnreadableFolders)));
+            if (scan.OddNames > 0) lines.Add(new ReportLine(t.OddNamesNote(scan.OddNames)));
             if (root.CloudOnlySize > 0) lines.Add(new ReportLine(t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))));
             sections.Add(new ReportSection("space", t.ReportScanOf(Folder(root.FullPath)),
             [

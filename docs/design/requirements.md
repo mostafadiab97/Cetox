@@ -15,7 +15,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ID | Never | Source | By |
 | --- | --- | --- | --- |
 | NEV-01 | A file goes that the user did not approve and could not see listed | D-008, v0.5.0 | O |
-| NEV-02 | The last copy of a duplicate goes | D-052 | O |
+| NEV-02 | The last copy of a duplicate goes, unless the user ticked every copy himself in a list of single files and was warned (DUP-11) | D-052, D-090 | O |
 | NEV-03 | A restore overwrites a file that is there | v0.5.0 | T |
 | NEV-04 | A held file is lost or comes back damaged | v0.5.0, D-061 | O |
 | NEV-05 | A file meant for the Recycle Bin is deleted for good without a word | v0.5.0, D-044 | T |
@@ -243,6 +243,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | CHK-03 | offer old downloads file by file, none ticked, with the age and size of each | D-081, D-052 | O |
 | CHK-04 | use the same review, three ways, log and restore for both as for everything else (REV, WAY, ACT, HLD) | FR-10 | T |
 | DUP-10 | let the user choose from which size single duplicates are listed (1, 5, 10 or 50 MB; 10 at first), remember it, and say the chosen size on the page | D-081, P-001 | O |
+| DUP-11 | warn in a card with an icon when the user ticked every copy of the same content in a list of single files ("Old downloads", "Big old files"): name the files and say that no copy stays that Cetox knows of; the button stays on, in all three ways. Same size first, then the content; it never slows a tick, says so while it still compares, and never calls files identical that it could not compare. "Duplicate files" keeps one copy always, also when both places are ticked, and only for that place the review promises it | D-090 | T |
 | COD-01 | explain a typed or pasted Windows error code, in the forms 0x80070005, 80070005, -2147024891 and 5: what it means and what to do next | D-014, D-081 | O |
 | COD-02 | do it without going online | FR-21 | O |
 | COD-03 | say plainly that it does not know a code, never guess | NEV-06 | T |

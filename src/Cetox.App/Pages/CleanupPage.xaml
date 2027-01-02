@@ -404,6 +404,14 @@
                          AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="ReviewWarning" />
             </DockPanel>
           </Border>
+          <Border x:Name="LastCopyCard" Style="{StaticResource WarnCardStyle}" Visibility="Collapsed">
+            <DockPanel>
+              <Path DockPanel.Dock="Left" Style="{StaticResource IconStyle}" Data="{StaticResource IconWarning}" Stroke="{DynamicResource Attention}"
+                    Margin="{StaticResource Space0_1_12_0}" VerticalAlignment="Top" />
+              <TextBlock x:Name="LastCopyText" Style="{StaticResource StrongStyle}" TextWrapping="Wrap" VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="LastCopyWarning" />
+            </DockPanel>
+          </Border>
           <Border x:Name="AppsCard" Style="{StaticResource WarnCardStyle}" Visibility="Collapsed">
             <DockPanel>
               <Path DockPanel.Dock="Left" Style="{StaticResource IconStyle}" Data="{StaticResource IconWarning}" Stroke="{DynamicResource Attention}"

@@ -560,6 +560,13 @@ public sealed record TextSet
     public required string EmptyFolder { get; init; }
     public required Func<string, int, int, int, int, string, string> CopiedFolderResult { get; init; }
     public required string YourFilesNote { get; init; }
+    /// <summary>Said only when the review lists "Duplicate files" (DUP-11).</summary>
+    public required string DuplicatesNote { get; init; }
+    /// <summary>The warning that no copy stays; the names of the files (DUP-11).</summary>
+    public required Func<string, string> NoCopyStays { get; init; }
+    /// <summary>The same while Cetox still compares them.</summary>
+    public required Func<string, string> NoCopyMayStay { get; init; }
+    public required Func<int, string> AndMoreFiles { get; init; }
     public required string LeftoversNoPermanent { get; init; }
     public required string ReviewTickSome { get; init; }
     public required string AdminSeparate { get; init; }
@@ -953,7 +960,7 @@ public static class Texts
             _ => "",
         },
         UnexpectedError = reason => E($"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you, or About → Report on GitHub opens a public page for a report."),
-        OddNamesNote = count => "",
+        OddNamesNote = count => E($"Not included: {Many(count, "folder")} {(count == 1 ? "whose name ends" : "whose names end")} with a dot or a space. Windows itself cannot handle such names."),
         UnreadableNote = count => E($"{Many(count, "folder")} could not be read (often system folders that need administrator rights). {(count == 1 ? "Its" : "Their")} size is not included."),
         CloudOnlyNote = size => E($"{size} of cloud files appear here but take no space on this drive (online-only)."),
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",
@@ -1002,6 +1009,7 @@ public static class Texts
             "unusual" => E($"{name}: Windows keeps an unusual value for it, so Cetox leaves it alone. Change it in Settings → Apps → Startup."),
             "task-admin" => E($"{name}: not changed, because Windows asks for administrator rights for this scheduled task. An administrator can change it in Windows' Task Scheduler."),
             "windows-only" => E($"{name}: only Windows' own settings can turn it off or on."),
+            "gone" => E($"{name}: not there any more, so there was nothing to turn off or on. The list is up to date again."),
             "log" => E($"{name}: not changed, because Cetox could not write its action log first. Is the disk full?"),
             _ => E($"{name}: not changed ({EnglishReason(why)})."),
         },
@@ -1524,7 +1532,7 @@ public static class Texts
             ["old-downloads"] = new("Old downloads", "Files in Downloads that are older than 90 days and were not changed since.", "Your files: the list shows each one with its size and date, and you tick what may go."),
             ["big-old-files"] = new("Big files not changed for six months", "Files of 500 MB or more in Desktop, Documents, Downloads, Pictures, Videos and Music.", "Your files: decide one by one; perhaps move them to another drive."),
             ["duplicates"] = new("Duplicate files", "Files, and whole folders of 1 MB or more, that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
-            ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "Check first: a program may still use it."),
+            ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "The settings and everything the removed program saved there. If a program still uses the folder, it starts as if it were new. Nothing is deleted for good at once: the folder goes to the holding area or the Recycle Bin and can be put back from there."),
         },
         SizeNotReadable = "Size not readable without administrator rights.",
         FileCountText = n => Files(n),
@@ -1673,7 +1681,11 @@ public static class Texts
             + (emptied > 0 ? E($", and {emptied:N0} empty {(emptied == 1 ? "folder" : "folders")}") : "") + "."
             + (why.Length > 0 ? E($" Not removed: {why}. Those files and their folders stay.") : "")
             + (notEmptied > 0 ? E($" {notEmptied:N0} empty {(notEmptied == 1 ? "folder" : "folders")} could not be removed (see Show which).") : ""),
-        YourFilesNote = "Your own files are not ticked: tick each one you want to remove. For duplicates, one copy always stays.",
+        YourFilesNote = "Your own files are not ticked: tick each one you want to remove.",
+        DuplicatesNote = "In \"Duplicate files\" one copy always stays.",
+        NoCopyStays = files => $"No copy stays: these files have the same content, and all of them are ticked: {files}. Cetox knows of no other copy. To keep one, untick it.",
+        AndMoreFiles = n => E($"and {n:N0} more"),
+        NoCopyMayStay = files => $"Perhaps no copy stays: these files have the same size, and all of them are ticked: {files}. Cetox is still comparing them.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",
         ReviewTickSome = "Tick the files you want to remove.",
         AdminSeparate = "Places that need administrator rights are cleaned on their own: Windows' own files in one step, program leftovers in another. Untick the others, then review again.",
@@ -1799,7 +1811,7 @@ public static class Texts
             {
                 Cetox.Core.Actions.BrokenOffKind.Restore => E($"Cetox stopped during a restore (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} back in place{open}, {still}. To go on, press Restore on Clean up."),
                 Cetox.Core.Actions.BrokenOffKind.Removal => E($"Cetox stopped while it removed held files for good (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} gone{open}, {still}."),
-                Cetox.Core.Actions.BrokenOffKind.ListSetRight => E($"The list of the cleaning of {time.ToLocalTime():d MMM, HH:mm} could not be saved then and is right now: {still}{open}."),
+                Cetox.Core.Actions.BrokenOffKind.ListSetRight => E($"The list of the cleaning of {time.ToLocalTime():d MMM, HH:mm} was not finished, for example because the PC stopped. Cetox has now checked every file of it and finished the list: {still}{open}. There is nothing for you to do."),
                 Cetox.Core.Actions.BrokenOffKind.Holding => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {still}{(done > held ? E($", {done - held:N0} no longer there") : "")}, {left:N0} left alone{open}. The log has the details."),
                 _ => E($"Cetox stopped during a cleaning (begun {time.ToLocalTime():d MMM, HH:mm}): {Files(done)} removed, {left:N0} left alone{open}. The log has the details."),
             };
@@ -1823,7 +1835,7 @@ public static class Texts
         GrewFirstHeading = "What grew",
         GrewFirstScan = "First scan of this folder. Scan it again another day to see which folders grew.",
         GrewLine = (path, delta) => E($"+{delta}   {path}"),
-        GrewAtLeast = (path, delta) => E($"+{delta}   {path}"),
+        GrewAtLeast = (path, delta) => E($"at least +{delta}   {path}"),
         WarningsHeading = "Space warnings",
         WarnLevelLabel = "Warn me when a drive has less free space than",
         WarnLevelChoice = p => E($"{p}%"),

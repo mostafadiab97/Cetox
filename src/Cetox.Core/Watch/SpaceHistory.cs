@@ -8,7 +8,11 @@ public sealed record DrivePoint(DateOnly Day, string Drive, long Free, long Tota
 
 /// <summary>Folder sizes of one scan, kept small: folders of at least <see cref="SpaceHistory.SnapshotMin"/>, up to
 /// <see cref="SpaceHistory.SnapshotDepth"/> levels below the scanned folder. Paths are relative to it.</summary>
-public sealed record ScanSnapshot(string Root, DateTimeOffset Time, Dictionary<string, long> Folders);
+public sealed record ScanSnapshot(string Root, DateTimeOffset Time, Dictionary<string, long> Folders)
+{
+    /// <summary>A folder that is not named was smaller than this, or not there. Up to 0.17.0 it was not written down: 50 MB.</summary>
+    public long Min { get; init; } = SpaceHistory.SnapshotMinOld;
+}
 
 /// <summary>One folder that grew between two scans.</summary>
 public sealed record Growth(string Path, long Before, long After)
@@ -29,7 +33,10 @@ public sealed class SpaceHistory
     /// <summary>Days with a reading that are kept of each drive.</summary>
     public const int DaysKept = 400;
     public const int ScansKeptPerRoot = 10;
-    public const long SnapshotMin = 50L << 20;
+    public const long SnapshotMin = 1L << 20;
+
+    /// <summary>The limit up to 0.17.0, and of scans that no comparison needs any more.</summary>
+    public const long SnapshotMinOld = 50L << 20;
     public const int SnapshotDepth = 3;
 
     /// <summary>A folder must grow at least this much to be listed.</summary>
@@ -101,6 +108,9 @@ public sealed class SpaceHistory
         Scans.Add(Snapshot(scan));
         var mine = Scans.Where(s => SameRoot(s.Root, scan.Root.FullPath)).OrderBy(s => s.Time).ToList();
         foreach (var old in mine.Take(Math.Max(0, mine.Count - ScansKeptPerRoot))) Scans.Remove(old);
+        // Only the last two are compared: the small folders of the others go, so the file stays small.
+        foreach (var old in mine.SkipLast(2).Where(s => s.Min < SnapshotMinOld && Scans.Contains(s)))
+            Scans[Scans.IndexOf(old)] = old with { Min = SnapshotMinOld, Folders = old.Folders.Where(f => f.Value >= SnapshotMinOld).ToDictionary(StringComparer.OrdinalIgnoreCase) };
         var roots = Scans.GroupBy(s => s.Root.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Max(s => s.Time)).Skip(RootsKept).SelectMany(g => g).ToList();
         foreach (var old in roots) Scans.Remove(old);
@@ -120,7 +130,7 @@ public sealed class SpaceHistory
             }
         }
         Visit(scan.Root, "", 1);
-        return new ScanSnapshot(scan.Root.FullPath, scan.Finished, folders);
+        return new ScanSnapshot(scan.Root.FullPath, scan.Finished, folders) { Min = SnapshotMin };
     }
 
     /// <summary>The scan of the same folder before the newest one, if any.</summary>
@@ -135,8 +145,9 @@ public sealed class SpaceHistory
     public static IReadOnlyList<Growth> Grew(ScanSnapshot before, ScanSnapshot after)
     {
         var grew = after.Folders
-            // A folder missing before was under the snapshot limit, not empty: count it from that limit (finding 12).
-            .Select(kv => new Growth(kv.Key, before.Folders.TryGetValue(kv.Key, out var b) ? b : SnapshotMin, kv.Value))
+            // A folder missing before was new or under the limit of that scan: it grew "at least" from there (SPC-03).
+            .Select(kv => before.Folders.TryGetValue(kv.Key, out var b) ? new Growth(kv.Key, b, kv.Value)
+                : new Growth(kv.Key, Math.Min(before.Min, kv.Value), kv.Value) { AtLeast = true })
             .Where(g => g.Delta >= GrowthMin)
             .ToList();
         return grew.Where(g => !grew.Any(c => c.Path.StartsWith(g.Path + "\\", StringComparison.OrdinalIgnoreCase) && c.Delta >= g.Delta * 0.8))

@@ -17,6 +17,8 @@ Every step works on a standard account. No step asks for an administrator.
    asks the window to close, and Cetox refuses that while it works. That is on purpose.)
 5. **Restore** this batch and let it finish. *Expected:* everything is back, the holding area is empty, and STM32CubeIDE opens a project as before.
 
+Tested automatically only: the warning when every copy of a file is ticked, leftover folders with a person's own data, "What grew", startup entries that are gone.
+
 ## Manual test checklist — v0.17.0 (at most 10 steps)
 
 Every step works on a standard account. Windows asks for an administrator once, in step 8; without one, skip that step.

@@ -67,7 +67,7 @@ public sealed class SecondBlindTestRequirementTests : IDisposable
     [InlineData(@"profiles\x.default\mail\local folders\drafts")]
     [InlineData(@"Profiles\x.default\abook.sqlite")]
     [InlineData(@"Profiles\x.default\abook.mab")]
-    [InlineData(@"Outlook\alex@example.com.ost")]
+    [InlineData(@"Outlook\Example.ost")]
     [InlineData(@"Outlook\Archive.PST")]
     [InlineData(@"Identities\{0A1B}\Outlook Express\Inbox.dbx")]
     [InlineData(@"Example 1a2\Inbox\5A3B.eml")]
@@ -166,9 +166,9 @@ public sealed class SecondBlindTestRequirementTests : IDisposable
     /// <summary>Only what is inside counts: a PC whose user is called "Notes" still gets leftovers offered.</summary>
     // Requirement: DUP-08
     [Theory]
-    [InlineData(@"C:\Users\Notes\AppData\Local\GoneTool")]
+    [InlineData(@"D:\Profiles\Notes\AppData\Local\GoneTool")]
     [InlineData(@"D:\SaveGames\Alex\AppData\Roaming\GoneTool")]
-    [InlineData(@"C:\Users\mail\AppData\Local\GoneTool")]
+    [InlineData(@"D:\Profiles\mail\AppData\Local\GoneTool")]
     public void DUP_08_folders_above_the_leftover_do_not_count(string folder)
     {
         Assert.False(OwnData.Holds(folder, folder + @"\cache.bin"));

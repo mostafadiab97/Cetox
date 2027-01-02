@@ -135,13 +135,27 @@ public sealed class WatchTests : IDisposable
         Assert.Equal(400L << 20, grew[0].Delta);
     }
 
+    // Requirement: SPC-03
     [Fact]
-    public void A_folder_new_in_the_snapshot_grows_from_the_snapshot_limit_not_from_zero()
+    public void A_folder_new_since_a_scan_of_an_older_version_grew_at_least_from_its_limit()
     {
         var before = new ScanSnapshot("C:\\", DateTimeOffset.Now.AddDays(-1), new() { ["A"] = 500L << 20 });
         var after = new ScanSnapshot("C:\\", DateTimeOffset.Now, new() { ["A"] = 500L << 20, ["B"] = 160L << 20 });
         var g = Assert.Single(SpaceHistory.Grew(before, after));
-        Assert.Equal(160L - 50, g.Delta >> 20);
+        Assert.Equal((160L - 50, true), (g.Delta >> 20, g.AtLeast)); // 50 MB: the limit up to 0.17.0
+    }
+
+    /// <summary>Only the last two scans are compared: the small folders of the others go, so the file stays small.</summary>
+    // Requirement: SPC-03
+    [Fact]
+    public void Small_folders_are_kept_of_the_last_two_scans_only()
+    {
+        Make("Small/a.bin", 5L << 20);
+        Make("Big/a.bin", 60L << 20);
+        var h = new SpaceHistory();
+        for (var i = 0; i < 4; i++) h.Record(Scan());
+        Assert.Equal([1, 1, 2, 2], h.Scans.OrderBy(s => s.Time).Select(s => s.Folders.Count));
+        Assert.Equal([50, 50, 1, 1], h.Scans.OrderBy(s => s.Time).Select(s => (int)(s.Min >> 20)));
     }
 
     [Fact]

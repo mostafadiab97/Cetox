@@ -90,7 +90,7 @@ public static class SpaceScanner
         var full = Path.GetFullPath(rootPath);
         var root = new SpaceNode(DisplayName(full), full, null);
         var biggest = new PriorityQueue<BigFile, long>();
-        long files = 0, folders = 0, bytes = 0, unreadable = 0;
+        long files = 0, folders = 0, bytes = 0, unreadable = 0, odd = 0;
         var lastReport = TimeSpan.Zero;
         var cancelled = false;
 
@@ -132,7 +132,13 @@ public static class SpaceScanner
                 // Only junctions and symbolic links are links. OneDrive placeholders, compressed system files and
                 // deduplicated files are reparse points too, but they hold real data and must be counted.
                 var e = raw.IsLink ? raw with { IsLink = IsLink(Path.Join(node.FullPath, raw.Name), raw.IsDirectory) } : raw;
-                if (e.IsDirectory)
+                if (e.IsDirectory && !Cleanup.CleanupMeasurer.PlainName(e.Name))
+                {
+                    // Windows cuts the dot or the space: it would open another folder, or none (ACT-08).
+                    node.Incomplete = true;
+                    odd++;
+                }
+                else if (e.IsDirectory)
                 {
                     var child = new SpaceNode(e.Name, Path.Join(node.FullPath, e.Name), node) { IsLink = e.IsLink };
                     node.ChildList.Add(child);
@@ -176,7 +182,7 @@ public static class SpaceScanner
         var list = new List<BigFile>(biggest.Count);
         while (biggest.Count > 0) list.Add(biggest.Dequeue());
         list.Reverse();
-        return new SpaceScanResult { Root = root, BiggestFiles = list, UnreadableFolders = unreadable, Elapsed = watch.Elapsed, Cancelled = cancelled };
+        return new SpaceScanResult { Root = root, BiggestFiles = list, UnreadableFolders = unreadable, OddNames = odd, Elapsed = watch.Elapsed, Cancelled = cancelled };
     }
 
     private static List<Entry> List(string path, EnumerationOptions options)

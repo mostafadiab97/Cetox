@@ -39,6 +39,10 @@ public static class DuplicateCache
         return found;
     }
 
+    /// <summary>Files of these sizes that the last look found copies of: another copy of a ticked file may stay there (DUP-11).</summary>
+    public static IReadOnlyList<(string Path, long Size)> KnownOf(IReadOnlySet<long> sizes) =>
+        _last is { } last ? last.Stamps.Where(s => sizes.Contains(s.Value.Size)).Select(s => (s.Key, s.Value.Size)).ToList() : [];
+
     /// <summary>Every file of every copy, and every folder on the way to it: a folder's time changes when something is
     /// added to it or taken away.</summary>
     private static IEnumerable<string> InFolders(CopiedFolderSet set)

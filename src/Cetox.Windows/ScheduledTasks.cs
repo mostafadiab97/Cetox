@@ -48,6 +48,7 @@ public static class ScheduledTasks
             return (bool)((dynamic)service).GetFolder(@"\").GetTask(path).Enabled == on ? null : "unknown";
         }
         catch (UnauthorizedAccessException) { return "task-admin"; }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException || (uint)ex.HResult is 0x80070002 or 0x80070003) { return "gone"; }
         catch (Exception ex) when (Known(ex)) { return ex.Message; }
         finally
         {

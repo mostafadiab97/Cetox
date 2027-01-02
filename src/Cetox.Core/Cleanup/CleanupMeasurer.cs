@@ -135,6 +135,9 @@ public static class CleanupMeasurer
 {
     private const FileAttributes CloudOnly = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
 
+    /// <summary>A cloud file that is not on this PC: reading it would download it.</summary>
+    internal static bool OnlineOnly(FileAttributes attributes) => (attributes & CloudOnly) != 0;
+
     /// <summary>A normal catalog place: total of the files (matching the pattern, older than the limit) in its folders.</summary>
     /// <param name="running">Running programs' names, for <see cref="CleanupLocation.QuietSubfolders"/> (none: empty).</param>
     /// <param name="elsewhere">Whether a folder of the place is really somewhere else (a link on the way to it).</param>
@@ -550,7 +553,7 @@ public static class CleanupMeasurer
                     var (bytes, _, denied) = Walk(folder, null, null, cancel, (p, _, t) =>
                     {
                         if (t > newest) newest = t;
-                        if (UserDataKinds.Contains(Path.GetExtension(p))) userData = true;
+                        userData = userData || OwnData.Holds(folder, p);
                     }, notes: mine);
                     // A folder that holds saved games, a password safe, mail or a database is never offered as a
                     // leftover: its program may live on outside the uninstall list (review D-08).
@@ -576,13 +579,6 @@ public static class CleanupMeasurer
         // Shared tool folders that no uninstall entry names, and places the catalog measures already (finding 4).
         "npm", "pnpm", "nvm", "Arduino15", "ms-playwright", "pypoetry", "Python", "Spotify", "discord", "Slack", "Code",
         "JetBrains", "GitHubDesktop", "Docker", "Docker Desktop", "fontconfig", "CEF", "Electron",
-    };
-
-    /// <summary>File kinds that hold the user's own data (saved games, password safes, mail, databases): a folder with
-    /// one of them is not called a leftover (review D-08).</summary>
-    public static readonly HashSet<string> UserDataKinds = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".sav", ".kdbx", ".kdb", ".pst", ".ost", ".sqlite", ".sqlite3", ".db", ".mdb", ".accdb", ".wallet",
     };
 
     /// <summary>

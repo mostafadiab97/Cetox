@@ -146,6 +146,7 @@ public static class HealthReport
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanDone(root.FileCount, root.FolderCount, scan.Elapsed.TotalSeconds)}");
             if (scan.Cancelled) sb.AppendLine(Texts.EnglishFormat, $"  {t.ScanStopped}");
             if (scan.UnreadableFolders > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.UnreadableNote(scan.UnreadableFolders)}");
+            if (scan.OddNames > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.OddNamesNote(scan.OddNames)}");
             if (root.CloudOnlySize > 0) sb.AppendLine(Texts.EnglishFormat, $"  {t.CloudOnlyNote(SizeFormat.Bytes(root.CloudOnlySize))}");
             sb.AppendLine(Texts.EnglishFormat, $"  {t.ReportTopFolders}:");
             // A stopped scan has not reached some folders: leave those 0-byte rows out (owner, 0.2.0 report).

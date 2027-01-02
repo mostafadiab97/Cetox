@@ -9,7 +9,7 @@ namespace Cetox.Windows;
 /// <summary>
 /// Folders in Program Files left by apps that are no longer installed (0.9 plan section 6, Q46 A). Strict on purpose:
 /// see <see cref="AdminCatalog.MaybeProgramLeftover"/>, plus at least 100 MB, nothing changed inside for 180 days, and
-/// no driver file inside. The administrator helper runs the same search again before it moves anything, and moves
+/// no driver file and nothing that looks like a person's own data (<see cref="OwnData"/>) inside. The administrator helper runs the same search again before it moves anything, and moves
 /// only to the Recycle Bin.
 /// </summary>
 public static class ProgramLeftovers
@@ -36,12 +36,14 @@ public static class ProgramLeftovers
                     if (!AdminOnly(folder)) continue; // a folder others can change: a link could be swapped in (review 0.9, 2)
                     var newest = Directory.GetCreationTimeUtc(folder);
                     var driver = false;
+                    var userData = false;
                     var (bytes, _, denied) = CleanupMeasurer.Walk(folder, null, null, cancel, (path, _, changed) =>
                     {
                         if (changed > newest) newest = changed;
                         if (path.EndsWith(".sys", StringComparison.OrdinalIgnoreCase)) driver = true;
+                        userData = userData || OwnData.Holds(folder, path); // old programs keep saved games and the like here (DUP-08)
                     });
-                    if (!denied && !driver && bytes >= AdminCatalog.ProgramLeftoverMin && newest < (now - AdminCatalog.ProgramLeftoverUntouched).UtcDateTime)
+                    if (!denied && !driver && !userData && bytes >= AdminCatalog.ProgramLeftoverMin && newest < (now - AdminCatalog.ProgramLeftoverUntouched).UtcDateTime)
                         list.Add((folder, bytes));
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

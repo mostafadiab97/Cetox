@@ -131,6 +131,7 @@ public partial class SpacePage : UserControl
         Status.Text = r.Cancelled ? t.ScanStopped : t.ScanDoneSize(SizeFormat.Bytes(r.Root.Size), r.Root.FileCount, r.Root.FolderCount, r.Elapsed.TotalSeconds);
         var notes = new List<string>();
         if (r.UnreadableFolders > 0) notes.Add(t.UnreadableNote(r.UnreadableFolders));
+        if (r.OddNames > 0) notes.Add(t.OddNamesNote(r.OddNames));
         if (r.Root.CloudOnlySize > 0) notes.Add(t.CloudOnlyNote(SizeFormat.Bytes(r.Root.CloudOnlySize)));
         notes.Add(t.HardlinkNote);
         Notes.Text = string.Join(Environment.NewLine, notes);
@@ -184,7 +185,7 @@ public partial class SpacePage : UserControl
             GrewHeading.Text = t.GrewHeading(pair.Before.Time.ToLocalTime());
             var grew = Cetox.Core.Watch.SpaceHistory.Grew(pair.Before, pair.After).Take(6).ToList();
             GrewText.Text = grew.Count == 0 ? t.GrewNothing
-                : string.Join(Environment.NewLine, grew.Select(g => t.GrewLine(Path.Join(root, g.Path), SizeFormat.Bytes(g.Delta))));
+                : string.Join(Environment.NewLine, grew.Select(g => (g.AtLeast ? t.GrewAtLeast : t.GrewLine)(Path.Join(root, g.Path), SizeFormat.Bytes(g.Delta))));
         }
         else
         {

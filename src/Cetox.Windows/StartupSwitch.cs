@@ -31,6 +31,7 @@ public static class StartupSwitch
             if (allUsers && localMachine is null) { results.Add(new(item, false, "admin")); continue; }
             if (item.Key is not { Length: > 0 } key) { results.Add(new(item, false, "unknown")); continue; }
             if (!item.CanSwitch) { results.Add(new(item, false, "windows-only")); continue; }
+            if (Gone(item, allUsers ? localMachine! : currentUser)) { results.Add(new(item, false, "gone")); continue; }
             if (item.Source == StartupSource.ScheduledTask)
             {
                 var why = ScheduledTasks.Switch(key, on);
@@ -53,6 +54,23 @@ public static class StartupSwitch
             }
         }
         return results;
+    }
+
+    /// <summary>The entry was taken away since the list was read, by its program or in Windows: there is nothing to switch, and a
+    /// value written for it would stay behind (APP-01). A scheduled task says so itself.</summary>
+    private static bool Gone(StartupItem item, RegistryKey hive)
+    {
+        try
+        {
+            if (item.Source == StartupSource.StartupFolder) return !File.Exists(item.Command);
+            if (item.Source != StartupSource.RegistryRun) return false;
+            using var run = hive.OpenSubKey(item.Wow32 ? StartupProbe.Run32Key : StartupProbe.RunKey, writable: false);
+            return run?.GetValue(item.Key) is null;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            return false; // not known: the switch itself says what Windows answers
+        }
     }
 
     /// <summary>"Name (Run)", "Name (Startup folder)" or "Name (scheduled task)": what the log keeps; no paths.</summary>

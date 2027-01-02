@@ -4,7 +4,7 @@
   can be removed, the 19 faults of the first blind test. Released before: 0.16.0, 0.15.0, 0.14.0 (all 2026-12-31),
   0.13.0 (2026-12-27), 0.12.0 (2026-12-21), 0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
 - **Owner's last report (2027-01-02):** 0.17.0 passed steps 1 to 5, 9 and 10; step 8 skipped; from step 6: a place with more than 100,000 files could not be held.
-- **In work:** 0.17.1 on branch `v0.17.1`: HLD-12, WAY-09, CHK-02, then the faults of the second blind test.
+- **In work:** 0.17.1 on branch `v0.17.1`: HLD-12, WAY-09, CHK-02, DUP-08, DUP-11, SPC-03, then the remaining faults of the second blind test.
 - **Whole-project review of 0.11.0:** 99 findings, each assigned to 0.12.0–0.17.0; 1.0.0 follows when all are closed
   (D-062).
 - **Phase:** actions (0.5+).

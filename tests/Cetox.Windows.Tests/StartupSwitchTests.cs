@@ -30,13 +30,22 @@ public sealed class StartupSwitchTests : IDisposable
     private static StartupItem Item(string key, StartupSource source = StartupSource.RegistryRun, StartupScope scope = StartupScope.ThisUser) =>
         new(key, @"C:\Tools\" + key + ".exe", @"C:\Tools\" + key + ".exe", scope, source, Enabled: true, null, null, false, Key: key);
 
+    /// <summary>The entry itself, as Windows has it: only one that is there can be switched (APP-01).</summary>
+    private static void Make(RegistryKey hive, string key, string path = StartupProbe.RunKey)
+    {
+        using var run = hive.CreateSubKey(path);
+        run.SetValue(key, @"C:\Tools\" + key + ".exe");
+    }
+
     private byte[]? Value(string path, string key) => _hive.OpenSubKey(path)?.GetValue(key) as byte[];
 
     [Fact]
     public void A_Run_entry_and_a_Startup_folder_file_are_turned_off_and_on_with_Windows_own_switch()
     {
         var run = Item("CetoxTestRun");
-        var folder = Item("CetoxTestFolder.lnk", StartupSource.StartupFolder);
+        Make(_hive, "CetoxTestRun");
+        var folder = Item("CetoxTestFolder.lnk", StartupSource.StartupFolder) with { Command = _logFile }; // any file that is there
+        File.WriteAllText(_logFile, "");
         var off = StartupSwitch.Apply([run, folder], on: false, _log, Now, _hive);
         Assert.All(off, r => Assert.True(r.Done, r.Why));
         Assert.False(StartupCommand.IsEnabled(Value(StartupProbe.ApprovedRun, "CetoxTestRun")));
@@ -79,6 +88,8 @@ public sealed class StartupSwitchTests : IDisposable
         using var machine = _hive.CreateSubKey("machine", writable: true); // stands in for HKLM
         var run64 = Item("ForAll", scope: StartupScope.AllUsers);
         var run32 = Item("ForAll32", scope: StartupScope.AllUsers) with { Wow32 = true };
+        Make(machine, "ForAll");
+        Make(machine, "ForAll32", StartupProbe.Run32Key);
         var results = StartupSwitch.Apply([run64, run32], on: false, _log, Now, _hive, localMachine: machine);
         Assert.All(results, r => Assert.True(r.Done, r.Why));
         Assert.False(StartupCommand.IsEnabled(machine.OpenSubKey(StartupProbe.ApprovedRun)?.GetValue("ForAll") as byte[]));
@@ -90,6 +101,7 @@ public sealed class StartupSwitchTests : IDisposable
     public void An_unusual_value_and_an_entry_for_everyone_are_left_alone_and_said()
     {
         using (var approved = _hive.CreateSubKey(StartupProbe.ApprovedRun)) approved.SetValue("Odd", new byte[] { 0x09, 1, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0 }, RegistryValueKind.Binary);
+        Make(_hive, "Odd");
         var results = StartupSwitch.Apply([Item("Odd"), Item("ForAll", scope: StartupScope.AllUsers)], on: false, _log, Now, _hive);
         Assert.Equal((false, "unusual"), (results[0].Done, results[0].Why));
         Assert.Equal((false, "admin"), (results[1].Done, results[1].Why));
