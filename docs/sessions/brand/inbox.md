@@ -4,6 +4,15 @@ Newest at the top. Do the unticked entries from the oldest; tick them in your `s
 this folder (`docs/sessions/brand/`); you never publish anything and never change code. The Project Lead moves what
 the owner accepts into `main`.
 
+## 2027-01-02 — website for 0.17.0
+
+- [ ] **17. Bring the website up to 0.17.0 (draft only).** Start from `website/` on `main`. Wrong since 0.17.0: the card "Check first" ("doesn't remove them"), and in the list of things
+  still to come "Removing Check first places and old downloads" and "Startup entries of Microsoft Store apps and scheduled tasks". OneDrive copies are still
+  freed in Windows' own way. New and worth a line: the map on Space, the error-code box, advice about memory and drives. The Clean up pictures show the page from before
+  0.16.0 and their descriptions name "the bar at the bottom": new ones are the `website-*.png` pictures of the build of 0.17.0. In the one of Startup apps the columns are
+  cut off too early: say if it cannot be used. Check every claim against `docs/release-notes/` and `docs/design/requirements.md`. Done: draft in `website/` here, accessibility
+  check run, status written. The owner says yes before it goes live.
+
 ## 2026-12-27, 08:00 — website is live
 
 - [ ] **16. Your 0.13.0 website is live** (nothing to do now). The Project Lead replaced the overview, Clean up and

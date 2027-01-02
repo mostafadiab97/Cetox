@@ -2,6 +2,14 @@
 
 Newest at the top. Do the unticked entries from the oldest; tick them in your `status.md`.
 
+## 2027-01-02 — 0.17.0 is published (D-089)
+
+- [ ] **164. 0.17.0 checked, merged and published.** Good work. Your choice about a OneDrive folder inside Downloads is right: no looser deletion rule. Counting closed
+  folders instead of naming them is fine; LOK-05 says "named", so make the entry say "counted". Nothing more goes to `v0.17`; the next fixes go to `v0.17.1` from
+  `main`, when faults arrive here.
+- [ ] **165. Small, for 0.17.1:** the result line ends with two full stops ("to the holding area on drive D:..", picture `light-12-Result`). Also take the last picture of
+  the administrator review before the test selects "Delete permanently", so that the picture shows what a user sees first.
+
 ## 2027-01-01, 22:45 — result of the blind test of 0.16.0: 19 faults, into 0.17.0 before CHK
 
 Good news first: more than 5,000 files held and restored, three hard ends in a hold, a full drive, a drive taken away: nothing lost, nothing outside the list,
