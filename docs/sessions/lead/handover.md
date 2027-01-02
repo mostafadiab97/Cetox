@@ -11,7 +11,7 @@ Written 2026-12-31, evening. Start as a **Claude Code session with the Cetox rep
 - **Second blind test, on 0.17.0:** brief in `docs/process/blind-test.md`, result in `<owner>/cetox-blind-test` as `REPORT-0.17.0.md`. Check every fault against the requirement and the code,
   tell the owner in plain words, then write the real ones into the Dev inbox: test first, then fix, in 0.17.x. Then 1.0, public straight away (D-062).
 - The Project Lead can send "read your inbox" lines to the Dev session directly (owner's yes, 2027-01-01). Never tell the blind tester what the Dev team writes.
-- Numbers: the next question is Q80, the next decision D-090, the next Dev inbox item 175, the next Brand item 18. Numbers never restart.
+- Numbers: the next question is Q80, the next decision D-091, the next Dev inbox item 175, the next Brand item 18. Numbers never restart.
 
 ## How the Project Lead publishes a version
 1. The Dev status says "handed over" and names a green run. Check yourself: build of the exact commit, what changed after it, changes in `.github`, `.claude`,

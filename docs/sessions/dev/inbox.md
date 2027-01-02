@@ -13,8 +13,12 @@ found in the code too. A test from the requirement first, seen failing, then the
   only these examples. The same for leftovers in Program Files, where no such check exists at all.
 - [ ] **172. SPC-03 (code): "What grew" says too little.** Folders under 50 MB are not kept in the earlier scan (`SnapshotMin`), and a folder that is missing there is counted as if it had been 50 MB: a new folder
   of 300 MB is shown as +250 MB, one that grew from 30 to 130 MB is not named. Say the true number, or say plainly that it is "at least".
-- [ ] **173. NEV-02, waiting for the owner (Q79):** two equal files that are both ticked under "Old downloads" (or "Big old files") go both, also permanently, while the review says "For duplicates, one
-  copy always stays." `RemovesAKeptCopy` knows only files planned as duplicates. Do not build it before the answer.
+- [ ] **173. NEV-02, answered by the owner (Q79 A, D-090): warn, the user decides.** Two equal files that are both ticked under "Old downloads" (or "Big old files") go both, also permanently, while the review says "For duplicates, one
+  copy always stays." `RemovesAKeptCopy` knows only files planned as duplicates.
+  Wanted: when every ticked copy of the same content would go, a warning card with an icon (WND-06) names the files and says that no copy of them stays that Cetox knows of;
+  the button stays on, in all three ways. Same size first, then the content; it must not slow down a tick, and a file that cannot be compared is not called identical. The
+  sentence on the review promises the kept copy only for the place "Duplicate files". That place stays as strict as today, also when both places are ticked.
+  New wording of NEV-02 on `v0.17.1`: "The last copy of a duplicate goes, unless the user ticked every copy himself in a list of single files and was warned".
 - [ ] **174. Small, seen by the tester:** the leftovers' line "If removed: Check first: a program may still use it" names no cost (CHK-02). · After a very early hard end the notice "The list of the cleaning …
   could not be saved then and is right now" is hard to understand. · "No other fixed drive has 0 bytes free and a reserve left" with nothing ticked. · Space gives "could not be read" as the
   reason for names ending with a dot or a space; Clean up has the right words. · Startup apps counts an entry that was gone meanwhile as turned off.

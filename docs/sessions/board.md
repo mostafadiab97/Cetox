@@ -6,13 +6,13 @@ Updated: 2027-01-02
 | --- | --- | --- | --- |
 | Project Lead | planning, decisions, reports to the owner | running; a new session starts with `lead/handover.md` | - |
 | Blind tester | repository `cetox-blind-test` | second round, on 0.17.0: in work, three faults so far (Dev inbox 171-173) | - |
-| Dev team | `dev` | 0.17.1: faults of his test and the first of the second blind test (inbox 164-174) | Q79 |
+| Dev team | `dev` | 0.17.1: faults of his test and the first of the second blind test (inbox 164-174) | - |
 | Brand & Marketing | `brand` | website for 0.13.0 live; update for 0.17.0 open (inbox 17) | a Brand chat, when he likes |
 | Film studio | `film` | later | - |
 
 ## Open with the owner
 
-- Q79: two equal old downloads, both ticked by the user: warn, or refuse the last copy?
+- No open questions (Q79 answered: warn, the user decides, D-090).
 - Later: the branches `preview-glassy` and `preview-outline` are done with; keep or delete (owner's choice).
 
 ## Current versions
