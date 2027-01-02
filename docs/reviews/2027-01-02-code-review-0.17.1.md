@@ -18,3 +18,19 @@ sight of a held one.** Found were wrong counts after a hard end and one wrong fo
 Also left: a crash after very many "(restored)" copies in one folder makes the recovery slow.
 
 **Found by the tests before the review:** after an unknown error the next part went on. Now nothing runs after it (test and fault).
+
+## Second part: the fixes of the second blind test (DUP-08, DUP-11, SPC-03, ACT-08, APP-01, CHK-02)
+
+A fresh helper read the change and ran small trials. Nothing found that loses a file in normal use.
+
+| # | Finding | What was done |
+|---|---|---|
+| 1 | After the action button the page stayed live until the comparison had ended: Back or a tick could come between | Fixed: the plan is fixed and the work is on screen first |
+| 2 | One startup entry for everyone that is gone stopped the whole job, and was not called gone | Fixed: it is named, the others go on |
+| 3 | Documents such as "Passwords.xlsx" and folders such as "My Notes" were missed | Fixed: words count in folder names too, and in documents; a program's "release notes" do not |
+| 4 | The warning went away without a word when a file could not be compared | Fixed: it says so |
+| 5 | The names were judged again for every file (6 s for 300,000 files) | Fixed: each folder name once |
+| 6 | The words for Program Files leftovers did not say what is lost | Fixed |
+| 7 | `history.json` could grow with many scanned folders | Fixed: small folders are kept for the four folders scanned last |
+
+Left on purpose: most apps built on a browser keep a database, so their folders are no longer offered as leftovers. That is the price of "in doubt it is not offered".
