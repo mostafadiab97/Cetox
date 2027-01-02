@@ -257,7 +257,7 @@ public partial class StartupPage : UserControl
                 foreach (var item in everyone)
                 {
                     var o = outcomes?.FirstOrDefault(x => x.Key == item.Key && x.Source == item.Source && x.Wow32 == item.Wow32);
-                    results.Add(o is not null ? new StartupSwitch.Result(item, o.Done, o.Why) : new StartupSwitch.Result(item, false, problem ?? "unknown"));
+                    results.Add(o is not null ? new StartupSwitch.Result(item, o.Done, o.Why) : new StartupSwitch.Result(item, false, problem == Cetox.Core.Actions.Reasons.NotStartupEntry ? "gone" : problem ?? "unknown"));
                 }
             }
             finally

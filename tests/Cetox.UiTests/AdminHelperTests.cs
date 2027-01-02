@@ -150,9 +150,9 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
                 using var key = lm.OpenSubKey(approved);
                 return (key?.GetValue(name) as byte[])?[0];
             }
-            Talk Job(bool on, string key)
+            Talk Job(bool on, params string[] keys)
             {
-                var bytes = AdminProtocol.Bytes(new Cetox.Core.Startup.StartupJob(on, [new(key, Cetox.Core.Startup.StartupSource.RegistryRun, false)]));
+                var bytes = AdminProtocol.Bytes(new Cetox.Core.Startup.StartupJob(on, [.. keys.Select(k => new Cetox.Core.Startup.StartupRef(k, Cetox.Core.Startup.StartupSource.RegistryRun, false))]));
                 return Run(exe, "--admin-startup", AdminProtocol.Hash(bytes), bytes);
             }
             var off = Job(on: false, name);
@@ -165,6 +165,9 @@ public sealed class AdminHelperTests(ITestOutputHelper output)
             var unknown = Job(on: false, name + "-not-there");
             Assert.Equal(3, unknown.ExitCode);
             Assert.Equal((byte)0x02, First());
+            var some = Job(on: false, name + "-not-there", name); // one is gone meanwhile: named, and the other is switched (APP-01)
+            Assert.Equal((byte)0x03, First());
+            Assert.Contains("\"gone\"", some.Messages.Single(m => m.T == "result").Data, StringComparison.Ordinal);
         }
         finally
         {

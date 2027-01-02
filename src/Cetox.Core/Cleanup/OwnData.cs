@@ -9,15 +9,33 @@ public static class OwnData
 {
     /// <param name="folder">The folder that may be a leftover.</param>
     /// <param name="path">A file somewhere inside it.</param>
-    public static bool Holds(string folder, string path)
+    public static bool Holds(string folder, string path) => In(folder)(path);
+
+    /// <summary>The same question for many files of one folder: the folder's own name, and each name inside, is judged once.</summary>
+    public static Func<string, bool> In(string folder)
     {
         // Paths as text, so the answer is the same on every test machine.
         var top = Parts(folder);
-        var parts = Parts(path);
-        if (top.Length > 0 && (HoldsFolder(top[^1]) || Programs.Any(p => Plain(top[^1]).StartsWith(p, StringComparison.Ordinal)))) return true;
-        for (var i = top.Length; i < parts.Length - 1; i++)
-            if (HoldsFolder(parts[i])) return true;
-        return parts.Length > 0 && HoldsFile(parts[^1]);
+        var name = top.Length == 0 ? "" : top[^1];
+        if (HoldsFolder(name) || Programs.Any(p => Plain(name).StartsWith(p, StringComparison.Ordinal))) return _ => true;
+        var judged = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var last = "";
+        return path =>
+        {
+            // Files of one folder follow each other: its names are not asked again.
+            var end = path.LastIndexOfAny(['\\', '/']);
+            var parent = end < 0 ? "" : path[..end];
+            if (parent != last)
+            {
+                foreach (var part in Parts(parent).Skip(top.Length))
+                {
+                    if (!judged.TryGetValue(part, out var own)) judged[part] = own = HoldsFolder(part);
+                    if (own) return true;
+                }
+                last = parent;
+            }
+            return HoldsFile(path[(end + 1)..]);
+        };
     }
 
     private static string[] Parts(string path) => path.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
@@ -29,12 +47,21 @@ public static class OwnData
         var ending = dot < 0 ? "" : name[dot..];
         if (Endings.Contains(ending) || ending.StartsWith(".sav", StringComparison.OrdinalIgnoreCase)) return true;
         // "save01.dat", "Passwords.txt": a word counts only where data is kept; "save.png" or "mail.dll" are parts of a program.
-        return DataEndings.Contains(ending) && Words(dot < 0 ? name : name[..dot]).Any(w => SaveWords.Contains(w) || SecretWords.Contains(w));
+        return DataEndings.Contains(ending) && HoldsWord(dot < 0 ? name : name[..dot]);
     }
 
     /// <summary>Some password safes and mailboxes are folders with an ending.</summary>
-    private static bool HoldsFolder(string name) => Folders.Contains(Plain(name)) || Words(name).Any(SaveWords.Contains)
+    private static bool HoldsFolder(string name) => Folders.Contains(Plain(name)) || HoldsWord(name)
         || (name.LastIndexOf('.') is > 0 and var dot && Endings.Contains(name[dot..]));
+
+    /// <summary>"Release notes" are the program's own.</summary>
+    private static bool HoldsWord(string name)
+    {
+        var words = Words(name).ToList();
+        return words.Any(w => SaveWords.Contains(w) || (SecretWords.Contains(w) && !(w == "notes" && words.Any(ProgramNotes.Contains))));
+    }
+
+    private static readonly HashSet<string> ProgramNotes = Set("release", "patch", "version", "update", "install", "readme", "upgrade");
 
     private static string Plain(string s) => new(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
@@ -78,11 +105,12 @@ public static class OwnData
         "Login Data", "Login Data For Account", "Web Data", "Bookmarks", "Bookmarks.bak", "History", "Cookies", "Local State", "logins.json", "logins-backup.json",
         "key3.db", "signons.txt", "sessionstore.jsonlz4", "prefs.js", "wand.dat", "opcert6.dat", "notes", "bookmarks.html", "bookmarks.adr",
         // keys, wallets, mail and games
-        "wallet.dat", "default_wallet", "seed.seco", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "login.keychain", "accounts.xml", "account.cfg", "filters.xml",
+        "wallet.dat", "default_wallet", "seed.seco", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "login.keychain", "key.pem", "privkey.pem", "private.pem", "private.key", "accounts.xml", "account.cfg", "filters.xml",
         "level.dat", "persistent", "global.rpgsave", "global.rmmzsave", "sitemanager.xml", "session.xml");
 
     /// <summary>Endings of files that can hold any data; here the words of the name count.</summary>
-    private static readonly HashSet<string> DataEndings = Set("", ".dat", ".data", ".bin", ".json", ".xml", ".txt", ".csv", ".bak", ".old", ".ini", ".cfg", ".zip", ".slot");
+    private static readonly HashSet<string> DataEndings = Set("", ".dat", ".data", ".bin", ".json", ".xml", ".txt", ".csv", ".bak", ".old", ".ini", ".cfg", ".zip", ".slot",
+        ".doc", ".docx", ".xls", ".xlsx", ".odt", ".ods", ".pdf", ".rtf", ".md", ".html", ".htm", ".pem", ".key");
 
     private static readonly HashSet<string> SaveWords = Set(
         "save", "saves", "saved", "savegame", "savegames", "savedgame", "savedgames", "savedata", "savefile", "savefiles", "saveslot", "saveslots", "savestate",
@@ -92,7 +120,7 @@ public static class OwnData
     private static readonly HashSet<string> SecretWords = Set(
         "password", "passwords", "passwort", "passwörter", "passwoerter", "kennwort", "kennwörter", "kennwoerter", "login", "logins", "credential", "credentials",
         "wallet", "wallets", "vault", "keychain", "keyring", "secret", "secrets", "bookmark", "bookmarks", "lesezeichen", "contacts", "kontakte", "notes", "notizen",
-        "mail", "mails", "mailbox", "inbox", "outbox", "sent", "drafts", "posteingang", "postausgang", "gesendet", "entwürfe", "entwuerfe", "addressbook", "adressbuch");
+        "mail", "mails", "email", "emails", "mailbox", "inbox", "outbox", "sent", "drafts", "posteingang", "postausgang", "gesendet", "entwürfe", "entwuerfe", "addressbook", "adressbuch");
 
     /// <summary>Whole folder names, letters and digits only.</summary>
     private static readonly HashSet<string> Folders = Set(

@@ -549,11 +549,12 @@ public static class CleanupMeasurer
                     if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0 && SpaceScanner.IsLink(folder, true)) continue;
                     DateTime newest = Directory.GetCreationTimeUtc(folder);
                     var userData = false;
+                    var ownData = OwnData.In(folder);
                     var mine = new WalkNotes();
                     var (bytes, _, denied) = Walk(folder, null, null, cancel, (p, _, t) =>
                     {
                         if (t > newest) newest = t;
-                        userData = userData || OwnData.Holds(folder, p);
+                        userData = userData || ownData(p);
                     }, notes: mine);
                     // A folder that holds saved games, a password safe, mail or a database is never offered as a
                     // leftover: its program may live on outside the uninstall list (review D-08).

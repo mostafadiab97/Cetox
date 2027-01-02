@@ -100,6 +100,9 @@ public sealed class SpaceHistory
     /// <summary>Folders whose scans are kept; the oldest folder's scans go first.</summary>
     public const int RootsKept = 20;
 
+    /// <summary>Folders scanned last whose small sub-folders are kept too.</summary>
+    public const int RootsInDetail = 4;
+
     /// <summary>Keeps the folder sizes of a scan that ran to the end. A stopped scan would show false shrinking;
     /// unreadable folders are fine (they count 0 in every scan, so the difference stays honest; review 0.3, finding 1).</summary>
     public void Record(SpaceScanResult scan)
@@ -108,8 +111,10 @@ public sealed class SpaceHistory
         Scans.Add(Snapshot(scan));
         var mine = Scans.Where(s => SameRoot(s.Root, scan.Root.FullPath)).OrderBy(s => s.Time).ToList();
         foreach (var old in mine.Take(Math.Max(0, mine.Count - ScansKeptPerRoot))) Scans.Remove(old);
-        // Only the last two are compared: the small folders of the others go, so the file stays small.
-        foreach (var old in mine.SkipLast(2).Where(s => s.Min < SnapshotMinOld && Scans.Contains(s)))
+        // Only the last two are compared: the small folders of the others go, and of folders not scanned lately, so the file stays small.
+        var recent = Scans.GroupBy(s => s.Root.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Max(s => s.Time)).Take(RootsInDetail)
+            .SelectMany(g => g.OrderBy(s => s.Time).TakeLast(2)).ToHashSet();
+        foreach (var old in Scans.Where(s => s.Min < SnapshotMinOld && !recent.Contains(s)).ToList())
             Scans[Scans.IndexOf(old)] = old with { Min = SnapshotMinOld, Folders = old.Folders.Where(f => f.Value >= SnapshotMinOld).ToDictionary(StringComparer.OrdinalIgnoreCase) };
         var roots = Scans.GroupBy(s => s.Root.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Max(s => s.Time)).Skip(RootsKept).SelectMany(g => g).ToList();

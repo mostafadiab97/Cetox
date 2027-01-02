@@ -32,7 +32,7 @@ const FAULTS = [
   ['core', 'LOK-08', 'a folder used since the batch gets its old date', core + 'Actions/Holding.cs', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : was', 'was == AfterUtc || was == ChangedUtc ? ChangedUtc : ChangedUtc'],
   ['core', 'NEV-07', 'names below a temporary folder show in the copied log', core + 'Diagnostics/DiagnosticLog.cs', 'keep = Math.Min(keep, temp + 1);', 'keep = Math.Min(keep, temp + 3);'],
   ['core', 'DUP-08', 'only the endings of files say whose data it is', core + 'Cleanup/OwnData.cs', 'if (Files.Contains(name)) return true;', 'if (name.Length == 0) return true;'],
-  ['core', 'DUP-08', 'the names of folders do not count', core + 'Cleanup/OwnData.cs', 'if (HoldsFolder(parts[i])) return true;', 'if (parts[i].Length == 0) return true;'],
+  ['core', 'DUP-08', 'the names of folders do not count', core + 'Cleanup/OwnData.cs', 'if (own) return true;', 'if (own && part.Length == 0) return true;'],
   ['core', 'DUP-11', 'every copy is ticked and a file of the same size that differs counts as a copy that stays', core + 'Actions/LastCopies.cs', 'print(p, size, default, false) == head && print(p, size, default, true) == whole', 'p.Length > 0'],
   ['core', 'DUP-11', 'files that only begin the same are called identical', core + 'Actions/LastCopies.cs', 'Same(alike, f => print(f.Path, size, f.ChangedUtc, true))', 'Same(alike, f => print(f.Path, size, f.ChangedUtc, false))'],
   ['core', 'SPC-03', 'a folder new since the last scan is given an exact number', core + 'Watch/SpaceHistory.cs', '{ AtLeast = true }', '{ AtLeast = false }'],

@@ -567,6 +567,8 @@ public sealed record TextSet
     /// <summary>The same while Cetox still compares them.</summary>
     public required Func<string, string> NoCopyMayStay { get; init; }
     public required Func<int, string> AndMoreFiles { get; init; }
+    /// <summary>Ticked files of the same size that could not be compared (DUP-11, NEV-06).</summary>
+    public required Func<string, string> NoCopyNotCompared { get; init; }
     public required string LeftoversNoPermanent { get; init; }
     public required string ReviewTickSome { get; init; }
     public required string AdminSeparate { get; init; }
@@ -1524,7 +1526,7 @@ public static class Texts
             ["update-downloads"] = new("Windows Update downloads", "Update files already installed or waiting to install.", "Nothing once installed; only an administrator can remove them."),
             ["windows-old"] = new("Previous Windows (Windows.old)", "A copy of the Windows you had before the last big upgrade. Windows removes it by itself after a while; Windows' own Temporary files page can remove it now (\"Previous Windows installation(s)\").", "Going back to the older Windows is no longer possible."),
             [Cetox.Core.Actions.OldDrivers.PlaceId] = new("Old drivers", "Driver versions that a newer version of the same driver has replaced and that no device uses. Windows keeps the newest.", "Nothing for your devices; going back to that old version is no longer possible. Only an administrator can remove them."),
-            [Cetox.Core.Actions.AdminCatalog.ProgramLeftovers] = new("Leftovers of uninstalled programs (Program Files)", "Folders in Program Files that no installed program uses any more, unchanged for half a year. A guess: check each folder.", "If a folder still belonged to something, it can be put back from the Recycle Bin. Only an administrator can move them."),
+            [Cetox.Core.Actions.AdminCatalog.ProgramLeftovers] = new("Leftovers of uninstalled programs (Program Files)", "Folders in Program Files that no installed program uses any more, unchanged for half a year. A guess: check each folder.", "The program itself and everything it saved there, perhaps also your own files. The folder goes to the Recycle Bin and can be put back from there. Only an administrator can move it."),
             ["delivery-optimization"] = new("Windows update sharing cache", "Update pieces Windows keeps to share with other PCs (Delivery Optimization).", "Nothing; Windows downloads again what it needs. Only an administrator can remove them."),
             ["memory-dumps"] = new("Memory dumps", "Snapshots Windows saved after blue screens.", "IT can no longer study past blue screens; only an administrator can remove them."),
             ["hibernation-file"] = new("Hibernation file (hiberfil.sys)", "Where Windows saves memory when the PC hibernates; Fast Startup uses it too.", "Turning hibernation off removes it: no hibernation and a slightly slower start. Needs an administrator."),
@@ -1532,7 +1534,7 @@ public static class Texts
             ["old-downloads"] = new("Old downloads", "Files in Downloads that are older than 90 days and were not changed since.", "Your files: the list shows each one with its size and date, and you tick what may go."),
             ["big-old-files"] = new("Big files not changed for six months", "Files of 500 MB or more in Desktop, Documents, Downloads, Pictures, Videos and Music.", "Your files: decide one by one; perhaps move them to another drive."),
             ["duplicates"] = new("Duplicate files", "Files, and whole folders of 1 MB or more, that are exact copies of each other. To find them Cetox reads the files; it changes nothing.", "Keeping one copy frees the rest; check which copy you use."),
-            ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "The settings and everything the removed program saved there. If a program still uses the folder, it starts as if it were new. Nothing is deleted for good at once: the folder goes to the holding area or the Recycle Bin and can be put back from there."),
+            ["leftovers"] = new("Possible leftovers of removed programs", "Folders in AppData of 100 MB or more that no installed program seems to own and that nobody changed for six months. This is a guess.", "The settings and everything the removed program saved there, perhaps also your own files. If a program still uses the folder, it starts as if it were new. Nothing is deleted for good at once: the folder goes to the holding area or the Recycle Bin and can be put back from there."),
         },
         SizeNotReadable = "Size not readable without administrator rights.",
         FileCountText = n => Files(n),
@@ -1684,6 +1686,7 @@ public static class Texts
         YourFilesNote = "Your own files are not ticked: tick each one you want to remove.",
         DuplicatesNote = "In \"Duplicate files\" one copy always stays.",
         NoCopyStays = files => $"No copy stays: these files have the same content, and all of them are ticked: {files}. Cetox knows of no other copy. To keep one, untick it.",
+        NoCopyNotCompared = files => $"Cetox could not compare all of these files, for example because a program uses one: {files}. They have the same size, so they may be the same. If they are, none would be left.",
         AndMoreFiles = n => E($"and {n:N0} more"),
         NoCopyMayStay = files => $"These files have the same size, and all of them are ticked: {files}. Cetox is comparing them now: if they are the same, none would be left.",
         LeftoversNoPermanent = "Folders left by uninstalled apps go to the holding area (kept at least 30 days) or the Recycle Bin, never straight to permanent deletion.",

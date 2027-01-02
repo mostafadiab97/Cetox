@@ -6,6 +6,40 @@ namespace Cetox.Core.Tests;
 /// <summary>The user's own files (FR-15): the copy that stays (Q45 A), personal folders, leftovers kept 30 days (Q46 A).</summary>
 public sealed class YourFilesTests
 {
+    /// <summary>Review of 0.17.1, 4: files that could not be compared lose their warning never without a word.</summary>
+    // Requirement: DUP-11, NEV-06
+    [Fact]
+    public void Ticked_files_that_could_not_be_compared_are_named()
+    {
+        PlannedFile Old(string name) => new(@"C:\Users\Alex\Downloads\" + name, 9, DateTime.UnixEpoch, Cetox.Core.Cleanup.CleanupCatalog.OldDownloads, @"C:\Users\Alex\Downloads", UserChose: true);
+        PlannedFile[] planned = [Old("a.iso"), Old("locked.iso")];
+        var copies = new LastCopies((path, _, _) => path.Contains("locked", StringComparison.Ordinal) ? null : "same");
+        Assert.Empty(copies.NotCompared(planned)); // nothing was read yet
+        Assert.Empty(copies.Find(planned, [], CancellationToken.None));
+        Assert.Equal(planned, Assert.Single(copies.NotCompared(planned)));
+        Assert.Contains("could not compare", Texts.English.NoCopyNotCompared("x"), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review of 0.17.1, 3: documents with such names, and folder names of more than one word.</summary>
+    // Requirement: DUP-08
+    [Theory]
+    [InlineData(@"Passwords.xlsx", true)]
+    [InlineData(@"My Passwords.pdf", true)]
+    [InlineData(@"notes.md", true)]
+    [InlineData(@"key.pem", true)]
+    [InlineData(@"My Notes\a.txt", true)]
+    [InlineData(@"MyNotes\a.txt", true)]
+    [InlineData(@"Mail Archive\1.txt", true)]
+    [InlineData(@"UserPasswords\x.bin", true)]
+    [InlineData(@"Release Notes.txt", false)]
+    [InlineData(@"docs\ReleaseNotes.html", false)]
+    [InlineData(@"README.md", false)]
+    [InlineData(@"manual.pdf", false)]
+    [InlineData(@"icons\save.png", false)]
+    [InlineData(@"cacert.pem", false)]
+    public void Names_of_own_data_are_told_from_those_of_a_program(string file, bool own) =>
+        Assert.Equal(own, Cetox.Core.Cleanup.OwnData.Holds(@"C:\Gone\Tool", @"C:\Gone\Tool\" + file));
+
     private static readonly DateTime Old = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private static readonly string[] Main = [@"C:\Users\u\Documents", @"C:\Users\u\Pictures"];
 

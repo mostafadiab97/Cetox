@@ -37,11 +37,12 @@ public static class ProgramLeftovers
                     var newest = Directory.GetCreationTimeUtc(folder);
                     var driver = false;
                     var userData = false;
+                    var ownData = OwnData.In(folder);
                     var (bytes, _, denied) = CleanupMeasurer.Walk(folder, null, null, cancel, (path, _, changed) =>
                     {
                         if (changed > newest) newest = changed;
                         if (path.EndsWith(".sys", StringComparison.OrdinalIgnoreCase)) driver = true;
-                        userData = userData || OwnData.Holds(folder, path); // old programs keep saved games and the like here (DUP-08)
+                        userData = userData || ownData(path); // old programs keep saved games and the like here (DUP-08)
                     });
                     if (!denied && !driver && !userData && bytes >= AdminCatalog.ProgramLeftoverMin && newest < (now - AdminCatalog.ProgramLeftoverUntouched).UtcDateTime)
                         list.Add((folder, bytes));

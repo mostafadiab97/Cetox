@@ -1070,6 +1070,7 @@ public partial class CleanupPage : UserControl
     private void WatchLastCopies()
     {
         _comparing.Cancel();
+        if (WorkPanel.IsVisible) return; // the files are going: nothing reads them now
         var t = Texts.Current;
         var maybe = _adminReview || ExamplePc.Active ? [] : LastCopies.MayBe(_planned);
         if (maybe.Count == 0)
@@ -1099,9 +1100,19 @@ public partial class CleanupPage : UserControl
                 if (!mine.IsCancellationRequested) Say(found);
             }
             catch (OperationCanceledException) { } // another tick, Back, or the work began
+            catch (Exception ex)
+            {
+                Cetox.Core.Diagnostics.Diag.Problem("cleanup", "ticked files not compared", ex);
+                if (!mine.IsCancellationRequested) SayLastCopies(t.NoCopyNotCompared(LastCopies.Names(t, maybe)));
+            }
         }
 
-        void Say(IReadOnlyList<IReadOnlyList<PlannedFile>> found) => SayLastCopies(found.Count == 0 ? "" : t.NoCopyStays(LastCopies.Names(t, found)));
+        void Say(IReadOnlyList<IReadOnlyList<PlannedFile>> found)
+        {
+            var open = _lastCopies.NotCompared(_planned);
+            string[] said = [found.Count == 0 ? "" : t.NoCopyStays(LastCopies.Names(t, found)), open.Count == 0 ? "" : t.NoCopyNotCompared(LastCopies.Names(t, open))];
+            SayLastCopies(string.Join(Environment.NewLine, said.Where(s => s.Length > 0)));
+        }
     }
 
     private void SayLastCopies(string text)
@@ -1388,7 +1399,6 @@ public partial class CleanupPage : UserControl
         _comparing.Cancel(); // the warning was there from the tick on; nothing reads the files while they go
         try
         {
-            await _compared;
             var drive = way == RemoveWay.HoldingArea ? HoldDrive : null;
             var owner = new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle;
             // The plan is exactly the reviewed list, confirmed by this button (FR-10).
@@ -1409,6 +1419,7 @@ public partial class CleanupPage : UserControl
                 WorkBar.Value = done;
                 if (!stop.IsCancellationRequested) WorkText.Text = t.Working(done, plan.Files.Count);
             }), last: plan.Files.Count);
+            await _compared; // the plan is fixed and the work is on screen already: no tick and no Back can come between
             string? notStarted = null;
             var brokeOff = false;
             BatchResult? result = null;

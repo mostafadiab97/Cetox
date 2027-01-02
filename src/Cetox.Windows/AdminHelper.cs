@@ -177,14 +177,16 @@ public static class AdminHelper
         if (AdminProtocol.From<Cetox.Core.Startup.StartupJob>(bytes) is not { Items.Count: > 0 } job) { refusal = Reasons.PlanUnread; return []; }
         var all = StartupProbe.Read().Where(i => i.Scope == Cetox.Core.Startup.StartupScope.AllUsers && i.Key is not null).ToList();
         var items = new List<Cetox.Core.Startup.StartupItem>();
+        var gone = new List<Cetox.Core.Startup.StartupOutcome>(); // taken away since the list was read: named, and the others go on (APP-01)
         foreach (var r in job.Items)
         {
             var found = all.FirstOrDefault(i => i.Key == r.Key && i.Source == r.Source && i.Wow32 == r.Wow32);
-            if (found is null) { refusal = Reasons.NotStartupEntry; return []; }
-            items.Add(found);
+            if (found is null) gone.Add(new(r.Key, r.Source, r.Wow32, false, "gone"));
+            else items.Add(found);
         }
+        if (items.Count == 0) { refusal = Reasons.NotStartupEntry; return []; }
         return StartupSwitch.Apply(items, job.On, log, now, localMachine: Microsoft.Win32.Registry.LocalMachine)
-            .Select(x => new Cetox.Core.Startup.StartupOutcome(x.Item.Key!, x.Item.Source, x.Item.Wow32, x.Done, x.Why)).ToList();
+            .Select(x => new Cetox.Core.Startup.StartupOutcome(x.Item.Key!, x.Item.Source, x.Item.Wow32, x.Done, x.Why)).Concat(gone).ToList();
     }
 
     /// <summary>Old drivers: the approved list of published names, checked against its hash; each must be an old driver

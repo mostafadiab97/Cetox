@@ -54,6 +54,13 @@ public sealed class LastCopies(Func<string, long, CancellationToken, string?>? r
         return missing ? null : found;
     }
 
+    /// <summary>Ticked files of the same size of which at least one could not be compared (locked, or only online): they are not called
+    /// identical, and that is said (NEV-06). Asked after <see cref="Find(IReadOnlyList{PlannedFile}, IEnumerable{ValueTuple{string, long}}, CancellationToken)"/>.</summary>
+    public IReadOnlyList<IReadOnlyList<PlannedFile>> NotCompared(IReadOnlyList<PlannedFile> planned) =>
+        MayBe(planned).Where(g => g.Any(f => Failed(f, false) || Failed(f, true))).ToList();
+
+    private bool Failed(PlannedFile f, bool whole) => _prints.TryGetValue(Key(f.Path, f.ChangedUtc, whole), out var print) && print is null;
+
     /// <summary>A file changed since is another file; of one that stays only the path is known.</summary>
     private static (string, DateTime, bool) Key(string path, DateTime changed, bool whole) => (path.ToUpperInvariant(), changed, whole);
 
