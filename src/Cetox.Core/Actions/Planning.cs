@@ -139,9 +139,10 @@ public static class WayChooser
         var recycleFits = planned.GroupBy(f => f.Path[..2].ToUpperInvariant())
             .All(g => bins.TryGetValue(g.Key, out var bin) && bin is not null && bin.Fits(g.Sum(f => f.Size), g.Max(f => f.Size)));
         // The list of so many files lies on the Windows drive: without room for it a holding cleaning could not begin (WAY-09).
-        var own = HoldingParts.OwnRoom(planned);
         var windows = drives.FirstOrDefault(d => string.Equals(d.Name.TrimEnd('\\'), windowsDrive.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
-        if (own > ListsAlwaysFit && windows is { Ready: true } && windows.Free < own)
+        // Counted exactly only when the most it can be does not fit: this runs at every tick.
+        if (windows is { Ready: true } && windows.Free < HoldingParts.OwnRoomAtMost(planned)
+            && HoldingParts.OwnRoom(planned) is var own && own > ListsAlwaysFit && windows.Free < own)
             return new WayJudgement([], recycleFits, new(recycleFits ? RemoveWay.RecycleBin : null, null, PreselectWhy.ListNoRoom));
         var hold = drives.Where(d => d.Fixed && d.Ready && d.CanHold && d.Free - bytes >= Margin).OrderByDescending(d => d.Free)
             .Select(d => d.Name).ToList();
