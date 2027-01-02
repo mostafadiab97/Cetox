@@ -54,6 +54,9 @@ public sealed class SpaceScanResult
     public required SpaceNode Root { get; init; }
     public required IReadOnlyList<BigFile> BiggestFiles { get; init; }
     public required long UnreadableFolders { get; init; }
+    /// <summary>Folders Windows itself cannot open, because their name ends with a dot or a space (ACT-08); not in
+    /// <see cref="UnreadableFolders"/>.</summary>
+    public long OddNames { get; init; }
     public required TimeSpan Elapsed { get; init; }
     public required bool Cancelled { get; init; }
 

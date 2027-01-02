@@ -102,6 +102,8 @@ public sealed record TextSet
     public required Func<string, string> HelpAgainKey { get; init; }
     public required Func<string, string> UnexpectedError { get; init; }
     public required Func<long, string> UnreadableNote { get; init; }
+    /// <summary>Folders with a name Windows itself cannot handle, on Space and in the report (ACT-08).</summary>
+    public required Func<long, string> OddNamesNote { get; init; }
     public required Func<string, string> CloudOnlyNote { get; init; }
     public required string HardlinkNote { get; init; }
     public required string ColumnFolder { get; init; }
@@ -691,6 +693,8 @@ public sealed record TextSet
     public required string GrewFirstHeading { get; init; }
     public required string GrewFirstScan { get; init; }
     public required Func<string, string, string> GrewLine { get; init; }
+    /// <summary>As <see cref="GrewLine"/>, when the size before is not known exactly (SPC-03).</summary>
+    public required Func<string, string, string> GrewAtLeast { get; init; }
     public required string WarningsHeading { get; init; }
     public required string WarnLevelLabel { get; init; }
     public required Func<int, string> WarnLevelChoice { get; init; }
@@ -949,6 +953,7 @@ public static class Texts
             _ => "",
         },
         UnexpectedError = reason => E($"Something went wrong: {reason}\n\nIf Cetox was cleaning, Clean up → Show log says what was done. About → Copy diagnostic log copies the details to send to whoever helps you, or About → Report on GitHub opens a public page for a report."),
+        OddNamesNote = count => "",
         UnreadableNote = count => E($"{Many(count, "folder")} could not be read (often system folders that need administrator rights). {(count == 1 ? "Its" : "Their")} size is not included."),
         CloudOnlyNote = size => E($"{size} of cloud files appear here but take no space on this drive (online-only)."),
         HardlinkNote = "A file with several names (hard links, common in the Windows folder) may be counted more than once.",
@@ -1818,6 +1823,7 @@ public static class Texts
         GrewFirstHeading = "What grew",
         GrewFirstScan = "First scan of this folder. Scan it again another day to see which folders grew.",
         GrewLine = (path, delta) => E($"+{delta}   {path}"),
+        GrewAtLeast = (path, delta) => E($"+{delta}   {path}"),
         WarningsHeading = "Space warnings",
         WarnLevelLabel = "Warn me when a drive has less free space than",
         WarnLevelChoice = p => E($"{p}%"),

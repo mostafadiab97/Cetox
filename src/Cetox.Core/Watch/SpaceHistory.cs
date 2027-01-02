@@ -14,6 +14,9 @@ public sealed record ScanSnapshot(string Root, DateTimeOffset Time, Dictionary<s
 public sealed record Growth(string Path, long Before, long After)
 {
     public long Delta => After - Before;
+
+    /// <summary>The size before is not known exactly: it grew by <see cref="Delta"/> or a little more.</summary>
+    public bool AtLeast { get; init; }
 }
 
 /// <summary>

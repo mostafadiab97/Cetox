@@ -103,7 +103,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | WAY-02 | otherwise pre-select the Recycle Bin and say why | D-040 | O |
 | WAY-03 | never pre-select or remember "delete permanently"; when nothing safe fits, select nothing and explain; this also holds for administrator places, where it can be the only way | D-044, D-088, v0.5.0 | O |
 | WAY-04 | offer the Recycle Bin only when the files fit next to what is in it already | v0.5.0 | T |
-| WAY-05 | judge the ways on what is ticked now, again at every tick | v0.13.0 | T |
+| WAY-05 | judge the ways on what is ticked now, again at every tick; with nothing ticked no way is called too small | v0.13.0 | T |
 | WAY-06 | warn with a warning icon when files from an encrypted drive would be held on an unencrypted one; the user's own files: Recycle Bin pre-selected; temporary files: holding area stays selected | D-060, D-068 | O |
 | WAY-07 | respect the rule of a company that switches the Recycle Bin off, and name that rule as the reason | v0.5.0, D-087 | T |
 | WAY-08 | say that the space comes free only when the Recycle Bin is emptied, and open the bin with one button | v0.14.0 | T |
@@ -121,7 +121,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ACT-05 | survive a full drive: every file is where it was or safely held, and the result says so | L-04, v0.14.0 | T |
 | ACT-06 | never close by itself during a restore or removal; if it ever ends unexpectedly, say so in the first window after the next start, whatever page it shows: a cleaning, a restore or a removal, when it began, and how many files are still held | owner's 0.5.0 test, D-087 | O |
 | ACT-07 | never follow a link or junction to another place | v0.5.0 | T |
-| ACT-08 | handle paths over 260 characters and names in every script; names Windows itself cannot handle (a dot or a space at the end) are left out of every list, and counted with the reason | v0.9.0, D-087 | O |
+| ACT-08 | handle paths over 260 characters and names in every script; names Windows itself cannot handle (a dot or a space at the end) are left out of every list, and counted with the reason; on Space too they are never called "could not be read" | v0.9.0, D-087 | O |
 | ACT-09 | keep a log of every cleaning, restore and removal that can be read and copied, also after an uninstall and new install | owner's 0.5.1 and 0.12.0 tests | O |
 | ACT-10 | need no more than half a second for its own log lines in a cleaning or restore, also when the log is large | owner's 0.15.0 test | T |
 
@@ -153,7 +153,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | DUP-05 | compare again just before a copy goes; if the kept copy is gone, changed or unreadable, the file stays; files whose own kept copy is fine go on | v0.13.0, D-087 | T |
 | DUP-06 | never remove a file in OneDrive or in a Windows or program folder, and say so on its line | owner's 0.9.0 test | O |
 | DUP-07 | say when it stopped comparing at its reading limit | v0.14.0 | T |
-| DUP-08 | never call a folder a leftover that belongs to an installed or Store app, or holds saved games, passwords, mail or databases. A leftover is a folder in the user's AppData of at least 100 MB, unchanged for half a year, whose name fits no installed or Store app and from which nothing starts or runs | v0.13.0, D-087 | T |
+| DUP-08 | never call a folder a leftover that belongs to an installed or Store app, or looks as if it held a person's own data: saved games, passwords, mail, notes or databases, judged by the names of its files and folders too, in AppData and in Program Files; in doubt it is not offered. A leftover is a folder in the user's AppData of at least 100 MB, unchanged for half a year, whose name fits no installed or Store app and from which nothing starts or runs | v0.13.0, D-087 | T |
 | DUP-09 | send leftovers to the holding area or the Recycle Bin, never straight to permanent deletion | D-052 | O |
 
 ## Administrator actions
@@ -171,7 +171,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |
-| APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo | v0.9.0 | T |
+| APP-01 | turn a startup app off and on with Windows' own switch, so Windows' settings show the same; with Undo; an entry that is gone meanwhile is named as gone, never counted as turned off or on | v0.9.0 | T |
 | APP-02 | close an app only the way its X does, never by force; offer to start it again | D-052 | O |
 | APP-05 | show the startup apps as Windows has them, also after a change in Task Manager while Cetox is open: read again when the page or the window comes to the front; ticks, the selected row and the keyboard stay where they were | owner's 0.16.0 test | O |
 | APP-04 | say in one line what a startup app it knows is for and whether it can go; say nothing about the others, never guess | FR-03, second review F-19 | T |
@@ -193,7 +193,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | STA-07 | show facts on Overview, no verdict and no score; at most three cards worth a look | D-028, T-001 | O |
 | SPC-01 | scan a drive or folder again as often as wanted; Stop says the sizes cover only what was scanned | owner's 0.1.0 test | O |
 | SPC-02 | count online-only OneDrive files as taking no space, and links only once | v0.1.0 | T |
-| SPC-03 | keep free space per day and show what grew between two scans of a folder | v0.3.0 | T |
+| SPC-03 | keep free space per day and show what grew between two scans of a folder by at least 100 MB, with the true number; where the size before is not known exactly, say "at least" | v0.3.0 | T |
 | SPC-04 | use a new warning level at once | owner's 0.3.0 test | O |
 | SPC-05 | check at sign-in only when switched on; open only below the chosen level and 30 GB, or below 5 GB; say why; "Remind me in 7 days" | D-066 | O |
 | SPC-06 | show the sign-in check on About as Windows has it, also after a change in Task Manager while Cetox is open; the same name in Cetox and in Task Manager | owner's 0.15.0 test | O |
@@ -239,7 +239,7 @@ parts of the code before; the blind tester is asked to report every entry that s
 | ID | Cetox must | Source | By |
 | --- | --- | --- | --- |
 | CHK-01 | offer "Check first" places for removal with a tick box each, never ticked by Cetox and never part of "Tick all Safe places" | D-081, D-059 | O |
-| CHK-02 | say before the tick what removing such a place costs (new downloads, slower first start, an app to close), and whether a person's own work can lie in it | FR-09, owner's 0.17.0 test | T |
+| CHK-02 | say before the tick what removing such a place costs (new downloads, slower first start, an app to close), and whether a person's own work can lie in it; for the guessed leftovers too | FR-09, owner's 0.17.0 test | T |
 | CHK-03 | offer old downloads file by file, none ticked, with the age and size of each | D-081, D-052 | O |
 | CHK-04 | use the same review, three ways, log and restore for both as for everything else (REV, WAY, ACT, HLD) | FR-10 | T |
 | DUP-10 | let the user choose from which size single duplicates are listed (1, 5, 10 or 50 MB; 10 at first), remember it, and say the chosen size on the page | D-081, P-001 | O |
