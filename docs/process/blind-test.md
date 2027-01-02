@@ -16,11 +16,16 @@ knows the code repeat its mistakes.
 - Nothing else of the Cetox repository: no `src/`, no `tests/`, no reviews, no change log, no issues, no commits. Anything seen by
   accident is written into the report.
 
-## This round: 0.16.0
+## This round: the second one, 0.17.0
 
-- Installer: `Cetox-win-Setup.exe` from https://github.com/<owner>/cetox/releases/tag/v0.16.0. User notes: `docs/release-notes/0.16.0.md`.
-- Not in 0.16.0, so not a fault: CHK, MAP, APP-03 and WND-10. Already known: Startup apps does not follow a change made in Task Manager
-  until it looks again.
+- Installer: `Cetox-win-Setup.exe` from https://github.com/<owner>/cetox/releases/tag/v0.17.0. User notes: `docs/release-notes/0.17.0.md`.
+- Read `docs/design/requirements.md` again: entries were made clearer after the first round, and CHK, MAP, APP-03 to APP-05, ACT-11 and WND-10 to WND-12
+  are built now.
+- First the 19 faults of the first report, each with the same steps, most of all the first press on "Show log" and the first Esc on the review: say for each
+  "gone", "still there" or "could not be tried".
+- Then the new kinds of removal ("Check first" places, old downloads) with the ten "must never happen" entries, then what was not tried the first time,
+  then the order of work below. Updating from 0.16.0 to 0.17.0 and going back can be tried now (UPD, NEV-09).
+- Write the result as `REPORT-0.17.0.md`; the first `REPORT.md` stays as it is.
 - Write the plan and the first part of the report before the long tests, and commit often: a session can end early.
 - GitHub's Windows minutes of a private repository are limited and count double. Bundle tests in few runs, stop a run that hangs
   (`timeout-minutes`), and stay under 300 real minutes in all; say so if that is not enough.

@@ -1,10 +1,9 @@
 # Status
 
-- **Current version:** 0.16.0 (published 2026-12-31). **0.17.0** is complete on `v0.17` and not published: map on Space, Store apps and scheduled tasks in
-  Startup apps, the polish of group 8, the 19 faults of the blind test (D-087), and removal of "Check first" places and old downloads (CHK). Released
-  before: 0.15.0 (2026-12-31), 0.14.0 (2026-12-31), 0.13.0 (2026-12-27), 0.12.0 (2026-12-21), 0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
-- **Owner's last report (2026-12-31):** 0.16.0 passed all ten steps. Notes: Startup apps did not follow Task Manager (APP-05) and the two cards of a
-  narrow Clean up were uneven (inbox 150); both are changed on `v0.17`.
+- **Current version:** 0.17.0 (published 2027-01-02): map on Space, Store apps and scheduled tasks in Startup apps, "Check first" places and old downloads
+  can be removed, the 19 faults of the first blind test. Released before: 0.16.0, 0.15.0, 0.14.0 (all 2026-12-31),
+  0.13.0 (2026-12-27), 0.12.0 (2026-12-21), 0.11.0, 0.10.0, 0.9.0, 0.5.1, 0.5.0, 0.4.0, 0.3.0.
+- **Owner's last report (2026-12-31):** 0.16.0 passed all ten steps. His test of 0.17.0 is open.
 - **Whole-project review of 0.11.0:** 99 findings, each assigned to 0.12.0–0.17.0; 1.0.0 follows when all are closed
   (D-062).
 - **Phase:** actions (0.5+).
@@ -16,4 +15,4 @@
   the diagnostic copy without user or PC name, startup off/on, closing an app, Windows temp through the real helper, the helper's
   refusals, entries for everyone, a Program Files leftover, Windows settings, website pictures (Axe.Windows 0 errors).
 - **Not yet in place:** the standard-account prompt and driver removal are tested on the test PC only (checklist).
-- **Next:** the owner's yes, publishing and his checklist of 0.17.0 (`docs/TESTING.md`).
+- **Next:** the owner's checklist of 0.17.0 (`docs/TESTING.md`) and the second blind test (`docs/process/blind-test.md`); their faults go into 0.17.x; then 1.0.0 (D-062).
