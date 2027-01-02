@@ -851,7 +851,7 @@ public sealed class ActionTests : IDisposable
         var old = DateTime.UtcNow.AddDays(-9);
         Directory.SetLastWriteTimeUtc(folder, old);
         var plan = Plan(RemoveWay.HoldingArea, files);
-        var store = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive]) { PartBytes = 20_000 };
+        var store = new HoldingStore(_log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive]) { PartBytes = 7_000 };
         var result = store.Run(plan, new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard));
         Assert.Equal(60, result!.Count(Outcome.Done));
         var batch = Assert.Single(store.Batches());
@@ -876,7 +876,7 @@ public sealed class ActionTests : IDisposable
 
     private static Func<string, bool> Nth(string type, int n) => line => line.Contains($"\"Type\":\"{type}\"", StringComparison.Ordinal) && --n == 0;
 
-    private HoldingStore Small(IActionLog? log = null) => new(log ?? _log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive!]) { PartBytes = 20_000 };
+    private HoldingStore Small(IActionLog? log = null) => new(log ?? _log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive!]) { PartBytes = 7_000 };
 
     /// <summary>60 files of one old folder, held in several parts.</summary>
     private (HoldingManifest Batch, string[] Files, string Folder, DateTime Old) InParts()
