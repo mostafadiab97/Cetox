@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Cetox.Core.Actions;
+using Cetox.Core.Cleanup;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -28,6 +29,21 @@ public sealed class LargeHoldingPerformanceTests(ITestOutputHelper output)
         Assert.InRange(c.Paths[0].Length, 160, 240);
         var all = Enumerable.Range(0, Files).ToList();
         var store = c.Store();
+
+        // The look and the review, as the page does them (inbox 166).
+        var place = new CleanupLocation("large", CleanupGroup.Developer, CleanupRisk.CheckFirst, ["{Here}"]);
+        var tokens = new Dictionary<string, string> { ["Here"] = c.Place };
+        watch.Restart();
+        Assert.Equal(Files, CleanupMeasurer.Measure(place, tokens, DateTimeOffset.Now).Files);
+        Print("look");
+        watch.Restart();
+        var planned = PlanBuilder.Files([place], tokens, DateTimeOffset.Now);
+        Print("list for the review");
+        Assert.Equal(Files, planned.Count);
+        watch.Restart();
+        Assert.Equal(RemoveWay.HoldingArea, WayChooser.Judge(Protection.Drives("C:"), "C:", planned, new Dictionary<string, BinRoom?>()).Preselect.Way);
+        var judge = watch.Elapsed;
+        output.WriteLine($"PERF judge the ways (at every tick): {judge.TotalMilliseconds:0} ms");
 
         watch.Restart();
         var steps = new Steps();
@@ -77,6 +93,7 @@ public sealed class LargeHoldingPerformanceTests(ITestOutputHelper output)
 
         using var process = Process.GetCurrentProcess();
         output.WriteLine($"PERF peak memory {process.PeakWorkingSet64 >> 20} MB");
+        Assert.True(judge < TimeSpan.FromSeconds(1), $"judging the ways took {judge}");
         Assert.True(list < TimeSpan.FromSeconds(10), $"Batches() took {list}");
 
         void Print(string what) => output.WriteLine($"PERF {what}, {Files} files: {watch.Elapsed.TotalSeconds:0.0} s");
