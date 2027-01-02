@@ -865,6 +865,98 @@ public sealed class ActionTests : IDisposable
         Assert.Empty(store.Batches());
     }
 
+    // ----- Hard ends in a large cleaning (helper review of 0.17.1). Small lists make several parts out of 60 files. -----
+
+    /// <summary>The power goes off when this line should be written.</summary>
+    private sealed class CutLog(IActionLog log, Func<string, bool> cut) : IActionLog
+    {
+        public bool Append(string line) => cut(line) ? throw new PowerCutException() : log.Append(line);
+        public IReadOnlyList<string> ReadAll() => log.ReadAll();
+    }
+
+    private static Func<string, bool> Nth(string type, int n) => line => line.Contains($"\"Type\":\"{type}\"", StringComparison.Ordinal) && --n == 0;
+
+    private HoldingStore Small(IActionLog? log = null) => new(log ?? _log, Path.Join(_root, "holding"), holdDrives: () => [HoldDrive!]) { PartBytes = 20_000 };
+
+    /// <summary>60 files of one old folder, held in several parts.</summary>
+    private (HoldingManifest Batch, string[] Files, string Folder, DateTime Old) InParts()
+    {
+        var files = Enumerable.Range(0, 60).Select(i => Make(Path.Join("one", $"f{i:00}.bin"), 20, i)).ToArray();
+        var folder = Path.GetDirectoryName(files[0])!;
+        var old = DateTime.UtcNow.AddDays(-9);
+        Directory.SetLastWriteTimeUtc(folder, old);
+        Assert.Equal(60, Small().Run(Plan(RemoveWay.HoldingArea, files), new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard))!.Count(Outcome.Done));
+        var batch = Assert.Single(Small().Batches());
+        _batches.AddRange(batch.Parts.Select(p => p.BatchId));
+        Assert.True(batch.Parts.Count > 3, $"{batch.Parts.Count} parts");
+        return (batch, files, folder, old);
+    }
+
+    // Requirement: ACT-06
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_part_whose_closing_line_is_missing_is_counted_after_a_hard_end(bool restore)
+    {
+        if (HoldDrive is null) return;
+        var (batch, _, _, _) = InParts();
+        var done = batch.Parts.Take(2).Sum(p => p.Files.Count); // the second part was done, its line was never written
+        var store = Small(new CutLog(_log, Nth("reconciled", 2)));
+        Assert.Throws<PowerCutException>(() => { if (restore) store.Restore(batch, RestoreConflict.KeepBoth); else store.Remove([batch]); });
+        var told = Assert.Single(Small().Reconcile());
+        Assert.Equal((batch.BatchId, restore ? BrokenOffKind.Restore : BrokenOffKind.Removal, 60 - done), (told.Batch, told.Kind, told.Held));
+        Assert.Equal(done, told.Results.Count(r => r.Outcome == Outcome.Done));
+        Assert.Empty(Small().Reconcile());
+    }
+
+    /// <summary>0.17.0 does not know that the parts belong together and drops the word when it saves a list.</summary>
+    // Requirement: HLD-12, ACT-06
+    [Fact]
+    public void After_an_older_Cetox_saved_the_first_part_it_is_still_one_cleaning()
+    {
+        if (HoldDrive is null) return;
+        var (batch, files, _, _) = InParts();
+        File.WriteAllText(Path.Join(_root, "holding", batch.BatchId + ".json"), (batch.Parts[0] with { Group = null }).ToJson());
+        batch = Assert.Single(Small().Batches());
+        var stopAt = batch.Parts[0].Files.Count + 3;
+        Assert.Throws<PowerCutException>(() => Small().Restore(batch, RestoreConflict.KeepBoth, progress: new Steps(n => { if (n == stopAt) throw new PowerCutException(); })));
+        var told = Assert.Single(Small().Reconcile());
+        Assert.Equal((batch.BatchId, 60 - stopAt), (told.Batch, told.Held));
+        Assert.Equal(stopAt, told.Results.Count(r => r.Outcome == Outcome.Done));
+        Small().Restore(Assert.Single(Small().Batches()), RestoreConflict.KeepBoth);
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+    }
+
+    // Requirement: LOK-08
+    [Fact]
+    public void A_folder_a_program_used_keeps_its_date_after_a_cut_off_restore_of_a_large_cleaning()
+    {
+        if (HoldDrive is null) return;
+        var (batch, _, folder, _) = InParts();
+        var used = DateTime.UtcNow.AddHours(-1);
+        Directory.SetLastWriteTimeUtc(folder, used); // a program worked there after the cleaning
+        Assert.Throws<PowerCutException>(() => Small().Restore(batch, RestoreConflict.KeepBoth, progress: new Steps(n => { if (n == 3) throw new PowerCutException(); })));
+        Small().Reconcile();
+        Small().Restore(Assert.Single(Small().Batches()), RestoreConflict.KeepBoth);
+        Assert.InRange(Directory.GetLastWriteTimeUtc(folder), used.AddSeconds(-1), DateTime.UtcNow); // never the old date: it would look unused
+    }
+
+    // Requirement: HLD-09, ACT-06
+    [Fact]
+    public void A_second_hard_end_while_Cetox_works_out_the_first_still_counts_every_file()
+    {
+        if (HoldDrive is null) return;
+        var files = Enumerable.Range(0, 60).Select(i => Make(Path.Join("one", $"f{i:00}.bin"), 20, i)).ToArray();
+        Assert.Throws<PowerCutException>(() => Small().Run(Plan(RemoveWay.HoldingArea, files), new ActionRunner(new FileActions(new ShellRecycleBin()), _log, OpenGuard),
+            progress: new Steps(n => { if (n == 30) throw new PowerCutException(); })));
+        _batches.AddRange(Directory.GetFiles(Path.Join(_root, "holding"), "*.json").Select(f => Path.GetFileNameWithoutExtension(f)));
+        Assert.Throws<PowerCutException>(() => Small(new CutLog(_log, Nth("reconciled", 2))).Reconcile());
+        var told = Assert.Single(Small().Reconcile());
+        Assert.Equal((60, 30, 30), (told.Results.Count, told.Results.Count(r => r.Outcome == Outcome.Done), told.Held));
+        Small().Restore(Assert.Single(Small().Batches()), RestoreConflict.KeepBoth);
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+    }
+
     /// <summary>HLD-10: a holding folder other accounts can read, or that takes its permissions from the drive, is not used. An
     /// invented account's folder, so no real one is touched.</summary>
     [Fact]
