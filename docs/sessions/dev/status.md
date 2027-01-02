@@ -1,10 +1,9 @@
 # dev — status
 Updated: 2027-01-02, 0.17.1 in work · Chat: Dev team (code, tests, CI, releases)
 ## State
-**0.17.1 is in work on `v0.17.1`.** Items 164-169 and 171-174 are built and reviewed. The commit before the last review fixes (`b6281d3`) is green on both Windows
-versions, with all safety faults caught; the final commit is building. The restore half of the 300,000-file test on newer code still runs (it passed on an earlier state).
+**0.17.1 (`55f3cb6` on `v0.17.1`) is ready as far as the inbox goes and waits for the rest of the second blind test.** Items 164-169 and 171-174 are built and reviewed.
 Nothing merged, nothing published.
-**Resume:** results of those runs, then further faults of the second blind test (item 170). No hand-over before the blind test is finished.
+**Resume:** further faults of the blind test (item 170), then final checklist, release notes and hand-over.
 ## Needs the owner
 Nothing now.
 ## For the Project Lead
@@ -49,6 +48,11 @@ Nothing now.
 - **Fault of the test:** "old downloads never go as a whole" expected an empty list; Cetox refuses outright, which is stricter.
 - **Worth your look:** "only old files in Downloads are offered" expected files beside a protected folder; see "Your choice" above.
 ## Evidence
+- **0.17.1:** run 53289349262 (`55f3cb6`): green. 1,783 Core and 254 Windows tests, the screen tests, both Windows versions, the long holding tests. Faults on purpose: 50 of 50 on
+  Windows (run 53289350924) and 39 of 39 in Core (in the cloud container).
+- 300,000 files held, stopped while restoring, restored to the last file: run 53284894599 on `0a31fd8`. Not repeated since; the code that holds and restores did not change.
+  Judging the ways took 0.6 s per tick there; made faster afterwards, not measured again.
+- Tests seen failing before the code: run 53286992355 (`07962c2`).
 - Run 53208539602 (`44461e0`): green. 1,573 Core, 222 Windows, 76 screen tests, the performance tests, both Windows versions, install and update test.
 - Seen failing before the code: runs 53197862200, 53199257488 (blind test), 53203199377 (CHK, Core and Windows), 53203405093 (review part 2).
 - The CHK screen tests were not seen failing: that build stopped at the Windows tests.
