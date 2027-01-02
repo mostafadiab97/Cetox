@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [held, restored]
+        what: [measured, weighed]
     runs-on: windows-latest
     timeout-minutes: 150
     steps:
@@ -70,6 +70,7 @@ jobs:
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 10.0.x
+      - run: Get-PhysicalDisk | Format-Table FriendlyName,MediaType,BusType,Size; Get-Partition | Format-Table DiskNumber,DriveLetter,Size; Get-MpComputerStatus | Format-List RealTimeProtectionEnabled; Get-MpPreference | Format-List ExclusionPath
       - run: dotnet test tests/Cetox.Windows.Tests -c Release --filter "Category=Large&FullyQualifiedName~files_are_${{ matrix.what }}" --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
 
   build:
